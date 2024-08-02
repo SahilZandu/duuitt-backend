@@ -1,0 +1,39 @@
+import {
+  IsString,
+  IsOptional,
+  IsPhoneNumber,
+  IsDate,
+  IsUUID,
+  IsBoolean,
+  IsNotEmpty,
+} from 'class-validator';
+
+export class CreateCustomerDto {
+  @IsPhoneNumber(null, { message: 'Invalid phone number' })
+  phone: string;
+
+  @IsOptional()
+  @IsString()
+  otp?: string;
+
+  @IsOptional()
+  @IsString()
+  token?: string;
+
+  @IsOptional()
+  @IsDate()
+  lastLogin?: Date;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'Invalid order ID' })
+  orderId?: string;
+
+  @IsOptional()
+  @IsBoolean({ message: 'Request new password change must be a boolean value' })
+  requestNewPasswordChange?: boolean;
+
+  @IsOptional()
+  @IsString({ message: 'Password must be a string' })
+  @IsNotEmpty({ message: 'Password cannot be empty' })
+  password?: string;
+}
