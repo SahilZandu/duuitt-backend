@@ -10,33 +10,92 @@ import { Repository } from 'typeorm';
 import { Customer } from './entities/customer.entity';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
-import { v4 as uuidv4 } from 'uuid';
+// import { v4 as uuidv4 } from 'uuid';
+import { EmailService } from 'src/common/utilities/send_emails';
+import { encryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
 
 @Injectable()
 export class CustomerService {
   constructor(
     @InjectRepository(Customer)
     private readonly customerRepository: Repository<Customer>,
+    private readonly emailService: EmailService,
   ) {}
 
+  // creating a customer
   async create(createCustomerDto: CreateCustomerDto) {
-    const existingCustomer = await this.customerRepository.findOne({
-      where: { phone: createCustomerDto.phone },
-    });
+    let existingCustomer: Customer;
+    let newCustomer: Customer;
+
+    if (createCustomerDto.phone) {
+      existingCustomer = await this.customerRepository.findOne({
+        where: { phone: createCustomerDto.phone },
+      });
+    } else if (createCustomerDto.email) {
+      if (!createCustomerDto.password) {
+        throw new BadRequestException('Please provide password');
+      }
+      if (typeof createCustomerDto.password !== 'string') {
+        throw new BadRequestException('Password should be a string');
+      }
+      existingCustomer = await this.customerRepository.findOne({
+        where: { email: createCustomerDto.email },
+      });
+    } else {
+      throw new BadRequestException('Please provide either phone or email');
+    }
 
     if (!existingCustomer) {
-      const newCustomer = this.customerRepository.create(createCustomerDto);
-      await this.customerRepository.save(newCustomer);
-      return newCustomer;
+      if (createCustomerDto.phone) {
+        newCustomer = this.customerRepository.create(createCustomerDto);
+        await this.customerRepository.save(newCustomer);
+      } else if (createCustomerDto.email) {
+        const encryptedPassword = await encryptPassword(
+          createCustomerDto.password,
+        );
+        newCustomer = this.customerRepository.create({
+          ...createCustomerDto,
+          password: encryptedPassword,
+        });
+        await this.customerRepository.save({
+          ...createCustomerDto,
+          password: encryptedPassword,
+        });
+      }
+      const { id, email, lastLogin, orderId, phone } = newCustomer;
+      return { id, email, lastLogin, orderId, phone };
     } else {
-      return existingCustomer;
+      const { id, email, lastLogin, orderId, phone } = existingCustomer;
+      return { id, email, lastLogin, orderId, phone };
     }
   }
 
-  async findAll() {
-    return this.customerRepository.find();
+  // Finding customers with limit and skip for pagination and selective field retrieval
+  async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
+    const skip = (page - 1) * limit;
+
+    // Type assertion for selectFields
+    const select =
+      selectFields && selectFields.every((field) => field in Customer)
+        ? (selectFields as (keyof Customer)[])
+        : undefined;
+
+    const [customers, total] = await this.customerRepository.findAndCount({
+      skip,
+      take: limit,
+      order: { id: 'ASC' },
+      select,
+    });
+
+    return {
+      customers,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
+  // finding specific customer by it's id
   async findOne(id: string) {
     const customer = await this.customerRepository.findOne({
       where: { id: id as any },
@@ -47,6 +106,7 @@ export class CustomerService {
     return { data: customer, status: HttpStatus.ACCEPTED };
   }
 
+  // updating a customer
   async update(id: string, updateCustomerDto: UpdateCustomerDto) {
     const customer = await this.customerRepository.preload({
       id,
@@ -60,6 +120,7 @@ export class CustomerService {
     return this.customerRepository.save(customer);
   }
 
+  // deleting a customer
   async remove(id: string) {
     const customer = await this.customerRepository.findOne({
       where: { id: id as any },
@@ -72,44 +133,85 @@ export class CustomerService {
     return { deleted: true };
   }
 
-  async sendOtp(phone: string) {
-    const customer = await this.customerRepository.findOne({
-      where: { phone },
-    });
+  // sending an OTP to a customer
+  async sendOtp(phone?: string, email?: string) {
+    let customer: Customer;
+    let otp: number;
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+
+    if (phone) {
+      customer = await this.findOneByPhone(phone);
+    } else if (email) {
+      customer = await this.findOneByEmail(email);
+    } else {
+      throw new BadRequestException(
+        'Please provide either phone number or email',
+      );
+    }
 
     if (customer) {
-      const otp = uuidv4().slice(0, 6); // Generate a 6-character OTP
-      const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+      // Generate a 4-digit numeric OTP
+      otp = this.generateNumericOtp(4);
 
-      // Update OTP and expiration time
-      await this.customerRepository.update(
-        { phone },
-        { otp, otpExpiresAt: expiresAt }, // Fields to update
-      );
-
-      return { otp }; // Return OTP for demo purposes; in a real app, don't expose it
+      if (phone) {
+        // Update OTP and expiration time in the database
+        await this.customerRepository.update(
+          { phone },
+          { otp, otpExpiresAt: expiresAt },
+        );
+        return { otp }; // Return OTP for demo purposes; in a real app, don't expose it
+      } else if (email) {
+        // Send OTP via email
+        await this.emailService.sendEmail(
+          email,
+          'Your OTP Code',
+          `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+        );
+        // Update OTP and expiration time in the database
+        await this.customerRepository.update(
+          { email },
+          { otp, otpExpiresAt: expiresAt },
+        );
+        return 'OTP has been sent successfully';
+      }
     } else {
       throw new NotFoundException(
-        'Customer with this phone number does not exist',
+        'Customer with this phone number or email does not exist',
       );
     }
   }
 
-  async verifyOtp(phone: string, otp: string) {
-    const customer = await this.customerRepository.findOne({
-      where: { phone },
-    });
+  // Utility function to generate a numeric OTP of a specific length
+  private generateNumericOtp(length: number): number {
+    const min = Math.pow(10, length - 1);
+    const max = Math.pow(10, length) - 1;
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
 
-    if (!customer || !customer.otp || !customer.otpExpiresAt) {
+  // verifying an OTP sent to a customer
+  async verifyOtp(phone?: string, email?: string, otp?: number) {
+    let customer: Customer;
+
+    if (phone) {
+      customer = await this.customerRepository.findOne({ where: { phone } });
+    } else if (email) {
+      customer = await this.customerRepository.findOne({ where: { email } });
+    } else {
       throw new BadRequestException(
-        'OTP has not been generated for this phone number',
+        'Please provide either phone number or email',
+      );
+    }
+
+    if (!customer || customer.otp === null || customer.otpExpiresAt === null) {
+      throw new BadRequestException(
+        'OTP has not been generated for this phone number or email',
       );
     }
 
     if (Date.now() > new Date(customer.otpExpiresAt).getTime()) {
       // Clear OTP and expiration time
       await this.customerRepository.update(
-        { phone },
+        { [phone ? 'phone' : 'email']: phone || email },
         { otp: null, otpExpiresAt: null },
       );
       throw new BadRequestException('OTP has expired');
@@ -121,14 +223,22 @@ export class CustomerService {
 
     // OTP is valid, clear it from the database
     await this.customerRepository.update(
-      { phone },
+      { [phone ? 'phone' : 'email']: phone || email },
       { otp: null, otpExpiresAt: null },
     );
 
-    return await this.customerRepository.findOne({ where: { phone } });
+    return await this.customerRepository.findOne({
+      where: { [phone ? 'phone' : 'email']: phone || email },
+    });
   }
 
+  // finding a customer by it's phone number
   async findOneByPhone(phone: string): Promise<Customer | undefined> {
     return this.customerRepository.findOne({ where: { phone } });
+  }
+
+  // finding a customer by it's email
+  async findOneByEmail(email: string): Promise<Customer | undefined> {
+    return this.customerRepository.findOne({ where: { email } });
   }
 }

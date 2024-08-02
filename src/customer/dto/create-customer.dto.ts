@@ -6,6 +6,8 @@ import {
   IsUUID,
   IsBoolean,
   IsNotEmpty,
+  IsEmail,
+  IsNumber,
 } from 'class-validator';
 
 export class CreateCustomerDto {
@@ -13,8 +15,12 @@ export class CreateCustomerDto {
   phone: string;
 
   @IsOptional()
-  @IsString()
-  otp?: string;
+  @IsNumber()
+  otp?: number;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
 
   @IsOptional()
   @IsString()

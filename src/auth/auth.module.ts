@@ -6,15 +6,18 @@ import { CustomerAuthService } from './customer-auth.service';
 import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { CustomerModule } from '../customer/customer.module';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
+import { AuthController } from './auth.controller';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Customer } from 'src/customer/entities/customer.entity';
 
 @Module({
   imports: [
+    TypeOrmModule.forFeature([Customer]),
     PassportModule,
     forwardRef(() => CustomerModule), // Use forwardRef to avoid circular dependency
-    ConfigModule,
+
     JwtModule.registerAsync({
-      imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
         signOptions: { expiresIn: '1d' },
@@ -22,6 +25,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
       inject: [ConfigService],
     }),
   ],
+  controllers: [AuthController],
   providers: [CustomerAuthService, LocalStrategy, JwtStrategy],
   exports: [CustomerAuthService],
 })

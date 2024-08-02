@@ -9,6 +9,7 @@ import {
   Delete,
   UseGuards,
   HttpStatus,
+  Query,
 } from '@nestjs/common';
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
@@ -35,10 +36,23 @@ export class CustomerController {
 
   @UseGuards(JwtAuthGuard) // Protect this route with JWT authentication
   @Get()
-  async findAll() {
+  async findAll(
+    @Query('limit') limit: number = 10,
+    @Query('page') page: number = 10,
+    @Query('fields') fields?: string,
+  ) {
+    // Convert fields parameter to an array of fields
+    const selectFields = fields ? fields.split(',') : undefined;
+
+    const result = await this.customerService.findAll(
+      +limit,
+      +page,
+      selectFields,
+    );
+
     return {
       statusCode: HttpStatus.OK,
-      data: await this.customerService.findAll(),
+      data: result,
     };
   }
 
@@ -74,31 +88,35 @@ export class CustomerController {
 
   @Public()
   @Post('send-otp')
-  async sendOtp(@Body('phone') phone: string) {
+  async sendOtp(
+    @Body('phone') phone: string,
+    @Body('email') email: string = null,
+  ) {
     return {
       statusCode: HttpStatus.ACCEPTED,
-      data: await this.customerService.sendOtp(phone),
+      data: await this.customerService.sendOtp(phone, email),
     };
   }
 
   @Public()
   @Post('verify-otp')
-  async verifyOtp(@Body('phone') phone: string, @Body('otp') otp: string) {
-    const customer = await this.customerService.verifyOtp(phone, otp);
+  async verifyOtp(
+    @Body('phone') phone: string,
+    @Body('email') email: string,
+    @Body('otp') otp: number,
+  ) {
+    const customer = await this.customerService.verifyOtp(phone, email, otp);
 
     if (!customer) {
       return {
-        statusCode: HttpStatus.BAD_REQUEST, // Specific status code
+        statusCode: HttpStatus.BAD_REQUEST,
         message: 'Invalid OTP or phone number.',
       };
+    } else {
+      return {
+        stautsCode: HttpStatus.OK,
+        message: 'OTP verified successfully',
+      };
     }
-
-    const token = await this.customerAuthService.login(customer);
-
-    return {
-      statusCode: HttpStatus.OK, // You can set different status codes based on the condition
-      customer: { id: customer.id, phone: customer.phone },
-      token,
-    };
   }
 }

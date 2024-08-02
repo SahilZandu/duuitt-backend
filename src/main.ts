@@ -25,7 +25,7 @@ async function bootstrap() {
     await app.listen(3000);
     logger.info('Application is running on port 3000');
   } catch (error) {
-    logger.error('Error starting the application', error.stack);
+    logger.error('Error starting the application', error.stack, error);
     process.exit(1);
   }
 }

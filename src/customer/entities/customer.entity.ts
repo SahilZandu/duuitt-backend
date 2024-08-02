@@ -10,8 +10,11 @@ export class Customer {
   @Column({ type: 'string', nullable: true })
   phone: string;
 
+  @Column({ type: 'number', nullable: true })
+  otp: number;
+
   @Column({ type: 'string', nullable: true })
-  otp: string;
+  email: string;
 
   @Column({ type: 'date', nullable: true })
   otpExpiresAt: Date;
@@ -30,4 +33,7 @@ export class Customer {
 
   @Column({ type: 'string', nullable: true })
   password?: string;
+
+  @Column({ type: 'boolean', nullable: true })
+  isLoggedIn?: boolean;
 }
