@@ -12,7 +12,11 @@ import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 // import { v4 as uuidv4 } from 'uuid';
 import { EmailService } from 'src/common/utilities/send_emails';
-import { encryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
+import {
+  decryptPassword,
+  encryptPassword,
+} from 'src/common/utilities/encrypting_&_decrypting_password';
+import { ObjectId } from 'mongodb';
 
 @Injectable()
 export class CustomerService {
@@ -29,7 +33,7 @@ export class CustomerService {
 
     if (createCustomerDto.phone) {
       existingCustomer = await this.customerRepository.findOne({
-        where: { phone: createCustomerDto.phone },
+        where: { phone: createCustomerDto.phone, isDeleted: false },
       });
     } else if (createCustomerDto.email) {
       if (!createCustomerDto.password) {
@@ -39,7 +43,7 @@ export class CustomerService {
         throw new BadRequestException('Password should be a string');
       }
       existingCustomer = await this.customerRepository.findOne({
-        where: { email: createCustomerDto.email },
+        where: { email: createCustomerDto.email, isDeleted: false },
       });
     } else {
       throw new BadRequestException('Please provide either phone or email');
@@ -56,17 +60,19 @@ export class CustomerService {
         newCustomer = this.customerRepository.create({
           ...createCustomerDto,
           password: encryptedPassword,
+          isDeleted: false,
         });
         await this.customerRepository.save({
           ...createCustomerDto,
           password: encryptedPassword,
+          isDeleted: false,
         });
       }
-      const { id, email, lastLogin, orderId, phone } = newCustomer;
-      return { id, email, lastLogin, orderId, phone };
+      const { _id, email, lastLogin, orderId, phone } = newCustomer;
+      return { _id, email, lastLogin, orderId, phone };
     } else {
-      const { id, email, lastLogin, orderId, phone } = existingCustomer;
-      return { id, email, lastLogin, orderId, phone };
+      const { _id, email, lastLogin, orderId, phone } = existingCustomer;
+      return { _id, email, lastLogin, orderId, phone };
     }
   }
 
@@ -81,9 +87,12 @@ export class CustomerService {
         : undefined;
 
     const [customers, total] = await this.customerRepository.findAndCount({
+      where: {
+        isDeleted: false,
+      },
       skip,
       take: limit,
-      order: { id: 'ASC' },
+      order: { _id: 'ASC' },
       select,
     });
 
@@ -95,41 +104,42 @@ export class CustomerService {
     };
   }
 
-  // finding specific customer by it's id
-  async findOne(id: string) {
+  // finding specific customer by it's _id
+  async findOne(_id: string) {
     const customer = await this.customerRepository.findOne({
-      where: { id: id as any },
+      where: { _id: new ObjectId(_id), isDeleted: false },
     });
     if (!customer) {
-      throw new NotFoundException(`Customer with ID ${id} not found`);
+      throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
     return { data: customer, status: HttpStatus.ACCEPTED };
   }
 
   // updating a customer
-  async update(id: string, updateCustomerDto: UpdateCustomerDto) {
+  async update(_id: string, updateCustomerDto: UpdateCustomerDto) {
     const customer = await this.customerRepository.preload({
-      id,
+      _id: new ObjectId(_id),
       ...updateCustomerDto,
     });
 
     if (!customer) {
-      throw new NotFoundException(`Customer with ID ${id} not found`);
+      throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
 
     return this.customerRepository.save(customer);
   }
 
   // deleting a customer
-  async remove(id: string) {
+  async remove(_id: string) {
     const customer = await this.customerRepository.findOne({
-      where: { id: id as any },
+      where: { _id: new ObjectId(_id) },
     });
     if (!customer) {
-      throw new NotFoundException(`Customer with ID ${id} not found`);
+      throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
 
-    await this.customerRepository.remove(customer);
+    customer.isDeleted = true;
+    await this.customerRepository.save(customer);
     return { deleted: true };
   }
 
@@ -193,9 +203,13 @@ export class CustomerService {
     let customer: Customer;
 
     if (phone) {
-      customer = await this.customerRepository.findOne({ where: { phone } });
+      customer = await this.customerRepository.findOne({
+        where: { phone, isDeleted: false },
+      });
     } else if (email) {
-      customer = await this.customerRepository.findOne({ where: { email } });
+      customer = await this.customerRepository.findOne({
+        where: { email, isDeleted: false },
+      });
     } else {
       throw new BadRequestException(
         'Please provide either phone number or email',
@@ -234,11 +248,67 @@ export class CustomerService {
 
   // finding a customer by it's phone number
   async findOneByPhone(phone: string): Promise<Customer | undefined> {
-    return this.customerRepository.findOne({ where: { phone } });
+    return this.customerRepository.findOne({
+      where: { phone, isDeleted: false },
+    });
   }
 
   // finding a customer by it's email
   async findOneByEmail(email: string): Promise<Customer | undefined> {
-    return this.customerRepository.findOne({ where: { email } });
+    return this.customerRepository.findOne({
+      where: { email, isDeleted: false },
+    });
+  }
+
+  // change password
+  async changePassword(
+    phone: string,
+    oldPassword: string,
+    newPassword: string,
+    email?: string,
+  ) {
+    try {
+      let customer: Customer;
+      let decryptedPassword: string;
+      let encryptedPassword: string;
+
+      if (phone) {
+        customer = await this.findOneByPhone(phone);
+        decryptedPassword = await decryptPassword(
+          customer.password,
+          oldPassword,
+        );
+        if (decryptedPassword !== oldPassword) {
+          throw new BadRequestException(
+            'Invalid old password, Please provide correct password',
+          );
+        } else {
+          encryptedPassword = await encryptPassword(newPassword);
+          await this.customerRepository.update(
+            { phone },
+            { password: encryptedPassword },
+          );
+        }
+      } else if (email) {
+        customer = await this.findOneByEmail(email);
+        decryptedPassword = await decryptPassword(
+          customer.password,
+          oldPassword,
+        );
+        if (decryptedPassword !== oldPassword) {
+          throw new BadRequestException(
+            'Invalid old password, Please provide correct password',
+          );
+        } else {
+          encryptedPassword = await encryptPassword(newPassword);
+          await this.customerRepository.update(
+            { email },
+            { password: encryptedPassword },
+          );
+        }
+      }
+    } catch (error) {
+      throw new BadRequestException('Something went wrong');
+    }
   }
 }

@@ -5,7 +5,7 @@ import { ObjectId } from 'mongodb';
 @Entity()
 export class Customer {
   @ObjectIdColumn()
-  id: ObjectId;
+  _id: ObjectId;
 
   @Column({ type: 'string', nullable: true })
   phone: string;
@@ -36,4 +36,7 @@ export class Customer {
 
   @Column({ type: 'boolean', nullable: true })
   isLoggedIn?: boolean;
+
+  @Column({ type: 'boolean', default: false })
+  isDeleted?: boolean;
 }

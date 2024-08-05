@@ -22,7 +22,10 @@ import { EmailService } from './common/utilities/send_emails';
       ): Promise<TypeOrmModuleOptions> => ({
         type: 'mongodb',
         url: configService.get<string>('DB_URL'),
-        useNewUrlParser: true,
+        // host: 'localhost',
+        // username: 'eddy',
+        // // password: 'password',
+        // useNewUrlParser: true,
         useUnifiedTopology: true,
         entities: [Customer],
         synchronize: true,
