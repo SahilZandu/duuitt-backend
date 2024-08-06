@@ -34,7 +34,6 @@ export class CustomerController {
     };
   }
 
-  @UseGuards(JwtAuthGuard) // Protect this route with JWT authentication
   @Get()
   async findAll(
     @Query('limit') limit: number = 10,
@@ -56,7 +55,6 @@ export class CustomerController {
     };
   }
 
-  @UseGuards(JwtAuthGuard) // Protect this route with JWT authentication
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return {
@@ -65,7 +63,6 @@ export class CustomerController {
     };
   }
 
-  @UseGuards(JwtAuthGuard) // Protect this route with JWT authentication
   @Put(':id')
   async update(
     @Param('id') id: string,
@@ -77,7 +74,6 @@ export class CustomerController {
     };
   }
 
-  @UseGuards(JwtAuthGuard) // Protect this route with JWT authentication
   @Delete(':id')
   async remove(@Param('id') id: string) {
     return {
@@ -89,7 +85,7 @@ export class CustomerController {
   @Public()
   @Post('send-otp')
   async sendOtp(
-    @Body('phone') phone: string,
+    @Body('phone') phone: string = null,
     @Body('email') email: string = null,
   ) {
     return {
@@ -101,8 +97,8 @@ export class CustomerController {
   @Public()
   @Post('verify-otp')
   async verifyOtp(
-    @Body('phone') phone: string,
-    @Body('email') email: string,
+    @Body('phone') phone: string = null,
+    @Body('email') email: string = null,
     @Body('otp') otp: number,
   ) {
     const customer = await this.customerService.verifyOtp(phone, email, otp);
@@ -118,5 +114,33 @@ export class CustomerController {
         message: 'OTP verified successfully',
       };
     }
+  }
+
+  @Post('change-password')
+  async changePassword(
+    @Body('phone') phone: string = null,
+    @Body('oldPassword') oldPassword: string,
+    @Body('newPassword') newPassword: string,
+    @Body('email') email: string = null,
+  ) {
+    console.log(
+      'phone -- ',
+      phone,
+      'oldPassword -- ',
+      oldPassword,
+      'newPassword -- ',
+      newPassword,
+      'email -- ',
+      email,
+    );
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.changePassword(
+        phone,
+        oldPassword,
+        newPassword,
+        email,
+      ),
+    };
   }
 }

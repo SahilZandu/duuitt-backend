@@ -69,14 +69,15 @@ export class CustomerAuthService {
     const payload = {
       email: customer.email,
       phone: customer.phone,
-      sub: customer.id,
+      sub: customer._id,
     };
+    console.log('login time payload -- ', payload);
     const token: string = this.jwtService.sign(payload);
     await this.customerRepository.update(
       {
         [customer.phone ? 'phone' : 'email']: customer.phone || customer.email,
       },
-      { token, isLoggedIn: true },
+      { token },
     );
     return {
       access_token: token,

@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'crypto';
 import { promisify } from 'util';
 
@@ -46,7 +47,6 @@ export const decryptPassword = async (
 
     return decrypted;
   } catch (error) {
-    console.error('Decryption error:', error);
-    throw error;
+    throw new BadRequestException('Provided password is not correct');
   }
 };
