@@ -12,6 +12,7 @@ import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
+import { ParcelModule } from './parcel/parcel.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { EmailService } from './common/utilities/send_emails';
     }),
     AuthModule,
     CustomerModule,
+    ParcelModule,
   ],
   providers: [
     {
