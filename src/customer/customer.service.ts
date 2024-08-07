@@ -71,12 +71,17 @@ export class CustomerService {
           isDeleted: false,
         });
       }
-      const { _id, email, lastLogin, orderId, phone } = newCustomer;
-      return { _id, email, lastLogin, orderId, phone };
+      const { _id, email, lastLogin, phone } = newCustomer;
+      return { _id, email, lastLogin, phone };
     } else {
-      const { _id, email, lastLogin, orderId, phone } = existingCustomer;
-      return { _id, email, lastLogin, orderId, phone };
+      const { _id, email, lastLogin, phone } = existingCustomer;
+      return { _id, email, lastLogin, phone };
     }
+  }
+
+  async detail(request) {
+    //console.log("request-----",request);
+    return this.customerRepository.findOneBy({ token: request.user.token });
   }
 
   // Finding customers with limit and skip for pagination and selective field retrieval

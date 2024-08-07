@@ -10,6 +10,7 @@ import {
   HttpStatus,
   Query,
   Req,
+  Req,
 } from '@nestjs/common';
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
@@ -48,7 +49,11 @@ export class CustomerController {
       data: result,
     };
   }
-
+  @Get('detail')
+  async customerDetail(@Req() request: Request) {
+    const response = await this.customerService.detail(request);
+    return { data: response };
+  }
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return {

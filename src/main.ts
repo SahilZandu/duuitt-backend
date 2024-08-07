@@ -8,6 +8,7 @@ async function bootstrap() {
   try {
     const app = await NestFactory.create(AppModule);
     app.useGlobalPipes(new ValidationPipe());
+    app.useGlobalPipes(new ValidationPipe());
     app.useLogger({
       log: (message: string, context: string) => {
         logger.info(`[${context}] ${message}`);
