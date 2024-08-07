@@ -36,5 +36,5 @@ export class Customer {
   isDeleted?: boolean;
 
   @Column({ type: 'json', nullable: true })
-  addresses: { street: string; city: string; zip: string }[]; // Array of objects
+  addresses: { title:string , lat_long:any; formatted_address:string   }[]; // Array of objects
 }
