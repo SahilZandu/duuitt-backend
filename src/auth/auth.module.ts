@@ -1,21 +1,23 @@
 // src/auth/auth.module.ts
-import { Module, forwardRef } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
-import { CustomerAuthService } from './customer-auth.service';
 import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { CustomerModule } from '../customer/customer.module';
 import { ConfigService } from '@nestjs/config';
 import { AuthController } from './auth.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Customer } from 'src/customer/entities/customer.entity';
+import { AuthService } from './auth.service';
+import { RidersService } from 'src/riders/riders.service';
+import { Rider } from 'src/riders/entities/rider.entity';
+import { CustomerService } from 'src/customer/customer.service';
+import { EmailService } from 'src/common/utilities/send_emails';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Customer]),
+    TypeOrmModule.forFeature([Customer, Rider]),
     PassportModule,
-    forwardRef(() => CustomerModule), // Use forwardRef to avoid circular dependency
 
     JwtModule.registerAsync({
       useFactory: async (configService: ConfigService) => ({
@@ -26,7 +28,14 @@ import { Customer } from 'src/customer/entities/customer.entity';
     }),
   ],
   controllers: [AuthController],
-  providers: [CustomerAuthService, LocalStrategy, JwtStrategy],
-  exports: [CustomerAuthService],
+  providers: [
+    AuthService,
+    RidersService,
+    CustomerService,
+    EmailService,
+    LocalStrategy,
+    JwtStrategy,
+  ],
+  exports: [AuthService],
 })
 export class AuthModule {}

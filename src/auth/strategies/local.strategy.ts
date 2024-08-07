@@ -1,46 +1,54 @@
-// src/auth/strategies/local.strategy.ts
 import { Strategy } from 'passport-local';
 import { PassportStrategy } from '@nestjs/passport';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { CustomerAuthService } from '../customer-auth.service';
+import { Request } from 'express';
+import { AuthService } from '../auth.service';
 
 @Injectable()
 export class LocalStrategy extends PassportStrategy(Strategy) {
-  constructor(private authService: CustomerAuthService) {
+  constructor(
+    private authService: AuthService,
+    // private riderAuthService: RiderAuthService,
+  ) {
     super({
-      usernameField: 'username',
+      usernameField: 'username', // Can be email or phone number
       passwordField: 'password',
+      passReqToCallback: true, // Pass the request to the callback to access 'type'
     });
   }
 
-  async validate(username: string, password?: string): Promise<any> {
-    console.log('LocalStrategy validate:', { username, password });
-    let customer;
+  async validate(
+    req: Request,
+    username: string,
+    password: string,
+  ): Promise<any> {
+    const { type } = req.body;
+    let user;
+
+    console.log('Passport Validate :', { type, username, password });
 
     if (this.isEmail(username)) {
-      // Email-based login
-      console.log('email based login');
+      // Email-based login for customer
       if (!password) {
         throw new UnauthorizedException(
           'Password is required for email login.',
         );
       }
-      customer = await this.authService.validateCustomerByEmail(
+      user = await this.authService.validateCustomerByEmail(
+        type,
         username,
         password,
       );
     } else {
-      // Phone number-based login
-      console.log('phone no based login');
-      customer = await this.authService.validateCustomerByPhone(username);
+      // Phone number-based login for customer
+      user = await this.authService.validateCustomerByPhone(type, username);
     }
 
-    if (!customer) {
+    if (!user) {
       throw new UnauthorizedException('Invalid credentials.');
     }
 
-    console.log('Customer authenticated:', customer);
-    return customer;
+    return user;
   }
 
   private isEmail(username: string): boolean {

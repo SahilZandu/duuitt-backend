@@ -39,9 +39,9 @@ export class CustomerService {
       if (!createCustomerDto.password) {
         throw new BadRequestException('Please provide password');
       }
-      if (typeof createCustomerDto.password !== 'string') {
-        throw new BadRequestException('Password should be a string');
-      }
+      // if (typeof createCustomerDto.password !== 'string') {
+      //   throw new BadRequestException('Password should be a string');
+      // }
       existingCustomer = await this.customerRepository.findOne({
         where: { email: createCustomerDto.email, isDeleted: false },
       });
@@ -52,7 +52,10 @@ export class CustomerService {
     if (!existingCustomer) {
       if (createCustomerDto.phone) {
         newCustomer = this.customerRepository.create(createCustomerDto);
-        await this.customerRepository.save(newCustomer);
+        await this.customerRepository.save({
+          ...newCustomer,
+          isDeleted: false,
+        });
       } else if (createCustomerDto.email) {
         const encryptedPassword = await encryptPassword(
           createCustomerDto.password,
@@ -116,7 +119,10 @@ export class CustomerService {
   }
 
   // updating a customer
-  async update(_id: string, updateCustomerDto: UpdateCustomerDto) {
+  async update(req: any, _id: string, updateCustomerDto: UpdateCustomerDto) {
+    if (req.user.id !== _id) {
+      throw new BadRequestException('Invalid token');
+    }
     const customer = await this.customerRepository.preload({
       _id: new ObjectId(_id),
       ...updateCustomerDto,
@@ -130,7 +136,10 @@ export class CustomerService {
   }
 
   // deleting a customer
-  async remove(_id: string) {
+  async remove(req: any, _id: string) {
+    if (req.user.id !== _id) {
+      throw new BadRequestException('Invalid token');
+    }
     const customer = await this.customerRepository.findOne({
       where: { _id: new ObjectId(_id) },
     });

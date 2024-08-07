@@ -8,6 +8,7 @@ import {
   IsNotEmpty,
   IsEmail,
   IsNumber,
+  Length,
 } from 'class-validator';
 
 export class CreateCustomerDto {
@@ -41,5 +42,6 @@ export class CreateCustomerDto {
   @IsOptional()
   @IsString({ message: 'Password must be a string' })
   @IsNotEmpty({ message: 'Password cannot be empty' })
+  @Length(6, 50)
   password?: string;
 }

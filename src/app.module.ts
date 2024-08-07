@@ -12,6 +12,9 @@ import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
+import { DocumentsModule } from './documents/documents.module';
+import { RidersModule } from './riders/riders.module';
+import { Rider } from './riders/entities/rider.entity';
 
 @Module({
   imports: [
@@ -27,13 +30,15 @@ import { EmailService } from './common/utilities/send_emails';
         // // password: 'password',
         // useNewUrlParser: true,
         useUnifiedTopology: true,
-        entities: [Customer],
+        entities: [Customer, Rider],
         synchronize: true,
       }),
       inject: [ConfigService],
     }),
     AuthModule,
     CustomerModule,
+    DocumentsModule,
+    RidersModule,
   ],
   providers: [
     {
