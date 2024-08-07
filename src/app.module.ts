@@ -16,6 +16,8 @@ import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
 import { ParcelOrdersModule } from './parcel_orders/parcel_orders.module';
 import { Rider } from './riders/entities/rider.entity';
+import { RidersModule } from './riders/riders.module';
+import { DocumentsModule } from './documents/documents.module';
 
 @Module({
   imports: [
@@ -36,6 +38,8 @@ import { Rider } from './riders/entities/rider.entity';
     CustomerModule,
     ParcelModule,
     ParcelOrdersModule,
+    RidersModule,
+    DocumentsModule,
   ],
   providers: [
     {

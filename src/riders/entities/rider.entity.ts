@@ -31,4 +31,7 @@ export class Rider {
 
   @Column({ type: 'string', nullable: true })
   token?: string;
+
+  @Column({ type: 'date', nullable: true })
+  lastLogin: Date;
 }

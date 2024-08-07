@@ -101,7 +101,7 @@ export class AuthService {
           [customer.phone ? 'phone' : 'email']:
             customer.phone || customer.email,
         },
-        { token },
+        { token, lastLogin: new Date() },
       );
       return {
         access_token: token,
@@ -122,7 +122,7 @@ export class AuthService {
         {
           [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
         },
-        { token },
+        { token, lastLogin: new Date() },
       );
       return {
         access_token: token,
