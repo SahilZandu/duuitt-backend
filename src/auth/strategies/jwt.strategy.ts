@@ -23,21 +23,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(req: any, payload: any) {
-    console.log('jwt service is getting verified here', payload.sub);
-
-    // Extract the token from the request header
-    const token = req.headers.authorization.split(' ')[1];
-    console.log('Token:', token);
-
+    console.log('payload at the time of validating jwt token -- ', payload);
     try {
-      const customer = await this.customerRepository.findOne({
-        where: { _id: new ObjectId(payload.sub) },
-      });
-      if (token && token === customer.token) {
-        return { id: payload.sub ,'token':customer.token};
-      } else {
-        throw new BadRequestException('Invalid token');
-      }
+      return { id: payload.sub };
     } catch (error) {
       console.error('Error validating token:', error);
       throw new BadRequestException('Error validating token');

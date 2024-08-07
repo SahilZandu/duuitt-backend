@@ -7,25 +7,18 @@ import {
   Param,
   Put,
   Delete,
-  UseGuards,
   HttpStatus,
   Query,
-  Req
+  Req,
 } from '@nestjs/common';
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
-import { CustomerAuthService } from '../auth/customer-auth.service';
 import { Public } from 'src/common/decorators/public.decorator';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 @Controller('customers')
 export class CustomerController {
-  constructor(
-    private readonly customerService: CustomerService,
-    private readonly customerAuthService: CustomerAuthService,
-  ) {}
-
+  constructor(private readonly customerService: CustomerService) {}
   @Public() // This route is accessible without authentication
   @Post()
   async create(@Body() createCustomerDto: CreateCustomerDto) {
@@ -34,7 +27,7 @@ export class CustomerController {
       data: await this.customerService.create(createCustomerDto),
     };
   }
- 
+
   @Get()
   async findAll(
     @Query('limit') limit: number = 10,
@@ -56,10 +49,9 @@ export class CustomerController {
     };
   }
   @Get('detail')
- async customerDetail(@Req() request:Request){
-    const response = await this.customerService.detail(request);   
-    return {data:response}
-
+  async customerDetail(@Req() request: Request) {
+    const response = await this.customerService.detail(request);
+    return { data: response };
   }
   @Get(':id')
   async findOne(@Param('id') id: string) {
@@ -73,18 +65,19 @@ export class CustomerController {
   async update(
     @Param('id') id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
+    @Req() req: Request,
   ) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.customerService.update(id, updateCustomerDto),
+      data: await this.customerService.update(req, id, updateCustomerDto),
     };
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string) {
+  async remove(@Req() req: Request, @Param('id') id: string) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.customerService.remove(id),
+      data: await this.customerService.remove(req, id),
     };
   }
 
@@ -129,16 +122,6 @@ export class CustomerController {
     @Body('newPassword') newPassword: string,
     @Body('email') email: string = null,
   ) {
-    console.log(
-      'phone -- ',
-      phone,
-      'oldPassword -- ',
-      oldPassword,
-      'newPassword -- ',
-      newPassword,
-      'email -- ',
-      email,
-    );
     return {
       statusCode: HttpStatus.OK,
       data: await this.customerService.changePassword(

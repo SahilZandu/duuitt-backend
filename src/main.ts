@@ -2,7 +2,8 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { logger } from './logger.config'; // Import your logger configuration
- import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
+
 async function bootstrap() {
   try {
     const app = await NestFactory.create(AppModule);

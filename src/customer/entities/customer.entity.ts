@@ -22,12 +22,8 @@ export class Customer {
   @Column({ type: 'string', nullable: true })
   token: string;
 
-  @Column({ type: 'boolean', default: false })
-  isTokenVerified?: boolean;
-
   @Column({ type: 'date', nullable: true })
   lastLogin: Date;
-
 
   @Column({ type: 'string', nullable: true })
   password?: string;

@@ -15,6 +15,9 @@ import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
 import { ParcelOrdersModule } from './parcel_orders/parcel_orders.module';
+import { Rider } from './riders/entities/rider.entity';
+import { RidersModule } from './riders/riders.module';
+import { DocumentsModule } from './documents/documents.module';
 
 @Module({
   imports: [
@@ -25,12 +28,8 @@ import { ParcelOrdersModule } from './parcel_orders/parcel_orders.module';
       ): Promise<TypeOrmModuleOptions> => ({
         type: 'mongodb',
         url: configService.get<string>('DB_URL'),
-        // host: 'localhost',
-        // username: 'eddy',
-        // // password: 'password',
-        // useNewUrlParser: true,
         useUnifiedTopology: true,
-        entities: [Customer,Parcel],
+        entities: [Customer, Parcel, Rider],
         synchronize: true,
       }),
       inject: [ConfigService],
@@ -39,6 +38,8 @@ import { ParcelOrdersModule } from './parcel_orders/parcel_orders.module';
     CustomerModule,
     ParcelModule,
     ParcelOrdersModule,
+    RidersModule,
+    DocumentsModule,
   ],
   providers: [
     {

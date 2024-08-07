@@ -1,17 +1,17 @@
 // src/auth/auth.controller.ts
-import { Controller, Post, Body, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, UseGuards, Request } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Public } from 'src/common/decorators/public.decorator';
-import { CustomerAuthService } from '../auth/customer-auth.service';
+import { AuthService } from './auth.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly customerAuthService: CustomerAuthService) {}
+  constructor(private readonly authService: AuthService) {}
 
   @Public()
   @UseGuards(AuthGuard('local'))
   @Post('login')
   async login(@Request() req) {
-    return this.customerAuthService.login(req.user);
+    return this.authService.login(req);
   }
 }
