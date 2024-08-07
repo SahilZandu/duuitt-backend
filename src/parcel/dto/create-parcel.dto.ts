@@ -1,16 +1,22 @@
 import {
     IsString,
     IsNumber,
-    IsNotEmpty
+    IsNotEmpty,
+    IsMongoId
   } from 'class-validator';
   
 export class CreateParcelDto {
   @IsNumber()
   @IsNotEmpty()
-  weight: string;
+  weight: number;
 
   @IsString()
   @IsNotEmpty()
   type:string
+
+  @IsMongoId()
+  @IsNotEmpty()
+  customer_id: string;
+
 
 }

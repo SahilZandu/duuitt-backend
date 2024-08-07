@@ -30,16 +30,9 @@ export class CreateCustomerDto {
   @IsDate()
   lastLogin?: Date;
 
-  @IsOptional()
-  @IsUUID('4', { message: 'Invalid order ID' })
-  orderId?: string;
-
-  @IsOptional()
-  @IsBoolean({ message: 'Request new password change must be a boolean value' })
-  requestNewPasswordChange?: boolean;
-
-  @IsOptional()
+  @IsOptional({ message: 'Password cannot be empty' })
   @IsString({ message: 'Password must be a string' })
-  @IsNotEmpty({ message: 'Password cannot be empty' })
   password?: string;
+
+
 }

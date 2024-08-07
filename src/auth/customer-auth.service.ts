@@ -20,12 +20,12 @@ export class CustomerAuthService {
   async validateCustomerByPhone(phone: string): Promise<any> {
     console.log(
       '🚀 ~ CustomerAuthService ~ validateCustomerByPhone ~ phone:',
-      phone,
+      phone,'hjgfvd'
     );
     const customer = await this.customerService.findOneByPhone(phone);
     console.log(
       '🚀 ~ CustomerAuthService ~ validateCustomerByPhone ~ customer:',
-      customer,
+      customer,"hhkjhkhkhkjhjkj"
     );
     if (customer) {
       // Returning the customer without the password
@@ -63,9 +63,6 @@ export class CustomerAuthService {
   }
 
   async login(customer: any) {
-    if (customer.isLoggedIn) {
-      throw new BadRequestException('You are already logged in');
-    }
     const payload = {
       email: customer.email,
       phone: customer.phone,

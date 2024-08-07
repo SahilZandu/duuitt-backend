@@ -22,21 +22,19 @@ export class Customer {
   @Column({ type: 'string', nullable: true })
   token: string;
 
+  @Column({ type: 'boolean', default: false })
+  isTokenVerified?: boolean;
+
   @Column({ type: 'date', nullable: true })
   lastLogin: Date;
 
-  @Column({ type: 'string', nullable: true })
-  orderId: string;
-
-  @Column({ type: 'boolean', nullable: true })
-  requestNewPasswordChange?: boolean;
 
   @Column({ type: 'string', nullable: true })
   password?: string;
 
-  @Column({ type: 'boolean', nullable: true })
-  isLoggedIn?: boolean;
-
   @Column({ type: 'boolean', default: false })
   isDeleted?: boolean;
+
+  @Column({ type: 'json', nullable: true })
+  addresses: { street: string; city: string; zip: string }[]; // Array of objects
 }

@@ -33,12 +33,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       const customer = await this.customerRepository.findOne({
         where: { _id: new ObjectId(payload.sub) },
       });
-
-      console.log('Querying customer with _id:', payload.sub);
-      console.log('Customer result:', customer);
-
       if (token && token === customer.token) {
-        return { id: payload.sub };
+        return { id: payload.sub ,'token':customer.token};
       } else {
         throw new BadRequestException('Invalid token');
       }

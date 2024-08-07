@@ -52,7 +52,7 @@ export class CustomerService {
     if (!existingCustomer) {
       if (createCustomerDto.phone) {
         newCustomer = this.customerRepository.create(createCustomerDto);
-        await this.customerRepository.save(newCustomer);
+        await this.customerRepository.save({...newCustomer, isDeleted:false});
       } else if (createCustomerDto.email) {
         const encryptedPassword = await encryptPassword(
           createCustomerDto.password,
@@ -68,14 +68,19 @@ export class CustomerService {
           isDeleted: false,
         });
       }
-      const { _id, email, lastLogin, orderId, phone } = newCustomer;
-      return { _id, email, lastLogin, orderId, phone };
+      const { _id, email, lastLogin,  phone } = newCustomer;
+      return { _id, email, lastLogin,  phone };
     } else {
-      const { _id, email, lastLogin, orderId, phone } = existingCustomer;
-      return { _id, email, lastLogin, orderId, phone };
+      const { _id, email, lastLogin,  phone } = existingCustomer;
+      return { _id, email, lastLogin,  phone };
     }
   }
 
+ async detail(request){
+    //console.log("request-----",request);
+    return this.customerRepository.findOneBy({"token":request.user.token})
+     
+  }
   // Finding customers with limit and skip for pagination and selective field retrieval
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
     const skip = (page - 1) * limit;

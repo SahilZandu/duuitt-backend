@@ -4,19 +4,23 @@ import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Parcel } from './entities/parcel.entity';
-import { Customer } from '../customer/entities/customer.entity';
+import { CustomerService } from '../customer/customer.service';
+
 @Injectable()
 export class ParcelService {
   constructor(
     @InjectRepository(Parcel)
-    @InjectRepository(Customer)
-  private readonly parcelRepository: Repository<Parcel>,
-  private readonly customerRepository: Repository<Customer>,
+    private readonly parcelRepository: Repository<Parcel>,
+    private readonly customerService:CustomerService
+
  ){}
-  create(createParcelDto,request) {
-    
-   this.parcelRepository.create(createParcelDto)
-    return 'This action adds a new parcel';
+ async create(createParcelDto:any,request:any) {
+    console.log(createParcelDto);
+  let data=await this.customerService.detail(request)
+     // console.log("hiiiii",data.token);
+      
+   let data2= await this.parcelRepository.save({...createParcelDto, "customer":data._id})
+     return data2;
   }
 
   findAll() {

@@ -8,11 +8,13 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm'; // Import DataSource
 import { Customer } from './customer/entities/customer.entity';
+import { Parcel } from './parcel/entities/parcel.entity';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
+import { ParcelOrdersModule } from './parcel_orders/parcel_orders.module';
 
 @Module({
   imports: [
@@ -28,7 +30,7 @@ import { ParcelModule } from './parcel/parcel.module';
         // // password: 'password',
         // useNewUrlParser: true,
         useUnifiedTopology: true,
-        entities: [Customer],
+        entities: [Customer,Parcel],
         synchronize: true,
       }),
       inject: [ConfigService],
@@ -36,6 +38,7 @@ import { ParcelModule } from './parcel/parcel.module';
     AuthModule,
     CustomerModule,
     ParcelModule,
+    ParcelOrdersModule,
   ],
   providers: [
     {
