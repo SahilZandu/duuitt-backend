@@ -15,6 +15,7 @@ import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
 import { ParcelOrdersModule } from './parcel_orders/parcel_orders.module';
+import { Rider } from './riders/entities/rider.entity';
 
 @Module({
   imports: [
@@ -30,7 +31,7 @@ import { ParcelOrdersModule } from './parcel_orders/parcel_orders.module';
         // // password: 'password',
         // useNewUrlParser: true,
         useUnifiedTopology: true,
-        entities: [Customer, Parcel],
+        entities: [Customer, Parcel, Rider],
         synchronize: true,
       }),
       inject: [ConfigService],
