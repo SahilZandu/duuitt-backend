@@ -53,6 +53,15 @@ export class CustomerController {
     const response = await this.customerService.detail(request);
     return { data: response };
   }
+
+  @Get('customer-detail')
+  async customerInfo(@Req() req: any) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.getLoggedInCustomerInfo(req),
+    };
+  }
+
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return {

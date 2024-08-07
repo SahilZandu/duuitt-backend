@@ -17,6 +17,7 @@ import {
   encryptPassword,
 } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { ObjectId } from 'mongodb';
+import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 
 @Injectable()
 export class CustomerService {
@@ -175,7 +176,7 @@ export class CustomerService {
 
     if (customer) {
       // Generate a 4-digit numeric OTP
-      otp = this.generateNumericOtp(4);
+      otp = generateNumericOtp(4);
 
       if (phone) {
         // Update OTP and expiration time in the database
@@ -205,25 +206,14 @@ export class CustomerService {
     }
   }
 
-  // Utility function to generate a numeric OTP of a specific length
-  private generateNumericOtp(length: number): number {
-    const min = Math.pow(10, length - 1);
-    const max = Math.pow(10, length) - 1;
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-  }
-
   // verifying an OTP sent to a customer
   async verifyOtp(phone?: string, email?: string, otp?: number) {
     let customer: Customer;
 
     if (phone) {
-      customer = await this.customerRepository.findOne({
-        where: { phone, isDeleted: false },
-      });
+      customer = await this.findOneByPhone(phone);
     } else if (email) {
-      customer = await this.customerRepository.findOne({
-        where: { email, isDeleted: false },
-      });
+      customer = await this.findOneByEmail(email);
     } else {
       throw new BadRequestException(
         'Please provide either phone number or email',
@@ -324,5 +314,23 @@ export class CustomerService {
     } catch (error) {
       throw new BadRequestException('Something went wrong');
     }
+  }
+
+  // getting loggedInCustomerInfo
+  async getLoggedInCustomerInfo(req: any) {
+    const customerId = req.user.id;
+    console.log(
+      '🚀 ~ CustomerService ~ getLoggedInCustomerInfo ~ customerId:',
+      customerId,
+    );
+    return await this.customerRepository.findOne({
+      where: { _id: new ObjectId(customerId) },
+      select: {
+        _id: true,
+        phone: true,
+        email: true,
+        addresses: true,
+      },
+    });
   }
 }

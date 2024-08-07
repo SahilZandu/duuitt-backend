@@ -17,8 +17,8 @@ export class Rider {
   @Column({ type: 'number' })
   otp?: number;
 
-  @Column({ default: false })
-  isOtpVerified?: boolean;
+  @Column({ type: 'date', nullable: true })
+  otpExpiresAt: Date;
 
   @Column({ type: 'string', nullable: true })
   firstName?: string;

@@ -8,6 +8,7 @@ import {
   Delete,
   Query,
   HttpStatus,
+  Req,
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
@@ -20,8 +21,8 @@ export class RidersController {
 
   @Public()
   @Post()
-  create(@Body() createRiderDto: CreateRiderDto) {
-    return this.ridersService.create(createRiderDto);
+  async create(@Body() createRiderDto: CreateRiderDto) {
+    return await this.ridersService.create(createRiderDto);
   }
 
   @Get()
@@ -45,18 +46,61 @@ export class RidersController {
     };
   }
 
+  @Get('rider-details')
+  async riderInfo(@Req() req: Request) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.ridersService.getLoggedInCustomerInfo(req),
+    };
+  }
+
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.ridersService.findOne(+id);
+  async findOne(@Req() req: Request, @Param('id') id: string) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.ridersService.findOne(req, id),
+    };
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateRiderDto: UpdateRiderDto) {
-    return this.ridersService.update(+id, updateRiderDto);
+  async update(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() updateRiderDto: UpdateRiderDto,
+  ) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.ridersService.update(req, id, updateRiderDto),
+    };
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.ridersService.remove(+id);
+  @Public()
+  @Post('send-otp')
+  async sendOtp(
+    @Body('phone') phone: string = null,
+    @Body('email') email: string = null,
+  ) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.ridersService.sendOtp(phone, email),
+    };
   }
+
+  @Public()
+  @Post('verify-otp')
+  async verifyOtp(
+    @Body('phone') phone: string = null,
+    @Body('email') email: string = null,
+    @Body('otp') otp: number = null,
+  ) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.ridersService.verifyOtp(phone, email, otp),
+    };
+  }
+
+  // @Delete(':id')
+  // async remove(@Req() req: Request, @Param('id') id: string) {
+  //   return await this.ridersService.remove(req, id);
+  // }
 }
