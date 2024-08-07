@@ -10,7 +10,6 @@ import {
   HttpStatus,
   Query,
   Req,
-  Req,
 } from '@nestjs/common';
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
