@@ -26,10 +26,6 @@ import { Rider } from './riders/entities/rider.entity';
       ): Promise<TypeOrmModuleOptions> => ({
         type: 'mongodb',
         url: configService.get<string>('DB_URL'),
-        // host: 'localhost',
-        // username: 'eddy',
-        // // password: 'password',
-        // useNewUrlParser: true,
         useUnifiedTopology: true,
         entities: [Customer, Parcel, Rider],
         synchronize: true,
