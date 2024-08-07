@@ -28,7 +28,6 @@ export class Customer {
   @Column({ type: 'date', nullable: true })
   lastLogin: Date;
 
-
   @Column({ type: 'string', nullable: true })
   password?: string;
 

@@ -19,8 +19,8 @@ export class CreateRiderDto {
   @IsOptional()
   email?: string;
 
-  @IsString()
-  @IsOptional()
+  @IsOptional({ message: 'Password cannot be empty' })
+  @IsString({ message: 'Password must be a string' })
   @Length(6, 50)
   password?: string;
 
