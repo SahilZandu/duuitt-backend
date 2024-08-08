@@ -24,16 +24,27 @@ export class RidersService {
     try {
       let rider: Rider;
       let encryptedPassword: string;
+      let riderToSave: Rider;
 
+      console.log('crateRiderDto', createRiderDto);
       if (createRiderDto.phone) {
         rider = await this.riderRepository.findOne({
           where: { phone: createRiderDto.phone },
         });
         if (!rider) {
-          this.riderRepository.save(createRiderDto);
-          return this.riderRepository.create(createRiderDto);
+          riderToSave = this.riderRepository.create({
+            ...createRiderDto,
+            createdAt: new Date(),
+          });
+          await this.riderRepository.save(riderToSave);
+          const { _id, email, lastLogin, phone } = riderToSave;
+          return { _id, email, lastLogin, phone };
+        } else {
+          const { _id, email, lastLogin, phone } = rider;
+          return { _id, email, lastLogin, phone };
         }
       } else if (createRiderDto.email) {
+        console.log('Coming here');
         if (!createRiderDto.password) {
           throw new BadRequestException('Please provide password');
         }
@@ -42,11 +53,17 @@ export class RidersService {
         });
         if (!rider) {
           encryptedPassword = await encryptPassword(createRiderDto.password);
-          this.riderRepository.save({
+          riderToSave = this.riderRepository.create({
             ...createRiderDto,
             password: encryptedPassword,
+            createdAt: new Date(),
           });
-          return this.riderRepository.create(createRiderDto);
+          this.riderRepository.save(riderToSave);
+          const { _id, email, lastLogin, phone } = riderToSave;
+          return { _id, email, lastLogin, phone };
+        } else {
+          const { _id, email, lastLogin, phone } = rider;
+          return { _id, email, lastLogin, phone };
         }
       } else {
         throw new BadRequestException(
@@ -54,7 +71,7 @@ export class RidersService {
         );
       }
     } catch (error) {
-      throw new BadRequestException('Something went wrong');
+      throw new BadRequestException(error.response);
     }
   }
 
@@ -82,13 +99,7 @@ export class RidersService {
     };
   }
 
-  async findOne(req: any, id: string) {
-    if (req.user.id !== id) {
-      throw new BadRequestException(
-        'You are not allowed to perform this action',
-      );
-    }
-
+  async findOne(id: string) {
     const rider = await this.riderRepository.findOne({
       where: { _id: new ObjectId(id) },
       select: ['_id', 'firstName', 'lastName', 'email', 'phone'],
@@ -101,20 +112,43 @@ export class RidersService {
     }
   }
 
-  async update(req: any, id: string, updateRiderDto: UpdateRiderDto) {
-    if (req.user.id !== id) {
-      throw new BadRequestException('Invalid token');
-    }
-    const customer = await this.riderRepository.preload({
+  async update(id: string, updateRiderDto: UpdateRiderDto) {
+    const rider = await this.riderRepository.preload({
       _id: new ObjectId(id),
       ...updateRiderDto,
+      updatedAt: new Date(),
     });
 
-    if (!customer) {
-      throw new NotFoundException(`Customer with ID ${id} not found`);
+    if (!rider) {
+      throw new NotFoundException(`Rider with ID ${id} not found`);
     }
 
-    return this.riderRepository.save(customer);
+    // Handle document timestamps
+    const updateFields = [
+      'vehicleRegistration',
+      'drivingLicense',
+      'aadhaar',
+      'panCard',
+      'registrationCertificate',
+      'vehicleInsurance',
+      'policeClearance',
+    ];
+
+    for (const field of updateFields) {
+      if (updateRiderDto.documents && updateRiderDto.documents[field]) {
+        if (rider.documents && rider.documents[field]) {
+          // Document already exists, update 'updatedAt'
+          rider.documents[field].updatedAt = new Date();
+        } else {
+          // Document is being uploaded for the first time, set 'uploadedAt'
+          if (!rider.documents) rider.documents = {};
+          if (!rider.documents[field]) rider.documents[field] = {};
+          rider.documents[field].uploadedAt = new Date();
+        }
+      }
+    }
+
+    return this.riderRepository.save(rider);
   }
 
   // async remove(req: any, id: string) {
@@ -136,11 +170,11 @@ export class RidersService {
   }
 
   // getting loggedInRiderInfo
-  async getLoggedInCustomerInfo(req: any) {
+  async getLoggedInRiderInfo(req: any) {
     const riderId = req.user.id;
 
     console.log(
-      '🚀 ~ RidersService ~ getLoggedInCustomerInfo ~ riderId:',
+      '🚀 ~ RidersService ~ getLoggedInRiderInfo ~ riderId:',
       riderId,
     );
 
@@ -201,10 +235,11 @@ export class RidersService {
     }
   }
 
-  // verifying an OTP sent to a customer
+  // verifying otp
   async verifyOtp(phone?: string, email?: string, otp?: number) {
     let rider: Rider;
 
+    // Find rider based on phone or email
     if (phone) {
       rider = await this.findOneByPhone(phone);
     } else if (email) {
@@ -215,12 +250,14 @@ export class RidersService {
       );
     }
 
+    // Check if rider exists and has an OTP
     if (!rider || rider.otp === null || rider.otpExpiresAt === null) {
       throw new BadRequestException(
         'OTP has not been generated for this phone number or email',
       );
     }
 
+    // Check if OTP has expired
     if (Date.now() > new Date(rider.otpExpiresAt).getTime()) {
       // Clear OTP and expiration time
       await this.riderRepository.update(
@@ -230,18 +267,36 @@ export class RidersService {
       throw new BadRequestException('OTP has expired');
     }
 
+    // Check if OTP is valid
     if (rider.otp !== otp) {
-      throw new BadRequestException('Invalid OTP');
+      // Increment number of attempts
+      rider.noOfTries += 1;
+
+      // Check if the maximum number of attempts has been reached
+      if (rider.noOfTries >= 3) {
+        // Clear OTP and expiration time
+        await this.riderRepository.update(
+          { [phone ? 'phone' : 'email']: phone || email },
+          { otp: null, otpExpiresAt: null, noOfTries: 0 }, // Reset attempts
+        );
+        throw new BadRequestException(
+          'Maximum OTP attempts reached. Please resend OTP.',
+        );
+      } else {
+        await this.riderRepository.update(
+          { [phone ? 'phone' : 'email']: phone || email },
+          { noOfTries: rider.noOfTries },
+        );
+        throw new BadRequestException('Invalid OTP');
+      }
     }
 
-    // OTP is valid, clear it from the database
+    // OTP is valid, clear it from the database and reset attempts
     await this.riderRepository.update(
       { [phone ? 'phone' : 'email']: phone || email },
-      { otp: null, otpExpiresAt: null },
+      { otp: null, otpExpiresAt: null, noOfTries: 0 }, // Reset attempts
     );
 
-    return await this.riderRepository.findOne({
-      where: { [phone ? 'phone' : 'email']: phone || email },
-    });
+    return { _id: rider._id, phone: rider.phone, email: rider.email };
   }
 }

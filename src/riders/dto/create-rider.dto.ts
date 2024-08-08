@@ -1,7 +1,6 @@
 import {
   IsString,
   IsEmail,
-  IsNotEmpty,
   IsDateString,
   IsBoolean,
   IsInt,
@@ -11,9 +10,8 @@ import {
 
 export class CreateRiderDto {
   @IsString()
-  @IsNotEmpty()
-  @Length(10, 15)
-  phone: string;
+  @IsOptional()
+  phone?: string;
 
   @IsEmail()
   @IsOptional()

@@ -22,7 +22,10 @@ export class RidersController {
   @Public()
   @Post()
   async create(@Body() createRiderDto: CreateRiderDto) {
-    return await this.ridersService.create(createRiderDto);
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.ridersService.create(createRiderDto),
+    };
   }
 
   @Get()
@@ -46,36 +49,35 @@ export class RidersController {
     };
   }
 
-  @Get('rider-details')
+  @Get('protected/rider-details')
   async riderInfo(@Req() req: Request) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.ridersService.getLoggedInCustomerInfo(req),
+      data: await this.ridersService.getLoggedInRiderInfo(req),
     };
   }
 
   @Get(':id')
-  async findOne(@Req() req: Request, @Param('id') id: string) {
+  async findOne(@Param('id') id: string) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.ridersService.findOne(req, id),
+      data: await this.ridersService.findOne(id),
     };
   }
 
   @Patch(':id')
   async update(
-    @Req() req: Request,
     @Param('id') id: string,
     @Body() updateRiderDto: UpdateRiderDto,
   ) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.ridersService.update(req, id, updateRiderDto),
+      data: await this.ridersService.update(id, updateRiderDto),
     };
   }
 
   @Public()
-  @Post('send-otp')
+  @Post('protected/send-otp')
   async sendOtp(
     @Body('phone') phone: string = null,
     @Body('email') email: string = null,
@@ -87,7 +89,7 @@ export class RidersController {
   }
 
   @Public()
-  @Post('verify-otp')
+  @Post('protected/verify-otp')
   async verifyOtp(
     @Body('phone') phone: string = null,
     @Body('email') email: string = null,
@@ -100,7 +102,7 @@ export class RidersController {
   }
 
   // @Delete(':id')
-  // async remove(@Req() req: Request, @Param('id') id: string) {
-  //   return await this.ridersService.remove(req, id);
+  // async remove( @Param('id') id: string) {
+  //   return await this.ridersService.remove( id);
   // }
 }

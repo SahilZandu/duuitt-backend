@@ -2,7 +2,7 @@
 import { Entity, Column, ObjectIdColumn } from 'typeorm';
 import { ObjectId } from 'mongodb';
 
-@Entity()
+@Entity('customers')
 export class Customer {
   @ObjectIdColumn()
   _id: ObjectId;
@@ -19,9 +19,6 @@ export class Customer {
   @Column({ type: 'date', nullable: true })
   otpExpiresAt: Date;
 
-  @Column({ type: 'string', nullable: true })
-  token: string;
-
   @Column({ type: 'date', nullable: true })
   lastLogin: Date;
 
@@ -31,6 +28,15 @@ export class Customer {
   @Column({ type: 'boolean', default: false })
   isDeleted?: boolean;
 
+  @Column({ type: 'number', default: false })
+  noOfTries: number;
+
   @Column({ type: 'json', nullable: true })
   addresses: { street: string; city: string; zip: string }[]; // Array of objects
+
+  @Column({ type: 'date', nullable: true })
+  createdAt: Date;
+
+  @Column({ type: 'date', nullable: true })
+  updatedAt: Date;
 }

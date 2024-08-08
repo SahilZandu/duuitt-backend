@@ -8,6 +8,7 @@ async function bootstrap() {
   try {
     const app = await NestFactory.create(AppModule);
     app.useGlobalPipes(new ValidationPipe());
+
     app.useLogger({
       log: (message: string, context: string) => {
         logger.info(`[${context}] ${message}`);
@@ -26,6 +27,7 @@ async function bootstrap() {
     await app.listen(3000);
     logger.info('Application is running on port 3000');
   } catch (error) {
+    console.log('error -- ', error);
     logger.error('Error starting the application', error.stack, error);
     process.exit(1);
   }

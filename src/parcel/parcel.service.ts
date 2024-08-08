@@ -11,16 +11,18 @@ export class ParcelService {
   constructor(
     @InjectRepository(Parcel)
     private readonly parcelRepository: Repository<Parcel>,
-    private readonly customerService:CustomerService
-
- ){}
- async create(createParcelDto:any,request:any) {
+    private readonly customerService: CustomerService,
+  ) {}
+  async create(createParcelDto: any, request: any) {
     console.log(createParcelDto);
-  let data=await this.customerService.detail(request)
-     // console.log("hiiiii",data.token);
-      
-   let data2= await this.parcelRepository.save({...createParcelDto, "customer":data._id})
-     return data2;
+    let data = await this.customerService.getLoggedInCustomerInfo(request);
+    // console.log("hiiiii",data.token);
+
+    let data2 = await this.parcelRepository.save({
+      ...createParcelDto,
+      customer: data._id,
+    });
+    return data2;
   }
 
   findAll() {
