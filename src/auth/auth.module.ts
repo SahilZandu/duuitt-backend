@@ -22,7 +22,7 @@ import { EmailService } from 'src/common/utilities/send_emails';
     JwtModule.registerAsync({
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
-        signOptions: { expiresIn: '1d' },
+        signOptions: { expiresIn: configService.get<string>('JWT_EXPIRATION') },
       }),
       inject: [ConfigService],
     }),
