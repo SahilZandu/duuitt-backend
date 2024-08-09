@@ -86,9 +86,7 @@ export class AuthService {
     console.log('req body -- ', req.body);
     if (req.body.type === 'customer') {
       const customer = req.user;
-      if (customer.isLoggedIn) {
-        throw new BadRequestException('You are already logged in');
-      }
+
       const payload = {
         email: customer.email,
         phone: customer.phone,
@@ -96,6 +94,7 @@ export class AuthService {
         type: req.body.type,
       };
       const token: string = this.jwtService.sign(payload);
+       
       await this.customerRepository.update(
         {
           [customer.phone ? 'phone' : 'email']:
@@ -103,6 +102,7 @@ export class AuthService {
         },
         { token, lastLogin: new Date() },
       );
+      req.user.token=token;
       return {
         access_token: token,
       };
@@ -124,6 +124,7 @@ export class AuthService {
         },
         { token, lastLogin: new Date() },
       );
+      req.user.token=token;
       return {
         access_token: token,
       };

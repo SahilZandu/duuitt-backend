@@ -9,8 +9,8 @@ import {
 } from 'class-validator';
 
 export class CreateCustomerDto {
-  @IsPhoneNumber(null, { message: 'Invalid phone number' })
-  @Length(10, 15)
+  @IsString()
+  // @Length(10)
   phone: string;
 
   @IsOptional()

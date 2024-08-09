@@ -1,0 +1,52 @@
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpStatus,Req } from '@nestjs/common';
+import { ParcelOrdersService } from './parcel-orders.service';
+import { CreateParcelOrderDto } from './dto/create-parcel-order.dto';
+import { UpdateParcelOrderDto } from './dto/update-parcel-order.dto';
+import { ObjectId } from 'typeorm';
+
+@Controller('parcel-orders')
+export class ParcelOrdersController {
+  constructor(private readonly parcelOrdersService: ParcelOrdersService) {}
+
+  @Post()
+  create(@Body() createParcelOrderDto: CreateParcelOrderDto) {
+    console.log("parcel order controller");
+    let data =this.parcelOrdersService.create(createParcelOrderDto);
+
+     return {
+        statusCode:HttpStatus.OK,
+        data:data
+     }
+    }
+
+  @Get()
+  findAll() {
+    return this.parcelOrdersService.findAll();
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.parcelOrdersService.findOne(+id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() updateParcelOrderDto: UpdateParcelOrderDto) {
+    return this.parcelOrdersService.update(+id, updateParcelOrderDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.parcelOrdersService.remove(+id);
+  }
+  @Get('detail')
+  async orderDetail(@Param('id') id:ObjectId ){
+    try{
+      let data= await this.parcelOrdersService.orderDetail(id)      
+    }
+    catch(error){
+
+    }
+
+     
+  }
+}

@@ -17,8 +17,6 @@ export class ParcelService {
  async create(createParcelDto:any,request:any) {
     console.log(createParcelDto);
   let data=await this.customerService.detail(request)
-     // console.log("hiiiii",data.token);
-      
    let data2= await this.parcelRepository.save({...createParcelDto, "customer":data._id})
      return data2;
   }

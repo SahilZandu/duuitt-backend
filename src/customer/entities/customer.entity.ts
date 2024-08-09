@@ -1,7 +1,6 @@
 // src/customer/entities/customer.entity.ts
 import { Entity, Column, ObjectIdColumn } from 'typeorm';
 import { ObjectId } from 'mongodb';
-
 @Entity()
 export class Customer {
   @ObjectIdColumn()
@@ -32,5 +31,6 @@ export class Customer {
   isDeleted?: boolean;
 
   @Column({ type: 'json', nullable: true })
-  addresses: { title:string , lat_long:any; formatted_address:string   }[]; // Array of objects
+  addresses: { title:string , lat_long:any; formatted_address:string ,landmark:string  }[]; // Array of objects
+ 
 }

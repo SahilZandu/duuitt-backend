@@ -9,12 +9,13 @@ import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm'; // Import DataSource
 import { Customer } from './customer/entities/customer.entity';
 import { Parcel } from './parcel/entities/parcel.entity';
+import { ParcelOrder } from './parcel-orders/entities/parcel-order.entity';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
-import { ParcelOrdersModule } from './parcel_orders/parcel_orders.module';
+import { ParcelOrdersModule } from './parcel-orders/parcel-orders.module';
 import { Rider } from './riders/entities/rider.entity';
 import { RidersModule } from './riders/riders.module';
 import { DocumentsModule } from './documents/documents.module';
@@ -29,7 +30,7 @@ import { DocumentsModule } from './documents/documents.module';
         type: 'mongodb',
         url: configService.get<string>('DB_URL'),
         useUnifiedTopology: true,
-        entities: [Customer, Parcel, Rider],
+        entities: [Customer, Parcel, Rider,ParcelOrder],
         synchronize: true,
       }),
       inject: [ConfigService],

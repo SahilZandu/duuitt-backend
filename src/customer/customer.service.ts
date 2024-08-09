@@ -325,4 +325,12 @@ export class CustomerService {
       throw new BadRequestException('Something went wrong');
     }
   }
+  async addAddress(updateCustomerDto,request){
+    const customer = await this.customerRepository.findOneBy({ _id:new ObjectId(request.user.id) });
+      Object.assign(customer, updateCustomerDto);
+     return await this.customerRepository.save(customer);
+
+    }
+
+  
 }
