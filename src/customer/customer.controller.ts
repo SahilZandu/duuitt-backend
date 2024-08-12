@@ -126,4 +126,13 @@ export class CustomerController {
       ),
     };
   }
+  @Post('protected/address')
+  async addAddress( @Body() updateCustomerDto: UpdateCustomerDto,@Req() request: Request){
+   let data= await this.customerService.addAddress(updateCustomerDto,request);
+    return {
+       statusCode:HttpStatus.OK,
+       data:data
+    }
+ 
+  }
 }

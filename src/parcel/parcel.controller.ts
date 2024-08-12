@@ -10,7 +10,6 @@ export class ParcelController {
 
   @Post()
   async create(@Body() createParcelDto: CreateParcelDto ,@Req() request :Request) {
-    console.log("dto---",createParcelDto);
     let data=await this.parcelService.create(createParcelDto,request);
        return {
          "statusCode":HttpStatus.OK,

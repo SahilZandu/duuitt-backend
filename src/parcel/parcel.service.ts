@@ -5,7 +5,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Parcel } from './entities/parcel.entity';
 import { CustomerService } from '../customer/customer.service';
-
+import {ObjectId} from "typeorm";
 @Injectable()
 export class ParcelService {
   constructor(
@@ -14,15 +14,19 @@ export class ParcelService {
     private readonly customerService: CustomerService,
   ) {}
   async create(createParcelDto: any, request: any) {
-    console.log(createParcelDto);
-    let data = await this.customerService.getLoggedInCustomerInfo(request);
-    // console.log("hiiiii",data.token);
 
-    let data2 = await this.parcelRepository.save({
-      ...createParcelDto,
-      customer: data._id,
-    });
-    return data2;
+    try{
+      let data2 = await this.parcelRepository.save({
+        ...createParcelDto,
+        customer_id: request.user.id,
+      });
+      return data2;
+    }
+    catch(error)
+    {
+
+    }
+
   }
 
   findAll() {

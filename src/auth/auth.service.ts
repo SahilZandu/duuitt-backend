@@ -87,9 +87,7 @@ export class AuthService {
     console.log('req body -- ', req.body);
     if (req.body.type === 'customer') {
       const customer = req.user;
-      if (customer.isLoggedIn) {
-        throw new BadRequestException('You are already logged in');
-      }
+
       const payload = {
         email: customer.email,
         phone: customer.phone,
@@ -106,6 +104,7 @@ export class AuthService {
         },
         { lastLogin: new Date() },
       );
+      req.user.token=token;
       return {
         access_token: token,
       };
@@ -129,6 +128,7 @@ export class AuthService {
         },
         { lastLogin: new Date() },
       );
+      req.user.token=token;
       return {
         access_token: token,
       };

@@ -8,12 +8,12 @@ export class ParcelOrder {
  
  @ManyToOne(()=>Customer)
  customer_id:ObjectId
+   
+ @ManyToOne(()=>Parcel)
+ parcel_id:ObjectId 
 
  @ManyToOne(()=>Parcel)
-  parcel_id:ObjectId 
- 
-  @Column({type:"number"})
-  rider_id:number 
+ rider_id:ObjectId 
 
  @Column({type:"json"})
   sender_primary_adress:any

@@ -331,14 +331,16 @@ export class CustomerService {
       throw new BadRequestException('Something went wrong');
     }
   }
+  async addAddress(updateCustomerDto,request){
 
-  // getting loggedInCustomerInfo
+    const customer = await this.customerRepository.findOneBy({ _id:new ObjectId(request.user.id) });
+
+    Object.assign(customer, updateCustomerDto);
+     return await this.customerRepository.save(customer);
+
+    }
   async getLoggedInCustomerInfo(req: any) {
     const customerId = req.user.id;
-    console.log(
-      '🚀 ~ CustomerService ~ getLoggedInCustomerInfo ~ customerId:',
-      customerId,
-    );
     return await this.customerRepository.findOne({
       where: { _id: new ObjectId(customerId) },
       select: {

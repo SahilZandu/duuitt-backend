@@ -17,12 +17,14 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
-import { ParcelOrdersModule } from './parcel_orders/parcel_orders.module';
+import { ParcelOrder } from './parcel-orders/entities/parcel-order.entity';
+import { ParcelOrdersModule } from './parcel-orders/parcel-orders.module';
 import { Rider } from './riders/entities/rider.entity';
 import { RidersModule } from './riders/riders.module';
 import { AuthMiddleware } from './auth-middleware/auth-middleware.middleware';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { JwtService } from '@nestjs/jwt';
+
 
 @Module({
   imports: [
@@ -34,7 +36,7 @@ import { JwtService } from '@nestjs/jwt';
         type: 'mongodb',
         url: configService.get<string>('DB_URL'),
         useUnifiedTopology: true,
-        entities: [Customer, Parcel, Rider],
+        entities: [Customer, Parcel, Rider,ParcelOrder],
         synchronize: true,
       }),
       inject: [ConfigService],
