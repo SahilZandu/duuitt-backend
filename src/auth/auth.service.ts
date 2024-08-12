@@ -8,6 +8,7 @@ import { Customer } from 'src/customer/entities/customer.entity';
 import { Repository } from 'typeorm';
 import { RidersService } from 'src/riders/riders.service';
 import { Rider } from 'src/riders/entities/rider.entity';
+import { encryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
 
 @Injectable()
 export class AuthService {
@@ -93,14 +94,15 @@ export class AuthService {
         sub: customer._id,
         type: req.body.type,
       };
-      const token: string = this.jwtService.sign(payload);
-       
+      let token: string = this.jwtService.sign(payload);
+      token = encryptToken(token);
+
       await this.customerRepository.update(
         {
           [customer.phone ? 'phone' : 'email']:
             customer.phone || customer.email,
         },
-        { token, lastLogin: new Date() },
+        { lastLogin: new Date() },
       );
       req.user.token=token;
       return {
@@ -117,12 +119,14 @@ export class AuthService {
         sub: rider._id,
         type: req.body.type,
       };
-      const token: string = this.jwtService.sign(payload);
+      let token: string = this.jwtService.sign(payload);
+      token = encryptToken(token); // Encrypt the token here
+
       await this.riderRepositroy.update(
         {
           [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
         },
-        { token, lastLogin: new Date() },
+        { lastLogin: new Date() },
       );
       req.user.token=token;
       return {

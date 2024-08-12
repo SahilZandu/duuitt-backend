@@ -9,16 +9,14 @@ import {ObjectId} from "typeorm"
 export class ParcelOrdersService {
    constructor(@InjectRepository(ParcelOrder) 
   private readonly parcelOrderRepositiory:Repository<ParcelOrder>){}
-  async create(createParcelOrderDto: CreateParcelOrderDto) {
-    
+  async create(createParcelOrderDto: CreateParcelOrderDto,request) {
     try{
-      console.log("parcel order service");
-       let data = await this.parcelOrderRepositiory.save(createParcelOrderDto);
-
+     let obj={...createParcelOrderDto ,customer_id:request.user.id}
+       let data = await this.parcelOrderRepositiory.save(obj);
        return data;
     }
     catch(error){
-  console.log(error);
+      console.log(error);
     }
 
   }
@@ -40,11 +38,11 @@ export class ParcelOrdersService {
   }
   async orderDetail(id){
     try{
+
       let data =await  this.parcelOrderRepositiory.findOne({ where: { id: new ObjectId(id) } });
       return data;
     }
     catch(error){
-
     }
 
   }

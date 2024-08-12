@@ -14,9 +14,8 @@ export class CreateParcelDto {
   @IsNotEmpty()
   type:string
 
-  @IsMongoId()
-  @IsNotEmpty()
-  customer_id: string;
+  @IsNumber()
+  quantity:string
 
 
 }

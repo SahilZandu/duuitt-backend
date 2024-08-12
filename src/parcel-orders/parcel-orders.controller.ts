@@ -9,13 +9,15 @@ export class ParcelOrdersController {
   constructor(private readonly parcelOrdersService: ParcelOrdersService) {}
 
   @Post()
-  create(@Body() createParcelOrderDto: CreateParcelOrderDto) {
+  async create(@Body() createParcelOrderDto: CreateParcelOrderDto,@Req() request:Request) {
     console.log("parcel order controller");
-    let data =this.parcelOrdersService.create(createParcelOrderDto);
-
+     let data = await this.parcelOrdersService.create(createParcelOrderDto,request);
      return {
         statusCode:HttpStatus.OK,
-        data:data
+        data:data,
+        status:"success",
+        code:200,
+        message:"success11"
      }
     }
 

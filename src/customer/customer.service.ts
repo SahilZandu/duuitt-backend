@@ -17,6 +17,7 @@ import {
   encryptPassword,
 } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { ObjectId } from 'mongodb';
+import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 
 @Injectable()
 export class CustomerService {
@@ -51,10 +52,15 @@ export class CustomerService {
 
     if (!existingCustomer) {
       if (createCustomerDto.phone) {
-        newCustomer = this.customerRepository.create(createCustomerDto);
+        newCustomer = this.customerRepository.create({
+          ...createCustomerDto,
+          isDeleted: false,
+          createdAt: new Date(),
+        });
         await this.customerRepository.save({
           ...newCustomer,
           isDeleted: false,
+          createdAt: new Date(),
         });
       } else if (createCustomerDto.email) {
         const encryptedPassword = await encryptPassword(
@@ -62,13 +68,13 @@ export class CustomerService {
         );
         newCustomer = this.customerRepository.create({
           ...createCustomerDto,
-          password: encryptedPassword,
           isDeleted: false,
         });
         await this.customerRepository.save({
           ...createCustomerDto,
           password: encryptedPassword,
           isDeleted: false,
+          createdAt: new Date(),
         });
       }
       const { _id, email, lastLogin, phone } = newCustomer;
@@ -77,11 +83,6 @@ export class CustomerService {
       const { _id, email, lastLogin, phone } = existingCustomer;
       return { _id, email, lastLogin, phone };
     }
-  }
-
-  async detail(request) {
-    //console.log("request-----",request);
-    return this.customerRepository.findOneBy({ token: request.user.token });
   }
 
   // Finding customers with limit and skip for pagination and selective field retrieval
@@ -124,13 +125,11 @@ export class CustomerService {
   }
 
   // updating a customer
-  async update(req: any, _id: string, updateCustomerDto: UpdateCustomerDto) {
-    if (req.user.id !== _id) {
-      throw new BadRequestException('Invalid token');
-    }
+  async update(_id: string, updateCustomerDto: UpdateCustomerDto) {
     const customer = await this.customerRepository.preload({
       _id: new ObjectId(_id),
       ...updateCustomerDto,
+      updatedAt: new Date(),
     });
 
     if (!customer) {
@@ -141,10 +140,7 @@ export class CustomerService {
   }
 
   // deleting a customer
-  async remove(req: any, _id: string) {
-    if (req.user.id !== _id) {
-      throw new BadRequestException('Invalid token');
-    }
+  async remove(_id: string) {
     const customer = await this.customerRepository.findOne({
       where: { _id: new ObjectId(_id) },
     });
@@ -175,7 +171,7 @@ export class CustomerService {
 
     if (customer) {
       // Generate a 4-digit numeric OTP
-      otp = this.generateNumericOtp(4);
+      otp = generateNumericOtp(4);
 
       if (phone) {
         // Update OTP and expiration time in the database
@@ -205,59 +201,68 @@ export class CustomerService {
     }
   }
 
-  // Utility function to generate a numeric OTP of a specific length
-  private generateNumericOtp(length: number): number {
-    const min = Math.pow(10, length - 1);
-    const max = Math.pow(10, length) - 1;
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-  }
-
-  // verifying an OTP sent to a customer
   async verifyOtp(phone?: string, email?: string, otp?: number) {
     let customer: Customer;
 
+    // Find customer based on phone or email
     if (phone) {
-      customer = await this.customerRepository.findOne({
-        where: { phone, isDeleted: false },
-      });
+      customer = await this.findOneByPhone(phone);
     } else if (email) {
-      customer = await this.customerRepository.findOne({
-        where: { email, isDeleted: false },
-      });
+      customer = await this.findOneByEmail(email);
     } else {
       throw new BadRequestException(
         'Please provide either phone number or email',
       );
     }
 
+    // Check if customer exists and has an OTP
     if (!customer || customer.otp === null || customer.otpExpiresAt === null) {
       throw new BadRequestException(
         'OTP has not been generated for this phone number or email',
       );
     }
 
+    // Check if OTP has expired
     if (Date.now() > new Date(customer.otpExpiresAt).getTime()) {
       // Clear OTP and expiration time
       await this.customerRepository.update(
         { [phone ? 'phone' : 'email']: phone || email },
-        { otp: null, otpExpiresAt: null },
+        { otp: null, otpExpiresAt: null, noOfTries: 0 }, // Reset attempts
       );
       throw new BadRequestException('OTP has expired');
     }
 
+    // Check if OTP is valid
     if (customer.otp !== otp) {
-      throw new BadRequestException('Invalid OTP');
+      // Increment number of attempts
+      customer.noOfTries += 1;
+
+      // Check if the maximum number of attempts has been reached
+      if (customer.noOfTries >= 3) {
+        // Clear OTP and expiration time, reset attempts
+        await this.customerRepository.update(
+          { [phone ? 'phone' : 'email']: phone || email },
+          { otp: null, otpExpiresAt: null, noOfTries: 0 }, // Reset attempts
+        );
+        throw new BadRequestException(
+          'Maximum OTP attempts reached. Please resend OTP.',
+        );
+      } else {
+        await this.customerRepository.update(
+          { [phone ? 'phone' : 'email']: phone || email },
+          { noOfTries: customer.noOfTries },
+        );
+        throw new BadRequestException('Invalid OTP');
+      }
     }
 
-    // OTP is valid, clear it from the database
+    // OTP is valid, clear it from the database and reset attempts
     await this.customerRepository.update(
       { [phone ? 'phone' : 'email']: phone || email },
-      { otp: null, otpExpiresAt: null },
+      { otp: null, otpExpiresAt: null, noOfTries: 0 }, // Reset attempts
     );
 
-    return await this.customerRepository.findOne({
-      where: { [phone ? 'phone' : 'email']: phone || email },
-    });
+    return { _id: customer._id, phone: customer.phone, email: customer.email };
   }
 
   // finding a customer by it's phone number
@@ -321,16 +326,29 @@ export class CustomerService {
           );
         }
       }
+      return 'Password has been changed successfully';
     } catch (error) {
       throw new BadRequestException('Something went wrong');
     }
   }
   async addAddress(updateCustomerDto,request){
+
     const customer = await this.customerRepository.findOneBy({ _id:new ObjectId(request.user.id) });
-      Object.assign(customer, updateCustomerDto);
+
+    Object.assign(customer, updateCustomerDto);
      return await this.customerRepository.save(customer);
 
     }
-
-  
+  async getLoggedInCustomerInfo(req: any) {
+    const customerId = req.user.id;
+    return await this.customerRepository.findOne({
+      where: { _id: new ObjectId(customerId) },
+      select: {
+        _id: true,
+        phone: true,
+        email: true,
+        addresses: true,
+      },
+    });
+  }
 }

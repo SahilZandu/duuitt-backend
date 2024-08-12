@@ -1,36 +1,32 @@
-import { IsString, IsNotEmpty, IsNumber ,IsDateString } from "class-validator";
-export class CreateParcelOrderDto {
+import { IsString, IsNotEmpty, IsOptional ,IsDateString,Validate
+} from "class-validator";
+import {GlobalValidation} from "../../common/validations/validations"
+ export class CreateParcelOrderDto {
 
-  @IsNotEmpty()
-  @IsNumber()
+  @IsOptional({})
   rider_id:number
 
-  @IsNotEmpty()
-  @IsNumber()
+  @IsOptional()
   parcel_id:number;
 
-  @IsNotEmpty()
-  @IsNumber()
-  customer_id:number;
-
-  @IsNotEmpty()
-  @IsString()
-  sender_primary_adress:string;
+ @Validate(GlobalValidation,['IsEmpty'],{message:"Sender's primary arddress is required"}) 
+ @Validate(GlobalValidation,['IsString'],{message:"Sender's primary arddress should be in string"}) 
+ sender_primary_adress:string;
   
-  @IsNotEmpty()
-  @IsString()
-  sendor_secondary_address:string;
+ @Validate(GlobalValidation,['IsEmpty'],{message:"Sender's secondary arddress is required"}) 
+ @Validate(GlobalValidation,['IsString'],{message:"Sender's secondary arddress should be in string"}) 
+ sendor_secondary_address:string;
 
-  @IsNotEmpty()
-  @IsString()
+  @Validate(GlobalValidation,['IsEmpty'],{message:"Receiver's primary arddress is required"}) 
+  @Validate(GlobalValidation,['IsString'],{message:"Receiver's primary arddress should be in string"}) 
   receiver_primary_address:string;
 
-  @IsNotEmpty()
-  @IsString()
+  @Validate(GlobalValidation,['IsEmpty'],{message:"Receiver' secondary arddress is required"}) 
+  @Validate(GlobalValidation,['IsString'],{message:"Receiver's secondary arddress should be in string"}) 
   receiver_secondary_address:string;
-  @IsNotEmpty()
-  @IsDateString()
+  
+  @Validate(GlobalValidation,['IsEmpty'],{message:"Created at date is required"}) 
+  @Validate(GlobalValidation,['IsDateString'],{message:"Date format shoud be YYYY-MM-DD HH:MM:SS"}) 
   created_at:Date;
 
- 
 }

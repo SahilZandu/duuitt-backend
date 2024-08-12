@@ -48,11 +48,15 @@ export class CustomerController {
       data: result,
     };
   }
-  @Get('detail')
-  async customerDetail(@Req() request: Request) {
-    const response = await this.customerService.detail(request);
-    return { data: response };
+
+  @Get('protected/customer-detail')
+  async customerInfo(@Req() req: any) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.getLoggedInCustomerInfo(req),
+    };
   }
+
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return {
@@ -65,24 +69,23 @@ export class CustomerController {
   async update(
     @Param('id') id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
-    @Req() req: Request,
   ) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.customerService.update(req, id, updateCustomerDto),
+      data: await this.customerService.update(id, updateCustomerDto),
     };
   }
 
   @Delete(':id')
-  async remove(@Req() req: Request, @Param('id') id: string) {
+  async remove(@Param('id') id: string) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.customerService.remove(req, id),
+      data: await this.customerService.remove(id),
     };
   }
 
   @Public()
-  @Post('send-otp')
+  @Post('protected/send-otp')
   async sendOtp(
     @Body('phone') phone: string = null,
     @Body('email') email: string = null,
@@ -94,28 +97,19 @@ export class CustomerController {
   }
 
   @Public()
-  @Post('verify-otp')
+  @Post('protected/verify-otp')
   async verifyOtp(
     @Body('phone') phone: string = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
   ) {
-    const customer = await this.customerService.verifyOtp(phone, email, otp);
-
-    if (!customer) {
-      return {
-        statusCode: HttpStatus.BAD_REQUEST,
-        message: 'Invalid OTP or phone number.',
-      };
-    } else {
-      return {
-        stautsCode: HttpStatus.OK,
-        message: 'OTP verified successfully',
-      };
-    }
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.verifyOtp(phone, email, otp),
+    };
   }
 
-  @Post('change-password')
+  @Post('protected/change-password')
   async changePassword(
     @Body('phone') phone: string = null,
     @Body('oldPassword') oldPassword: string,
@@ -132,7 +126,7 @@ export class CustomerController {
       ),
     };
   }
-  @Post('address')
+  @Post('protected/address')
   async addAddress( @Body() updateCustomerDto: UpdateCustomerDto,@Req() request: Request){
    let data= await this.customerService.addAddress(updateCustomerDto,request);
     return {

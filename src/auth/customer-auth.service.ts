@@ -58,12 +58,12 @@ export class CustomerAuthService {
     };
     console.log('login time payload -- ', payload);
     const token: string = this.jwtService.sign(payload);
-    await this.customerRepository.update(
-      {
-        [customer.phone ? 'phone' : 'email']: customer.phone || customer.email,
-      },
-      { token },
-    );
+    // await this.customerRepository.update(
+    //   {
+    //     [customer.phone ? 'phone' : 'email']: customer.phone || customer.email,
+    //   },
+    //   { token },
+    // );
     return {
       access_token: token,
     };

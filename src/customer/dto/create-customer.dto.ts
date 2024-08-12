@@ -10,8 +10,8 @@ import {
 
 export class CreateCustomerDto {
   @IsString()
-  // @Length(10)
-  phone: string;
+  @IsOptional()
+  phone?: string;
 
   @IsOptional()
   @IsNumber()

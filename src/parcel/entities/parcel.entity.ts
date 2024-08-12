@@ -13,6 +13,9 @@ export class Parcel {
     @Column({ type: 'string' })
     type: string;
 
+    @Column({ type:'number'})
+    quantity:number
+
     @ManyToOne(() => Customer, { eager: true })
-    customer: Customer;
+    customer_id: Customer;
 }
