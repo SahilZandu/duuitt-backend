@@ -36,6 +36,9 @@ export class ParcelOrdersService {
   remove(id: number) {
     return `This action removes a #${id} parcelOrder`;
   }
+  async cancelOrder(id:ObjectId){
+   
+  }
   async orderDetail(id){
     try{
 

@@ -1,7 +1,9 @@
+import { ManyToOne } from "typeorm";
 import { IsString, IsNotEmpty, IsOptional ,IsDateString,Validate
 } from "class-validator";
 import {GlobalValidation} from "../../common/validations/validations"
- export class CreateParcelOrderDto {
+import {Customer} from "../../customer/entities/customer.entity"
+export class CreateParcelOrderDto {
 
   @IsOptional({})
   rider_id:number
@@ -28,5 +30,18 @@ import {GlobalValidation} from "../../common/validations/validations"
   @Validate(GlobalValidation,['IsEmpty'],{message:"Created at date is required"}) 
   @Validate(GlobalValidation,['IsDateString'],{message:"Date format shoud be YYYY-MM-DD HH:MM:SS"}) 
   created_at:Date;
+
+  @IsOptional()
+  order_cancel_by?:string
+
+  @IsOptional()
+  Order_cancel_by_id?:string
+
+  @IsOptional()
+  reason_of_cancellation?:string
+ 
+   
+
+  
 
 }

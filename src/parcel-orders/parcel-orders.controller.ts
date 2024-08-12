@@ -1,8 +1,9 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpStatus,Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, HttpStatus,Req ,UseInterceptors, UseFilters} from '@nestjs/common';
 import { ParcelOrdersService } from './parcel-orders.service';
 import { CreateParcelOrderDto } from './dto/create-parcel-order.dto';
 import { UpdateParcelOrderDto } from './dto/update-parcel-order.dto';
 import { ObjectId } from 'typeorm';
+import {HttpExceptionFilter} from "../common/http-exception-filter/http-exception-filter.filter"
 
 @Controller('parcel-orders')
 export class ParcelOrdersController {
@@ -17,7 +18,7 @@ export class ParcelOrdersController {
         data:data,
         status:"success",
         code:200,
-        message:"success11"
+        message:"success"
      }
     }
 
@@ -48,7 +49,22 @@ export class ParcelOrdersController {
     catch(error){
 
     }
-
-     
   }
+  @Get('cancel/:id')
+  async cancel(@Param(':id') id:ObjectId){
+    try{
+      let data= await this.parcelOrdersService.cancelOrder(id);
+      return {
+        statusCode:HttpStatus.OK,
+        data:data,
+        status:"success",
+        code:200,
+        message:"Order canceled successsfully"
+     }
+    }
+    catch(error){
+
+    }
+
+   }
 }
