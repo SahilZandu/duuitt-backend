@@ -9,11 +9,18 @@ import {
   Query,
   HttpStatus,
   Req,
+  UploadedFile,
+  BadRequestException,
+  UseInterceptors,
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
 import { Public } from 'src/common/decorators/public.decorator';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
+import { existsSync, mkdirSync } from 'fs';
 
 @Controller('riders')
 export class RidersController {
@@ -98,6 +105,62 @@ export class RidersController {
     return {
       statusCode: HttpStatus.OK,
       data: await this.ridersService.verifyOtp(phone, email, otp),
+    };
+  }
+
+  @Post(':riderId/documents')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: diskStorage({
+        destination: (req, file, callback) => {
+          const uploadPath = './uploads/documents';
+
+          // Check if the directory exists
+          if (!existsSync(uploadPath)) {
+            // Create the directory if it doesn't exist
+            mkdirSync(uploadPath, { recursive: true });
+          }
+
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
+  )
+  async uploadDocument(
+    @Param('riderId') riderId: string,
+    @Query('documentType') documentType: string,
+    @Query('fileType') fileType: 'front' | 'back' | 'single',
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    if (!file) {
+      throw new BadRequestException('File is required');
+    }
+
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.ridersService.uploadDocumentFile(
+        riderId,
+        documentType,
+        fileType,
+        file,
+      ),
     };
   }
 

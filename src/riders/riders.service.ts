@@ -113,6 +113,10 @@ export class RidersService {
   }
 
   async update(id: string, updateRiderDto: UpdateRiderDto) {
+    const existingRider: any = await this.riderRepository.findOne({
+      where: { _id: new ObjectId(id) },
+    });
+
     const rider = await this.riderRepository.preload({
       _id: new ObjectId(id),
       ...updateRiderDto,
@@ -136,18 +140,15 @@ export class RidersService {
 
     for (const field of updateFields) {
       if (updateRiderDto.documents && updateRiderDto.documents[field]) {
-        if (rider.documents && rider.documents[field]) {
-          // Document already exists, update 'updatedAt'
+        if (existingRider.documents && existingRider.documents[field]) {
           rider.documents[field].updatedAt = new Date();
         } else {
-          // Document is being uploaded for the first time, set 'uploadedAt'
           if (!rider.documents) rider.documents = {};
           if (!rider.documents[field]) rider.documents[field] = {};
           rider.documents[field].uploadedAt = new Date();
         }
       }
     }
-
     return this.riderRepository.save(rider);
   }
 
@@ -298,5 +299,77 @@ export class RidersService {
     );
 
     return { _id: rider._id, phone: rider.phone, email: rider.email };
+  }
+
+  // uploading files
+  async uploadDocumentFile(
+    riderId: string,
+    documentType: string,
+    fileType: 'front' | 'back' | 'single',
+    file: Express.Multer.File,
+  ) {
+    console.log({ riderId, documentType, fileType, file });
+    // return { message: 'hi' };
+    const rider = await this.riderRepository.findOne({
+      where: { _id: new ObjectId(riderId) },
+    });
+
+    if (!rider) {
+      throw new NotFoundException(`Rider with ID ${riderId} not found`);
+    }
+
+    const fieldPaths: Record<string, any> = {
+      drivingLicense: {
+        front: 'documents.drivingLicense.frontSideOfDlPic',
+        back: 'documents.drivingLicense.backSideOfDlPic',
+      },
+      aadhaar: {
+        front: 'documents.aadhaar.frontSideOfAadhaarPic',
+        back: 'documents.aadhaar.backSideOfAadhaarPic',
+      },
+      panCard: {
+        front: 'documents.panCard.frontSideOfPanCardPic',
+        back: 'documents.panCard.backSideOfPanCardPic',
+      },
+      registrationCertificate: {
+        front: 'documents.registrationCertificate.frontSideOfRcPic',
+        back: 'documents.registrationCertificate.backSideOfRcPic',
+      },
+      vehicleInsurance: {
+        single: 'documents.vehicleInsurance.insurancePic',
+      },
+      policeClearance: {
+        single: 'documents.policeClearance.pccPic',
+      },
+      profilePic: { single: 'documents.profilePic.dpPic' },
+    };
+
+    if (
+      !(documentType in fieldPaths) ||
+      !(fileType in fieldPaths[documentType])
+    ) {
+      throw new BadRequestException(`Invalid document type or file type`);
+    }
+
+    const documentField = fieldPaths[documentType][fileType];
+
+    // Set the image URL in the respective field
+    const updatedDocumentField = { [documentField]: file.path };
+
+    // Handle the timestamps for uploading or updating
+    const timestampFields = {
+      [`documents.${documentType}.uploadedAt`]: rider.documents?.[documentType]
+        ? rider.documents[documentType].uploadedAt || new Date()
+        : new Date(),
+      [`documents.${documentType}.updatedAt`]: new Date(),
+    };
+
+    // Update the document field in the rider entity
+    await this.riderRepository.update(
+      { _id: new ObjectId(riderId) },
+      { ...updatedDocumentField, ...timestampFields },
+    );
+
+    return `Document ${documentType} (${fileType}) uploaded successfully`;
   }
 }
