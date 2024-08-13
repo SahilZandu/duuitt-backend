@@ -70,6 +70,7 @@ export class AppModule implements OnModuleInit {
       .apply(AuthMiddleware)
       .forRoutes(
         { path: 'riders/:id', method: RequestMethod.ALL },
+        { path: 'riders/:id/documents', method: RequestMethod.POST },
         { path: 'customers/:id', method: RequestMethod.ALL },
       );
   }

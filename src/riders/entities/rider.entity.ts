@@ -86,6 +86,11 @@ export class Rider {
       uploadedAt?: Date;
       updatedAt?: Date;
     };
+    profilePic?: {
+      dpPic?: string;
+      uploadedAt?: Date;
+      updatedAt?: Date;
+    };
   };
 
   @Column({ type: 'date', nullable: true })
