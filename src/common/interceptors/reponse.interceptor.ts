@@ -20,6 +20,7 @@ export class ResponseInterceptor implements NestInterceptor {
 
     return next.handle().pipe(
       map((data) => {
+         console.log("intercepted data ", data);
         // Determine the status code based on the response data
         let dynamicStatusCode = this.determineStatusCode(data);
 
@@ -39,7 +40,6 @@ export class ResponseInterceptor implements NestInterceptor {
             ...rest,
           };
         }
-
         // Return the response object without statusCode in the body
         const { statusCode, ...responseData } = data;
         return responseData;

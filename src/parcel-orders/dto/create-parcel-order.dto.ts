@@ -1,12 +1,13 @@
-import { ManyToOne } from "typeorm";
-import { IsString, IsNotEmpty, IsOptional ,IsDateString,Validate
-} from "class-validator";
+
+import { IsOptional,Validate} from "class-validator";
 import {GlobalValidation} from "../../common/validations/validations"
-import {Customer} from "../../customer/entities/customer.entity"
 export class CreateParcelOrderDto {
 
-  @IsOptional({})
-  rider_id:number
+  @Validate(GlobalValidation,['IsEmpty'],{message:"Rider id  is required"}) 
+  rider_id:string
+
+  @IsOptional()
+  customer_id:string; 
 
   @IsOptional()
   parcel_id:number;
@@ -34,8 +35,8 @@ export class CreateParcelOrderDto {
   @IsOptional()
   order_cancel_by?:string
 
-  @IsOptional()
-  Order_cancel_by_id?:string
+  // @IsOptional()
+  // Order_cancel_by_id?:string
 
   @IsOptional()
   reason_of_cancellation?:string

@@ -1,10 +1,10 @@
 import { Entity ,Column ,ObjectId,ObjectIdColumn,ManyToOne} from "typeorm";
 import { Customer } from 'src/customer/entities/customer.entity';
 import { Parcel } from 'src/parcel/entities/parcel.entity';
-@Entity()
+@Entity('parcel-orders')
 export class ParcelOrder {
  @ObjectIdColumn()
- id:ObjectId  
+ _id:ObjectId  
  
  @ManyToOne(()=>Customer)
  customer_id:ObjectId
@@ -33,5 +33,13 @@ export class ParcelOrder {
  @Column({type:'string'})
  status:'string'
 
+ @Column({nullable:true})
+ order_cancel_by:string
+
+ @Column({nullable:true})
+ order_cancel_by_id:string
+
+ @Column({nullable:true})
+ reason_of_cancellation:string
  
 }

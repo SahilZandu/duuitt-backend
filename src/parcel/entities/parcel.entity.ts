@@ -2,7 +2,7 @@ import { Customer } from 'src/customer/entities/customer.entity';
 import { Entity, Column, ObjectIdColumn, ObjectId, ManyToOne } from 'typeorm';
 
 
-@Entity()
+@Entity('parcels')
 export class Parcel {
     @ObjectIdColumn()
     id: ObjectId;
