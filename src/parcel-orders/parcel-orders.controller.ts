@@ -8,9 +8,6 @@ import {
   Delete,
   HttpStatus,
   Req,
-  UseInterceptors,
-  UseFilters,
-  HttpException,
 } from '@nestjs/common';
 import { ParcelOrdersService } from './parcel-orders.service';
 import { CreateParcelOrderDto } from './dto/create-parcel-order.dto';
@@ -18,7 +15,6 @@ import { UpdateParcelOrderDto } from './dto/update-parcel-order.dto';
 import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
 import { ObjectId } from 'typeorm';
 import { BadRequestException } from '@nestjs/common';
-import { HttpExceptionFilter } from '../common/http-exception-filter/http-exception-filter.filter';
 
 @Controller('parcel-orders')
 export class ParcelOrdersController {
@@ -30,7 +26,7 @@ export class ParcelOrdersController {
     @Req() request: Request,
   ) {
     console.log('parcel order controller');
-    let data = await this.parcelOrdersService.create(
+    const data = await this.parcelOrdersService.create(
       createParcelOrderDto,
       request,
     );
@@ -58,7 +54,7 @@ export class ParcelOrdersController {
     @Param('id') id: string,
     @Body() updateParcelOrderDto: UpdateParcelOrderDto,
   ) {
-    return this.parcelOrdersService.update(+id, updateParcelOrderDto);
+    return this.parcelOrdersService.update(id, updateParcelOrderDto);
   }
 
   @Delete(':id')
@@ -68,7 +64,10 @@ export class ParcelOrdersController {
   @Get('detail')
   async orderDetail(@Param('id') id: ObjectId) {
     try {
-      let data = await this.parcelOrdersService.orderDetail(id);
+      return {
+        statusCode: HttpStatus.OK,
+        data: await this.parcelOrdersService.orderDetail(id),
+      };
     } catch (error) {}
   }
   @Post('cancel')

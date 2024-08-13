@@ -29,8 +29,13 @@ export class ParcelOrdersService {
     return `This action returns a #${id} parcelOrder`;
   }
 
-  update(id: number, updateParcelOrderDto: UpdateParcelOrderDto) {
-    return `This action updates a #${id} parcelOrder`;
+  async update(id: string, updateParcelOrderDto: UpdateParcelOrderDto) {
+    const parcel = await this.parcelOrderRepositiory.preload({
+      _id: new ObjectId(id),
+      ...updateParcelOrderDto,
+    });
+    await this.parcelOrderRepositiory.save(parcel);
+    return parcel;
   }
 
   remove(id: number) {
