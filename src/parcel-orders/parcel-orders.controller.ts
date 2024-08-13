@@ -43,10 +43,14 @@ export class ParcelOrdersController {
   remove(@Param('id') id: string) {
     return this.parcelOrdersService.remove(+id);
   }
-  @Get('detail')
-  async orderDetail(@Param('id') id:ObjectId ){
+  @Get('detail/:id')
+  async orderDetail(@Param('id') id:ObjectId , @Req() request:Request){
     try{
-      let data= await this.parcelOrdersService.orderDetail(id)      
+      let data= await this.parcelOrdersService.orderDetail(id,request)   
+      return {
+         statusCode:HttpStatus.OK,
+         data:data
+      }   
     }
     catch(error){
 

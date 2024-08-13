@@ -4,7 +4,7 @@ import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Http } from 'winston/lib/winston/transports';
 
-@Controller('parcel')
+@Controller('parcels')
 export class ParcelController {
   constructor(private readonly parcelService: ParcelService) {}
 
@@ -35,5 +35,16 @@ export class ParcelController {
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.parcelService.remove(+id);
+  }
+
+  @Get('detail/:id')
+   async detail(@Param('id') id:string, @Req() request:Request)
+   {
+      console.log("heloooooooooooooo");
+       let data= await this.parcelService.detail(id,request);
+       return {
+          statusCode:HttpStatus.OK,
+          data:data
+       }     
   }
 }

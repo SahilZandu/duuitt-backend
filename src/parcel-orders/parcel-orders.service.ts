@@ -18,20 +18,16 @@ export class ParcelOrdersService {
     catch(error){
       console.log(error);
     }
-
   }
   findAll() {
     return `This action returns all parcelOrders`;
   }
-
   findOne(id: number) {
     return `This action returns a #${id} parcelOrder`;
   }
-
   update(id: number, updateParcelOrderDto: UpdateParcelOrderDto) {
     return `This action updates a #${id} parcelOrder`;
   }
-
   remove(id: number) {
     return `This action removes a #${id} parcelOrder`;
   }
@@ -41,13 +37,14 @@ export class ParcelOrdersService {
       customer_id:new ObjectId(request.user.id)}
       ,{...cancelParcelOrderDto});
  }
-  async orderDetail(id){
+  async orderDetail(id,request){
     try{
-     let data =await  this.parcelOrderRepositiory.findOne({ where: { _id: new ObjectId(id) } });
+     let data =await  this.parcelOrderRepositiory.findOne({ where: { _id: new ObjectId(id),
+      customer_id: new ObjectId(request.user.id)  }});
+      console.log("parcel detail",data);
       return data;
     }
     catch(error){
     }
-
   }
 }

@@ -32,13 +32,13 @@ export class CreateParcelOrderDto {
   @Validate(GlobalValidation,['IsDateString'],{message:"Date format shoud be YYYY-MM-DD HH:MM:SS"}) 
   created_at:Date;
 
-  @IsOptional()
+  @IsOptional({})
   order_cancel_by?:string
 
   // @IsOptional()
   // Order_cancel_by_id?:string
 
-  @IsOptional()
+  @IsOptional({})
   reason_of_cancellation?:string
  
    

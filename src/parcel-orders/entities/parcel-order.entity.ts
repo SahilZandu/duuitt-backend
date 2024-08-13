@@ -1,4 +1,4 @@
-import { Entity ,Column ,ObjectId,ObjectIdColumn,ManyToOne} from "typeorm";
+import { Entity ,Column ,ObjectId,ObjectIdColumn,ManyToOne,OneToMany} from "typeorm";
 import { Customer } from 'src/customer/entities/customer.entity';
 import { Parcel } from 'src/parcel/entities/parcel.entity';
 @Entity('parcel-orders')
