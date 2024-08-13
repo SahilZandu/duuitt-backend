@@ -25,7 +25,6 @@ import { AuthMiddleware } from './auth-middleware/auth-middleware.middleware';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { JwtService } from '@nestjs/jwt';
 
-
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -36,7 +35,7 @@ import { JwtService } from '@nestjs/jwt';
         type: 'mongodb',
         url: configService.get<string>('DB_URL'),
         useUnifiedTopology: true,
-        entities: [Customer, Parcel, Rider,ParcelOrder],
+        entities: [Customer, Parcel, Rider, ParcelOrder],
         synchronize: true,
       }),
       inject: [ConfigService],

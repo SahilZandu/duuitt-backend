@@ -1,4 +1,8 @@
-import { ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments } from 'class-validator';
+import {
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+  ValidationArguments,
+} from 'class-validator';
 @ValidatorConstraint({ name: 'GlobalValidation', async: false })
 export class GlobalValidation implements ValidatorConstraintInterface {
   validate(text: string, args: ValidationArguments) {
@@ -15,8 +19,5 @@ export class GlobalValidation implements ValidatorConstraintInterface {
       default:
         return true;
     }
-
-
   }
-
 }

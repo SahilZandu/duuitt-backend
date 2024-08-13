@@ -104,7 +104,7 @@ export class AuthService {
         },
         { lastLogin: new Date() },
       );
-      req.user.token=token;
+      req.user.token = token;
       return {
         access_token: token,
       };
@@ -128,7 +128,7 @@ export class AuthService {
         },
         { lastLogin: new Date() },
       );
-      req.user.token=token;
+      req.user.token = token;
       return {
         access_token: token,
       };

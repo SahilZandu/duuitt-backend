@@ -1,4 +1,14 @@
-import { Controller, Get, Post,Req, Body, Patch, Param, Delete, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Req,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  HttpStatus,
+} from '@nestjs/common';
 import { ParcelService } from './parcel.service';
 import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
@@ -9,12 +19,15 @@ export class ParcelController {
   constructor(private readonly parcelService: ParcelService) {}
 
   @Post()
-  async create(@Body() createParcelDto: CreateParcelDto ,@Req() request :Request) {
-    let data=await this.parcelService.create(createParcelDto,request);
-       return {
-         "statusCode":HttpStatus.OK,
-         data:data
-       }
+  async create(
+    @Body() createParcelDto: CreateParcelDto,
+    @Req() request: Request,
+  ) {
+    let data = await this.parcelService.create(createParcelDto, request);
+    return {
+      statusCode: HttpStatus.OK,
+      data: data,
+    };
   }
 
   @Get()

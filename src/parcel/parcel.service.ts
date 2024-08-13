@@ -13,19 +13,13 @@ export class ParcelService {
     private readonly customerService: CustomerService,
   ) {}
   async create(createParcelDto: any, request: any) {
-
-    try{
+    try {
       let data2 = await this.parcelRepository.save({
         ...createParcelDto,
         customer_id: request.user.id,
       });
       return data2;
-    }
-    catch(error)
-    {
-
-    }
-
+    } catch (error) {}
   }
 
   findAll() {
