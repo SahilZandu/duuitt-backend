@@ -1,14 +1,33 @@
-import { IsString, IsNumber, IsNotEmpty, IsMongoId } from 'class-validator';
+import { IsNotEmpty, IsString, Validate } from 'class-validator';
+import { GlobalValidation } from '../../common/validations/validations';
+import { ManyToOne } from 'typeorm';
 
 export class CreateParcelDto {
-  @IsNumber()
-  @IsNotEmpty()
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: "Parcel's weight is required",
+  })
+  @Validate(GlobalValidation, ['IsNumber'], {
+    message: "Parcel's weignt should be in number",
+  })
   weight: number;
 
-  @IsString()
-  @IsNotEmpty()
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: "Parcel's category is required",
+  })
+  @Validate(GlobalValidation, ['IsString'], {
+    message: "Parcel's category should be in string",
+  })
   type: string;
 
-  @IsNumber()
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: "Parcel's quantity is required",
+  })
+  @Validate(GlobalValidation, ['IsNumber'], {
+    message: "Parcel's quantity should be in string",
+  })
   quantity: string;
+
+  @IsNotEmpty({ message: "Customer's id is required" })
+  @IsString({ message: 'Customer id should be string' })
+  customer_id: string;
 }

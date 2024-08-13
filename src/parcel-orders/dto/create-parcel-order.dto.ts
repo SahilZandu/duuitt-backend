@@ -1,4 +1,10 @@
-import { IsOptional, Validate } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsDateString,
+  Validate,
+} from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 export class CreateParcelOrderDto {
   @IsOptional({})

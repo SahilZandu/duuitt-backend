@@ -1,18 +1,18 @@
 import { Customer } from 'src/customer/entities/customer.entity';
 import { Entity, Column, ObjectIdColumn, ObjectId, ManyToOne } from 'typeorm';
 
-@Entity()
+@Entity('parcels')
 export class Parcel {
   @ObjectIdColumn()
   id: ObjectId;
 
-  @Column({ type: 'number' })
+  @Column()
   weight: number;
 
-  @Column({ type: 'string' })
+  @Column()
   type: string;
 
-  @Column({ type: 'number' })
+  @Column()
   quantity: number;
 
   @ManyToOne(() => Customer, { eager: true })
