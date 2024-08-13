@@ -1,10 +1,5 @@
-import {
-    IsString,
-    IsNumber,
-    IsNotEmpty,
-    IsMongoId
-  } from 'class-validator';
-  
+import { IsString, IsNumber, IsNotEmpty, IsMongoId } from 'class-validator';
+
 export class CreateParcelDto {
   @IsNumber()
   @IsNotEmpty()
@@ -12,10 +7,8 @@ export class CreateParcelDto {
 
   @IsString()
   @IsNotEmpty()
-  type:string
+  type: string;
 
   @IsNumber()
-  quantity:string
-
-
+  quantity: string;
 }

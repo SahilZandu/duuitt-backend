@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpStatus,Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  HttpStatus,
+  Req,
+} from '@nestjs/common';
 import { ParcelOrdersService } from './parcel-orders.service';
 import { CreateParcelOrderDto } from './dto/create-parcel-order.dto';
 import { UpdateParcelOrderDto } from './dto/update-parcel-order.dto';
@@ -9,17 +19,23 @@ export class ParcelOrdersController {
   constructor(private readonly parcelOrdersService: ParcelOrdersService) {}
 
   @Post()
-  async create(@Body() createParcelOrderDto: CreateParcelOrderDto,@Req() request:Request) {
-    console.log("parcel order controller");
-     let data = await this.parcelOrdersService.create(createParcelOrderDto,request);
-     return {
-        statusCode:HttpStatus.OK,
-        data:data,
-        status:"success",
-        code:200,
-        message:"success11"
-     }
-    }
+  async create(
+    @Body() createParcelOrderDto: CreateParcelOrderDto,
+    @Req() request: Request,
+  ) {
+    console.log('parcel order controller');
+    let data = await this.parcelOrdersService.create(
+      createParcelOrderDto,
+      request,
+    );
+    return {
+      statusCode: HttpStatus.OK,
+      data: data,
+      status: 'success',
+      code: 200,
+      message: 'success11',
+    };
+  }
 
   @Get()
   findAll() {
@@ -32,7 +48,10 @@ export class ParcelOrdersController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateParcelOrderDto: UpdateParcelOrderDto) {
+  update(
+    @Param('id') id: string,
+    @Body() updateParcelOrderDto: UpdateParcelOrderDto,
+  ) {
     return this.parcelOrdersService.update(+id, updateParcelOrderDto);
   }
 
@@ -41,14 +60,9 @@ export class ParcelOrdersController {
     return this.parcelOrdersService.remove(+id);
   }
   @Get('detail')
-  async orderDetail(@Param('id') id:ObjectId ){
-    try{
-      let data= await this.parcelOrdersService.orderDetail(id)      
-    }
-    catch(error){
-
-    }
-
-     
+  async orderDetail(@Param('id') id: ObjectId) {
+    try {
+      let data = await this.parcelOrdersService.orderDetail(id);
+    } catch (error) {}
   }
 }
