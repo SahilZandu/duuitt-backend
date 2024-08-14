@@ -13,7 +13,7 @@ import { ParcelOrdersService } from './parcel-orders.service';
 import { CreateParcelOrderDto } from './dto/create-parcel-order.dto';
 import { UpdateParcelOrderDto } from './dto/update-parcel-order.dto';
 import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
-import { ObjectId } from 'typeorm';
+import { ObjectId } from 'mongoose';
 import { BadRequestException } from '@nestjs/common';
 
 @Controller('parcel-orders')
@@ -25,7 +25,6 @@ export class ParcelOrdersController {
     @Body() createParcelOrderDto: CreateParcelOrderDto,
     @Req() request: Request,
   ) {
-    console.log('parcel order controller');
     const data = await this.parcelOrdersService.create(
       createParcelOrderDto,
       request,

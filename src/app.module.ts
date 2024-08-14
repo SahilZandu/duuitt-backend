@@ -19,7 +19,7 @@ import { AuthMiddleware } from './auth-middleware/auth-middleware.middleware';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { JwtService } from '@nestjs/jwt';
 import { Customer, CustomerSchema } from './customer/schemas/customer.schema';
-import {  ParcelSchema,ParcelDocument } from './parcel/schemas/parcel.schema';
+import {  ParcelSchema,Parcel } from './parcel/schemas/parcel.schema';
 // import {
 //   ParcelOrder,
 //   ParcelOrderSchema,
@@ -40,7 +40,7 @@ import { Rider, RiderSchema } from './riders/schemas/rider.schema';
     }),
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
-      { name: "Parcel", schema: ParcelSchema },
+    //  { name: "Parcel", schema: ParcelSchema },
       //{ name: ParcelOrder.name, schema: ParcelOrderSchema },
       { name: Rider.name, schema: RiderSchema },
     ]),

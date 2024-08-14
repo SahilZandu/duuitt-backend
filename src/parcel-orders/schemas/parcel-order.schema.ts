@@ -1,33 +1,49 @@
-import mongoose,{ Schema,Document } from 'mongoose';
+import mongoose,{ Document,Types } from 'mongoose';
+import { Prop,  SchemaFactory ,Schema} from '@nestjs/mongoose';
+ export class Parcelorder extends Document {
+  // @Prop({ type: Types.ObjectId, auto: true })
+  // _id: string;
 
-   const ParcelOrderSchema= new Schema({
-      _id:{type: Schema.Types.ObjectId},
-      customer_id:{type:Schema.Types.ObjectId, ref:'Customer',required:true},
-      rider_id:{type:Schema.Types.ObjectId, ref:'Rider'},
-      parcel_id:{type:Schema.Types.ObjectId, ref:'Parcel', required:true},
-      sender_primary_address:{type:String, required:true},
-      sender_secondary_address:{type:String, required:true},
-      receiver_primary_address:{type:String, required:true},
-      receiver_secondary_address:{type:String, required:true},      
-      order_cancel_by:{type:String,enum:['customer','rider']},
-      reason_of_cancellation:{type:String},
-      delivery_instruction:{type:String,enum:['avoid_calling','dont_ring_bell','leave_at_door','leave_at_guard']},
-      status:{type:String,enum:['pending','accepted','rejected','delivered']}
-    })
-     interface ParcelOrder extends Document {
-      _id: string;
-      customer_id: string; // Use ObjectId if you are using MongoDB ObjectIds
-      rider_id?: string; // Optional field
-      parcel_id: string; // Use ObjectId if you are using MongoDB ObjectIds
-      sender_primary_address: string;
-      sender_secondary_address: string;
-      receiver_primary_address: string;
-      receiver_secondary_address: string;
-      order_cancel_by?: 'customer' | 'rider'; // Optional field
-      reason_of_cancellation?: string; // Optional field
-      delivery_instruction?: 'avoid_calling' | 'dont_ring_bell' | 'leave_at_door' | 'leave_at_guard'; // Optional field
-      status?: 'pending' | 'accepted' | 'rejected' | 'delivered'; // Optional field
-    }    
+  @Prop({ type: Types.ObjectId, ref: 'Customer', required: true })
+  customer_id: string;
 
- export  {ParcelOrder,ParcelOrderSchema};
+  @Prop({ type: Types.ObjectId, ref: 'Rider' })
+  rider_id?: string;
+
+  @Prop({ type: Types.ObjectId, ref: 'Parcel', required: true })
+  parcel_id: string;
+  
+  @Prop({ type:String, required: true })
+  sender_primary_address: string;
+
+  @Prop({ type: String, required: true })
+  sender_secondary_address: string;
+
+  @Prop({ type: String, required: true })
+  receiver_primary_address: string;
+
+  @Prop({ type: String, required: true })
+  receiver_secondary_address: string;
+
+  @Prop({ type: String, enum: ['customer', 'rider'] })
+  order_cancel_by?: string;
+
+  @Prop({ type: String })
+  reason_of_cancellation?: string;
+
+  @Prop({ type: String, enum: ['avoid_calling', 'dont_ring_bell', 'leave_at_door', 'leave_at_guard'] })
+  delivery_instruction?: string;
+
+  @Prop({ type: String, enum: ['pending', 'accepted', 'rejected', 'delivered'] })
+  status?: string;
+
+  // Add createdAt and updatedAt fields
+  @Prop({ type: Date, default: Date.now })
+  created_at: Date;
+
+  @Prop({ type: Date, default: Date.now })
+  updated_at: Date;
+}
+export const ParcelOrderSchema = SchemaFactory.createForClass(Parcelorder);
+ 
 

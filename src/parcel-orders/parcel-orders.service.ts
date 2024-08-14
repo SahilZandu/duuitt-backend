@@ -1,20 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
-import { ParcelOrder} from './schemas/parcel-order.schema';
+import { Parcelorder} from './schemas/parcel-order.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 @Injectable()
 export class ParcelOrdersService {
   constructor(
-    @InjectModel("ParcelOrder") private parcelOrder: Model<ParcelOrder>
+    @InjectModel("Parcelorder") private parcelordermodel: Model<Parcelorder>
   ) {}
   async create(createParcelOrderDto:any, request) {
     try {
+      console.log(createParcelOrderDto)
      let obj = { ...createParcelOrderDto, customer_id: request.user.id,status:"pending" };
-      return await  new this.parcelOrder(obj).save();
-
-
-    } catch (error) {
+       console.log("data to be saved ", obj) 
+     let data=  await new this.parcelordermodel({"data":"hello","abc":"abc data"}).save();
+      //   console.log("final data----",data);
+      //  data= await data.save();
+      //  console.log("saved data--",data)
+       return data
+      } catch (error) {
       console.log(error);
     }
   }

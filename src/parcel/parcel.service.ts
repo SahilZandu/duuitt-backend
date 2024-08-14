@@ -8,19 +8,12 @@ import mongoose,{ Model } from 'mongoose';
 @Injectable()
 export class ParcelService {
   constructor(
-  ///@InjectModel('Parcel') private readonly parcel:Model<ParcelDocument>
+  @InjectModel('Parcel') private readonly Parcel:Model<Parcel>
   ) {}
   async create(createParcelDto: any, request: any) {
     try {
-      const data = await Parcel.create({
-       // _id:new ObjectId(),
-        weight: 100,
-        type: 'test parcel',
-        quantity: 1,
-        customer_id: new ObjectId('66b5b8bc32f0625bf37c03b1'), // Ensure this ID is valid
-        // Include other fields if necessary
-      });
-      return data;
+        let data=await  new this.Parcel({...createParcelDto,"customer_id":request.user.id}).save()
+       return await data;
     } catch (error) {
 
       console.log(error);

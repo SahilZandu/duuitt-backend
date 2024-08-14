@@ -12,7 +12,6 @@ import {
 import { ParcelService } from './parcel.service';
 import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
-import { Http } from 'winston/lib/winston/transports';
 
 @Controller('parcels')
 export class ParcelController {
