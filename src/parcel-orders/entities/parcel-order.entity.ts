@@ -1,9 +1,16 @@
-import { Entity, Column, ObjectId, ObjectIdColumn, ManyToOne ,OneToOne} from 'typeorm';
+import {
+  Entity,
+  Column,
+  ObjectId,
+  ObjectIdColumn,
+  ManyToOne,
+  OneToOne,
+} from 'typeorm';
 import { isEnum, IsEnum, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-import { Customer } from 'src/customer/entities/customer.entity';
+import { Customer } from 'src/customer/schemas/customer.entity';
 import { Parcel } from 'src/parcel/entities/parcel.entity';
-import { Rider } from 'src/riders/entities/rider.entity';
+import { Rider } from 'src/riders/schemas/rider.entity';
 enum DeliveryInstructionType {
   AVOID_CALLING = 'avoid_calling',
   DONT_RING_BELL = 'dont_ring_bell',
@@ -55,7 +62,7 @@ export class ParcelOrder {
   customer_id: ObjectId;
 
   @OneToOne(() => Parcel)
-  parcel_id:ObjectId
+  parcel_id: ObjectId;
 
   @ManyToOne(() => Rider)
   rider_id: ObjectId;
@@ -74,7 +81,7 @@ export class ParcelOrder {
 
   @Column({ nullable: true })
   order_cancel_by: string;
- 
+
   @Column({ nullable: true })
   reason_of_cancellation: string;
 

@@ -3,7 +3,7 @@ import { ParcelService } from './parcel.service';
 import { CustomerService } from '../customer/customer.service';
 import { ParcelController } from './parcel.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Customer } from '../customer/entities/customer.entity';
+import { Customer } from '../customer/schemas/customer.schema';
 import { Parcel } from './entities/parcel.entity';
 import { EmailService } from 'src/common/utilities/send_emails';
 @Module({

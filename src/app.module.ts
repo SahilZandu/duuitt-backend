@@ -9,37 +9,40 @@ import { AuthModule } from './auth/auth.module';
 import { CustomerModule } from './customer/customer.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm'; // Import DataSource
-import { Customer } from './customer/entities/customer.entity';
-import { Parcel } from './parcel/entities/parcel.entity';
-import { InjectDataSource } from '@nestjs/typeorm';
+import { MongooseModule } from '@nestjs/mongoose';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
-import { ParcelOrder } from './parcel-orders/entities/parcel-order.entity';
 import { ParcelOrdersModule } from './parcel-orders/parcel-orders.module';
-import { Rider } from './riders/entities/rider.entity';
 import { RidersModule } from './riders/riders.module';
 import { AuthMiddleware } from './auth-middleware/auth-middleware.middleware';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { JwtService } from '@nestjs/jwt';
+import { Customer, CustomerSchema } from './customer/schemas/customer.schema';
+// import { Parcel, ParcelSchema } from './parcel/schemas/parcel.schema';
+// import {
+//   ParcelOrder,
+//   ParcelOrderSchema,
+// } from './parcel-orders/schemas/parcel-order.schema';
+import { Rider, RiderSchema } from './riders/schemas/rider.schema';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRootAsync({
-      useFactory: async (
-        configService: ConfigService,
-      ): Promise<TypeOrmModuleOptions> => ({
-        type: 'mongodb',
-        url: configService.get<string>('DB_URL'),
+    MongooseModule.forRootAsync({
+      useFactory: async (configService: ConfigService) => ({
+        uri: configService.get<string>('DB_URL'),
+        useNewUrlParser: true,
         useUnifiedTopology: true,
-        entities: [Customer, Parcel, Rider, ParcelOrder],
-        synchronize: true,
       }),
       inject: [ConfigService],
     }),
+    MongooseModule.forFeature([
+      { name: Customer.name, schema: CustomerSchema },
+      // { name: Parcel.name, schema: ParcelSchema },
+      // { name: ParcelOrder.name, schema: ParcelOrderSchema },
+      { name: Rider.name, schema: RiderSchema },
+    ]),
     AuthModule,
     CustomerModule,
     ParcelModule,
@@ -60,9 +63,7 @@ import { JwtService } from '@nestjs/jwt';
   ],
 })
 export class AppModule implements OnModuleInit {
-  constructor(
-    @InjectDataSource() private readonly dataSource: DataSource, // Inject the existing DataSource
-  ) {}
+  constructor() {}
 
   configure(consumer: MiddlewareConsumer) {
     consumer
@@ -76,8 +77,9 @@ export class AppModule implements OnModuleInit {
 
   async onModuleInit() {
     try {
-      // Check if the database connection is established
-      if (this.dataSource.isInitialized) {
+      // Attempt a Mongoose connection check here if needed, for example:
+      const connectionStatus = await MongooseModule.isConnected();
+      if (connectionStatus) {
         logger.info('Database connection established successfully');
       } else {
         logger.error('Database connection is not initialized');

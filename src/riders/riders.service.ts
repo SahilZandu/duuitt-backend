@@ -5,38 +5,36 @@ import {
 } from '@nestjs/common';
 import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
-import { Rider } from './entities/rider.entity';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Rider } from './schemas/rider.schema';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { encryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
-import { ObjectId } from 'mongodb';
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
 
 @Injectable()
 export class RidersService {
   constructor(
-    @InjectRepository(Rider)
-    private readonly riderRepository: Repository<Rider>,
+    @InjectModel(Rider.name) private readonly riderModel: Model<Rider>,
     private readonly emailService: EmailService,
   ) {}
+
   async create(createRiderDto: CreateRiderDto) {
     try {
-      let rider: Rider;
+      let rider: Rider | null;
       let encryptedPassword: string;
       let riderToSave: Rider;
 
-      console.log('crateRiderDto', createRiderDto);
       if (createRiderDto.phone) {
-        rider = await this.riderRepository.findOne({
-          where: { phone: createRiderDto.phone },
-        });
+        rider = await this.riderModel
+          .findOne({ phone: createRiderDto.phone })
+          .exec();
         if (!rider) {
-          riderToSave = this.riderRepository.create({
+          riderToSave = new this.riderModel({
             ...createRiderDto,
             createdAt: new Date(),
           });
-          await this.riderRepository.save(riderToSave);
+          await riderToSave.save();
           const { _id, email, lastLogin, phone } = riderToSave;
           return { _id, email, lastLogin, phone };
         } else {
@@ -44,21 +42,20 @@ export class RidersService {
           return { _id, email, lastLogin, phone };
         }
       } else if (createRiderDto.email) {
-        console.log('Coming here');
         if (!createRiderDto.password) {
           throw new BadRequestException('Please provide password');
         }
-        rider = await this.riderRepository.findOne({
-          where: { email: createRiderDto.email },
-        });
+        rider = await this.riderModel
+          .findOne({ email: createRiderDto.email })
+          .exec();
         if (!rider) {
           encryptedPassword = await encryptPassword(createRiderDto.password);
-          riderToSave = this.riderRepository.create({
+          riderToSave = new this.riderModel({
             ...createRiderDto,
             password: encryptedPassword,
             createdAt: new Date(),
           });
-          this.riderRepository.save(riderToSave);
+          await riderToSave.save();
           const { _id, email, lastLogin, phone } = riderToSave;
           return { _id, email, lastLogin, phone };
         } else {
@@ -67,29 +64,34 @@ export class RidersService {
         }
       } else {
         throw new BadRequestException(
-          'Please either provide phone no or email',
+          'Please either provide phone number or email',
         );
       }
     } catch (error) {
-      throw new BadRequestException(error.response);
+      throw new BadRequestException(error.message);
     }
   }
 
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
     const skip = (page - 1) * limit;
 
-    // Type assertion for selectFields
-    const select =
-      selectFields && selectFields.every((field) => field in Rider)
-        ? (selectFields as (keyof Rider)[])
-        : undefined;
+    const projection = selectFields
+      ? selectFields.reduce((acc, field) => {
+          acc[field] = 1;
+          return acc;
+        }, {})
+      : {};
 
-    const [riders, total] = await this.riderRepository.findAndCount({
-      skip,
-      take: limit,
-      order: { _id: 'ASC' },
-      select,
-    });
+    const [riders, total] = await Promise.all([
+      this.riderModel
+        .find({})
+        .skip(skip)
+        .limit(limit)
+        .sort({ _id: 1 })
+        .select(projection)
+        .exec(),
+      this.riderModel.countDocuments().exec(),
+    ]);
 
     return {
       riders,
@@ -100,30 +102,22 @@ export class RidersService {
   }
 
   async findOne(id: string) {
-    const rider = await this.riderRepository.findOne({
-      where: { _id: new ObjectId(id) },
-      select: ['_id', 'firstName', 'lastName', 'email', 'phone'],
-    });
+    const rider = await this.riderModel
+      .findById(id)
+      .select('_id firstName lastName email phone')
+      .exec();
 
     if (!rider) {
-      throw new BadRequestException(`rider with id ${id} does not exist`);
+      throw new BadRequestException(`Rider with id ${id} does not exist`);
     } else {
       return rider;
     }
   }
 
   async update(id: string, updateRiderDto: UpdateRiderDto) {
-    const existingRider: any = await this.riderRepository.findOne({
-      where: { _id: new ObjectId(id) },
-    });
+    const existingRider = await this.riderModel.findById(id).exec();
 
-    const rider = await this.riderRepository.preload({
-      _id: new ObjectId(id),
-      ...updateRiderDto,
-      updatedAt: new Date(),
-    });
-
-    if (!rider) {
+    if (!existingRider) {
       throw new NotFoundException(`Rider with ID ${id} not found`);
     }
 
@@ -138,62 +132,57 @@ export class RidersService {
       'policeClearance',
     ];
 
+    const updateData = {
+      ...updateRiderDto,
+      updatedAt: new Date(),
+    };
+
     for (const field of updateFields) {
       if (updateRiderDto.documents && updateRiderDto.documents[field]) {
         if (existingRider.documents && existingRider.documents[field]) {
-          rider.documents[field].updatedAt = new Date();
+          updateData.documents = {
+            ...updateData.documents,
+            [field]: {
+              ...updateData.documents[field],
+              updatedAt: new Date(),
+            },
+          };
         } else {
-          if (!rider.documents) rider.documents = {};
-          if (!rider.documents[field]) rider.documents[field] = {};
-          rider.documents[field].uploadedAt = new Date();
+          updateData.documents = {
+            ...updateData.documents,
+            [field]: {
+              uploadedAt: new Date(),
+              ...updateData.documents[field],
+            },
+          };
         }
       }
     }
-    return this.riderRepository.save(rider);
+
+    return this.riderModel
+      .findByIdAndUpdate(id, updateData, { new: true })
+      .exec();
   }
 
-  // async remove(req: any, id: string) {
-  //   return `This action removes a #${id} rider`;
-  // }
-
-  // finding a rider by it's phone number
-  async findOneByPhone(phone: string): Promise<Rider | undefined> {
-    return this.riderRepository.findOne({
-      where: { phone },
-    });
+  async findOneByPhone(phone: string): Promise<Rider | null> {
+    return this.riderModel.findOne({ phone }).exec();
   }
 
-  // finding a rider by it's email
-  async findOneByEmail(email: string): Promise<Rider | undefined> {
-    return this.riderRepository.findOne({
-      where: { email },
-    });
+  async findOneByEmail(email: string): Promise<Rider | null> {
+    return this.riderModel.findOne({ email }).exec();
   }
 
-  // getting loggedInRiderInfo
   async getLoggedInRiderInfo(req: any) {
     const riderId = req.user.id;
 
-    console.log(
-      '🚀 ~ RidersService ~ getLoggedInRiderInfo ~ riderId:',
-      riderId,
-    );
-
-    return await this.riderRepository.findOne({
-      where: { _id: new ObjectId(riderId) },
-      select: {
-        _id: true,
-        phone: true,
-        email: true,
-      },
-    });
+    return this.riderModel.findById(riderId).select('_id phone email').exec();
   }
 
-  // generating otp
   async sendOtp(phone: string, email: string) {
-    let rider: Rider;
+    let rider: Rider | null;
     let otp: number;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+
     if (phone) {
       rider = await this.findOneByPhone(phone);
     } else if (email) {
@@ -205,28 +194,22 @@ export class RidersService {
     }
 
     if (rider) {
-      // Generate a 4-digit numeric OTP
       otp = generateNumericOtp(4);
 
       if (phone) {
-        // Update OTP and expiration time in the database
-        await this.riderRepository.update(
-          { phone },
-          { otp, otpExpiresAt: expiresAt },
-        );
-        return `Your OTP code is ${otp}. It is valid for 15 minutes.`; // Return OTP for demo purposes; in a real app, don't expose it
+        await this.riderModel
+          .updateOne({ phone }, { otp, otpExpiresAt: expiresAt })
+          .exec();
+        return `Your OTP code is ${otp}. It is valid for 15 minutes.`;
       } else if (email) {
-        // Send OTP via email
         await this.emailService.sendEmail(
           email,
           'Your OTP Code',
           `Your OTP code is ${otp}. It is valid for 15 minutes.`,
         );
-        // Update OTP and expiration time in the database
-        await this.riderRepository.update(
-          { email },
-          { otp, otpExpiresAt: expiresAt },
-        );
+        await this.riderModel
+          .updateOne({ email }, { otp, otpExpiresAt: expiresAt })
+          .exec();
         return 'OTP has been sent successfully';
       }
     } else {
@@ -236,11 +219,9 @@ export class RidersService {
     }
   }
 
-  // verifying otp
   async verifyOtp(phone?: string, email?: string, otp?: number) {
-    let rider: Rider;
+    let rider: Rider | null;
 
-    // Find rider based on phone or email
     if (phone) {
       rider = await this.findOneByPhone(phone);
     } else if (email) {
@@ -251,125 +232,103 @@ export class RidersService {
       );
     }
 
-    // Check if rider exists and has an OTP
     if (!rider || rider.otp === null || rider.otpExpiresAt === null) {
       throw new BadRequestException(
         'OTP has not been generated for this phone number or email',
       );
     }
 
-    // Check if OTP has expired
     if (Date.now() > new Date(rider.otpExpiresAt).getTime()) {
-      // Clear OTP and expiration time
-      await this.riderRepository.update(
-        { [phone ? 'phone' : 'email']: phone || email },
-        { otp: null, otpExpiresAt: null },
-      );
+      await this.riderModel
+        .updateOne(
+          { [phone ? 'phone' : 'email']: phone || email },
+          { otp: null, otpExpiresAt: null },
+        )
+        .exec();
       throw new BadRequestException('OTP has expired');
     }
 
-    // Check if OTP is valid
     if (rider.otp !== otp) {
-      // Increment number of attempts
       rider.noOfTries += 1;
 
-      // Check if the maximum number of attempts has been reached
       if (rider.noOfTries >= 3) {
-        // Clear OTP and expiration time
-        await this.riderRepository.update(
-          { [phone ? 'phone' : 'email']: phone || email },
-          { otp: null, otpExpiresAt: null, noOfTries: 0 }, // Reset attempts
-        );
+        await this.riderModel
+          .updateOne(
+            { [phone ? 'phone' : 'email']: phone || email },
+            { otp: null, otpExpiresAt: null, noOfTries: 0 },
+          )
+          .exec();
         throw new BadRequestException(
           'Maximum OTP attempts reached. Please resend OTP.',
         );
       } else {
-        await this.riderRepository.update(
-          { [phone ? 'phone' : 'email']: phone || email },
-          { noOfTries: rider.noOfTries },
-        );
+        await this.riderModel
+          .updateOne(
+            { [phone ? 'phone' : 'email']: phone || email },
+            { noOfTries: rider.noOfTries },
+          )
+          .exec();
         throw new BadRequestException('Invalid OTP');
       }
     }
 
-    // OTP is valid, clear it from the database and reset attempts
-    await this.riderRepository.update(
-      { [phone ? 'phone' : 'email']: phone || email },
-      { otp: null, otpExpiresAt: null, noOfTries: 0 }, // Reset attempts
-    );
+    await this.riderModel
+      .updateOne(
+        { [phone ? 'phone' : 'email']: phone || email },
+        { otp: null, otpExpiresAt: null, noOfTries: 0 },
+      )
+      .exec();
 
     return { _id: rider._id, phone: rider.phone, email: rider.email };
   }
 
-  // uploading files
   async uploadDocumentFile(
     riderId: string,
     documentType: string,
     fileType: 'front' | 'back' | 'single',
     file: Express.Multer.File,
   ) {
-    console.log({ riderId, documentType, fileType, file });
-    // return { message: 'hi' };
-    const rider = await this.riderRepository.findOne({
-      where: { _id: new ObjectId(riderId) },
-    });
+    const rider = await this.riderModel.findById(riderId).exec();
 
     if (!rider) {
       throw new NotFoundException(`Rider with ID ${riderId} not found`);
     }
 
-    const fieldPaths: Record<string, any> = {
-      drivingLicense: {
-        front: 'documents.drivingLicense.frontSideOfDlPic',
-        back: 'documents.drivingLicense.backSideOfDlPic',
-      },
-      aadhaar: {
-        front: 'documents.aadhaar.frontSideOfAadhaarPic',
-        back: 'documents.aadhaar.backSideOfAadhaarPic',
-      },
-      panCard: {
-        front: 'documents.panCard.frontSideOfPanCardPic',
-        back: 'documents.panCard.backSideOfPanCardPic',
-      },
-      registrationCertificate: {
-        front: 'documents.registrationCertificate.frontSideOfRcPic',
-        back: 'documents.registrationCertificate.backSideOfRcPic',
-      },
-      vehicleInsurance: {
-        single: 'documents.vehicleInsurance.insurancePic',
-      },
-      policeClearance: {
-        single: 'documents.policeClearance.pccPic',
-      },
-      profilePic: { single: 'documents.profilePic.dpPic' },
-    };
-
     if (
-      !(documentType in fieldPaths) ||
-      !(fileType in fieldPaths[documentType])
+      ![
+        'vehicleRegistration',
+        'drivingLicense',
+        'aadhaar',
+        'panCard',
+        'registrationCertificate',
+        'vehicleInsurance',
+        'policeClearance',
+      ].includes(documentType)
     ) {
-      throw new BadRequestException(`Invalid document type or file type`);
+      throw new BadRequestException('Invalid document type');
     }
 
-    const documentField = fieldPaths[documentType][fileType];
+    if (fileType === 'front') {
+      rider.documents[documentType] = {
+        ...rider.documents[documentType],
+        frontImage: file.buffer.toString('base64'),
+        uploadedAt: new Date(),
+      };
+    } else if (fileType === 'back') {
+      rider.documents[documentType] = {
+        ...rider.documents[documentType],
+        backImage: file.buffer.toString('base64'),
+        uploadedAt: new Date(),
+      };
+    } else if (fileType === 'single') {
+      rider.documents[documentType] = {
+        singleImage: file.buffer.toString('base64'),
+        uploadedAt: new Date(),
+      };
+    }
 
-    // Set the image URL in the respective field
-    const updatedDocumentField = { [documentField]: file.path };
+    await rider.save();
 
-    // Handle the timestamps for uploading or updating
-    const timestampFields = {
-      [`documents.${documentType}.uploadedAt`]: rider.documents?.[documentType]
-        ? rider.documents[documentType].uploadedAt || new Date()
-        : new Date(),
-      [`documents.${documentType}.updatedAt`]: new Date(),
-    };
-
-    // Update the document field in the rider entity
-    await this.riderRepository.update(
-      { _id: new ObjectId(riderId) },
-      { ...updatedDocumentField, ...timestampFields },
-    );
-
-    return `Document ${documentType} (${fileType}) uploaded successfully`;
+    return { message: 'Document uploaded successfully' };
   }
 }
