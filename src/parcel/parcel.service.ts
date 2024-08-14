@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Parcel } from './entities/parcel.entity';
+import { Parcel } from './schemas/parcel.schema';
 import { CustomerService } from '../customer/customer.service';
 import { ObjectId } from 'mongodb';
 @Injectable()
@@ -37,14 +37,5 @@ export class ParcelService {
   remove(id: number) {
     return `This action removes a #${id} parcel`;
   }
-  async detail(id,request){
-     console.log("jiiiii");
-      let data= await this.parcelRepository.findOne({where:{_id:new ObjectId(id), 
-        customer_id:request.user.id},
-         relations: ['ParcelOrder']
-      }
-      );
-      console.log("parcel data",data);
-      return data
-   }
+
 }

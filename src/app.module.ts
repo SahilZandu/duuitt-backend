@@ -12,33 +12,36 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm'; // Import DataSource
 import { Customer } from './customer/entities/customer.entity';
-import { Parcel } from './parcel/entities/parcel.entity';
+import { Parcel } from './parcel/schemas/parcel.schema';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
-import { ParcelOrder } from './parcel-orders/entities/parcel-order.entity';
+import { ParcelOrder } from './parcel-orders/schemas/parcel-order.schema';
 import { ParcelOrdersModule } from './parcel-orders/parcel-orders.module';
 import { Rider } from './riders/entities/rider.entity';
 import { RidersModule } from './riders/riders.module';
 import { AuthMiddleware } from './auth-middleware/auth-middleware.middleware';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { JwtService } from '@nestjs/jwt';
-
+import { MongooseModule } from '@nestjs/mongoose';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRootAsync({
-      useFactory: async (
-        configService: ConfigService,
-      ): Promise<TypeOrmModuleOptions> => ({
-        type: 'mongodb',
-        url: configService.get<string>('DB_URL'),
-        useUnifiedTopology: true,
-        entities: [Customer, Parcel, Rider, ParcelOrder],
-        synchronize: true,
-      }),
-      inject: [ConfigService],
+    // TypeOrmModule.forRootAsync({
+    //   useFactory: async (
+    //     configService: ConfigService,
+    //   ): Promise<TypeOrmModuleOptions> => ({
+    //     type: 'mongodb',
+    //     url: configService.get<string>('DB_URL'),
+    //     useUnifiedTopology: true,
+    //     entities: [Customer, Parcel, Rider, ParcelOrder],
+    //     synchronize: true,
+    //   }),
+    //   inject: [ConfigService],
+    // }),
+    MongooseModule.forRoot(process.env.MONGO_URI || 'mongodb://localhost:27017/duuitt', {
+
     }),
     AuthModule,
     CustomerModule,

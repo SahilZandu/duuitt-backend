@@ -50,14 +50,5 @@ export class ParcelController {
     return this.parcelService.remove(+id);
   }
 
-  @Get('detail/:id')
-   async detail(@Param('id') id:string, @Req() request:Request)
-   {
-      console.log("heloooooooooooooo");
-       let data= await this.parcelService.detail(id,request);
-       return {
-          statusCode:HttpStatus.OK,
-          data:data
-       }     
-  }
+
 }

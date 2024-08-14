@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { ParcelOrder } from './entities/parcel-order.entity';
+import { ParcelOrder } from './schemas/parcel-order.schema';
 import { ObjectId } from 'mongodb';
 @Injectable()
 export class ParcelOrdersService {
@@ -40,17 +40,18 @@ export class ParcelOrdersService {
     return await this.parcelOrderRepositiory.update(
       {
         _id: new ObjectId(cancelParcelOrderDto.parcel_id),
-        customer_id: new ObjectId(request.user.id),
+        customer_id: request.user.id,
       },
       { ...cancelParcelOrderDto },
     );
   }
-  async orderDetail(id) {
+  async orderDetail(id:any) {
     try {
-      let data = await this.parcelOrderRepositiory.findOneBy(
-         { _id: new ObjectId(id) },
-        // relations:['parcels']
-      );
+      let data = await this.parcelOrderRepositiory.findOne(
+         {where: { _id: new ObjectId(id) },
+         relations:['parcel']
+        }
+       );
        console.log("order detail", data);
       return data;
     } catch (error) {}

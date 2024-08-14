@@ -19,7 +19,7 @@ export class CreateParcelOrderDto {
   @Validate(GlobalValidation, ['IsString'], {
     message: "Sender's primary arddress should be in string",
   })
-  sender_primary_adress: string;
+  sender_primary_address: string;
 
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Sender's secondary arddress is required",
@@ -27,7 +27,7 @@ export class CreateParcelOrderDto {
   @Validate(GlobalValidation, ['IsString'], {
     message: "Sender's secondary arddress should be in string",
   })
-  sendor_secondary_address: string;
+  sender_secondary_address: string;
 
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Receiver's primary arddress is required",
