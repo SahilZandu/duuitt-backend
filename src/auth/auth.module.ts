@@ -10,7 +10,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
 import { AuthService } from './auth.service';
 import { RidersService } from 'src/riders/riders.service';
-import { Rider, RiderSchema } from 'src/riders/schemas/rider.schema';
+import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
 import { CustomerService } from 'src/customer/customer.service';
 import { EmailService } from 'src/common/utilities/send_emails';
 

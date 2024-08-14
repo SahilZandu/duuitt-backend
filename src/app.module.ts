@@ -19,12 +19,12 @@ import { AuthMiddleware } from './auth-middleware/auth-middleware.middleware';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { JwtService } from '@nestjs/jwt';
 import { Customer, CustomerSchema } from './customer/schemas/customer.schema';
-import {  ParcelSchema,ParcelDocument } from './parcel/schemas/parcel.schema';
+import { ParcelSchema, Parcel } from './parcel/schemas/parcel.schema';
 // import {
 //   ParcelOrder,
 //   ParcelOrderSchema,
 // } from './parcel-orders/schemas/parcel-order.schema';
-import { Rider, RiderSchema } from './riders/schemas/rider.schema';
+import { Rider, RiderSchema } from './riders/entities/rider.schema';
 
 @Module({
   imports: [
@@ -40,7 +40,7 @@ import { Rider, RiderSchema } from './riders/schemas/rider.schema';
     }),
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
-      { name: "Parcel", schema: ParcelSchema },
+      { name: 'Parcel', schema: ParcelSchema },
       //{ name: ParcelOrder.name, schema: ParcelOrderSchema },
       { name: Rider.name, schema: RiderSchema },
     ]),
@@ -76,19 +76,19 @@ export class AppModule implements OnModuleInit {
       );
   }
 
-   async onModuleInit() {
-  //   try {
-  //     // Attempt a Mongoose connection check here if needed, for example:
-  //     const connectionStatus = await MongooseModule.isConnected();
-  //     if (connectionStatus) {
-  //       logger.info('Database connection established successfully');
-  //     } else {
-  //       logger.error('Database connection is not initialized');
-  //       process.exit(1);
-  //     }
-  //   } catch (error) {
-  //     logger.error('Error checking database connection', error.stack, error);
-  //     process.exit(1);
-  //   }
-   }
+  async onModuleInit() {
+    //   try {
+    //     // Attempt a Mongoose connection check here if needed, for example:
+    //     const connectionStatus = await MongooseModule.isConnected();
+    //     if (connectionStatus) {
+    //       logger.info('Database connection established successfully');
+    //     } else {
+    //       logger.error('Database connection is not initialized');
+    //       process.exit(1);
+    //     }
+    //   } catch (error) {
+    //     logger.error('Error checking database connection', error.stack, error);
+    //     process.exit(1);
+    //   }
+  }
 }

@@ -37,15 +37,22 @@ export class CreateParcelOrderDto {
   })
   receiver_primary_address: string;
 
-  @Validate(GlobalValidation,['IsEmpty'],{message:"Receiver' secondary arddress is required"}) 
-  @Validate(GlobalValidation,['IsString'],{message:"Receiver's secondary arddress should be in string"}) 
-  receiver_secondary_address:string;
-  
-  @Validate(GlobalValidation,['IsEmpty'],{message:"Created at date is required"}) 
-  @Validate(GlobalValidation,['IsDateString'],{message:"Date format shoud be YYYY-MM-DD HH:MM:SS"}) 
-  created_at:Date;
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: "Receiver' secondary arddress is required",
+  })
+  @Validate(GlobalValidation, ['IsString'], {
+    message: "Receiver's secondary arddress should be in string",
+  })
+  receiver_secondary_address: string;
+
+  // @Validate(GlobalValidation, ['IsEmpty'], {
+  //   message: 'Created at date is required',
+  // })
+  // @Validate(GlobalValidation, ['IsDateString'], {
+  //   message: 'Date format shoud be YYYY-MM-DD HH:MM:SS',
+  // })
+  // created_at: Date;
 
   @IsOptional({})
-  order_cancel_by?:string
-
+  order_cancel_by?: string;
 }
