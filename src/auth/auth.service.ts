@@ -1,22 +1,22 @@
 // src/auth/customer-auth.service.ts
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CustomerService } from '../customer/customer.service';
 import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Customer } from 'src/customer/entities/customer.entity';
-import { Repository } from 'typeorm';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { Customer } from 'src/customer/schemas/customer.schema';
+import { Rider } from 'src/riders/schemas/rider.schema';
 import { RidersService } from 'src/riders/riders.service';
-import { Rider } from 'src/riders/entities/rider.entity';
 import { encryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
 
 @Injectable()
 export class AuthService {
   constructor(
-    @InjectRepository(Customer)
-    private readonly customerRepository: Repository<Customer>,
-    @InjectRepository(Rider)
-    private readonly riderRepositroy: Repository<Rider>,
+    @InjectModel(Customer.name)
+    private readonly customerModel: Model<Customer>,
+    @InjectModel(Rider.name)
+    private readonly riderModel: Model<Rider>,
     private readonly customerService: CustomerService,
     private readonly riderService: RidersService,
     private readonly jwtService: JwtService,
@@ -97,7 +97,7 @@ export class AuthService {
       let token: string = this.jwtService.sign(payload);
       token = encryptToken(token);
 
-      await this.customerRepository.update(
+      await this.customerModel.updateOne(
         {
           [customer.phone ? 'phone' : 'email']:
             customer.phone || customer.email,
@@ -122,7 +122,7 @@ export class AuthService {
       let token: string = this.jwtService.sign(payload);
       token = encryptToken(token); // Encrypt the token here
 
-      await this.riderRepositroy.update(
+      await this.riderModel.updateOne(
         {
           [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
         },

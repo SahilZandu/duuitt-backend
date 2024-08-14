@@ -1,25 +1,30 @@
 import { Injectable } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Parcel } from './schemas/parcel.schema';
+import { Parcel, ParcelSchema } from './schemas/parcel.schema';
 import { CustomerService } from '../customer/customer.service';
 import { ObjectId } from 'mongodb';
+import { InjectModel } from '@nestjs/mongoose';
+import mongoose,{ Model } from 'mongoose';
 @Injectable()
 export class ParcelService {
   constructor(
-    @InjectRepository(Parcel)
-    private readonly parcelRepository: Repository<Parcel>,
-    private readonly customerService: CustomerService,
+  ///@InjectModel('Parcel') private readonly parcel:Model<ParcelDocument>
   ) {}
   async create(createParcelDto: any, request: any) {
     try {
-      let data2 = await this.parcelRepository.save({
-        ...createParcelDto,
-        customer_id: request.user.id,
+      const data = await Parcel.create({
+       // _id:new ObjectId(),
+        weight: 100,
+        type: 'test parcel',
+        quantity: 1,
+        customer_id: new ObjectId('66b5b8bc32f0625bf37c03b1'), // Ensure this ID is valid
+        // Include other fields if necessary
       });
-      return data2;
-    } catch (error) {}
+      return data;
+    } catch (error) {
+
+      console.log(error);
+    }
   }
 
   findAll() {
