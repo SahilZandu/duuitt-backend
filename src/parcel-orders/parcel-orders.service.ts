@@ -40,8 +40,11 @@ export class ParcelOrdersService {
   }
   async cancelOrder(cancelParcelOrderDto: any, request) {
     try{
-      let data=await this.parcelOrder.findByIdAndUpdate({"_id":new mongoose.Types.ObjectId(request.body._id)},
-      {$set:{...cancelParcelOrderDto}},{ new: true });
+      let data=await this.parcelOrder.findByIdAndUpdate({
+        "_id":new mongoose.Types.ObjectId(request.body._id)
+        
+       },
+      {$set:{...cancelParcelOrderDto}},{ new: true }).exec();
       return data;
     }
     catch(e){
@@ -50,7 +53,9 @@ export class ParcelOrdersService {
   }
   async RateToRider(ratingToRiderDto:any,request:any){
      
-   return  await this.parcelOrder.findByIdAndUpdate({"_id":new mongoose.Types.ObjectId(request.body._id)},
+   return  await this.parcelOrder.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.body._id),
+   rating_to_rider:{$exists:false}
+   },
   { $set:{...ratingToRiderDto}},{new:true});
     
 }
