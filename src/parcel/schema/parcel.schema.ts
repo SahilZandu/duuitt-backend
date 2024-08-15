@@ -1,7 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document ,Types} from 'mongoose';
+import mongoose,{ Document ,Types,ObjectId} from 'mongoose';
 @Schema()
 export class Parcel extends Document {
+  // @Prop({ type: mongoose.Schema.Types.ObjectId, required: true })
+  // _id: mongoose.Schema.Types.ObjectId;
+
   @Prop({ type: Number, required: true })
   weight: number;
 

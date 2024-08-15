@@ -50,15 +50,5 @@ export class ParcelOrdersService {
 
     
   }
-  async orderDetail(id: any) {
-    try {
-      // let data = await this.parcelOrderRepositiory.findOne(
-      //    {where: { _id: new ObjectId(id) },
-      //    relations:['parcel']
-      //   }
-      //  );
-      //  console.log("order detail", data);
-      // return data;
-    } catch (error) {}
-  }
+  
 }

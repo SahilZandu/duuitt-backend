@@ -2,17 +2,17 @@ import mongoose,{ Document,Types } from 'mongoose';
 import { Prop,  SchemaFactory ,Schema} from '@nestjs/mongoose';
 @Schema() 
 export class ParcelOrder extends Document {
-  // @Prop({ type: Types.ObjectId, auto: true })
-  // _id: string;
+  // @Prop({ type: mongoose.Schema.Types.ObjectId, auto: true })
+  // _id: mongoose.Schema.Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Customer', required: true })
-  customer_id: string;
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true })
+  customer_id: mongoose.Schema.Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Rider' })
-  rider_id?: string;
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Rider' })
+  rider_id?: mongoose.Schema.Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'Parcel', required: true })
-  parcel_id: string;
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Parcel', required: true })
+  parcel_id: mongoose.Schema.Types.ObjectId;
   
   @Prop({ type:String, required: true })
   sender_primary_address: string;

@@ -60,15 +60,7 @@ export class ParcelOrdersController {
   remove(@Param('id') id: string) {
     return this.parcelOrdersService.remove(+id);
   }
-  @Get('detail/:id')
-  async orderDetail(@Param('id') id: ObjectId) {
-    try {
-      return {
-        statusCode: HttpStatus.OK,
-        data: await this.parcelOrdersService.orderDetail(id),
-      };
-    } catch (error) {}
-  }
+
   @Post('cancel')
   async cancel(
     @Body() cancelParcelOrderDto: CancelParcelOrderDto,
@@ -87,4 +79,5 @@ export class ParcelOrdersController {
       throw new BadRequestException(error.response);
     }
   }
+  
 }
