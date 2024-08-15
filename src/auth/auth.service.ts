@@ -6,7 +6,7 @@ import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_pa
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Customer } from 'src/customer/schemas/customer.schema';
-import { Rider } from 'src/riders/schemas/rider.schema';
+import { Rider } from 'src/riders/entities/rider.schema';
 import { RidersService } from 'src/riders/riders.service';
 import { encryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
 

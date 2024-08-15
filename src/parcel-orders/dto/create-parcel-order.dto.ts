@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsDateString,
   Validate,
+  IsEnum
 } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 export class CreateParcelOrderDto {
@@ -37,15 +38,36 @@ export class CreateParcelOrderDto {
   })
   receiver_primary_address: string;
 
-  @Validate(GlobalValidation,['IsEmpty'],{message:"Receiver' secondary arddress is required"}) 
-  @Validate(GlobalValidation,['IsString'],{message:"Receiver's secondary arddress should be in string"}) 
-  receiver_secondary_address:string;
-  
-  @Validate(GlobalValidation,['IsEmpty'],{message:"Created at date is required"}) 
-  @Validate(GlobalValidation,['IsDateString'],{message:"Date format shoud be YYYY-MM-DD HH:MM:SS"}) 
-  created_at:Date;
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: "Receiver' secondary arddress is required",
+  })
+  @Validate(GlobalValidation, ['IsString'], {
+    message: "Receiver's secondary arddress should be in string",
+  })
+  receiver_secondary_address: string;
 
-  @IsOptional({})
-  order_cancel_by?:string
+  @IsEnum(['customer', 'rider'])
+  @IsOptional()
+  order_cancel_by?: string;
+
+  @IsOptional()
+  reason_of_cancellation?: string;
+
+  @IsEnum(['avoid_calling', 'dont_ring_bell', 'leave_at_door', 'leave_at_guard'])
+  @IsOptional()
+  delivery_instruction?: string;
+
+  @IsEnum(['pending', 'accepted', 'rejected', 'delivered'])
+  @IsOptional()
+  status?: string;
+
+  // @Validate(GlobalValidation, ['IsEmpty'], {
+  //   message: 'Created at date is required',
+  // })
+  // @Validate(GlobalValidation, ['IsDateString'], {
+  //   message: 'Date format shoud be YYYY-MM-DD HH:MM:SS',
+  // })
+  // created_at: Date;
+
 
 }

@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
-import { Parcel, ParcelSchema } from './schemas/parcel.schema';
+import { Parcel } from './schema/parcel.schema';
 import { CustomerService } from '../customer/customer.service';
 import { ObjectId } from 'mongodb';
 import { InjectModel } from '@nestjs/mongoose';
-import mongoose,{ Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 @Injectable()
 export class ParcelService {
   constructor(
@@ -15,7 +15,6 @@ export class ParcelService {
         let data=await  new this.Parcel({...createParcelDto,"customer_id":request.user.id}).save()
        return await data;
     } catch (error) {
-
       console.log(error);
     }
   }
@@ -35,5 +34,4 @@ export class ParcelService {
   remove(id: number) {
     return `This action removes a #${id} parcel`;
   }
-
 }

@@ -1,6 +1,7 @@
 import mongoose,{ Document,Types } from 'mongoose';
 import { Prop,  SchemaFactory ,Schema} from '@nestjs/mongoose';
- export class Parcelorder extends Document {
+@Schema() 
+export class ParcelOrder extends Document {
   // @Prop({ type: Types.ObjectId, auto: true })
   // _id: string;
 
@@ -25,16 +26,16 @@ import { Prop,  SchemaFactory ,Schema} from '@nestjs/mongoose';
   @Prop({ type: String, required: true })
   receiver_secondary_address: string;
 
-  @Prop({ type: String, enum: ['customer', 'rider'] })
+  @Prop({ type: String, default:null ,enum: ['customer', 'rider'] })
   order_cancel_by?: string;
 
-  @Prop({ type: String })
+  @Prop({ type: String ,default:null})
   reason_of_cancellation?: string;
 
-  @Prop({ type: String, enum: ['avoid_calling', 'dont_ring_bell', 'leave_at_door', 'leave_at_guard'] })
-  delivery_instruction?: string;
+  @Prop({ type: String,default:null, enum: ['avoid_calling', 'dont_ring_bell', 'leave_at_door', 'leave_at_guard'] })
+  delivery_instructions?: string;
 
-  @Prop({ type: String, enum: ['pending', 'accepted', 'rejected', 'delivered'] })
+  @Prop({ type: String,default:null, enum: ['pending', 'accepted', 'rejected', 'delivered'] })
   status?: string;
 
   // Add createdAt and updatedAt fields
@@ -44,6 +45,7 @@ import { Prop,  SchemaFactory ,Schema} from '@nestjs/mongoose';
   @Prop({ type: Date, default: Date.now })
   updated_at: Date;
 }
-export const ParcelOrderSchema = SchemaFactory.createForClass(Parcelorder);
+export const ParcelOrderSchema = SchemaFactory.createForClass(ParcelOrder);
+export const ParcelOrderModel=mongoose.model("ParcelOrderModel",ParcelOrderSchema);
  
 

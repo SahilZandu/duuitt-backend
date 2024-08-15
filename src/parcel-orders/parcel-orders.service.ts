@@ -1,24 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
-import { Parcelorder} from './schemas/parcel-order.schema';
+import { ParcelOrder,ParcelOrderModel,ParcelOrderSchema } from './schemas/parcel-order.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 @Injectable()
 export class ParcelOrdersService {
   constructor(
-    @InjectModel("Parcelorder") private parcelordermodel: Model<Parcelorder>
+    @InjectModel('ParcelOrder') private parcelOrder: Model<ParcelOrder>,
   ) {}
-  async create(createParcelOrderDto:any, request) {
+  async create(createParcelOrderDto: any, request) {
     try {
-      console.log(createParcelOrderDto)
-     let obj = { ...createParcelOrderDto, customer_id: request.user.id,status:"pending" };
-       console.log("data to be saved ", obj) 
-     let data=  await new this.parcelordermodel({"data":"hello","abc":"abc data"}).save();
-      //   console.log("final data----",data);
-      //  data= await data.save();
-      //  console.log("saved data--",data)
-       return data
-      } catch (error) {
+      let obj = {
+        ...createParcelOrderDto,
+        customer_id: request.user.id,
+        status: 'pending',
+      };
+      return await new this.parcelOrder(obj).save();
+    } catch (error) {
       console.log(error);
     }
   }
@@ -41,15 +39,18 @@ export class ParcelOrdersService {
     return `This action removes a #${id} parcelOrder`;
   }
   async cancelOrder(cancelParcelOrderDto: any, request) {
-    // return await this.parcelOrderRepositiory.update(
-    //   {
-    //     _id: new ObjectId(cancelParcelOrderDto.parcel_id),
-    //     customer_id: request.user.id,
-    //   },
-    //   { ...cancelParcelOrderDto },
-    // );
+    try{
+      let data=await this.parcelOrder.findByIdAndUpdate({"_id":request.body._id},
+      {$set:{...cancelParcelOrderDto}},{ new: true });
+      return data;
+    }
+    catch(e){
+      console.log("error", e);
+    }    
+
+    
   }
-  async orderDetail(id:any) {
+  async orderDetail(id: any) {
     try {
       // let data = await this.parcelOrderRepositiory.findOne(
       //    {where: { _id: new ObjectId(id) },

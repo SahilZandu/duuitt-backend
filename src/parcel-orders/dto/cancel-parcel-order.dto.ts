@@ -4,13 +4,16 @@ export class CancelParcelOrderDto {
   @Validate(GlobalValidation, ['IsEmpty'], { message: 'Parcel id is required' })
   parcel_id: string;
 
+  // @Validate(GlobalValidation, ['IsEmpty'], { message: 'Parcel order id is required' })
+  // _id: string;
+
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: 'Order cancelled by is required',
   })
   @Validate(GlobalValidation, ['IsString'], {
     message: 'Order cancelled by should be in string',
   })
-  order_cancel_by?: string;
+  order_cancel_by: string;
 
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: 'Reason of cancellation by is required',

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
-import { Rider } from './schemas/rider.schema';
+import { Rider } from './entities/rider.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { encryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
