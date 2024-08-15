@@ -38,6 +38,11 @@ export class ParcelOrder extends Document {
   @Prop({ type: String,default:null, enum: ['pending', 'accepted', 'rejected', 'delivered'] })
   status?: string;
 
+  @Prop({type:Number,default:null,enum:[1,2,3,4,5]})
+  rating_to_rider?:Number;
+
+  @Prop({type:String,default:null})
+  rating_review?:String
   // Add createdAt and updatedAt fields
   @Prop({ type: Date, default: Date.now })
   created_at: Date;

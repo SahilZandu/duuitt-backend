@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ObjectId } from 'mongodb';
 import { ParcelOrder,ParcelOrderModel,ParcelOrderSchema } from './schemas/parcel-order.schema';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import mongoose,{ Model } from 'mongoose';
 @Injectable()
 export class ParcelOrdersService {
   constructor(
@@ -40,15 +40,19 @@ export class ParcelOrdersService {
   }
   async cancelOrder(cancelParcelOrderDto: any, request) {
     try{
-      let data=await this.parcelOrder.findByIdAndUpdate({"_id":request.body._id},
+      let data=await this.parcelOrder.findByIdAndUpdate({"_id":new mongoose.Types.ObjectId(request.body._id)},
       {$set:{...cancelParcelOrderDto}},{ new: true });
       return data;
     }
     catch(e){
       console.log("error", e);
     }    
-
-    
   }
+  async RateToRider(ratingToRiderDto:any,request:any){
+     
+   return  await this.parcelOrder.findByIdAndUpdate({"_id":new mongoose.Types.ObjectId(request.body._id)},
+  { $set:{...ratingToRiderDto}},{new:true});
+    
+}
   
 }

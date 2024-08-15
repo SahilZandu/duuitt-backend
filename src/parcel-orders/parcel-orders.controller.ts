@@ -13,7 +13,8 @@ import { ParcelOrdersService } from './parcel-orders.service';
 import { CreateParcelOrderDto } from './dto/create-parcel-order.dto';
 import { UpdateParcelOrderDto } from './dto/update-parcel-order.dto';
 import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
-import { ObjectId } from 'mongoose';
+import { RatingToRiderDto } from './dto/rating-to-rider.dto';
+
 import { BadRequestException } from '@nestjs/common';
 
 @Controller('parcel-orders')
@@ -78,6 +79,23 @@ export class ParcelOrdersController {
     } catch (error) {
       throw new BadRequestException(error.response);
     }
+  }
+  @Post('rate-rider')
+  async RateToRider(@Body() ratingToRiderDto:RatingToRiderDto,@Req() request:Request){
+    try{
+     let data= await this.parcelOrdersService.RateToRider(ratingToRiderDto,request);
+     return {
+      statusCode: HttpStatus.OK,
+      data: data,
+      status: 'success',
+      code: 200,
+      message: 'Rating and review given successfully',
+    };
+    }
+    catch(error){
+
+    }
+
   }
   
 }

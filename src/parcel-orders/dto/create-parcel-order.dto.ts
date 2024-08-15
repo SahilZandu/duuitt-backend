@@ -61,6 +61,13 @@ export class CreateParcelOrderDto {
   @IsOptional()
   status?: string;
 
+  @IsEnum([1,2,3,4,5])
+  @IsOptional()
+  rating_to_rider?:number
+
+  @IsOptional()
+  rating_review?:string
+
   // @Validate(GlobalValidation, ['IsEmpty'], {
   //   message: 'Created at date is required',
   // })
