@@ -48,10 +48,7 @@ export class ParcelController {
      catch(error){
       console.log(error);
      }
-
-    
     }
-
   // @Get(':id')
   // findOne(@Param('id') id: string) {
   //   return this.parcelService.findOne(+id);

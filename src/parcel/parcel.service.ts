@@ -3,6 +3,7 @@ import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Parcel } from './schema/parcel.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
+import {ObjectId} from "mongodb"
 @Injectable()
 export class ParcelService {
   constructor(
@@ -33,9 +34,6 @@ export class ParcelService {
     return `This action removes a #${id} parcel`;
   }
   async detail(id,request){
-    // console.log("detail id ",id)
-    //  let data2=await this.Parcel.findOne({"_id":id});
-    // const objectId =new mongoose.Types.ObjectId(id)
     return await this.Parcel.aggregate([{$match: 
       { _id:new mongoose.Types.ObjectId(id),customer_id:new mongoose.Types.ObjectId(request.user.id)}},
       {
@@ -44,25 +42,12 @@ export class ParcelService {
      
   }
   async ParcelsOfCustomer(request){
-   try{
-    console.log("hello");
     return await this.Parcel.aggregate([
       {$match:{"customer_id":new mongoose.Types.ObjectId(request.user.id)}},
       {
         $lookup:{'from':"parcelorders","localField":"customer_id","foreignField":"customer_id","as":"parcelOrders"}
       }
     ]).exec();
-   }
-   catch(error){
-     return {
-      statusCode:500,
-      code:500,
-      status:"faliure",
-      message:"Something went wrong",
-      data:[]
-     }
-   }   
-
   }
 
 }
