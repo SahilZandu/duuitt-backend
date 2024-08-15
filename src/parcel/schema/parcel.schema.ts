@@ -14,8 +14,8 @@ export class Parcel extends Document {
   @Prop({ type: Number, required: true })
   quantity: number;
 
-  @Prop({ type: Types.ObjectId, ref: 'Customer', required: true })
-  customer_id: string;
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true })
+  customer_id: mongoose.Schema.Types.ObjectId;
 
   @Prop({ type: Date, default: Date.now })
   createdAt: Date;

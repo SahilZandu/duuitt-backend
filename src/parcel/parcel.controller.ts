@@ -33,11 +33,29 @@ export class ParcelController {
   findAll() {
     return this.parcelService.findAll();
   }
+  @Get('ofcustomer')
+  async ParcelsOfCustomer(@Req() request:Request){
+     try{
+      let data= await this.parcelService.ParcelsOfCustomer(request);
+       return {
+          statusCode:HttpStatus.OK,
+          data:data,
+          status:"success",
+          code:200,
+          message:"Parcels retrieved successfully"
+       } 
+    }
+     catch(error){
+      console.log(error);
+     }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.parcelService.findOne(+id);
-  }
+    
+    }
+
+  // @Get(':id')
+  // findOne(@Param('id') id: string) {
+  //   return this.parcelService.findOne(+id);
+  // }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateParcelDto: UpdateParcelDto) {
@@ -48,6 +66,8 @@ export class ParcelController {
   remove(@Param('id') id: string) {
     return this.parcelService.remove(+id);
   }
+
+
 
   @Get('detail/:id')
   async detail(@Param('id') id:string, @Req() request:Request){
@@ -62,6 +82,4 @@ export class ParcelController {
 
     }
   }
-
-
 }
