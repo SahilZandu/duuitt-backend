@@ -7,9 +7,9 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 async function bootstrap() {
   try {
-   // const app = await NestFactory.create(AppModule);
+    const app = await NestFactory.create(AppModule);
   /***************************************************************************** */ 
-   const app = await NestFactory.create<NestExpressApplication>(AppModule); 
+   //const app = await NestFactory.create<NestExpressApplication>(AppModule); 
   /**************************************************************************** */
    app.useGlobalPipes(new ValidationPipe());
 
@@ -28,8 +28,8 @@ async function bootstrap() {
       },
     });
 /*********************************************************** */
-    app.setViewEngine('ejs');
-    app.setBaseViewsDir(join(__dirname, '..', 'views'));
+ //   app.setViewEngine('ejs');
+ //   app.setBaseViewsDir(join(__dirname, '..', 'views'));
 /******************************************************* */
     await app.listen(3000);
     logger.info('Application is running on port 3000');
