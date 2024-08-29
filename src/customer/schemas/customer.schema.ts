@@ -32,7 +32,10 @@ export class Customer extends Document {
     required: false,
   })
   addresses: { street: string; city: string; zip: string }[];
-
+  
+  @Prop({type:{lat: String, long: String}})
+  current_location:{lat:string,long:string} 
+  
   createdAt: Date;
 
   updatedAt: Date;

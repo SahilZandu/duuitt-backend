@@ -31,4 +31,5 @@ export class EmailService {
 
     return this.transporter.sendMail(mailOptions);
   }
+
 }

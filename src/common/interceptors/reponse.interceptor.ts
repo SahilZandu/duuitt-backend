@@ -20,19 +20,11 @@ export class ResponseInterceptor implements NestInterceptor {
 
     return next.handle().pipe(
       map((data) => {
-         console.log("intercepted data ", data);
-        // Determine the status code based on the response data
         let dynamicStatusCode = this.determineStatusCode(data);
-
-        // If statusCode exists in data, use it
         if (data && typeof data.statusCode === 'number') {
           dynamicStatusCode = data.statusCode;
         }
-
-        // Set the status code directly on the response object
         response.status(dynamicStatusCode);
-
-        // If data is an instance of HttpException, handle it accordingly
         if (data instanceof HttpException) {
           const { statusCode, ...rest } = data.getResponse() as any;
           return {
@@ -40,7 +32,6 @@ export class ResponseInterceptor implements NestInterceptor {
             ...rest,
           };
         }
-        // Return the response object without statusCode in the body
         const { statusCode, ...responseData } = data;
         return responseData;
       }),
@@ -48,8 +39,6 @@ export class ResponseInterceptor implements NestInterceptor {
   }
 
   private determineStatusCode(data: any): number {
-    // Example logic to determine the status code
-    // Modify this logic as needed
     if (data && !(data instanceof HttpException)) {
       return HttpStatus.OK; // Return 200 for successful responses
     }

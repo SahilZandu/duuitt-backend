@@ -12,6 +12,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         // Extract the token from the request
         const token = ExtractJwt.fromAuthHeaderAsBearerToken()(req);
         // Decrypt the token here
+
         return decryptToken(token);
       },
       ignoreExpiration: false,
@@ -26,7 +27,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     try {
       return { id: payload.sub };
     } catch (error) {
-      console.error('Error validating token:', error);
+     // console.error('Error validating token:', error);
       throw new BadRequestException('Error validating token');
     }
   }

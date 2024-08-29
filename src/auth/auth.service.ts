@@ -30,7 +30,9 @@ export class AuthService {
       if (customer) {
         // Returning the customer without the password
         const { password, ...result } = customer;
-        return result;
+        //return result;
+
+        return customer;
       }
     } else if (type === 'rider') {
       const rider = await this.riderService.findOneByPhone(phone);
@@ -38,7 +40,8 @@ export class AuthService {
       if (rider) {
         // Returning the rider without the password
         const { password, ...result } = rider;
-        return result;
+         return rider;
+        //return result;
       }
     }
     return null;
@@ -82,21 +85,17 @@ export class AuthService {
     );
     return providedPassword === decryptedPassword;
   }
-
   async login(req: any) {
-    console.log('req body -- ', req.body);
-    if (req.body.type === 'customer') {
+   if (req.body.type === 'customer') {
       const customer = req.user;
-
       const payload = {
         email: customer.email,
         phone: customer.phone,
-        sub: customer._id,
+        sub: customer._id.toString(),
         type: req.body.type,
       };
       let token: string = this.jwtService.sign(payload);
       token = encryptToken(token);
-
       await this.customerModel.updateOne(
         {
           [customer.phone ? 'phone' : 'email']:
@@ -116,7 +115,7 @@ export class AuthService {
       const payload = {
         email: rider.email,
         phone: rider.phone,
-        sub: rider._id,
+        sub: rider._id.toString(),
         type: req.body.type,
       };
       let token: string = this.jwtService.sign(payload);

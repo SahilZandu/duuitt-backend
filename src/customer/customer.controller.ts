@@ -10,6 +10,7 @@ import {
   HttpStatus,
   Query,
   Req,
+  Request
 } from '@nestjs/common';
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
@@ -21,10 +22,10 @@ export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
   @Public() // This route is accessible without authentication
   @Post()
-  async create(@Body() createCustomerDto: CreateCustomerDto) {
+  async create(@Body() createCustomerDto: CreateCustomerDto,@Req() request:Request) {
     return {
       statusCode: HttpStatus.CREATED,
-      data: await this.customerService.create(createCustomerDto),
+      data: await this.customerService.create(createCustomerDto,request),
     };
   }
 
@@ -57,7 +58,7 @@ export class CustomerController {
     };
   }
 
-  @Get(':id')
+  @Get('info/:id')
   async findOne(@Param('id') id: string) {
     return {
       statusCode: HttpStatus.OK,
@@ -65,7 +66,7 @@ export class CustomerController {
     };
   }
 
-  @Put(':id')
+  @Put('info/:id')
   async update(
     @Param('id') id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
@@ -76,7 +77,7 @@ export class CustomerController {
     };
   }
 
-  @Delete(':id')
+  @Delete('info/:id')
   async remove(@Param('id') id: string) {
     return {
       statusCode: HttpStatus.OK,
@@ -133,6 +134,22 @@ export class CustomerController {
        statusCode:HttpStatus.OK,
        data:data
     }
- 
+  }
+  @Post('getDistence')
+  async getDistence( @Body() body: { lat1: number; long1: number; lat2: number; long2: number }){
+
+    if(!body.lat1 || !body.long1 || !body.lat2 || !body.long2){
+      return {
+        statusCode:HttpStatus.BAD_REQUEST,
+        "status":"faliure",
+        message:"Customer/Rider lat/long missing",
+        "data":[]
+      }
+    }
+      let data=await this.customerService.getDistenceFromRider(body);
+    return {
+       "statusCode":HttpStatus.OK,
+       data:data
+    }
   }
 }

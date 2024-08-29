@@ -6,6 +6,8 @@ import {
   IsInt,
   Length,
   IsOptional,
+  IsObject,
+  IsNotEmpty
 } from 'class-validator';
 
 export class CreateRiderDto {
@@ -34,6 +36,10 @@ export class CreateRiderDto {
   @IsOptional()
   firstName?: string;
 
+  @IsBoolean()
+  @IsOptional()
+  isOnline?: string;
+
   @IsString()
   @IsOptional()
   lastName?: string;
@@ -41,4 +47,8 @@ export class CreateRiderDto {
   @IsDateString()
   @IsOptional()
   birthDate?: string;
+
+  @IsNotEmpty()
+  @IsObject()
+  current_location:{lat:string,long:string}
 }

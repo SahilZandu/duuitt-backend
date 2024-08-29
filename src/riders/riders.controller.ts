@@ -12,6 +12,7 @@ import {
   UploadedFile,
   BadRequestException,
   UseInterceptors,
+  Request
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
@@ -25,31 +26,28 @@ import { existsSync, mkdirSync } from 'fs';
 @Controller('riders')
 export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
-
+/**********CREATE RIDER API**************/
   @Public()
   @Post()
-  async create(@Body() createRiderDto: CreateRiderDto) {
+  async create(@Body() createRiderDto: CreateRiderDto,@Req() request:Request) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.ridersService.create(createRiderDto),
+      data: await this.ridersService.create(createRiderDto,request),
     };
   }
-
+/***********GET ALL RIDERS API***************************/
   @Get()
   async findAll(
     @Query('limit') limit: number = 10,
     @Query('page') page: number = 10,
     @Query('fields') fields?: string,
   ) {
-    // Convert fields parameter to an array of fields
     const selectFields = fields ? fields.split(',') : undefined;
-
     const result = await this.ridersService.findAll(
       +limit,
       +page,
       selectFields,
     );
-
     return {
       statusCode: HttpStatus.OK,
       data: result,
@@ -64,7 +62,7 @@ export class RidersController {
     };
   }
 
-  @Get(':id')
+  @Get('info/:id')
   async findOne(@Param('id') id: string) {
     return {
       statusCode: HttpStatus.OK,
@@ -72,7 +70,7 @@ export class RidersController {
     };
   }
 
-  @Patch(':id')
+  @Patch('/info:id')
   async update(
     @Param('id') id: string,
     @Body() updateRiderDto: UpdateRiderDto,
@@ -108,7 +106,7 @@ export class RidersController {
     };
   }
 
-  @Post(':riderId/documents')
+  @Post('documents/:riderId')
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
@@ -162,6 +160,22 @@ export class RidersController {
         file,
       ),
     };
+  }
+  @Post('online')
+  async  online(@Req() request:Request){
+     try{
+      let data=await  this.ridersService.online(request);
+      return {
+        "statusCode":HttpStatus.OK,
+        "data":data,
+        "code":200,
+        "status":"success",
+        "message":""
+      } 
+    }
+     catch(error){
+      return error;
+     }
   }
 
   // @Delete(':id')

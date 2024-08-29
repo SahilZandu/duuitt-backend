@@ -15,7 +15,7 @@ import {
   encryptPassword,
 } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
-
+import {getDistance} from "../common/utilities/locationService"
 @Injectable()
 export class CustomerService {
   constructor(
@@ -25,7 +25,7 @@ export class CustomerService {
   ) {}
 
   // creating a customer
-  async create(createCustomerDto: CreateCustomerDto) {
+  async create(createCustomerDto: CreateCustomerDto,request:any) {
     let existingCustomer: Customer | null;
 
     if (createCustomerDto.phone) {
@@ -54,6 +54,7 @@ export class CustomerService {
         ...createCustomerDto,
         isDeleted: false,
         createdAt: new Date(),
+
       });
 
       if (createCustomerDto.password) {
@@ -322,4 +323,7 @@ export class CustomerService {
     await customer.save();
     return 'Logged out successfully';
   }
+   async getDistenceFromRider(body){
+   return  await getDistance(body.lat1,body.long1,body.lat2,body.long2)
+   }
 }

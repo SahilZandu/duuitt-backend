@@ -24,8 +24,8 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
   ): Promise<any> {
     const { type } = req.body;
     let user;
-
-    console.log('Passport Validate :', { type, username, password });
+     console.log("which will work first local strategy " );
+    //console.log('Passport Validate :', { type, username, password });
 
     if (this.isEmail(username)) {
       // Email-based login for customer

@@ -31,7 +31,7 @@ export class Rider extends Document {
   lastLogin: Date;
 
   @Prop({ type: Boolean, default: false })
-  isAvailable: boolean;
+  isOnline: boolean;
 
   @Prop({ type: Number, required: false })
   noOfTries: number;
@@ -143,6 +143,8 @@ export class Rider extends Document {
       updatedAt?: Date;
     };
   };
+  @Prop({type:{lat: String, long: String}})
+  current_location:{lat:string,long:string} 
 
   @Prop({ type: Date, required: false })
   createdAt: Date;

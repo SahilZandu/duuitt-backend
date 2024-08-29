@@ -20,35 +20,44 @@ import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { JwtService } from '@nestjs/jwt';
 import { Customer, CustomerSchema } from './customer/schemas/customer.schema';
 import { ParcelSchema, Parcel } from './parcel/schema/parcel.schema';
-// import {
-//   ParcelOrder,
-//   ParcelOrderSchema,
-// } from './parcel-orders/schemas/parcel-order.schema';
+import {
+  ParcelOrder,
+  ParcelOrderSchema,
+} from './parcel-orders/schemas/parcel-order.schema';
 import { Rider, RiderSchema } from './riders/entities/rider.schema';
+import { LocationModule } from './location/location.module';
+import { ClientModule } from './client/client.module';
+import { ChatModule } from './chat/chat.module';
+
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    MongooseModule.forRootAsync({
-      useFactory: async (configService: ConfigService) => ({
-        uri: configService.get<string>('DB_URL'),
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
-        serverSelectionTimeoutMS: 30000, //
-      }),
-      inject: [ConfigService],
-    }),
-    MongooseModule.forFeature([
-      { name: Customer.name, schema: CustomerSchema },
-      { name: 'Parcel', schema: ParcelSchema },
-      //{ name: ParcelOrder.name, schema: ParcelOrderSchema },
-      { name: Rider.name, schema: RiderSchema },
-    ]),
+     MongooseModule.forRootAsync({
+       useFactory: async (configService: ConfigService) => ({
+         uri: configService.get<string>('DB_URL'),
+         useNewUrlParser: true,
+         useUnifiedTopology: true,
+         serverSelectionTimeoutMS: 30000, //
+       }),
+       inject: [ConfigService],
+     }),
+     MongooseModule.forFeature([
+       { name: Customer.name, schema: CustomerSchema },
+       { name: 'Parcel', schema: ParcelSchema },
+       //{ name: ParcelOrder.name, schema: ParcelOrderSchema },
+       { name: Rider.name, schema: RiderSchema },
+     ]),
     AuthModule,
     CustomerModule,
     ParcelModule,
     ParcelOrdersModule,
     RidersModule,
+    
+    LocationModule,
+    ClientModule,
+    
+    ChatModule,
   ],
   providers: [
     {
@@ -64,15 +73,15 @@ import { Rider, RiderSchema } from './riders/entities/rider.schema';
   ],
 })
 export class AppModule implements OnModuleInit {
-  constructor() {}
+  constructor() { }
 
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(AuthMiddleware)
       .forRoutes(
-        { path: 'riders/:id', method: RequestMethod.ALL },
-        { path: 'riders/:id/documents', method: RequestMethod.POST },
-        { path: 'customers/:id', method: RequestMethod.ALL },
+        { path: 'riders/info/:id', method: RequestMethod.ALL },
+        { path: 'riders/documents/:id', method: RequestMethod.POST },
+        { path: 'customers/info/:id', method: RequestMethod.ALL },
       );
   }
 

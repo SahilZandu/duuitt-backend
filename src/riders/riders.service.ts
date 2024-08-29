@@ -7,7 +7,7 @@ import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
 import { Rider } from './entities/rider.schema';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import mongoose,{ Model } from 'mongoose';
 import { encryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
@@ -19,7 +19,7 @@ export class RidersService {
     private readonly emailService: EmailService,
   ) {}
 
-  async create(createRiderDto: CreateRiderDto) {
+  async create(createRiderDto: CreateRiderDto,request:any) {
     try {
       let rider: Rider | null;
       let encryptedPassword: string;
@@ -326,9 +326,12 @@ export class RidersService {
         uploadedAt: new Date(),
       };
     }
-
     await rider.save();
-
     return { message: 'Document uploaded successfully' };
+  }
+  async online(request){
+     // console.log(request);
+   return await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
+   {"isOnline":request.body.is_online}, { returnOriginal: false })
   }
 }
