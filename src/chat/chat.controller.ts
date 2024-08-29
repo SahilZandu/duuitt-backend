@@ -10,7 +10,7 @@ export class ChatController {
   @Get('chat')
   @Render('chat') 
    chat(){
-    return "hello world"
+    
   }
   @Post()
   create(@Body() createChatDto: CreateChatDto) {

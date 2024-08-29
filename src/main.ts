@@ -4,7 +4,7 @@ import { AppModule } from './app.module';
 import { logger } from './logger.config'; // Import your logger configuration
 import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { join } from 'path';
+import * as path from 'path';
 async function bootstrap() {
   try {
     const app = await NestFactory.create(AppModule);
@@ -28,11 +28,11 @@ async function bootstrap() {
       },
     });
 /*********************************************************** */
- //   app.setViewEngine('ejs');
- //   app.setBaseViewsDir(join(__dirname, '..', 'views'));
+    //app.setViewEngine('ejs');
+    //app.setBaseViewsDir(path.join(__dirname, 'views'));
 /******************************************************* */
-    await app.listen(3000);
-    logger.info('Application is running on port 3000');
+    await app.listen(3001);
+//    logger.info('Application is running on port 3001');
   } catch (error) {
  //   console.log('error -- ', error);
     logger.error('Error starting the application', error.stack, error);
