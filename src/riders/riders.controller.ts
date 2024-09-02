@@ -22,7 +22,6 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { existsSync, mkdirSync } from 'fs';
-
 @Controller('riders')
 export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
@@ -168,7 +167,6 @@ export class RidersController {
       return {
         "statusCode":HttpStatus.OK,
         "data":data,
-        "code":200,
         "status":"success",
         "message":""
       } 
@@ -177,9 +175,34 @@ export class RidersController {
       return error;
      }
   }
+  @Post('add-address')
+  async addAddress(@Body() bodydata :{title:string,address:string,type:string}, @Req() request:Request){
+    try{
+         console.log(bodydata);
+         if(!bodydata.title || !bodydata.address){
+             return {
+               statusCode:200,
+               data:null,
+               status:"faliure",
+               message:"Address is missing"
+             }
+         }
+        
+       let data=await this.ridersService.addAddress(bodydata,request)
+
+          return data;
+
+              
+      }
+    catch(error){
+       console.log("error",error);
+      return error;
+
+    }
+  }
 
   // @Delete(':id')
-  // async remove( @Param('id') id: string) {
+  // async remove( @Param('id') id: string) { 
   //   return await this.ridersService.remove( id);
   // }
 }

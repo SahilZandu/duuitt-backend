@@ -10,6 +10,7 @@ import { CustomerModule } from './customer/customer.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
+import {ThrottlerModule ,ThrottlerGuard} from '@nestjs/throttler';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
@@ -25,13 +26,12 @@ import {
   ParcelOrderSchema,
 } from './parcel-orders/schemas/parcel-order.schema';
 import { Rider, RiderSchema } from './riders/entities/rider.schema';
-import { LocationModule } from './location/location.module';
-import { ClientModule } from './client/client.module';
-import { ChatModule } from './chat/chat.module';
-
-
 @Module({
   imports: [
+    ThrottlerModule.forRoot([{
+      ttl: 60000,
+      limit: 20,
+    }]),
     ConfigModule.forRoot({ isGlobal: true }),
      MongooseModule.forRootAsync({
        useFactory: async (configService: ConfigService) => ({
@@ -45,7 +45,7 @@ import { ChatModule } from './chat/chat.module';
      MongooseModule.forFeature([
        { name: Customer.name, schema: CustomerSchema },
        { name: 'Parcel', schema: ParcelSchema },
-       //{ name: ParcelOrder.name, schema: ParcelOrderSchema },
+       { name: ParcelOrder.name, schema: ParcelOrderSchema },
        { name: Rider.name, schema: RiderSchema },
      ]),
     AuthModule,
@@ -54,10 +54,7 @@ import { ChatModule } from './chat/chat.module';
     ParcelOrdersModule,
     RidersModule,
     
-    LocationModule,
-    ClientModule,
-    
-    ChatModule,
+  
   ],
   providers: [
     {
@@ -67,6 +64,10 @@ import { ChatModule } from './chat/chat.module';
     {
       provide: APP_INTERCEPTOR,
       useClass: ResponseInterceptor,
+    },
+    {
+      provide:APP_GUARD,
+      useClass:ThrottlerGuard
     },
     EmailService,
     JwtService,

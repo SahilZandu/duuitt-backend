@@ -120,7 +120,6 @@ export class AuthService {
       };
       let token: string = this.jwtService.sign(payload);
       token = encryptToken(token); // Encrypt the token here
-
       await this.riderModel.updateOne(
         {
           [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,

@@ -31,7 +31,7 @@ export class CreateCustomerDto {
   @IsDate()
   lastLogin?: Date;
   
-  @IsNotEmpty()
+  @IsOptional()
   @IsObject()
   current_location:{lat:string,long:string}
 

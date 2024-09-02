@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  HttpStatus
 } from '@nestjs/common';
 import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
@@ -330,8 +331,79 @@ export class RidersService {
     return { message: 'Document uploaded successfully' };
   }
   async online(request){
-     // console.log(request);
    return await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
    {"isOnline":request.body.is_online}, { returnOriginal: false })
   }
+async addAddress(data,request){
+  /********** add new address *******************/
+  if(data.type=='add'){
+    let address= await this.riderModel.findOne({"_id":new mongoose.Types.ObjectId(request.user.id), 
+                 "addresses.title":data.title})
+      if(address){
+        return {
+          "statusCode":HttpStatus.OK,
+          "data":null,
+          "status":"faliure",
+          "message":"Address already exist"
+         }
+      }
+      else{
+        let output= await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
+        {$push:{"addresses":{"title":data.title,'address':data.address}}}, 
+        { returnOriginal: false ,new: true, upsert: true})
+        return {
+          "statusCode":HttpStatus.OK,
+          "data":output,
+          "status":"success",
+          "message":""
+         }
+      }
+  }
+/******************************** */
+  if(data.type=='update'){
+  let output= await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)
+      , 'addresses.title':data.title},
+     {$set:{"addresses.$.address":data.address}}, 
+    { new: true });
+     if(output){
+      return {
+        "statusCode":HttpStatus.OK,
+        "data":output,
+        "status":"success",
+        "message":"Address updated successfully"
+       }
+     }
+     else{
+      return {
+        "statusCode":HttpStatus.OK,
+        "data":null,
+        "status":"faliure",
+        "message":"Record does not exist"
+       }
+     }
+  }
+  if(data.type=='delete'){
+    let output= await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
+    {$pull:{"addresses":{"title":data.title}}}, 
+    { returnOriginal: false ,new: true, upsert: true})
+    if(output){
+      return {
+        "statusCode":HttpStatus.OK,
+        "data":output,
+        "status":"success",
+        "message":"Address deleted successfully"
+       }
+    }
+    else{
+      return {
+        "statusCode":HttpStatus.OK,
+        "data":null,
+        "status":"faliure",
+        "message":"Something went wrong"
+       }
+    }
+  }
+ 
+
+ }
 }

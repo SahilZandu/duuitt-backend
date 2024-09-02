@@ -3,8 +3,6 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
   "compilerOptions": {
-    "deleteOutDir": true,
-    "include": "src/views/**/*",
-    "outDir": "dist/views"
+    "deleteOutDir": true
   }
 }

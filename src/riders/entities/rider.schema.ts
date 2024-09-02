@@ -35,7 +35,11 @@ export class Rider extends Document {
 
   @Prop({ type: Number, required: false })
   noOfTries: number;
-
+  @Prop({
+    type: [{ title:String , address:String }],
+    required: false,
+  })
+  addresses:{title:string,address:string}
   @Prop({
     type: {
       vehicleRegistration: {
@@ -90,6 +94,7 @@ export class Rider extends Document {
       },
     },
     required: false,
+     _id: false 
   })
   documents?: {
     vehicleRegistration?: {

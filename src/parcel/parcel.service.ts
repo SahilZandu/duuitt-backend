@@ -10,12 +10,10 @@ export class ParcelService {
   @InjectModel('Parcel') private readonly Parcel:Model<Parcel>
   ) {}
   async create(createParcelDto: any, request: any) {
-    try {
+
         let data=await  new this.Parcel({...createParcelDto,"customer_id":request.user.id}).save()
-       return await data;
-    } catch (error) {
-      console.log(error);
-    }
+         return await data;
+    
   }
 
   findAll() {

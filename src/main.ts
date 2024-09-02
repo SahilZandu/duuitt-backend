@@ -3,16 +3,14 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { logger } from './logger.config'; // Import your logger configuration
 import { ValidationPipe } from '@nestjs/common';
-import { NestExpressApplication } from '@nestjs/platform-express';
-import * as path from 'path';
+import {GlobalFilter} from "./common/filters/global.filter"
+import helmet from 'helmet';
 async function bootstrap() {
   try {
-    const app = await NestFactory.create(AppModule);
-  /***************************************************************************** */ 
-   //const app = await NestFactory.create<NestExpressApplication>(AppModule); 
-  /**************************************************************************** */
-   app.useGlobalPipes(new ValidationPipe());
-
+  const app = await NestFactory.create(AppModule);
+  app.use(helmet());
+  app.useGlobalPipes(new ValidationPipe());
+  app.useGlobalFilters(new GlobalFilter());
     app.useLogger({
       log: (message: string, context: string) => {
         logger.info(`[${context}] ${message}`);
@@ -28,8 +26,7 @@ async function bootstrap() {
       },
     });
 /*********************************************************** */
-    //app.setViewEngine('ejs');
-    //app.setBaseViewsDir(path.join(__dirname, 'views'));
+
 /******************************************************* */
     await app.listen(3001);
 //    logger.info('Application is running on port 3001');

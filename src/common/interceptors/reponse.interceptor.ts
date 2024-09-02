@@ -17,23 +17,23 @@ export class ResponseInterceptor implements NestInterceptor {
   ): Observable<any> {
     const ctx = context.switchToHttp();
     const response = ctx.getResponse(); // Get the native response object
-
     return next.handle().pipe(
       map((data) => {
-        let dynamicStatusCode = this.determineStatusCode(data);
-        if (data && typeof data.statusCode === 'number') {
-          dynamicStatusCode = data.statusCode;
-        }
-        response.status(dynamicStatusCode);
-        if (data instanceof HttpException) {
+        if(data instanceof HttpException) {
           const { statusCode, ...rest } = data.getResponse() as any;
           return {
-            statusCode: statusCode || HttpStatus.INTERNAL_SERVER_ERROR, // Fallback to 500 if statusCode is not available
+            statusCode: statusCode || HttpStatus.INTERNAL_SERVER_ERROR,
             ...rest,
+            data:null,
+            status:'faliure'
           };
         }
-        const { statusCode, ...responseData } = data;
-        return responseData;
+          return {
+                 statusCode:data.statusCode||200,
+                 data:data.data || null,
+                 message:data.message || 'success' ,
+                 status:data.status || 'success'
+                }
       }),
     );
   }
