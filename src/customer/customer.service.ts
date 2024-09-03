@@ -72,13 +72,14 @@ export class CustomerService {
           createCustomerDto.password,
         );
       }
-
       await newCustomer.save();
       const { _id, email, lastLogin, phone } = newCustomer;
-      return { _id, email, lastLogin, phone };
+      const otp = await this.sendOtp(phone,email)
+      return { _id, email, lastLogin, phone, otp };
     } else {
       const { _id, email, lastLogin, phone } = existingCustomer;
-      return { _id, email, lastLogin, phone };
+      const otp = await this.sendOtp( phone,email)
+      return { _id, email, lastLogin, phone, otp };
     }
   }
 
@@ -162,7 +163,7 @@ export class CustomerService {
     let customer: Customer | null;
     let otp: number;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
-
+  console.log("phone ", phone )
     if (phone) {
       customer = await this.findOneByPhone(phone);
     } else if (email) {

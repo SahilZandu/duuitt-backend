@@ -28,7 +28,7 @@ export class AuthMiddleware implements NestMiddleware {
     }
 
     const token = authHeader.split(' ')[1];
-    console.log({ token });
+    
     let decryptedToken: string;
     try {
       decryptedToken = decryptToken(token);
@@ -41,7 +41,7 @@ export class AuthMiddleware implements NestMiddleware {
     let payload: any;
     try {
       payload = this.jwtService.verify(decryptedToken, { secret: jwtSecret });
-       console.log("user payload",payload);
+     
     } catch (error) {
       throw new UnauthorizedException('Token verification failed');
     }

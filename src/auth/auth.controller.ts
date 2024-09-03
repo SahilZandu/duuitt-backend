@@ -16,9 +16,9 @@ export class AuthController {
     
      return {
         statusCode:HttpStatus.OK,
-        data:{"acccess_token":data},
+        data:data,
         status:"success",
-        message:"success"
+        message:"Otp send successfully"
      }
   }
 }

@@ -22,7 +22,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(req: any, payload: any) {
-    console.log('payload at the time of validating jwt token -- ', payload);
+  
 
     try {
       return { id: payload.sub };
