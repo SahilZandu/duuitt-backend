@@ -178,7 +178,6 @@ export class RidersController {
   @Post('add-address')
   async addAddress(@Body() bodydata :{title:string,address:string,type:string}, @Req() request:Request){
     try{
-         console.log(bodydata);
          if(!bodydata.title || !bodydata.address){
              return {
                statusCode:200,

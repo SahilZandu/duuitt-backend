@@ -25,10 +25,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
     const { type } = req.body;
     let user;
      console.log("which will work first local strategy " );
-    //console.log('Passport Validate :', { type, username, password });
-
     if (this.isEmail(username)) {
-      // Email-based login for customer
       if (!password) {
         throw new UnauthorizedException(
           'Password is required for email login.',
@@ -40,17 +37,13 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
         password,
       );
     } else {
-      // Phone number-based login for customer
       user = await this.authService.validateCustomerByPhone(type, username);
     }
-
     if (!user) {
       throw new UnauthorizedException('Invalid credentials.');
     }
-
     return user;
   }
-
   private isEmail(username: string): boolean {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(username);

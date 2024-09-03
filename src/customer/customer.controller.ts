@@ -10,13 +10,14 @@ import {
   HttpStatus,
   Query,
   Req,
-  Request
+  Request,
+  UseGuards
 } from '@nestjs/common';
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { Public } from 'src/common/decorators/public.decorator';
-
+import { AuthGuard } from '@nestjs/passport';
 @Controller('customers')
 export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
@@ -86,7 +87,7 @@ export class CustomerController {
   }
 
   @Public()
-  @Post('protected/send-otp')
+  @Post('/send-otp')
   async sendOtp(
     @Body('phone') phone: string = null,
     @Body('email') email: string = null,
@@ -98,15 +99,17 @@ export class CustomerController {
   }
 
   @Public()
-  @Post('protected/verify-otp')
+  @UseGuards(AuthGuard('local'))
+  @Post('/verify-otp')
   async verifyOtp(
     @Body('phone') phone: string = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
+    @Req()   request:Request
   ) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.customerService.verifyOtp(phone, email, otp),
+      data: await this.customerService.verifyOtp(request,phone, email, otp),
     };
   }
 
@@ -127,12 +130,24 @@ export class CustomerController {
       ),
     };
   }
-  @Post('protected/address')
-  async addAddress( @Body() updateCustomerDto: UpdateCustomerDto,@Req() request: Request){
-   let data= await this.customerService.addAddress(updateCustomerDto,request);
-    return {
-       statusCode:HttpStatus.OK,
-       data:data
+  @Post('add-address')
+  async addAddress(@Body() bodydata :{title:string,address:string,type:string}, @Req() request:Request){
+    try{
+         if(!bodydata.title || !bodydata.address){
+             return {
+               statusCode:200,
+               data:null,
+               status:"faliure",
+               message:"Address is missing"
+             }
+         }
+       let data=await this.customerService.addAddress(bodydata,request)
+          return data;
+      }
+    catch(error){
+       console.log("error",error);
+      return error;
+
     }
   }
   @Post('getDistence')

@@ -13,6 +13,7 @@ import { RidersService } from 'src/riders/riders.service';
 import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
 import { CustomerService } from 'src/customer/customer.service';
 import { EmailService } from 'src/common/utilities/send_emails';
+import { JwtService } from '@nestjs/jwt';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { EmailService } from 'src/common/utilities/send_emails';
     EmailService,
     LocalStrategy,
     JwtStrategy,
+    JwtService
   ],
   exports: [AuthService],
 })

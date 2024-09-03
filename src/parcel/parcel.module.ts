@@ -8,7 +8,7 @@ import { EmailService } from 'src/common/utilities/send_emails';
 import { MongooseModule } from '@nestjs/mongoose';
 @Module({
   controllers: [ParcelController],
-  providers: [ParcelService, CustomerService, EmailService],
+  providers: [ParcelService],
   imports: [
     MongooseModule.forFeature([
       { name: 'Parcel', schema: ParcelSchema },

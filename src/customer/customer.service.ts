@@ -1,11 +1,13 @@
 import {
   Injectable,
+  Inject,
+  forwardRef,
   NotFoundException,
   BadRequestException,
   HttpStatus,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import mongoose,{ Model } from 'mongoose';
 import { Customer } from './schemas/customer.schema';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
@@ -16,13 +18,21 @@ import {
 } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { getDistance } from "../common/utilities/locationService"
+import {AuthService} from "../auth/auth.service"
+
 @Injectable()
 export class CustomerService {
+  
   constructor(
+    
     @InjectModel(Customer.name)
     private readonly customerModel: Model<Customer>,
     private readonly emailService: EmailService,
+    @Inject(forwardRef(() => AuthService))
+    private readonly authService: AuthService,
   ) { }
+
+
 
   // creating a customer
   async create(createCustomerDto: CreateCustomerDto, request: any) {
@@ -189,7 +199,7 @@ export class CustomerService {
     }
   }
 
-  async verifyOtp(phone?: string, email?: string, otp?: number) {
+  async verifyOtp(request:any,phone?: string, email?: string, otp?: number) {
     let customer: Customer | null;
 
     if (phone) {
@@ -232,13 +242,12 @@ export class CustomerService {
         throw new BadRequestException('Invalid OTP');
       }
     }
-
     customer.otp = null;
     customer.otpExpiresAt = null;
     customer.noOfTries = 0;
     await customer.save();
-
-    return { _id: customer._id, phone: customer.phone, email: customer.email };
+    let token=await this.authService.login(request);
+    return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
   }
 
   // finding a customer by its phone number
@@ -300,11 +309,78 @@ export class CustomerService {
     }
   }
 
-  async addAddress(updateCustomerDto, request) {
-    const customer = await this.customerModel.findById(request.user.id).exec();
-    Object.assign(customer, updateCustomerDto);
-    return await customer.save();
-  }
+  async addAddress(data,request){
+    /********** add new address *******************/
+    if(data.type=='add'){
+      let address= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(request.user.id), 
+                   "addresses.title":data.title})
+        if(address){
+          return {
+            "statusCode":HttpStatus.OK,
+            "data":null,
+            "status":"faliure",
+            "message":"Address already exist"
+           }
+        }
+        else{
+          let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
+          {$push:{"addresses":{"title":data.title,'address':data.address}}}, 
+          { returnOriginal: false ,new: true, upsert: true})
+          return {
+            "statusCode":HttpStatus.OK,
+            "data":output,
+            "status":"success",
+            "message":""
+           }
+        }
+    }
+  /******************************** */
+    if(data.type=='update'){
+    let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)
+        , 'addresses.title':data.title},
+       {$set:{"addresses.$.address":data.address}}, 
+      { new: true });
+       if(output){
+        return {
+          "statusCode":HttpStatus.OK,
+          "data":output,
+          "status":"success",
+          "message":"Address updated successfully"
+         }
+       }
+       else{
+        return {
+          "statusCode":HttpStatus.OK,
+          "data":null,
+          "status":"faliure",
+          "message":"Record does not exist"
+         }
+       }
+    }
+    if(data.type=='delete'){
+      let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
+      {$pull:{"addresses":{"title":data.title}}}, 
+      { returnOriginal: false ,new: true, upsert: true})
+      if(output){
+        return {
+          "statusCode":HttpStatus.OK,
+          "data":output,
+          "status":"success",
+          "message":"Address deleted successfully"
+         }
+      }
+      else{
+        return {
+          "statusCode":HttpStatus.OK,
+          "data":null,
+          "status":"faliure",
+          "message":"Something went wrong"
+         }
+      }
+    }
+   
+  
+   }
 
   async getLoggedInCustomerInfo(req: any) {
     const customerId = req.user.id;

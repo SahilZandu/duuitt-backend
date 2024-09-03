@@ -13,10 +13,10 @@ export class AuthController {
   @Post('login')
   async login(@Request() req) {
     let data= await this.authService.login(req);
-     console.log(data);
+    
      return {
         statusCode:HttpStatus.OK,
-        data:data,
+        data:{"acccess_token":data},
         status:"success",
         message:"success"
      }

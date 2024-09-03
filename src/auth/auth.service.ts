@@ -1,5 +1,5 @@
 // src/auth/customer-auth.service.ts
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable ,forwardRef,Inject} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CustomerService } from '../customer/customer.service';
 import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
@@ -17,21 +17,16 @@ export class AuthService {
     private readonly customerModel: Model<Customer>,
     @InjectModel(Rider.name)
     private readonly riderModel: Model<Rider>,
+    @Inject(forwardRef(() => CustomerService))
     private readonly customerService: CustomerService,
     private readonly riderService: RidersService,
     private readonly jwtService: JwtService,
   ) {}
-
-  // Validate customer by phone number
   async validateCustomerByPhone(type: string, phone: string): Promise<any> {
     if (type === 'customer') {
       const customer = await this.customerService.findOneByPhone(phone);
-
       if (customer) {
-        // Returning the customer without the password
         const { password, ...result } = customer;
-        //return result;
-
         return customer;
       }
     } else if (type === 'rider') {
@@ -46,8 +41,6 @@ export class AuthService {
     }
     return null;
   }
-
-  // Validate customer by email and password
   async validateCustomerByEmail(
     type: string,
     email: string,
@@ -73,8 +66,6 @@ export class AuthService {
     }
     return null;
   }
-
-  // Implement a method to validate the provided password with the stored one
   private async validatePassword(
     storedPassword: string,
     providedPassword: string,
@@ -86,50 +77,59 @@ export class AuthService {
     return providedPassword === decryptedPassword;
   }
   async login(req: any) {
-   if (req.body.type === 'customer') {
-      const customer = req.user;
-      const payload = {
-        email: customer.email,
-        phone: customer.phone,
-        sub: customer._id.toString(),
-        type: req.body.type,
-      };
-      let token: string = this.jwtService.sign(payload);
-      token = encryptToken(token);
-      await this.customerModel.updateOne(
-        {
-          [customer.phone ? 'phone' : 'email']:
-            customer.phone || customer.email,
-        },
-        { lastLogin: new Date() },
-      );
-      req.user.token = token;
-      return {
-        access_token: token,
-      };
-    } else if (req.body.type === 'rider') {
-      const rider = req.user;
-      if (rider.isLoggedIn) {
-        throw new BadRequestException('You are already logged in');
-      }
-      const payload = {
-        email: rider.email,
-        phone: rider.phone,
-        sub: rider._id.toString(),
-        type: req.body.type,
-      };
-      let token: string = this.jwtService.sign(payload);
-      token = encryptToken(token); // Encrypt the token here
-      await this.riderModel.updateOne(
-        {
-          [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
-        },
-        { lastLogin: new Date() },
-      );
-      req.user.token = token;
-      return {
-        access_token: token,
-      };
+    try{
+      if (req.body.type === 'customer') {
+         const customer = req.user;
+         const payload = {
+           email: customer.email,
+           phone: customer.phone,
+           sub: customer._id.toString(),
+           type: req.body.type,
+         };
+         let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET});
+         token = encryptToken(token);
+         let output =await this.customerModel.updateOne(
+           {
+             [customer.phone ? 'phone' : 'email']:
+               customer.phone || customer.email,
+           },
+           { lastLogin: new Date() },
+         );
+         
+         return token;
+       } 
+       else if (req.body.type === 'rider') {
+         const rider = req.user;
+         if (rider.isLoggedIn) {
+           throw new BadRequestException('You are already logged in');
+         }
+         const payload = {
+           email: rider.email,
+           phone: rider.phone,
+           sub: rider._id.toString(),
+           type: req.body.type,
+         };
+         let token: string = this.jwtService.sign(payload);
+         token = encryptToken(token); // Encrypt the token here
+         await this.riderModel.updateOne(
+           {
+             [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
+           },
+           { lastLogin: new Date() },
+         );
+         req.user.token = token;
+         return  token
+         
+       }
     }
+    catch(error){
+      return {
+         "statusCode":500,
+         "data":error,
+         "status":"faliure",
+         "message":"Something went wrong"
+      }
+    }
+
   }
 }
