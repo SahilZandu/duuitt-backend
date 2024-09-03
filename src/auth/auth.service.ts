@@ -77,9 +77,12 @@ export class AuthService {
     return providedPassword === decryptedPassword;
   }
   async login(req: any) {
+    
     try{
+     
       if (req.body.type === 'customer') {
-         const customer = req.user;
+         const customer = req.user._doc ?req.user._doc: req.user;
+
          const payload = {
            email: customer.email,
            phone: customer.phone,
@@ -88,6 +91,7 @@ export class AuthService {
          };
          let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET});
          token = encryptToken(token);
+        
          let output =await this.customerModel.updateOne(
            {
              [customer.phone ? 'phone' : 'email']:
@@ -127,7 +131,7 @@ export class AuthService {
          "statusCode":500,
          "data":error,
          "status":"faliure",
-         "message":"Something went wrong"
+         "message":error
       }
     }
 

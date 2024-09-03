@@ -28,6 +28,7 @@ export class ResponseInterceptor implements NestInterceptor {
             status:'faliure'
           };
         }
+        response.setHeader('Cache-Control', 'no-store');
           return {
                  statusCode:data.statusCode||200,
                  data:data.data || null,
