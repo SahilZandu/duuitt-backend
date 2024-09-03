@@ -163,7 +163,7 @@ export class CustomerService {
     let customer: Customer | null;
     let otp: number;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
-  console.log("phone ", phone )
+
     if (phone) {
       customer = await this.findOneByPhone(phone);
     } else if (email) {

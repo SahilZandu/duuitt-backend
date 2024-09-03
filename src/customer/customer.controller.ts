@@ -25,8 +25,9 @@ export class CustomerController {
   @Post()
   async create(@Body() createCustomerDto: CreateCustomerDto,@Req() request:Request) {
     return {
-      statusCode: HttpStatus.CREATED,
+      statusCode:200,
       data: await this.customerService.create(createCustomerDto,request),
+      "status":"success"
     };
   }
 
