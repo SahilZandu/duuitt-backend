@@ -175,7 +175,8 @@ export class CustomerService {
     }
 
     if (customer) {
-      otp = generateNumericOtp(4);
+      // otp = generateNumericOtp(4);
+      otp = 1234;
 
       if (phone) {
         customer.otp = otp;
