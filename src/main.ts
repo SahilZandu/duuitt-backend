@@ -28,7 +28,7 @@ async function bootstrap() {
 /*********************************************************** */
 
 /******************************************************* */
-    await app.listen(3001);
+    await app.listen(8000);
 //    logger.info('Application is running on port 3001');
   } catch (error) {
  //   console.log('error -- ', error);
