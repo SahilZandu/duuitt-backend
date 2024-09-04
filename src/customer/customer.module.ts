@@ -1,0 +1,27 @@
+// src/customer/customer.module.ts
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { CustomerService } from './customer.service';
+import { CustomerController } from './customer.controller';
+import { Customer, CustomerSchema } from './schemas/customer.schema';
+import { EmailService } from 'src/common/utilities/send_emails';
+import {AuthModule} from "../auth/auth.module"
+import { JwtService } from '@nestjs/jwt';
+import { RidersService } from 'src/riders/riders.service';
+import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
+import { LocalStrategy } from '../auth/strategies/local.strategy';
+import { JwtStrategy } from '../auth//strategies/jwt.strategy';
+import {AuthService} from "../auth/auth.service"
+@Module({
+  imports: [
+      MongooseModule.forFeature([
+      { name: Customer.name, schema: CustomerSchema },
+      { name: Rider.name, schema: RiderSchema },
+    ]),
+    AuthModule,
+  ],
+  controllers: [CustomerController],
+  providers: [CustomerService,LocalStrategy,JwtStrategy,JwtService,RidersService,EmailService,AuthService],
+  exports: [CustomerService],
+})
+export class CustomerModule {}

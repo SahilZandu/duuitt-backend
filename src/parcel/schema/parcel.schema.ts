@@ -1,0 +1,28 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import mongoose,{ Document ,Types,ObjectId} from 'mongoose';
+@Schema()
+export class Parcel extends Document {
+  // @Prop({ type: mongoose.Schema.Types.ObjectId, required: true })
+  // _id: mongoose.Schema.Types.ObjectId;
+
+  @Prop({ type: Number, required: true })
+  weight: number;
+
+  @Prop({ type: String, required: true })
+  type: string;
+
+  @Prop({ type: Number, required: true })
+  quantity: number;
+
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true })
+  customer_id: mongoose.Schema.Types.ObjectId;
+
+  @Prop({ type: Date, default: Date.now })
+  createdAt: Date;
+
+  @Prop({ type: Date, default: Date.now })
+  updatedAt: Date;
+}
+
+// Create a Mongoose schema from the Parcel class
+export const ParcelSchema = SchemaFactory.createForClass(Parcel);

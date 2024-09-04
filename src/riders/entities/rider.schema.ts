@@ -1,0 +1,161 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Document } from 'mongoose';
+
+@Schema({ collection: 'riders', timestamps: true })
+export class Rider extends Document {
+  @Prop({ type: String, required: true })
+  phone: string;
+
+  @Prop({ type: String, required: false })
+  email?: string;
+
+  @Prop({ type: String, required: false })
+  password?: string;
+
+  @Prop({ type: Number, required: false })
+  otp?: number;
+
+  @Prop({ type: Date, required: false })
+  otpExpiresAt: Date;
+
+  @Prop({ type: String, required: false })
+  firstName?: string;
+
+  @Prop({ type: String, required: false })
+  lastName?: string;
+
+  @Prop({ type: Date, required: false })
+  birthDate?: Date;
+
+  @Prop({ type: Date, required: false })
+  lastLogin: Date;
+
+  @Prop({ type: Boolean, default: false })
+  isOnline: boolean;
+
+  @Prop({ type: Number, required: false })
+  noOfTries: number;
+  @Prop({
+    type: [{ title:String , address:String }],
+    required: false,
+  })
+  addresses:{title:string,address:string}
+  @Prop({
+    type: {
+      vehicleRegistration: {
+        registrationNo: { type: String, required: false },
+        uploadedAt: { type: Date, required: false },
+        updatedAt: { type: Date, required: false },
+      },
+      drivingLicense: {
+        licenseNo: { type: String, required: false },
+        frontSideOfDlPic: { type: String, required: false },
+        backSideOfDlPic: { type: String, required: false },
+        uploadedAt: { type: Date, required: false },
+        updatedAt: { type: Date, required: false },
+      },
+      aadhaar: {
+        aadhaarNo: { type: String, required: false },
+        frontSideOfAadhaarPic: { type: String, required: false },
+        backSideOfAadhaarPic: { type: String, required: false },
+        uploadedAt: { type: Date, required: false },
+        updatedAt: { type: Date, required: false },
+      },
+      panCard: {
+        panCardNo: { type: String, required: false },
+        frontSideOfPanCardPic: { type: String, required: false },
+        backSideOfPanCardPic: { type: String, required: false },
+        uploadedAt: { type: Date, required: false },
+        updatedAt: { type: Date, required: false },
+      },
+      registrationCertificate: {
+        certificateNo: { type: String, required: false },
+        frontSideOfRcPic: { type: String, required: false },
+        backSideOfRcPic: { type: String, required: false },
+        uploadedAt: { type: Date, required: false },
+        updatedAt: { type: Date, required: false },
+      },
+      vehicleInsurance: {
+        insuranceNo: { type: String, required: false },
+        insurancePic: { type: String, required: false },
+        uploadedAt: { type: Date, required: false },
+        updatedAt: { type: Date, required: false },
+      },
+      policeClearance: {
+        clearanceCertificateNo: { type: String, required: false },
+        pccPic: { type: String, required: false },
+        uploadedAt: { type: Date, required: false },
+        updatedAt: { type: Date, required: false },
+      },
+      profilePic: {
+        dpPic: { type: String, required: false },
+        uploadedAt: { type: Date, required: false },
+        updatedAt: { type: Date, required: false },
+      },
+    },
+    required: false,
+     _id: false 
+  })
+  documents?: {
+    vehicleRegistration?: {
+      registrationNo?: string;
+      uploadedAt?: Date;
+      updatedAt?: Date;
+    };
+    drivingLicense?: {
+      licenseNo?: string;
+      frontSideOfDlPic?: string;
+      backSideOfDlPic?: string;
+      uploadedAt?: Date;
+      updatedAt?: Date;
+    };
+    aadhaar?: {
+      aadhaarNo?: string;
+      frontSideOfAadhaarPic?: string;
+      backSideOfAadhaarPic?: string;
+      uploadedAt?: Date;
+      updatedAt?: Date;
+    };
+    panCard?: {
+      panCardNo?: string;
+      frontSideOfPanCardPic?: string;
+      backSideOfPanCardPic?: string;
+      uploadedAt?: Date;
+      updatedAt?: Date;
+    };
+    registrationCertificate?: {
+      certificateNo?: string;
+      frontSideOfRcPic?: string;
+      backSideOfRcPic?: string;
+      uploadedAt?: Date;
+      updatedAt?: Date;
+    };
+    vehicleInsurance?: {
+      insuranceNo?: string;
+      insurancePic?: string;
+      uploadedAt?: Date;
+      updatedAt?: Date;
+    };
+    policeClearance?: {
+      clearanceCertificateNo?: string;
+      pccPic?: string;
+      uploadedAt?: Date;
+      updatedAt?: Date;
+    };
+    profilePic?: {
+      dpPic?: string;
+      uploadedAt?: Date;
+      updatedAt?: Date;
+    };
+  };
+  @Prop({type:{lat: String, long: String}})
+  current_location:{lat:string,long:string} 
+
+  @Prop({ type: Date, required: false })
+  createdAt: Date;
+
+  @Prop({ type: Date, required: false })
+  updatedAt: Date;
+}
+
+export const RiderSchema = SchemaFactory.createForClass(Rider);

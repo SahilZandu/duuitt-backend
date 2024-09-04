@@ -1,0 +1,171 @@
+// src/customer/customer.controller.ts
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Put,
+  Delete,
+  HttpStatus,
+  Query,
+  Req,
+  Request,
+  UseGuards
+} from '@nestjs/common';
+import { CustomerService } from './customer.service';
+import { CreateCustomerDto } from './dto/create-customer.dto';
+import { UpdateCustomerDto } from './dto/update-customer.dto';
+import { Public } from 'src/common/decorators/public.decorator';
+import { AuthGuard } from '@nestjs/passport';
+@Controller('customers')
+export class CustomerController {
+  constructor(private readonly customerService: CustomerService) {}
+  @Public() // This route is accessible without authentication
+  @Post()
+  async create(@Body() createCustomerDto: CreateCustomerDto,@Req() request:Request) {
+    return {
+      statusCode:200,
+      data: await this.customerService.create(createCustomerDto,request),
+      "status":"success"
+    };
+  }
+
+  @Get()
+  async findAll(
+    @Query('limit') limit: number = 10,
+    @Query('page') page: number = 10,
+    @Query('fields') fields?: string,
+  ) {
+    // Convert fields parameter to an array of fields
+    const selectFields = fields ? fields.split(',') : undefined;
+
+    const result = await this.customerService.findAll(
+      +limit,
+      +page,
+      selectFields,
+    );
+
+    return {
+      statusCode: HttpStatus.OK,
+      data: result,
+    };
+  }
+
+  @Get('protected/customer-detail')
+  async customerInfo(@Req() req: any) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.getLoggedInCustomerInfo(req),
+    };
+  }
+
+  @Get('info/:id')
+  async findOne(@Param('id') id: string) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.findOne(id),
+    };
+  }
+
+  @Put('info/:id')
+  async update(
+    @Param('id') id: string,
+    @Body() updateCustomerDto: UpdateCustomerDto,
+  ) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.update(id, updateCustomerDto),
+    };
+  }
+
+  @Delete('info/:id')
+  async remove(@Param('id') id: string) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.remove(id),
+    };
+  }
+
+  @Public()
+  @Post('/send-otp')
+  async sendOtp(
+    @Body('phone') phone: string = null,
+    @Body('email') email: string = null,
+  ) {
+    return {
+      statusCode: HttpStatus.ACCEPTED,
+      data: await this.customerService.sendOtp(phone, email),
+    };
+  }
+
+  @Public()
+  @UseGuards(AuthGuard('local'))
+  @Post('/verify-otp')
+  async verifyOtp(
+    @Body('phone') phone: string = null,
+    @Body('email') email: string = null,
+    @Body('otp') otp: number,
+    @Req()   request:Request
+  ) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.verifyOtp(request,phone, email, otp),
+    };
+  }
+
+  @Post('protected/change-password')
+  async changePassword(
+    @Body('phone') phone: string = null,
+    @Body('oldPassword') oldPassword: string,
+    @Body('newPassword') newPassword: string,
+    @Body('email') email: string = null,
+  ) {
+    return {
+      statusCode: HttpStatus.OK,
+      data: await this.customerService.changePassword(
+        phone,
+        oldPassword,
+        newPassword,
+        email,
+      ),
+    };
+  }
+  @Post('add-address')
+  async addAddress(@Body() bodydata :{title:string,address:string,type:string}, @Req() request:Request){
+    try{
+         if(!bodydata.title || !bodydata.address){
+             return {
+               statusCode:200,
+               data:null,
+               status:"faliure",
+               message:"Address is missing"
+             }
+         }
+       let data=await this.customerService.addAddress(bodydata,request)
+          return data;
+      }
+    catch(error){
+       console.log("error",error);
+      return error;
+
+    }
+  }
+  @Post('getDistence')
+  async getDistence( @Body() body: { lat1: number; long1: number; lat2: number; long2: number }){
+
+    if(!body.lat1 || !body.long1 || !body.lat2 || !body.long2){
+      return {
+        statusCode:HttpStatus.BAD_REQUEST,
+        "status":"faliure",
+        message:"Customer/Rider lat/long missing",
+        "data":[]
+      }
+    }
+      let data=await this.customerService.getDistenceFromRider(body);
+    return {
+       "statusCode":HttpStatus.OK,
+       data:data
+    }
+  }
+}
