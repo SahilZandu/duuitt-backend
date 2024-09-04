@@ -94,10 +94,23 @@ export class CustomerController {
     @Body('phone') phone: string = null,
     @Body('email') email: string = null,
   ) {
-    return {
-      statusCode: HttpStatus.ACCEPTED,
-      data: await this.customerService.sendOtp(phone, email),
-    };
+    try{
+      return {
+        statusCode: 200,
+        data: await this.customerService.sendOtp(phone, email),
+        status:"success",
+        message:"Otp sent successfully"
+      }
+    }
+    catch(error){
+      return {
+         statusCode:500,
+         status:"faliure",
+         data:null,
+         message:"Something went wrong"
+      }
+    }
+;
   }
 
   @Public()
