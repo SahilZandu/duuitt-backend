@@ -33,8 +33,7 @@ export class Customer extends Document {
   })
   addresses:{title:string,address:string}
   
-  @Prop({type:{lat: String, long: String},required:false})
-  current_location:{lat:string,long:string} 
+
   
   createdAt: Date;
 
