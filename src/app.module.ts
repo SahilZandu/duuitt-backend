@@ -26,6 +26,7 @@ import {
   ParcelOrderSchema,
 } from './parcel-orders/schemas/parcel-order.schema';
 import { Rider, RiderSchema } from './riders/entities/rider.schema';
+import { TestModule } from './test/test.module';
 @Module({
   imports: [
     ThrottlerModule.forRoot([{
@@ -53,6 +54,7 @@ import { Rider, RiderSchema } from './riders/entities/rider.schema';
     ParcelModule,
     ParcelOrdersModule,
     RidersModule,
+    TestModule,
     
   
   ],
