@@ -95,14 +95,28 @@ export class CustomerController {
     @Body('email') email: string = null,
   ) {
     try{
-      return {
-        statusCode: 200,
-        data: await this.customerService.sendOtp(phone, email),
-        status:"success",
-        message:"Otp sent successfully"
+      
+      let output=await this.customerService.sendOtp(phone, email)
+      if(output){
+        return {
+          statusCode: 200,
+          data:{otp:output} ,
+          status:"success",
+          message:"Otp sent successfully"
+        }
       }
+      else{
+        return {
+          statusCode: 200,
+          data:null ,
+          status:"success",
+          message:"Customer with this email does not exist"
+        }
+      }
+
     }
     catch(error){
+      console.log(error);
       return {
          statusCode:500,
          status:"faliure",

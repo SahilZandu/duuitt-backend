@@ -195,9 +195,9 @@ export class CustomerService {
         return otp;
       }
     } else {
-      throw new NotFoundException(
-        'Customer with this phone number or email does not exist',
-      );
+      
+        return false;
+      
     }
   }
 
