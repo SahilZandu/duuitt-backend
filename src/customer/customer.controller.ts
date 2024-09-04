@@ -116,7 +116,35 @@ export class CustomerController {
       "message":"You logged in successfully"
     };
   }
-
+ @Public()
+ @Post('/forget-password')
+ async forgetPassword(@Body() body:{email:string}){
+  try{
+    let data=await this.customerService.forgetPassword(body);
+    let output ={
+        stausCode:200,
+        data:{},
+        status:"success",
+        message:""
+    } 
+    if(data){
+      output.data=data;
+      output.message="User fetched successfully";
+     }
+     else{
+      output.message="User does not exist"
+     }
+     return output;
+  }
+  catch(error){
+    return {
+       statusCode:500,
+       status:"faliure",
+       data:null,
+       messsage:"Something went wrong"
+    }
+  }
+ }
   @Post('/change-password')
   async changePassword(
     @Body('phone') phone: string = null,

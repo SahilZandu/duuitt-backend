@@ -254,14 +254,16 @@ export class CustomerService {
 
   // finding a customer by its phone number
   async findOneByPhone(phone: string): Promise<Customer | null> {
-    return this.customerModel.findOne({ phone, isDeleted: false }).exec();
+    return await this.customerModel.findOne({ phone, isDeleted: false }).exec();
   }
 
   // finding a customer by its email
   async findOneByEmail(email: string): Promise<Customer | null> {
     return this.customerModel.findOne({ email, isDeleted: false }).exec();
   }
-
+  async forgetPassword({email}){
+    return await this.findOneByEmail(email)
+  }
   // change password
   async changePassword(
     oldPassword: string,
