@@ -264,9 +264,9 @@ export class CustomerService {
 
   // change password
   async changePassword(
-    phone: string,
     oldPassword: string,
     newPassword: string,
+    phone?: string,
     email?: string,
   ) {
     try {

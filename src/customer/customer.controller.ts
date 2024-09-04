@@ -117,22 +117,33 @@ export class CustomerController {
     };
   }
 
-  @Post('protected/change-password')
+  @Post('/change-password')
   async changePassword(
     @Body('phone') phone: string = null,
     @Body('oldPassword') oldPassword: string,
     @Body('newPassword') newPassword: string,
     @Body('email') email: string = null,
   ) {
-    return {
-      statusCode: HttpStatus.OK,
-      data: await this.customerService.changePassword(
-        phone,
-        oldPassword,
-        newPassword,
-        email,
-      ),
-    };
+    try{
+      return {
+        statusCode: 200,
+        data: await this.customerService.changePassword(
+          oldPassword,
+          newPassword,
+          phone,
+          email,
+        ),
+      };
+    }
+    catch(error){
+        return {
+            statusCode:500,
+            data:null,
+            status:"faliure",
+            message:"Something went wrong"
+        }
+    }
+
   }
   @Post('add-address')
   async addAddress(@Body() bodydata :{title:string,address:string,type:string}, @Req() request:Request){
