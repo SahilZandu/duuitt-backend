@@ -2,7 +2,9 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
-  HttpStatus
+  HttpStatus,
+  Inject,
+  forwardRef
 } from '@nestjs/common';
 import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
@@ -12,12 +14,14 @@ import mongoose,{ Model } from 'mongoose';
 import { encryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
-
+import {AuthService} from "../auth/auth.service"
 @Injectable()
 export class RidersService {
   constructor(
     @InjectModel(Rider.name) private readonly riderModel: Model<Rider>,
     private readonly emailService: EmailService,
+    @Inject(forwardRef(() => AuthService))
+    private readonly authService: AuthService,
   ) {}
 
   async create(createRiderDto: CreateRiderDto,request:any) {
@@ -58,9 +62,11 @@ export class RidersService {
           });
           await riderToSave.save();
           const { _id, email, lastLogin, phone } = riderToSave;
+          const otp = await this.sendOtp(phone,email)
           return { _id, email, lastLogin, phone };
         } else {
           const { _id, email, lastLogin, phone } = rider;
+          const otp = await this.sendOtp( phone,email)
           return { _id, email, lastLogin, phone };
         }
       } else {
@@ -220,7 +226,7 @@ export class RidersService {
     }
   }
 
-  async verifyOtp(phone?: string, email?: string, otp?: number) {
+  async verifyOtp(request,phone?: string, email?: string, otp?: number) {
     let rider: Rider | null;
 
     if (phone) {
@@ -279,7 +285,7 @@ export class RidersService {
         { otp: null, otpExpiresAt: null, noOfTries: 0 },
       )
       .exec();
-
+      let token=await this.authService.login(request);
     return { _id: rider._id, phone: rider.phone, email: rider.email };
   }
 
@@ -334,76 +340,8 @@ export class RidersService {
    return await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
    {"isOnline":request.body.is_online}, { returnOriginal: false })
   }
-async addAddress(data,request){
-  /********** add new address *******************/
-  if(data.type=='add'){
-    let address= await this.riderModel.findOne({"_id":new mongoose.Types.ObjectId(request.user.id), 
-                 "addresses.title":data.title})
-      if(address){
-        return {
-          "statusCode":HttpStatus.OK,
-          "data":null,
-          "status":"faliure",
-          "message":"Address already exist"
-         }
-      }
-      else{
-        let output= await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
-        {$push:{"addresses":{"title":data.title,'address':data.address}}}, 
-        { returnOriginal: false ,new: true, upsert: true})
-        return {
-          "statusCode":HttpStatus.OK,
-          "data":output,
-          "status":"success",
-          "message":""
-         }
-      }
-  }
-/******************************** */
-  if(data.type=='update'){
-  let output= await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)
-      , 'addresses.title':data.title},
-     {$set:{"addresses.$.address":data.address}}, 
-    { new: true });
-     if(output){
-      return {
-        "statusCode":HttpStatus.OK,
-        "data":output,
-        "status":"success",
-        "message":"Address updated successfully"
-       }
-     }
-     else{
-      return {
-        "statusCode":HttpStatus.OK,
-        "data":null,
-        "status":"faliure",
-        "message":"Record does not exist"
-       }
-     }
-  }
-  if(data.type=='delete'){
-    let output= await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
-    {$pull:{"addresses":{"title":data.title}}}, 
-    { returnOriginal: false ,new: true, upsert: true})
-    if(output){
-      return {
-        "statusCode":HttpStatus.OK,
-        "data":output,
-        "status":"success",
-        "message":"Address deleted successfully"
-       }
-    }
-    else{
-      return {
-        "statusCode":HttpStatus.OK,
-        "data":null,
-        "status":"faliure",
-        "message":"Something went wrong"
-       }
-    }
-  }
- 
+   async AllOrders(){
+      return "okk";
+   }
 
- }
 }

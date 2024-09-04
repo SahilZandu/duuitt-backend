@@ -192,7 +192,7 @@ export class CustomerService {
         customer.otp = otp;
         customer.otpExpiresAt = expiresAt;
         await customer.save();
-        return 'OTP has been sent successfully';
+        return otp;
       }
     } else {
       throw new NotFoundException(

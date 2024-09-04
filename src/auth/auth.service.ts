@@ -19,6 +19,7 @@ export class AuthService {
     private readonly riderModel: Model<Rider>,
     @Inject(forwardRef(() => CustomerService))
     private readonly customerService: CustomerService,
+    @Inject(forwardRef(() => RidersService))
     private readonly riderService: RidersService,
     private readonly jwtService: JwtService,
   ) {}

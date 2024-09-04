@@ -25,9 +25,10 @@ export class CustomerController {
   @Post()
   async create(@Body() createCustomerDto: CreateCustomerDto,@Req() request:Request) {
     return {
-      statusCode:200,
-      data: await this.customerService.create(createCustomerDto,request),
-      "status":"success"
+      "statusCode":200,
+      "data": await this.customerService.create(createCustomerDto,request),
+      "status":"success",
+      "message":"Otp has been sent successfully"
     };
   }
 
@@ -109,8 +110,10 @@ export class CustomerController {
     @Req()   request:Request
   ) {
     return {
-      statusCode: HttpStatus.OK,
-      data: await this.customerService.verifyOtp(request,phone, email, otp),
+      "statusCode": 200,
+      "data": await this.customerService.verifyOtp(request,phone, email, otp),
+      "status":"success",
+      "message":"You logged in successfully"
     };
   }
 

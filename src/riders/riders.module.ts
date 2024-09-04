@@ -4,12 +4,21 @@ import { RidersService } from './riders.service';
 import { RidersController } from './riders.controller';
 import { Rider, RiderSchema } from './entities/rider.schema';
 import { EmailService } from 'src/common/utilities/send_emails';
-
+import {AuthService} from "../auth/auth.service"
+import { LocalStrategy } from '../auth/strategies/local.strategy';
+import { JwtStrategy } from '../auth//strategies/jwt.strategy';
+import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
+import {AuthModule} from "../auth/auth.module"
+import { JwtService } from '@nestjs/jwt';
+import { CustomerService } from '../customer/customer.service';
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Rider.name, schema: RiderSchema }]),
+    MongooseModule.forFeature([{ name: Rider.name, schema: RiderSchema },
+      { name: Customer.name, schema: CustomerSchema },
+    ]),
+    AuthModule
   ],
   controllers: [RidersController],
-  providers: [RidersService, EmailService],
+  providers: [RidersService,JwtService, CustomerService,EmailService,LocalStrategy,JwtStrategy,AuthService],
 })
 export class RidersModule {}

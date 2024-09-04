@@ -53,7 +53,7 @@ export class RidersController {
     };
   }
 
-  @Get('protected/rider-details')
+  @Get('/rider-details')
   async riderInfo(@Req() req: Request) {
     return {
       statusCode: HttpStatus.OK,
@@ -81,7 +81,7 @@ export class RidersController {
   }
 
   @Public()
-  @Post('protected/send-otp')
+  @Post('/send-otp')
   async sendOtp(
     @Body('phone') phone: string = null,
     @Body('email') email: string = null,
@@ -93,15 +93,16 @@ export class RidersController {
   }
 
   @Public()
-  @Post('protected/verify-otp')
+  @Post('/verify-otp')
   async verifyOtp(
     @Body('phone') phone: string = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number = null,
+    @Req() request:Request
   ) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.ridersService.verifyOtp(phone, email, otp),
+      data: await this.ridersService.verifyOtp(request,phone, email, otp),
     };
   }
 
@@ -175,29 +176,25 @@ export class RidersController {
       return error;
      }
   }
-  @Post('add-address')
-  async addAddress(@Body() bodydata :{title:string,address:string,type:string}, @Req() request:Request){
+  @Get('/orders')
+  async AllOrders(){
     try{
-         if(!bodydata.title || !bodydata.address){
-             return {
-               statusCode:200,
-               data:null,
-               status:"faliure",
-               message:"Address is missing"
-             }
-         }
-        
-       let data=await this.ridersService.addAddress(bodydata,request)
-
-          return data;
-
-              
-      }
+      let data=this.ridersService.AllOrders();
+        return {
+           statusCode:200,
+           data:data,
+           messsage:"success",
+           status:"success"
+        }
+    } 
     catch(error){
-       console.log("error",error);
-      return error;
-
-    }
+      return {
+          statusCode:500,
+          data:null,
+          status:"faliure",
+          message:"Something went wrong"
+      }
+    } 
   }
 
   // @Delete(':id')
