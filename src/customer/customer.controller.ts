@@ -110,7 +110,7 @@ export class CustomerController {
           statusCode: 200,
           data:null ,
           status:"success",
-          message:"Customer with this email does not exist"
+          message:"Customer does not exist"
         }
       }
 
