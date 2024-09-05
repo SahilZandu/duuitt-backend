@@ -144,13 +144,34 @@ export class CustomerController {
     @Req()   request:Request
   ) {
     try{
-     
-      return {
-        "statusCode": 200,
-        "data": await this.customerService.verifyOtp(request,phone, email, otp),
+      let data=await this.customerService.verifyOtp(request,phone, email, otp);
+      let obj= {
+        "statusCode": 400,
+        "data":null ,
         "status":"success",
-        "message":"Otp Verified"
+        "message":""
       };
+      if(data=="NOT_EXIST"){
+        obj.message="Customer does not exists";
+        return obj;
+      }
+      if(data=="INVALID_OTP"){
+         obj.message="Otp is invalid"
+      }
+      if(data=="OTP_EXISTS"){
+         obj.message="OTP has not been generated for this phone number or email"
+      }
+      if(data=="OTP_EXPIRED"){
+         obj.message="Otp has expired";
+      }
+      if(data=="LIMIT_REACHED"){
+         obj.message="Maximum OTP attempts reached. Please resend OTP"
+      }
+      if(data=="OTP_VERIFIED"){
+        obj.statusCode=200
+         obj.message='success'
+      }
+      return obj
     }
     catch(error){
       console.log(error);

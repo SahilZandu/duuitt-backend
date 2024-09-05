@@ -202,8 +202,14 @@ export class CustomerService {
     } else if (email) {
       customer = await this.findOneByEmail(email);
     } 
-
-    if (!customer || !customer.otp || !customer.otpExpiresAt) {
+     if(!customer){
+        return "NOT_EXIST";
+     }
+     if(!customer.otp){
+       return "INVALID_OTP";
+     }
+    if( !customer.otpExpiresAt) {
+       return "OTP_EXISTS";
       throw new BadRequestException(
         'OTP has not been generated for this phone number or email',
       );
@@ -214,7 +220,7 @@ export class CustomerService {
       customer.otpExpiresAt = null;
       customer.noOfTries = 0;
       await customer.save();
-      throw new BadRequestException('OTP has expired');
+      return "OTP_EXPIRED"; 
     }
 
     if (customer.otp !== otp) {
@@ -225,9 +231,10 @@ export class CustomerService {
         customer.otpExpiresAt = null;
         customer.noOfTries = 0;
         await customer.save();
-        throw new BadRequestException(
-          'Maximum OTP attempts reached. Please resend OTP.',
-        );
+        return "LIMIT_REACHED"
+        // throw new BadRequestException(
+         // 'Maximum OTP attempts reached. Please resend OTP.',
+        //);
       } else {
         await customer.save();
         throw new BadRequestException('Invalid OTP');
@@ -237,8 +244,9 @@ export class CustomerService {
     customer.otpExpiresAt = null;
     customer.noOfTries = 0;
     await customer.save();
-    let token=await this.authService.login(request);
-    return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
+    //let token=await this.authService.login(request);
+    //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
+    return "OTP_VERIFIED";
   }
 
   // finding a customer by its phone number
