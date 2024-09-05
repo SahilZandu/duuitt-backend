@@ -174,21 +174,44 @@ export class CustomerController {
  }
   @Post('/change-password')
   async changePassword(
-    @Body('phone') phone: string = null,
     @Body('oldPassword') oldPassword: string,
     @Body('newPassword') newPassword: string,
     @Body('email') email: string = null,
   ) {
     try{
-      return {
-        statusCode: 200,
-        data: await this.customerService.changePassword(
-          oldPassword,
-          newPassword,
-          phone,
-          email,
-        ),
-      };
+      if(!oldPassword || !newPassword){
+          return {
+            statusCode:200,
+            status:"faliure",
+            data:null,
+            message:"Old password or new password missing"
+          }
+      }
+      if(oldPassword!=newPassword){
+        return {
+          statusCode:200,
+          status:"faliure",
+          data:null,
+          message:"Old password and new password does not matched"
+        }
+      }
+      let output=await this.customerService.changePassword(oldPassword,newPassword,email);
+      if(output=='OLD_PASSWORD'){
+        return {
+          "statusCode":200,
+          data:null,
+          status:"faliure",
+          message:"You can not reset old password"
+        } 
+      }
+      if(output=="PASSWORD_UPDATED"){
+           return {
+            statusCode:200,
+            data:null,
+            status:"success",
+            message:"Password updated successfully"
+           }
+      }
     }
     catch(error){
         return {
@@ -197,9 +220,80 @@ export class CustomerController {
             status:"faliure",
             message:"Something went wrong"
         }
-    }
 
   }
+
+  }
+  @Public()
+  @Post('/update-password')
+  async updatePassword(
+    @Body('newPassword') newPassword: string,
+    @Body('confirmPassword') confirmPassword: string,
+    @Body('email') email: string = null,
+  ) {
+    try{
+      if(!confirmPassword || !newPassword){
+          return {
+            statusCode:200,
+            status:"faliure",
+            data:null,
+            message:"Password and confirm password required"
+          }
+      } 
+      if(!email){
+        return {
+          statusCode:200,
+          status:"faliure",
+          data:null,
+          message:"Email is required"
+        }
+      }
+      if(confirmPassword!=newPassword){
+        return {
+          statusCode:200,
+          status:"faliure",
+          data:null,
+          message:"Password and confirm password should be same"
+        }
+      }
+      let output=await this.customerService.updatePassword(newPassword,confirmPassword,email);
+     
+      if(output=='NOT_EXIST'){
+        return {
+          "statusCode":200,
+          data:null,
+          status:"faliure",
+          message:"Customer does not exist with given email"
+        } 
+      }
+      if(output=='OLD_PASSWORD'){
+        return {
+          "statusCode":200,
+          data:null,
+          status:"faliure",
+          message:"You cannot set old password"
+        }
+      }
+      if(output=="PASSWORD_UPDATED"){
+           return {
+            statusCode:200,
+            data:null,
+            status:"success",
+            message:"Password updated successfully"
+           }
+      }
+    }
+    catch(error){
+      console.log(error);
+        return {
+            statusCode:500,
+            data:null,
+            status:"faliure",
+            message:"Something went wrong"
+        }
+
+  }
+}
   @Post('add-address')
   async addAddress(@Body() bodydata :{title:string,address:string,type:string}, @Req() request:Request){
     try{

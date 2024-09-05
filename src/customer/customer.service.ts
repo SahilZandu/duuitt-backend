@@ -268,51 +268,61 @@ export class CustomerService {
   async changePassword(
     oldPassword: string,
     newPassword: string,
-    phone?: string,
     email?: string,
   ) {
-    try {
+
       let customer: Customer | null;
       let decryptedPassword: string;
       let encryptedPassword: string;
-
-      if (phone) {
-        customer = await this.findOneByPhone(phone);
-        decryptedPassword = await decryptPassword(
-          customer.password,
-          oldPassword,
-        );
-        if (decryptedPassword !== oldPassword) {
-          throw new BadRequestException(
-            'Invalid old password, Please provide correct password',
-          );
-        } else {
-          encryptedPassword = await encryptPassword(newPassword);
-          customer.password = encryptedPassword;
-          await customer.save();
-        }
-      } else if (email) {
+      let password_updated:string;
+ if(email) {
         customer = await this.findOneByEmail(email);
+         if(!customer){
+            return "NOT_EXIST";
+         }
         decryptedPassword = await decryptPassword(
           customer.password,
-          oldPassword,
+          newPassword,
         );
-        if (decryptedPassword !== oldPassword) {
-          throw new BadRequestException(
-            'Invalid old password, Please provide correct password',
-          );
+        console.log(decryptedPassword)
+        if (decryptedPassword == newPassword) {
+          return 'OLD_PASSWORD';
         } else {
           encryptedPassword = await encryptPassword(newPassword);
           customer.password = encryptedPassword;
-          await customer.save();
+         let output= await customer.save();
+         if(output){
+          return "PASSWORD_UPDATED";
+         }
+         else{
+          return "FALIURE";
+         }
         }
       }
-      return 'Password has been changed successfully';
-    } catch (error) {
-      throw new BadRequestException('Something went wrong');
-    }
-  }
+      else{
+       return "NOT_EXIST";
+      }
 
+    
+  }
+ async updatePassword(newPassword,confirmPassword,email){
+    let customer=await this.findOneByEmail(email);
+     if(!customer){
+       return "NOT_EXIST";
+     }
+     else{
+      let decryptedPassword = await decryptPassword(customer.password,newPassword);
+      if(decryptedPassword==newPassword){
+          return "OLD_PASSWORD"
+      }
+     let encPassword= await encryptPassword(newPassword);
+      if(encPassword){
+        customer.password = encPassword;
+        await customer.save();
+        return "PASSWORD_UPDATED";
+      }
+     }
+  }
   async addAddress(data,request){
     /********** add new address *******************/
     if(data.type=='add'){
