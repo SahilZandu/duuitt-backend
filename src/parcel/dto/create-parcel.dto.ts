@@ -1,7 +1,5 @@
 import { IsNotEmpty, IsString, Validate } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
-import { ManyToOne } from 'typeorm';
-
 export class CreateParcelDto {
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Parcel's weight is required",

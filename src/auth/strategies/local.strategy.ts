@@ -19,7 +19,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
 
   async validate(
     req: Request,
-    username: string,
+    username: any,
     password: string,
   ): Promise<any> {
     const { type } = req.body;

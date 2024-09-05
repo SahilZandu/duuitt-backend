@@ -29,7 +29,6 @@ export class RidersService {
       let rider: Rider | null;
       let encryptedPassword: string;
       let riderToSave: Rider;
-
       if (createRiderDto.phone) {
         rider = await this.riderModel
           .findOne({ phone: createRiderDto.phone })
@@ -40,16 +39,16 @@ export class RidersService {
             createdAt: new Date(),
           });
           await riderToSave.save();
-          const { _id, email, lastLogin, phone } = riderToSave;
-          return { _id, email, lastLogin, phone };
+          const { _id, email, phone } = riderToSave;
+          const otp = await this.sendOtp(phone,email)
+          return { _id, email, phone ,otp};
         } else {
-          const { _id, email, lastLogin, phone } = rider;
-          return { _id, email, lastLogin, phone };
+          const { _id, email, phone } = rider;
+          const otp = await this.sendOtp(phone,email)
+          return { _id, email, phone ,otp};
         }
       } else if (createRiderDto.email) {
-        if (!createRiderDto.password) {
-          throw new BadRequestException('Please provide password');
-        }
+        
         rider = await this.riderModel
           .findOne({ email: createRiderDto.email })
           .exec();
@@ -61,20 +60,17 @@ export class RidersService {
             createdAt: new Date(),
           });
           await riderToSave.save();
-          const { _id, email, lastLogin, phone } = riderToSave;
+          const { _id, email, phone } = riderToSave;
           const otp = await this.sendOtp(phone,email)
-          return { _id, email, lastLogin, phone };
+          return { _id, email, phone,otp };
         } else {
-          const { _id, email, lastLogin, phone } = rider;
+          const { _id, email, phone } = rider;
           const otp = await this.sendOtp( phone,email)
-          return { _id, email, lastLogin, phone };
+          return { _id, email, phone ,otp};
         }
-      } else {
-        throw new BadRequestException(
-          'Please either provide phone number or email',
-        );
-      }
+      } 
     } catch (error) {
+       console.log(error);
       throw new BadRequestException(error.message);
     }
   }
@@ -171,7 +167,7 @@ export class RidersService {
       .exec();
   }
 
-  async findOneByPhone(phone: string): Promise<Rider | null> {
+  async findOneByPhone(phone: number): Promise<Rider | null> {
     return this.riderModel.findOne({ phone }).exec();
   }
 
@@ -185,7 +181,7 @@ export class RidersService {
     return this.riderModel.findById(riderId).select('_id phone email').exec();
   }
 
-  async sendOtp(phone: string, email: string) {
+  async sendOtp(phone: number, email: string) {
     let rider: Rider | null;
     let otp: number;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
@@ -217,7 +213,7 @@ export class RidersService {
         await this.riderModel
           .updateOne({ email }, { otp, otpExpiresAt: expiresAt })
           .exec();
-        return 'OTP has been sent successfully';
+          return `Your OTP code is ${otp}. It is valid for 15 minutes.`;
       }
     } else {
       throw new NotFoundException(
@@ -226,7 +222,7 @@ export class RidersService {
     }
   }
 
-  async verifyOtp(request,phone?: string, email?: string, otp?: number) {
+  async verifyOtp(request,phone?: number, email?: string, otp?: number) {
     let rider: Rider | null;
 
     if (phone) {

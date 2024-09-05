@@ -7,16 +7,19 @@ import {
   Length,
   IsOptional,
   IsObject,
-  IsNotEmpty
+  IsNumber,
+  IsNotEmpty,
+  Validate
 } from 'class-validator';
-
+import { GlobalValidation } from '../../common/validations/validations';
 export class CreateRiderDto {
-  @IsString()
   @IsOptional()
-  phone?: string;
-
-  @IsEmail()
+  @Validate(GlobalValidation, ['IsNumber'], {
+    message: "Phone number should be in number",
+  })
+  phone?: number;
   @IsOptional()
+  @Validate(GlobalValidation,['IsEmail'],{message:"Email format is wrong"})
   email?: string;
 
   @IsOptional({ message: 'Password cannot be empty' })
@@ -27,18 +30,18 @@ export class CreateRiderDto {
   @IsInt()
   @IsOptional()
   otp?: number;
-
+  
+  @IsOptional() 
   @IsBoolean()
-  @IsOptional()
   isOtpVerified?: boolean;
 
-  @IsString()
   @IsOptional()
+  @IsString()
   firstName?: string;
 
-  @IsBoolean()
   @IsOptional()
-  isOnline?: string;
+  @IsBoolean()
+  isOnline?: boolean;
 
   @IsString()
   @IsOptional()
@@ -48,7 +51,7 @@ export class CreateRiderDto {
   @IsOptional()
   birthDate?: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsObject()
-  current_location:{lat:string,long:string}
+  current_location?:{lat:string,long:string}
 }

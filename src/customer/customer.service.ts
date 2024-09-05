@@ -75,11 +75,11 @@ export class CustomerService {
       await newCustomer.save();
       const { _id, email, lastLogin, phone } = newCustomer;
       const otp = await this.sendOtp(phone,email)
-      return { _id, email, lastLogin, phone, otp };
+      return { otp };
     } else {
       const { _id, email, lastLogin, phone } = existingCustomer;
       const otp = await this.sendOtp( phone,email)
-      return { _id, email, lastLogin, phone, otp };
+      return { otp };
     }
   }
 
@@ -159,7 +159,7 @@ export class CustomerService {
   }
 
   // sending an OTP to a customer
-  async sendOtp(phone?: string, email?: string) {
+  async sendOtp(phone?: number, email?: string) {
     let customer: Customer | null;
     let otp: number;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
@@ -168,12 +168,7 @@ export class CustomerService {
       customer = await this.findOneByPhone(phone);
     } else if (email) {
       customer = await this.findOneByEmail(email);
-    } else {
-      throw new BadRequestException(
-        'Please provide either phone number or email',
-      );
-    }
-
+    } 
     if (customer) {
       // otp = generateNumericOtp(4);
       otp = 1234;
@@ -195,24 +190,18 @@ export class CustomerService {
         return otp;
       }
     } else {
-      
         return false;
-      
     }
   }
 
-  async verifyOtp(request:any,phone?: string, email?: string, otp?: number) {
+  async verifyOtp(request:any,phone?: number, email?: string, otp?: number) {
     let customer: Customer | null;
 
     if (phone) {
       customer = await this.findOneByPhone(phone);
     } else if (email) {
       customer = await this.findOneByEmail(email);
-    } else {
-      throw new BadRequestException(
-        'Please provide either phone number or email',
-      );
-    }
+    } 
 
     if (!customer || !customer.otp || !customer.otpExpiresAt) {
       throw new BadRequestException(
@@ -253,7 +242,7 @@ export class CustomerService {
   }
 
   // finding a customer by its phone number
-  async findOneByPhone(phone: string): Promise<Customer | null> {
+  async findOneByPhone(phone: number): Promise<Customer | null> {
     return await this.customerModel.findOne({ phone, isDeleted: false }).exec();
   }
 
@@ -262,7 +251,14 @@ export class CustomerService {
     return this.customerModel.findOne({ email, isDeleted: false }).exec();
   }
   async forgetPassword({email}){
-    return await this.findOneByEmail(email)
+    let data= await this.findOneByEmail(email)
+      if(data){
+        const otp = await this.sendOtp(null,email)
+        return { otp };
+      }
+      else{
+        return false;
+      }
   }
   // change password
   async changePassword(
@@ -330,9 +326,9 @@ export class CustomerService {
                    "addresses.title":data.title})
         if(address){
           return {
-            "statusCode":HttpStatus.OK,
+            "statusCode":400,
             "data":null,
-            "status":"faliure",
+            "status":"success",
             "message":"Address already exist"
            }
         }
@@ -341,7 +337,7 @@ export class CustomerService {
           {$push:{"addresses":{"title":data.title,'address':data.address}}}, 
           { returnOriginal: false ,new: true, upsert: true})
           return {
-            "statusCode":HttpStatus.OK,
+            "statusCode":200,
             "data":output,
             "status":"success",
             "message":""
@@ -356,7 +352,7 @@ export class CustomerService {
       { new: true });
        if(output){
         return {
-          "statusCode":HttpStatus.OK,
+          "statusCode":200,
           "data":output,
           "status":"success",
           "message":"Address updated successfully"
@@ -364,9 +360,9 @@ export class CustomerService {
        }
        else{
         return {
-          "statusCode":HttpStatus.OK,
+          "statusCode":400,
           "data":null,
-          "status":"faliure",
+          "status":"success",
           "message":"Record does not exist"
          }
        }

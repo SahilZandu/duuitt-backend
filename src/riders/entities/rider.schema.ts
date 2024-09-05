@@ -3,8 +3,8 @@ import { Document } from 'mongoose';
 
 @Schema({ collection: 'riders', timestamps: true })
 export class Rider extends Document {
-  @Prop({ type: String, required: true })
-  phone: string;
+  @Prop({ type: Number, required: false })
+  phone?: number;
 
   @Prop({ type: String, required: false })
   email?: string;

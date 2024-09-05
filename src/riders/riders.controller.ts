@@ -27,11 +27,33 @@ export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
 /**********CREATE RIDER API**************/
   @Public()
+  
   @Post()
   async create(@Body() createRiderDto: CreateRiderDto,@Req() request:Request) {
+    let obj={
+      "statusCode":400,
+      data:null,
+      status:"faliure",
+      "message":""
+    }
+    if(createRiderDto.email && !createRiderDto.password){
+       obj.message= "Password is required";
+       return obj;
+    }
+  
+    if(!createRiderDto.email && !createRiderDto.phone){
+       return {
+         "statusCode":400,
+         "sttaus":"faliure",
+         data:null,
+         message:"Email/Phone is required"
+       }
+    }
     return {
-      statusCode: HttpStatus.OK,
+      statusCode:200,
       data: await this.ridersService.create(createRiderDto,request),
+      message:"Otp has been sent successfully",
+      status:"success"
     };
   }
 /***********GET ALL RIDERS API***************************/
@@ -83,7 +105,7 @@ export class RidersController {
   @Public()
   @Post('/send-otp')
   async sendOtp(
-    @Body('phone') phone: string = null,
+    @Body('phone') phone: number = null,
     @Body('email') email: string = null,
   ) {
     return {
@@ -95,7 +117,7 @@ export class RidersController {
   @Public()
   @Post('/verify-otp')
   async verifyOtp(
-    @Body('phone') phone: string = null,
+    @Body('phone') phone: number = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number = null,
     @Req() request:Request

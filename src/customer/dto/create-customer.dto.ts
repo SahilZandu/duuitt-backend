@@ -11,9 +11,9 @@ import {
 } from 'class-validator';
 
 export class CreateCustomerDto {
-  @IsString()
+  @IsNumber()
   @IsOptional()
-  phone?: string;
+  phone?: number;
 
   @IsOptional()
   @IsNumber()

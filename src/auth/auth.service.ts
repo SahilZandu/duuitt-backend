@@ -23,7 +23,7 @@ export class AuthService {
     private readonly riderService: RidersService,
     private readonly jwtService: JwtService,
   ) {}
-  async validateCustomerByPhone(type: string, phone: string): Promise<any> {
+  async validateCustomerByPhone(type: string, phone: number): Promise<any> {
     if (type === 'customer') {
       const customer = await this.customerService.findOneByPhone(phone);
       if (customer) {
@@ -100,7 +100,6 @@ export class AuthService {
            },
            { lastLogin: new Date() },
          );
-         
          return token;
        } 
        else if (req.body.type === 'rider') {

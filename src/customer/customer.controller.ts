@@ -91,11 +91,18 @@ export class CustomerController {
   @Public()
   @Post('/send-otp')
   async sendOtp(
-    @Body('phone') phone: string = null,
+    @Body('phone') phone: number = null,
     @Body('email') email: string = null,
   ) {
     try{
-      
+       if(!phone && !email){
+           return {
+             "statusCode":400,
+             status:"success",
+             message:"Please provide either phone number or email",
+             data:null
+           }
+       }
       let output=await this.customerService.sendOtp(phone, email)
       if(output){
         return {
@@ -131,34 +138,53 @@ export class CustomerController {
   @UseGuards(AuthGuard('local'))
   @Post('/verify-otp')
   async verifyOtp(
-    @Body('phone') phone: string = null,
+    @Body('phone') phone: number = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
     @Req()   request:Request
   ) {
-    return {
-      "statusCode": 200,
-      "data": await this.customerService.verifyOtp(request,phone, email, otp),
-      "status":"success",
-      "message":"You logged in successfully"
-    };
+    try{
+     
+      return {
+        "statusCode": 200,
+        "data": await this.customerService.verifyOtp(request,phone, email, otp),
+        "status":"success",
+        "message":"Otp Verified"
+      };
+    }
+    catch(error){
+      console.log(error);
+     return {
+         "statusCode":500,
+         data:error,
+         status:"faliure",
+         message:"Something went wrong"
+     }
+    }
+
   }
  @Public()
  @Post('/forget-password')
  async forgetPassword(@Body() body:{email:string}){
   try{
-    let data=await this.customerService.forgetPassword(body);
     let output ={
-        stausCode:200,
-        data:{},
-        status:"success",
-        message:""
-    } 
+      statusCode:200,
+      data:null,
+      status:"success",
+      message:""
+  }
+    if(!body.email){
+       output.statusCode=400;
+       output.message="Email is required";
+       output.status="success"
+    }
+    let data=await this.customerService.forgetPassword(body);
     if(data){
       output.data=data;
-      output.message="User fetched successfully";
+      output.message="Otp send successfully";
      }
      else{
+      output.statusCode=400;
       output.message="User does not exist"
      }
      return output;
