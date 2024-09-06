@@ -52,9 +52,7 @@ export class CustomerService {
           isDeleted: false,
         })
         .exec();
-    } else {
-      throw new BadRequestException('Please provide either phone or email');
-    }
+    } 
 
     if (!existingCustomer) {
       const newCustomer = new this.customerModel({

@@ -11,7 +11,7 @@ import { UpdateRiderDto } from './dto/update-rider.dto';
 import { Rider } from './entities/rider.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{ Model } from 'mongoose';
-import { encryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
+import { encryptPassword ,decryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
 import {AuthService} from "../auth/auth.service"
@@ -66,9 +66,8 @@ export class RidersService {
         } else {
           const { _id, email, phone } = rider;
           const otp = await this.sendOtp( phone,email)
-      let req={user:rider,"body":{"type":"rider"}}
-      let token= await this.authService.login(req)
-      return { _id: rider._id, phone: rider.phone, email: rider.email, access_token:token };
+          return otp
+
         }
       } 
     
@@ -280,7 +279,24 @@ export class RidersService {
     
   }
 
-
+  async updatePassword(newPassword,confirmPassword,email){
+    let customer=await this.findOneByEmail(email);
+     if(!customer){
+       return "NOT_EXIST";
+     }
+     else{
+      let decryptedPassword = await decryptPassword(customer.password,newPassword);
+      if(decryptedPassword==newPassword){
+          return "OLD_PASSWORD"
+      }
+     let encPassword= await encryptPassword(newPassword);
+      if(encPassword){
+        customer.password = encPassword;
+        await customer.save();
+        return "PASSWORD_UPDATED";
+      }
+     }
+  }
   async uploadDocumentFile(
     riderId: string,
     documentType: string,

@@ -1,7 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'crypto';
 import { promisify } from 'util';
+import * as dotenv from 'dotenv';
 
+dotenv.config();
 // Encrypting a password
 export const encryptPassword = async (password: string): Promise<string> => {
   try {

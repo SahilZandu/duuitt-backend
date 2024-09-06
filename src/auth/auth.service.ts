@@ -107,13 +107,15 @@ export class AuthService {
          if (rider.isLoggedIn) {
            throw new BadRequestException('You are already logged in');
          }
+         console.log(rider._id)
          const payload = {
            email: rider.email,
            phone: rider.phone,
            sub: rider._id.toString(),
            type: req.body.type,
          };
-         let token: string = this.jwtService.sign(payload);
+         console.log(payload);
+         let token: string =  this.jwtService.sign(payload);
          token = encryptToken(token); // Encrypt the token here
          await this.riderModel.updateOne(
            {
@@ -127,7 +129,7 @@ export class AuthService {
        }
     }
     catch(error){
-      console.log(error);
+      console.log("myerror ",error);
       return {
          "statusCode":500,
          "data":error,

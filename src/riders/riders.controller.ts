@@ -257,7 +257,75 @@ export class RidersController {
     }
 
   }
+  @Public()
+  @Post('/update-password')
+  async updatePassword(
+    @Body('newPassword') newPassword: string,
+    @Body('confirmPassword') confirmPassword: string,
+    @Body('email') email: string = null,
+  ) {
+    try{
+      if(!confirmPassword || !newPassword){
+          return {
+            statusCode:200,
+            status:"faliure",
+            data:null,
+            message:"Password and confirm password required"
+          }
+      } 
+      if(!email){
+        return {
+          statusCode:200,
+          status:"faliure",
+          data:null,
+          message:"Email is required"
+        }
+      }
+      if(confirmPassword!=newPassword){
+        return {
+          statusCode:200,
+          status:"faliure",
+          data:null,
+          message:"Password and confirm password should be same"
+        }
+      }
+      let output=await this.ridersService.updatePassword(newPassword,confirmPassword,email);
+     
+      if(output=='NOT_EXIST'){
+        return {
+          "statusCode":200,
+          data:null,
+          status:"faliure",
+          message:"Customer does not exist with given email"
+        } 
+      }
+      if(output=='OLD_PASSWORD'){
+        return {
+          "statusCode":200,
+          data:null,
+          status:"faliure",
+          message:"You cannot set old password"
+        }
+      }
+      if(output=="PASSWORD_UPDATED"){
+           return {
+            statusCode:200,
+            data:null,
+            status:"success",
+            message:"Password updated successfully"
+           }
+      }
+    }
+    catch(error){
+        return {
+            statusCode:500,
+            data:null,
+            status:"faliure",
+            message:"Something went wrong"
+        }
 
+  }
+}
   @Post('documents/:riderId')
   @UseInterceptors(
     FileInterceptor('file', {

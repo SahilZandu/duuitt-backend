@@ -24,12 +24,31 @@ export class CustomerController {
   @Public() // This route is accessible without authentication
   @Post()
   async create(@Body() createCustomerDto: CreateCustomerDto,@Req() request:Request) {
-    return {
-      "statusCode":200,
-      "data": await this.customerService.create(createCustomerDto,request),
-      "status":"success",
-      "message":"Otp has been sent successfully"
-    };
+    try{
+       if(!createCustomerDto.email && !createCustomerDto.phone){
+          return {
+            statusCode:400,
+            data:null,
+            status:"success",
+            message:"Email/phone is required"
+          }
+       }
+      return {
+        "statusCode":200,
+        "data": await this.customerService.create(createCustomerDto,request),
+        "status":"success",
+        "message":"Otp has been sent successfully"
+      };
+    }
+    catch(error){
+     return {
+        "statusCode":500,
+        data:null,
+        status:"faliure",
+        message:"Something went wrong" 
+     }
+    }
+
   }
 
   @Get()
