@@ -30,31 +30,41 @@ export class RidersController {
   
   @Post()
   async create(@Body() createRiderDto: CreateRiderDto,@Req() request:Request) {
-    let obj={
-      "statusCode":400,
-      data:null,
-      status:"faliure",
-      "message":""
+    try{
+      let obj={
+        "statusCode":400,
+        data:null,
+        status:"faliure",
+        "message":""
+      }
+      if(createRiderDto.email && !createRiderDto.password){
+         obj.message= "Password is required";
+         return obj;
+      }
+      if(!createRiderDto.email && !createRiderDto.phone){
+         return {
+           "statusCode":400,
+           "sttaus":"faliure",
+           data:null,
+           message:"Email/Phone is required"
+         }
+      }
+      return {
+        statusCode:200,
+        data: {"otp":await this.ridersService.create(createRiderDto,request)},
+        message:"Otp has been sent successfully",
+        status:"success"
+      };
     }
-    if(createRiderDto.email && !createRiderDto.password){
-       obj.message= "Password is required";
-       return obj;
+    catch(error){
+      return {
+        "statusCode":200,
+        data:null,
+        status:"faliure",
+        "message":"Something went wrong"
+      }
     }
-  
-    if(!createRiderDto.email && !createRiderDto.phone){
-       return {
-         "statusCode":400,
-         "sttaus":"faliure",
-         data:null,
-         message:"Email/Phone is required"
-       }
-    }
-    return {
-      statusCode:200,
-      data: await this.ridersService.create(createRiderDto,request),
-      message:"Otp has been sent successfully",
-      status:"success"
-    };
+
   }
 /***********GET ALL RIDERS API***************************/
   @Get()
@@ -101,31 +111,151 @@ export class RidersController {
       data: await this.ridersService.update(id, updateRiderDto),
     };
   }
-
+  @Public()
+  @Post('/forget-password')
+  async forgetPassword(@Body() body:{email:string}){
+   try{
+     let output ={
+       statusCode:200,
+       data:null,
+       status:"success",
+       message:""
+   }
+     if(!body.email){
+        output.statusCode=400;
+        output.message="Email is required";
+        output.status="success"
+        return output;
+     }
+     let data=await this.ridersService.forgetPassword(body);
+     if(data){
+       output.data=data;
+       output.message="Otp send successfully";
+      }
+      else{
+       output.statusCode=400;
+       output.message="User does not exist"
+      }
+      return output;
+   }
+   catch(error){
+     return {
+        statusCode:500,
+        status:"faliure",
+        data:null,
+        messsage:"Something went wrong"
+     }
+   }
+  }
   @Public()
   @Post('/send-otp')
   async sendOtp(
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
   ) {
-    return {
-      statusCode: HttpStatus.OK,
-      data: await this.ridersService.sendOtp(phone, email),
-    };
-  }
+    try{
+       if(!phone && !email){
+           return {
+             "statusCode":400,
+             status:"success",
+             message:"Please provide either phone number or email",
+             data:null
+           }
+       }
+      let output=await this.ridersService.sendOtp(phone, email)
+      if(output){
+        return {
+          statusCode: 200,
+          data:{otp:output} ,
+          status:"success",
+          message:"Otp sent successfully"
+        }
+      }
+      else{
+        return {
+          statusCode: 200,
+          data:null ,
+          status:"success",
+          message:"Customer does not exist"
+        }
+      }
 
+    }
+    catch(error){
+      console.log(error);
+      return {
+         statusCode:500,
+         status:"faliure",
+         data:null,
+         message:"Something went wrong"
+      }
+    }
+;
+  }
   @Public()
   @Post('/verify-otp')
   async verifyOtp(
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
-    @Body('otp') otp: number = null,
-    @Req() request:Request
+    @Body('otp') otp: number,
+    @Req()   request:Request
   ) {
-    return {
-      statusCode: HttpStatus.OK,
-      data: await this.ridersService.verifyOtp(request,phone, email, otp),
-    };
+    try{
+      let obj= {
+        "statusCode": 400,
+        "data":null ,
+        "status":"success",
+        "message":""
+      };
+      if(!otp){
+         obj.message="Otp is required"
+         return obj;
+        }
+      let data=await this.ridersService.verifyOtp(request,phone, email, otp);
+
+      if(data=="NOT_EXIST"){
+        obj.message="Rider does not exists";
+        return obj;
+      }
+      if(data=="INVALID_OTP"){
+         obj.message="Otp is invalid"
+         return obj
+      }
+      if(data=="OTP_EXPIRED"){
+         obj.message="Otp has expired";
+         return obj
+        }
+      if(data=="LIMIT_REACHED"){
+         obj.message="Maximum otp attempts reached. Please resend OTP"
+         return obj
+        }
+      if(data=="OTP_VERIFIED"){
+        obj.statusCode=200
+         obj.message='Otp verified.'
+         return obj
+        }
+      if(data=="faliure"){
+         obj.message="Something went wrong"
+         return obj
+        }
+      else{
+        obj.data=data;
+        obj.statusCode=200;
+        obj.message="Logged in successfully"
+        return obj;
+      }
+      return obj
+    }
+    catch(error){
+      console.log(error);
+     return {
+         "statusCode":500,
+         data:null,
+         status:"faliure",
+         message:"Something went wrong"
+     }
+    }
+
   }
 
   @Post('documents/:riderId')
@@ -199,7 +329,7 @@ export class RidersController {
      }
   }
   @Get('/orders')
-  async AllOrders(){
+  async AllOrders(@Body() type:string){
     try{
       let data=this.ridersService.AllOrders();
         return {

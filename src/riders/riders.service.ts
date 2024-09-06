@@ -25,7 +25,6 @@ export class RidersService {
   ) {}
 
   async create(createRiderDto: CreateRiderDto,request:any) {
-    try {
       let rider: Rider | null;
       let encryptedPassword: string;
       let riderToSave: Rider;
@@ -41,11 +40,11 @@ export class RidersService {
           await riderToSave.save();
           const { _id, email, phone } = riderToSave;
           const otp = await this.sendOtp(phone,email)
-          return { _id, email, phone ,otp};
+          return  otp;
         } else {
           const { _id, email, phone } = rider;
           const otp = await this.sendOtp(phone,email)
-          return { _id, email, phone ,otp};
+          return  otp;
         }
       } else if (createRiderDto.email) {
         
@@ -57,22 +56,22 @@ export class RidersService {
           riderToSave = new this.riderModel({
             ...createRiderDto,
             password: encryptedPassword,
+            noOfTries:0,
             createdAt: new Date(),
           });
           await riderToSave.save();
           const { _id, email, phone } = riderToSave;
           const otp = await this.sendOtp(phone,email)
-          return { _id, email, phone,otp };
+          return  otp ;
         } else {
           const { _id, email, phone } = rider;
           const otp = await this.sendOtp( phone,email)
-          return { _id, email, phone ,otp};
+      let req={user:rider,"body":{"type":"rider"}}
+      let token= await this.authService.login(req)
+      return { _id: rider._id, phone: rider.phone, email: rider.email, access_token:token };
         }
       } 
-    } catch (error) {
-       console.log(error);
-      throw new BadRequestException(error.message);
-    }
+    
   }
 
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
@@ -180,110 +179,107 @@ export class RidersService {
 
     return this.riderModel.findById(riderId).select('_id phone email').exec();
   }
-
-  async sendOtp(phone: number, email: string) {
-    let rider: Rider | null;
+  async forgetPassword({email}){
+    let data= await this.findOneByEmail(email)
+      if(data){
+        const otp = await this.sendOtp(null,email)
+        return { otp };
+      }
+      else{
+        return false;
+      }
+  }
+  async sendOtp(phone?: number, email?: string) {
+    let customer: Rider | null;
     let otp: number;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
 
     if (phone) {
-      rider = await this.findOneByPhone(phone);
+      customer = await this.findOneByPhone(phone);
     } else if (email) {
-      rider = await this.findOneByEmail(email);
-    } else {
-      throw new BadRequestException(
-        'Please provide either phone number or email',
-      );
-    }
-
-    if (rider) {
-      otp = generateNumericOtp(4);
+      customer = await this.findOneByEmail(email);
+    } 
+    if (customer) {
+      // otp = generateNumericOtp(4);
+      otp = 1234;
 
       if (phone) {
-        await this.riderModel
-          .updateOne({ phone }, { otp, otpExpiresAt: expiresAt })
-          .exec();
-        return `Your OTP code is ${otp}. It is valid for 15 minutes.`;
+        customer.otp = otp;
+        customer.otpExpiresAt = expiresAt;
+        await customer.save();
+        return { otp };
       } else if (email) {
         await this.emailService.sendEmail(
           email,
           'Your OTP Code',
           `Your OTP code is ${otp}. It is valid for 15 minutes.`,
         );
-        await this.riderModel
-          .updateOne({ email }, { otp, otpExpiresAt: expiresAt })
-          .exec();
-          return `Your OTP code is ${otp}. It is valid for 15 minutes.`;
+        customer.otp = otp;
+        customer.otpExpiresAt = expiresAt;
+        await customer.save();
+        return otp;
       }
     } else {
-      throw new NotFoundException(
-        'Customer with this phone number or email does not exist',
-      );
+        return false;
     }
   }
 
-  async verifyOtp(request,phone?: number, email?: string, otp?: number) {
-    let rider: Rider | null;
+  async verifyOtp(request:any,phone?: number, email?: string, otp?: number) {
+    let customer: Rider | null;
 
     if (phone) {
-      rider = await this.findOneByPhone(phone);
+      customer = await this.findOneByPhone(phone);
     } else if (email) {
-      rider = await this.findOneByEmail(email);
-    } else {
-      throw new BadRequestException(
-        'Please provide either phone number or email',
-      );
+      customer = await this.findOneByEmail(email);
+    } 
+     if(!customer){
+        return "NOT_EXIST";
+     }
+
+    if (customer.otp==otp && Date.now() > customer.otpExpiresAt.getTime()) {
+      customer.otp = null;
+      customer.otpExpiresAt = null;
+      customer.noOfTries = 0;
+      await customer.save();
+      return "OTP_EXPIRED"; 
     }
+    if (customer.otp !== otp) {
+      customer.noOfTries += 1;
 
-    if (!rider || rider.otp === null || rider.otpExpiresAt === null) {
-      throw new BadRequestException(
-        'OTP has not been generated for this phone number or email',
-      );
-    }
-
-    if (Date.now() > new Date(rider.otpExpiresAt).getTime()) {
-      await this.riderModel
-        .updateOne(
-          { [phone ? 'phone' : 'email']: phone || email },
-          { otp: null, otpExpiresAt: null },
-        )
-        .exec();
-      throw new BadRequestException('OTP has expired');
-    }
-
-    if (rider.otp !== otp) {
-      rider.noOfTries += 1;
-
-      if (rider.noOfTries >= 3) {
-        await this.riderModel
-          .updateOne(
-            { [phone ? 'phone' : 'email']: phone || email },
-            { otp: null, otpExpiresAt: null, noOfTries: 0 },
-          )
-          .exec();
-        throw new BadRequestException(
-          'Maximum OTP attempts reached. Please resend OTP.',
-        );
+      if (customer.noOfTries >= 3) {
+        customer.otp = null;
+        customer.otpExpiresAt = null;
+        customer.noOfTries = 0;
+        await customer.save();
+        return "LIMIT_REACHED"
+        // throw new BadRequestException(
+         // 'Maximum OTP attempts reached. Please resend OTP.',
+        //);
       } else {
-        await this.riderModel
-          .updateOne(
-            { [phone ? 'phone' : 'email']: phone || email },
-            { noOfTries: rider.noOfTries },
-          )
-          .exec();
-        throw new BadRequestException('Invalid OTP');
+        await customer.save();
+        return "INVALID_OTP";
       }
     }
-
-    await this.riderModel
-      .updateOne(
-        { [phone ? 'phone' : 'email']: phone || email },
-        { otp: null, otpExpiresAt: null, noOfTries: 0 },
-      )
-      .exec();
-      let token=await this.authService.login(request);
-    return { _id: rider._id, phone: rider.phone, email: rider.email };
+    if(customer.otp==otp){
+      customer.otp = null;
+      customer.otpExpiresAt = null;
+      customer.noOfTries = 0;
+      await customer.save();
+      await customer.save();
+      if(request.body.api_type=='update_password'){
+          return "OTP_VERIFIED"
+      } 
+       let req={user:customer,"body":{"type":"customer"}}
+      let token= await this.authService.login(req)
+       return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
+    }
+   
+  return "faliure";
+    //let token=await this.authService.login(request);
+    //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
+    
   }
+
 
   async uploadDocumentFile(
     riderId: string,

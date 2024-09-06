@@ -31,9 +31,6 @@ export class CustomerService {
     @Inject(forwardRef(() => AuthService))
     private readonly authService: AuthService,
   ) { }
-
-
-
   // creating a customer
   async create(createCustomerDto: CreateCustomerDto, request: any) {
     let existingCustomer: Customer | null;
@@ -72,14 +69,15 @@ export class CustomerService {
           createCustomerDto.password,
         );
       }
+      newCustomer.noOfTries=0;
       await newCustomer.save();
       const { _id, email, lastLogin, phone } = newCustomer;
       const otp = await this.sendOtp(phone,email)
-      return { otp };
+      return  otp ;
     } else {
       const { _id, email, lastLogin, phone } = existingCustomer;
       const otp = await this.sendOtp( phone,email)
-      return { otp };
+      return  otp ;
     }
   }
 
@@ -214,16 +212,12 @@ export class CustomerService {
     }
     if (customer.otp !== otp) {
       customer.noOfTries += 1;
-
       if (customer.noOfTries >= 3) {
         customer.otp = null;
         customer.otpExpiresAt = null;
         customer.noOfTries = 0;
         await customer.save();
         return "LIMIT_REACHED"
-        // throw new BadRequestException(
-         // 'Maximum OTP attempts reached. Please resend OTP.',
-        //);
       } else {
         await customer.save();
         return "INVALID_OTP";
@@ -234,7 +228,12 @@ export class CustomerService {
       customer.otpExpiresAt = null;
       customer.noOfTries = 0;
       await customer.save();
-      return "OTP_VERIFIED";
+     if(request.body.api_type=='update_password'){
+         return "OTP_VERIFIED"
+     } 
+      let req={user:customer,"body":{"type":"customer"}}
+     let token= await this.authService.login(req)
+      return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
     }
    
   return "faliure";

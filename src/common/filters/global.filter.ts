@@ -9,13 +9,13 @@ export class GlobalFilter<T> implements ExceptionFilter {
     let message="";
      if(res.message && res.message[0]){
          if(res.message instanceof Array){
-           message=res.message;
+           message=res.message[0];
          }
          else{
-          message=res.message[0];
+          message=res.message;
          }
-
      }   
+     console.log(res);
       response.json({
         statusCode:exception.getStatus() || 500,
         message: message|| 'Something went wrong',

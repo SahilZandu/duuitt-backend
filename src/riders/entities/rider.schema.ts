@@ -33,7 +33,7 @@ export class Rider extends Document {
   @Prop({ type: Boolean, default: false })
   isOnline: boolean;
 
-  @Prop({ type: Number, required: false })
+  @Prop({ type: Number, default: 0 })
   noOfTries: number;
   @Prop({
     type: [{ title:String , address:String }],

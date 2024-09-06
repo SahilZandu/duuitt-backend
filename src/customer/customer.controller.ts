@@ -133,7 +133,6 @@ export class CustomerController {
     }
 ;
   }
-
   @Public()
   @Post('/verify-otp')
   async verifyOtp(
@@ -156,21 +155,31 @@ export class CustomerController {
       }
       if(data=="INVALID_OTP"){
          obj.message="Otp is invalid"
+         return obj;
       }
       if(data=="OTP_EXPIRED"){
          obj.message="Otp has expired";
-      }
+         return obj;
+        }
       if(data=="LIMIT_REACHED"){
          obj.message="Maximum otp attempts reached. Please resend OTP"
-      }
+         return obj;
+        }
       if(data=="OTP_VERIFIED"){
         obj.statusCode=200
          obj.message='Otp verified.'
-      }
+         return obj;
+        }
       if(data=="faliure"){
          obj.message="Something went wrong"
       }
-      return obj
+      else{
+        obj.data=data;
+        obj.statusCode=200;
+        obj.message="Logged in successfully"
+        return obj;
+      }
+      return obj;
     }
     catch(error){
      return {
@@ -196,6 +205,7 @@ export class CustomerController {
        output.statusCode=400;
        output.message="Email is required";
        output.status="success"
+       return output;
     }
     let data=await this.customerService.forgetPassword(body);
     if(data){
@@ -329,7 +339,6 @@ export class CustomerController {
       }
     }
     catch(error){
-      console.log(error);
         return {
             statusCode:500,
             data:null,
