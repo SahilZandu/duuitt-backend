@@ -8,8 +8,13 @@ export class GlobalFilter<T> implements ExceptionFilter {
     let res:any=exception.getResponse();
     let message="";
      if(res.message && res.message[0]){
-       console.log(res.message);
-        message=res.message[0];
+         if(res.message instanceof Array){
+           message=res.message;
+         }
+         else{
+          message=res.message[0];
+         }
+
      }   
       response.json({
         statusCode:exception.getStatus() || 500,

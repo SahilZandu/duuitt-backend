@@ -205,14 +205,11 @@ export class CustomerService {
      if(!customer){
         return "NOT_EXIST";
      }
-     if(!customer.otp){
+     if(customer.otp!=otp){
        return "INVALID_OTP";
      }
-    if( !customer.otpExpiresAt) {
+    if( Date.now() < customer.otpExpiresAt.getTime()) {
        return "OTP_EXISTS";
-      throw new BadRequestException(
-        'OTP has not been generated for this phone number or email',
-      );
     }
 
     if (Date.now() > customer.otpExpiresAt.getTime()) {
@@ -237,7 +234,7 @@ export class CustomerService {
         //);
       } else {
         await customer.save();
-        throw new BadRequestException('Invalid OTP');
+        return "INVALID_OTP";
       }
     }
     customer.otp = null;

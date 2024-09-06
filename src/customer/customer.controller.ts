@@ -164,16 +164,15 @@ export class CustomerController {
          obj.message="Otp has expired";
       }
       if(data=="LIMIT_REACHED"){
-         obj.message="Maximum OTP attempts reached. Please resend OTP"
+         obj.message="Maximum otp attempts reached. Please resend OTP"
       }
       if(data=="OTP_VERIFIED"){
         obj.statusCode=200
-         obj.message='success'
+         obj.message='Otp verified.'
       }
       return obj
     }
     catch(error){
-      console.log(error);
      return {
          "statusCode":500,
          data:error,
