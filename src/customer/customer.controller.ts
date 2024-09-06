@@ -135,7 +135,6 @@ export class CustomerController {
   }
 
   @Public()
-  @UseGuards(AuthGuard('local'))
   @Post('/verify-otp')
   async verifyOtp(
     @Body('phone') phone: number = null,
