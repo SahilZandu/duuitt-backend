@@ -369,7 +369,7 @@ export class CustomerController {
     catch(error){
         return {
             statusCode:500,
-            data:null,
+            data:error,
             status:"faliure",
             message:"Something went wrong"
         }
