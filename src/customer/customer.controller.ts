@@ -33,9 +33,18 @@ export class CustomerController {
             message:"Email/phone is required"
           }
        }
-      return {
+       let data=await this.customerService.create(createCustomerDto,request)
+       if(data=="NO_PASSWORD"){
+        return {
+          statusCode:400,
+          data:null,
+          status:"success",
+          message:"Password is required"
+        }
+       }
+       return {
         "statusCode":200,
-        "data": await this.customerService.create(createCustomerDto,request),
+        "data": data,
         "status":"success",
         "message":"Otp has been sent successfully"
       };

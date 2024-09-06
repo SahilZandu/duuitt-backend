@@ -44,7 +44,7 @@ export class CustomerService {
         .exec();
     } else if (createCustomerDto.email) {
       if (!createCustomerDto.password) {
-        throw new BadRequestException('Please provide a password');
+          return "NO_PASSWORD";
       }
       existingCustomer = await this.customerModel
         .findOne({
