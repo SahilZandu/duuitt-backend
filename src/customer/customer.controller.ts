@@ -157,9 +157,6 @@ export class CustomerController {
       if(data=="INVALID_OTP"){
          obj.message="Otp is invalid"
       }
-      if(data=="OTP_EXISTS"){
-         obj.message="OTP has not been generated for this phone number or email"
-      }
       if(data=="OTP_EXPIRED"){
          obj.message="Otp has expired";
       }
@@ -169,6 +166,9 @@ export class CustomerController {
       if(data=="OTP_VERIFIED"){
         obj.statusCode=200
          obj.message='Otp verified.'
+      }
+      if(data=="faliure"){
+         obj.message="Something went wrong"
       }
       return obj
     }

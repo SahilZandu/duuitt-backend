@@ -205,21 +205,13 @@ export class CustomerService {
      if(!customer){
         return "NOT_EXIST";
      }
-     if(customer.otp!=otp){
-       return "INVALID_OTP";
-     }
-    if( Date.now() < customer.otpExpiresAt.getTime()) {
-       return "OTP_EXISTS";
-    }
-
-    if (Date.now() > customer.otpExpiresAt.getTime()) {
+    if (customer.otp==otp && Date.now() > customer.otpExpiresAt.getTime()) {
       customer.otp = null;
       customer.otpExpiresAt = null;
       customer.noOfTries = 0;
       await customer.save();
       return "OTP_EXPIRED"; 
     }
-
     if (customer.otp !== otp) {
       customer.noOfTries += 1;
 
@@ -237,13 +229,18 @@ export class CustomerService {
         return "INVALID_OTP";
       }
     }
-    customer.otp = null;
-    customer.otpExpiresAt = null;
-    customer.noOfTries = 0;
-    await customer.save();
+    if(customer.otp==otp){
+      customer.otp = null;
+      customer.otpExpiresAt = null;
+      customer.noOfTries = 0;
+      await customer.save();
+      return "OTP_VERIFIED";
+    }
+   
+  return "faliure";
     //let token=await this.authService.login(request);
     //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
-    return "OTP_VERIFIED";
+    
   }
 
   // finding a customer by its phone number
