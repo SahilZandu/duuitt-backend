@@ -31,7 +31,7 @@ export class ParcelOrdersController {
     @Req() request: Request,
   ) {
     try{
-      const data = await this.parcelOrdersService.create(createParcelOrderDto,request,);
+      const data = await this.parcelOrdersService.create(createParcelOrderDto,request);
       return {
         statusCode: 200,
         data: data,

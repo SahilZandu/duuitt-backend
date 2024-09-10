@@ -17,13 +17,13 @@ export class ParcelOrder extends Document {
   @Prop({ type:String, required: true })
   sender_primary_address: string;
 
-  @Prop({ type: String, required: true })
+  @Prop({ type: String, required: false })
   sender_secondary_address: string;
 
   @Prop({ type: String, required: true })
   receiver_primary_address: string;
 
-  @Prop({ type: String, required: true })
+  @Prop({ type: String, required: false })
   receiver_secondary_address: string;
 
   @Prop({ type: String, default:null ,enum: ['customer', 'rider'] })

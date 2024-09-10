@@ -10,10 +10,10 @@ import { GlobalValidation } from '../../common/validations/validations';
 import { ObjectId } from 'mongodb';
 export class CreateParcelOrderDto {
 
-  @IsOptional({})
+  @IsNotEmpty({})
   rider_id: number;
 
-  @IsOptional()
+  @IsNotEmpty()
   parcel_id: number;
 
   @Validate(GlobalValidation, ['IsEmpty'], {
@@ -22,15 +22,18 @@ export class CreateParcelOrderDto {
   @Validate(GlobalValidation, ['IsString'], {
     message: "Sender's primary arddress should be in string",
   })
+
   sender_primary_address: string;
 
-  @Validate(GlobalValidation, ['IsEmpty'], {
-    message: "Sender's secondary arddress is required",
-  })
-  @Validate(GlobalValidation, ['IsString'], {
-    message: "Sender's secondary arddress should be in string",
-  })
-  sender_secondary_address: string;
+  // @Validate(GlobalValidation, ['IsEmpty'], {
+  //   message: "Sender's secondary arddress is required",
+  // })
+  // @Validate(GlobalValidation, ['IsString'], {
+  //   message: "Sender's secondary arddress should be in string",
+  // })
+  
+  @IsOptional()
+  sender_secondary_address?: string;
 
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Receiver's primary arddress is required",
@@ -40,16 +43,17 @@ export class CreateParcelOrderDto {
   })
   receiver_primary_address: string;
 
-  @Validate(GlobalValidation, ['IsEmpty'], {
-    message: "Receiver' secondary arddress is required",
-  })
-  @Validate(GlobalValidation, ['IsString'], {
-    message: "Receiver's secondary arddress should be in string",
-  })
-  receiver_secondary_address: string;
-
-  @IsEnum(['customer', 'rider'])
+  // @Validate(GlobalValidation, ['IsEmpty'], {
+  //   message: "Receiver' secondary arddress is required",
+  // })
+  // @Validate(GlobalValidation, ['IsString'], {
+  //   message: "Receiver's secondary arddress should be in string",
+  // })
   @IsOptional()
+  receiver_secondary_address?: string;
+
+  @IsOptional()
+  @IsEnum(['customer', 'rider'])
   order_cancel_by?: string;
 
   @IsOptional()
@@ -62,6 +66,12 @@ export class CreateParcelOrderDto {
   @IsOptional()
   @IsEnum(['pending', 'accepted', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
   status?: string;
+
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: "Payment mode is required",
+  })
+  @IsEnum(['cash','online'],{message:"Payment mode must be one of the following values: cash , online"})
+  payment_mode: string;
 
   @IsEnum([1,2,3,4,5])
   @IsOptional()
@@ -77,6 +87,4 @@ export class CreateParcelOrderDto {
   //   message: 'Date format shoud be YYYY-MM-DD HH:MM:SS',
   // })
   // created_at: Date;
-
-
 }

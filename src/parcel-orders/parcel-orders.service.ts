@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 import { ParcelOrder,ParcelOrderModel,ParcelOrderSchema } from './schemas/parcel-order.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{ Model } from 'mongoose';
+import { _500_error } from 'src/common/utilities/500';
 @Injectable()
 export class ParcelOrdersService {
   constructor(
@@ -18,6 +19,7 @@ export class ParcelOrdersService {
       return await new this.parcelOrder(obj).save();
     } catch (error) {
       console.log(error);
+      return _500_error;
     }
   }
   findAll() {
