@@ -1,5 +1,5 @@
 export enum Role {
     CUSTOMER = 'customer',
-    ADMIN = 'admin',
-    RIDER='rider'
+    RIDER = 'rider',
+    ADMIN='admin'
   }

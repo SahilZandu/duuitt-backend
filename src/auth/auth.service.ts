@@ -80,7 +80,7 @@ export class AuthService {
   async login(req: any) {
     
     try{
-     
+       console.log("login body----", req.body);
       if (req.body.type === 'customer') {
          const customer = req.user._doc ?req.user._doc: req.user;
 
@@ -103,10 +103,10 @@ export class AuthService {
          return token;
        } 
        else if (req.body.type === 'rider') {
-         const rider = req.user;
-         if (rider.isLoggedIn) {
-           throw new BadRequestException('You are already logged in');
-         }
+         const rider =  req.user._doc ?req.user._doc: req.user;
+        //  if (rider.isLoggedIn) {
+        //    throw new BadRequestException('You are already logged in');
+        //  }
          console.log(rider._id)
          const payload = {
            email: rider.email,
@@ -114,9 +114,9 @@ export class AuthService {
            sub: rider._id.toString(),
            type: req.body.type,
          };
-         console.log(payload);
-         let token: string =  this.jwtService.sign(payload);
-         token = encryptToken(token); // Encrypt the token here
+         console.log("rider --payload",payload);
+         let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
+         token = encryptToken(token);
          await this.riderModel.updateOne(
            {
              [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,

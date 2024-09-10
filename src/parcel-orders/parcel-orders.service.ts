@@ -3,8 +3,6 @@ import { ObjectId } from 'mongodb';
 import { ParcelOrder,ParcelOrderModel,ParcelOrderSchema } from './schemas/parcel-order.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{ Model } from 'mongoose';
-import {Roles} from "../decorators/Roles/roles.decorator"
-import{Role} from '../decorators/Roles/roles.enum'
 @Injectable()
 export class ParcelOrdersService {
   constructor(
@@ -55,7 +53,7 @@ export class ParcelOrdersService {
   { $set:{...ratingToRiderDto}},{new:true});
     
 }
-@Roles(Role.Rider)
+
 async UpdateOrderStatus(id,rider_id,status){
  return await this.parcelOrder.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
     "rider_id":new mongoose.Types.ObjectId(rider_id)

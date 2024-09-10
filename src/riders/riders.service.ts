@@ -268,7 +268,7 @@ export class RidersService {
       if(request.body.api_type=='update_password'){
           return "OTP_VERIFIED"
       } 
-       let req={user:customer,"body":{"type":"customer"}}
+       let req={user:customer,"body":{"type":"rider"}}
       let token= await this.authService.login(req)
        return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
     }

@@ -27,9 +27,8 @@ export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
 /**********CREATE RIDER API**************/
   @Public()
-  
   @Post()
-  async create(@Body() createRiderDto: CreateRiderDto,@Req() request:Request) {
+   async create(@Body() createRiderDto: CreateRiderDto,@Req() request:Request) {
     try{
       let obj={
         "statusCode":400,

@@ -6,9 +6,8 @@ import {
   Patch,
   Param,
   Delete,
-  HttpStatus,
   Req,
-  Put
+  UseGuards,
 } from '@nestjs/common';
 import { _500_error } from 'src/common/utilities/500';
 import { ParcelOrdersService } from './parcel-orders.service';
@@ -17,13 +16,16 @@ import { UpdateParcelOrderDto } from './dto/update-parcel-order.dto';
 import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
 import { RatingToRiderDto } from './dto/rating-to-rider.dto';
 import {ParceOrderStatusDto} from "./dto/pacel-order-status.dto"
-import { BadRequestException } from '@nestjs/common';
-
+import {Roles} from "../common/decorators/roles/roles.decorator"
+import {Role} from "../common/Enums/role.enum"
+import {RolesGuard} from "../common/guards/roles/roles.guard"
 @Controller('parcel-orders')
 export class ParcelOrdersController {
   constructor(private readonly parcelOrdersService: ParcelOrdersService) {}
 
   @Post()
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
   async create(
     @Body() createParcelOrderDto: CreateParcelOrderDto,
     @Req() request: Request,
@@ -34,7 +36,6 @@ export class ParcelOrdersController {
         statusCode: 200,
         data: data,
         status: 'success',
-        code: 200,
         message: 'success',
       };
     }
@@ -102,6 +103,8 @@ export class ParcelOrdersController {
      return _500_error;
     }
   }
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
   @Post('rate-rider')
   async RateToRider(@Body() ratingToRiderDto:RatingToRiderDto,@Req() request:Request){
     try{
@@ -119,6 +122,8 @@ export class ParcelOrdersController {
     }
   }
   @Post('/update-order-status/')
+  @Roles(Role.RIDER)
+  @UseGuards(RolesGuard)
   async UpdateOrderStatus(@Body() updateParcelOrderDto:ParceOrderStatusDto,@Req() request:any){
      try{
          let data= await this.parcelOrdersService.UpdateOrderStatus(updateParcelOrderDto._id,
