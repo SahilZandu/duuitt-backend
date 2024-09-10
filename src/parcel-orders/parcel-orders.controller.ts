@@ -106,9 +106,9 @@ export class ParcelOrdersController {
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
   @Post('rate-rider')
-  async RateToRider(@Body() ratingToRiderDto:RatingToRiderDto,@Req() request:Request){
+  async RateToRider(@Body() ratingToRiderDto:RatingToRiderDto,@Req() request:any){
     try{
-     let data= await this.parcelOrdersService.RateToRider(ratingToRiderDto,request);
+     let data= await this.parcelOrdersService.RateToRider(ratingToRiderDto,request.user.id);
      return {
       statusCode: 200,
       data: data,
