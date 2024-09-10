@@ -3,6 +3,8 @@ import { ObjectId } from 'mongodb';
 import { ParcelOrder,ParcelOrderModel,ParcelOrderSchema } from './schemas/parcel-order.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{ Model } from 'mongoose';
+import {Roles} from "../decorators/Roles/roles.decorator"
+import{Role} from '../decorators/Roles/roles.enum'
 @Injectable()
 export class ParcelOrdersService {
   constructor(
@@ -26,21 +28,14 @@ export class ParcelOrdersService {
   findOne(id: number) {
     return `This action returns a #${id} parcelOrder`;
   }
-
   async update(id: string, updateParcelOrderDto: any) {
-    // const parcel = await this.parcelOrderRepositiory.preload({
-    //   _id: new ObjectId(id),
-    //   ...updateParcelOrderDto,
-    // });
-    // await this.parcelOrderRepositiory.save(parcel);
-    //return parcel;
+    this.UpdateOrderStatus(id,updateParcelOrderDto.rider_id,updateParcelOrderDto.status);
   }
   remove(id: number) {
     return `This action removes a #${id} parcelOrder`;
   }
   async cancelOrder(cancelParcelOrderDto: any, request) {
     try{
-       console.log("canceling order request payload", request.user);
       let data=await this.parcelOrder.findOneAndUpdate({
         "_id":new mongoose.Types.ObjectId(request.user.id)
        },
@@ -59,6 +54,16 @@ export class ParcelOrdersService {
    },
   { $set:{...ratingToRiderDto}},{new:true});
     
+}
+@Roles(Role.Rider)
+async UpdateOrderStatus(id,rider_id,status){
+ return await this.parcelOrder.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
+    "rider_id":new mongoose.Types.ObjectId(rider_id)
+  },{
+    $set:{ "status":status }
+  })
+  
+ 
 }
   
 }

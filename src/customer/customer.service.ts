@@ -19,7 +19,6 @@ import {
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { getDistance } from "../common/utilities/locationService"
 import {AuthService} from "../auth/auth.service"
-
 @Injectable()
 export class CustomerService {
   
@@ -279,7 +278,7 @@ export class CustomerService {
           customer.password,
           newPassword,
         );
-        console.log(decryptedPassword)
+     
         if (decryptedPassword == newPassword) {
           return 'OLD_PASSWORD';
         } else {
@@ -411,4 +410,5 @@ export class CustomerService {
   async getDistenceFromRider(body) {
     return await getDistance(body.lat1, body.long1, body.lat2, body.long2)
   }
+  
 }

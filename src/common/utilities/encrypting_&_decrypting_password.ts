@@ -7,6 +7,7 @@ dotenv.config();
 // Encrypting a password
 export const encryptPassword = async (password: string): Promise<string> => {
   try {
+    
     // Generate a random salt and initialization vector (IV)
     const salt = randomBytes(16).toString('hex'); // Salt for key derivation
     const iv = randomBytes(16); // IV for AES encryption

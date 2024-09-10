@@ -25,7 +25,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   
 
     try {
-      return { id: payload.sub };
+        console.log(payload);
+      return { id: payload.sub ,user_type:payload.type};
     } catch (error) {
      // console.error('Error validating token:', error);
       throw new BadRequestException('Error validating token');

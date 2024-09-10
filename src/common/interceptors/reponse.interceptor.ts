@@ -17,10 +17,11 @@ export class ResponseInterceptor implements NestInterceptor {
   ): Observable<any> {
     const ctx = context.switchToHttp();
     const response = ctx.getResponse(); // Get the native response object
+     console.log("intercepor",ctx.getRequest().body);
     return next.handle().pipe(
       map((data) => {
+
         if(data instanceof HttpException) {
-          console.log(data)
           const { statusCode, ...rest } = data.getResponse() as any;
           return {
             statusCode: statusCode || HttpStatus.INTERNAL_SERVER_ERROR,
@@ -29,7 +30,7 @@ export class ResponseInterceptor implements NestInterceptor {
             status:'faliure'
           };
         }
-      
+       
           return {
                  statusCode:data.statusCode||200,
                  data:data.data || null,

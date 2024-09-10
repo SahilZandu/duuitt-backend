@@ -4,10 +4,12 @@ import {
   IsOptional,
   IsDateString,
   Validate,
-  IsEnum
+  IsEnum,
 } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
+import { ObjectId } from 'mongodb';
 export class CreateParcelOrderDto {
+
   @IsOptional({})
   rider_id: number;
 
@@ -53,12 +55,12 @@ export class CreateParcelOrderDto {
   @IsOptional()
   reason_of_cancellation?: string;
 
-  @IsEnum(['avoid_calling', 'dont_ring_bell', 'leave_at_door', 'leave_at_guard'])
   @IsOptional()
+  @IsEnum(['avoid_calling', 'dont_ring_bell', 'leave_at_door', 'leave_at_guard'])
   delivery_instruction?: string;
 
-  @IsEnum(['pending', 'accepted', 'rejected', 'delivered'])
   @IsOptional()
+  @IsEnum(['pending', 'accepted', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
   status?: string;
 
   @IsEnum([1,2,3,4,5])

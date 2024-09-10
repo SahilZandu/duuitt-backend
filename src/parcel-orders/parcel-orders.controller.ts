@@ -8,13 +8,15 @@ import {
   Delete,
   HttpStatus,
   Req,
+  Put
 } from '@nestjs/common';
+import { _500_error } from 'src/common/utilities/500';
 import { ParcelOrdersService } from './parcel-orders.service';
 import { CreateParcelOrderDto } from './dto/create-parcel-order.dto';
 import { UpdateParcelOrderDto } from './dto/update-parcel-order.dto';
 import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
 import { RatingToRiderDto } from './dto/rating-to-rider.dto';
-
+import {ParceOrderStatusDto} from "./dto/pacel-order-status.dto"
 import { BadRequestException } from '@nestjs/common';
 
 @Controller('parcel-orders')
@@ -26,22 +28,31 @@ export class ParcelOrdersController {
     @Body() createParcelOrderDto: CreateParcelOrderDto,
     @Req() request: Request,
   ) {
-    const data = await this.parcelOrdersService.create(
-      createParcelOrderDto,
-      request,
-    );
-    return {
-      statusCode: HttpStatus.OK,
-      data: data,
-      status: 'success',
-      code: 200,
-      message: 'success',
-    };
+    try{
+      const data = await this.parcelOrdersService.create(createParcelOrderDto,request,);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        code: 200,
+        message: 'success',
+      };
+    }
+    catch(error){
+      return _500_error;
+    }
+
   }
 
   @Get()
   findAll() {
-    return this.parcelOrdersService.findAll();
+    try{
+      return this.parcelOrdersService.findAll();
+    }
+    catch(error){
+       return _500_error;
+    }
+
   }
 
   @Get(':id')
@@ -50,11 +61,22 @@ export class ParcelOrdersController {
   }
 
   @Patch(':id')
-  update(
+  async update(
     @Param('id') id: string,
     @Body() updateParcelOrderDto: UpdateParcelOrderDto,
   ) {
-    return this.parcelOrdersService.update(id, updateParcelOrderDto);
+    try{
+      return {
+         stastusCode:200,
+         message:'Order updated successfully',
+         data:await this.parcelOrdersService.update(id, updateParcelOrderDto),
+         status:"success" 
+      }
+    }
+    catch(error){
+      return _500_error;
+    }
+
   }
 
   @Delete(':id')
@@ -70,14 +92,14 @@ export class ParcelOrdersController {
     try {
       await this.parcelOrdersService.cancelOrder(cancelParcelOrderDto, request);
       return {
-        statusCode: HttpStatus.OK,
+        statusCode: 200,
         data: [],
         status: 'success',
         code: 200,
         message: 'Order canceled successsfully',
       };
     } catch (error) {
-      throw new BadRequestException(error.response);
+     return _500_error;
     }
   }
   @Post('rate-rider')
@@ -85,7 +107,7 @@ export class ParcelOrdersController {
     try{
      let data= await this.parcelOrdersService.RateToRider(ratingToRiderDto,request);
      return {
-      statusCode: HttpStatus.OK,
+      statusCode: 200,
       data: data,
       status: 'success',
       code: 200,
@@ -93,9 +115,25 @@ export class ParcelOrdersController {
     };
     }
     catch(error){
-
+     return _500_error;
     }
-
+  }
+  @Post('/update-order-status/')
+  async UpdateOrderStatus(@Body() updateParcelOrderDto:ParceOrderStatusDto,@Req() request:any){
+     try{
+         let data= await this.parcelOrdersService.UpdateOrderStatus(updateParcelOrderDto._id,
+          request.user.id,updateParcelOrderDto.status,
+          ); 
+         return {
+            statusCode:200,
+            "status":"success",
+            message:"Parcel order's status updated",
+            data:data
+         }
+        }
+     catch(error){
+        return _500_error;
+     }
   }
   
 }

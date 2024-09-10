@@ -275,7 +275,7 @@ export class RidersController {
       } 
       if(!email){
         return {
-          statusCode:200,
+          statusCode:400,
           status:"faliure",
           data:null,
           message:"Email is required"
@@ -283,7 +283,7 @@ export class RidersController {
       }
       if(confirmPassword!=newPassword){
         return {
-          statusCode:200,
+          statusCode:400,
           status:"faliure",
           data:null,
           message:"Password and confirm password should be same"
@@ -293,7 +293,7 @@ export class RidersController {
      
       if(output=='NOT_EXIST'){
         return {
-          "statusCode":200,
+          "statusCode":400,
           data:null,
           status:"faliure",
           message:"Customer does not exist with given email"
@@ -301,7 +301,7 @@ export class RidersController {
       }
       if(output=='OLD_PASSWORD'){
         return {
-          "statusCode":200,
+          "statusCode":400,
           data:null,
           status:"faliure",
           message:"You cannot set old password"

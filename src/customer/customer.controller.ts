@@ -17,7 +17,7 @@ import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { Public } from 'src/common/decorators/public.decorator';
-import { AuthGuard } from '@nestjs/passport';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 @Controller('customers')
 export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
@@ -317,7 +317,7 @@ export class CustomerController {
     try{
       if(!confirmPassword || !newPassword){
           return {
-            statusCode:200,
+            statusCode:400,
             status:"faliure",
             data:null,
             message:"Password and confirm password required"
@@ -325,7 +325,7 @@ export class CustomerController {
       } 
       if(!email){
         return {
-          statusCode:200,
+          statusCode:400,
           status:"faliure",
           data:null,
           message:"Email is required"
@@ -333,7 +333,7 @@ export class CustomerController {
       }
       if(confirmPassword!=newPassword){
         return {
-          statusCode:200,
+          statusCode:400,
           status:"faliure",
           data:null,
           message:"Password and confirm password should be same"
@@ -343,7 +343,7 @@ export class CustomerController {
      
       if(output=='NOT_EXIST'){
         return {
-          "statusCode":200,
+          "statusCode":400,
           data:null,
           status:"faliure",
           message:"Customer does not exist with given email"
@@ -351,7 +351,7 @@ export class CustomerController {
       }
       if(output=='OLD_PASSWORD'){
         return {
-          "statusCode":200,
+          "statusCode":400,
           data:null,
           status:"faliure",
           message:"You cannot set old password"
@@ -413,5 +413,5 @@ export class CustomerController {
        data:data
     }
   }
-
+  
 }

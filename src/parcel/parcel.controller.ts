@@ -8,10 +8,12 @@ import {
   Param,
   Delete,
   HttpStatus,
+  Query
 } from '@nestjs/common';
 import { ParcelService } from './parcel.service';
 import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
+import {_500_error} from "../common/utilities/500"
 @Controller('parcels')
 export class ParcelController {
   constructor(private readonly parcelService: ParcelService) {}
@@ -20,21 +22,52 @@ export class ParcelController {
     @Body() createParcelDto: CreateParcelDto,
     @Req() request: Request,
   ) {
-      let data = await this.parcelService.create(createParcelDto, request);
-      return {
-        statusCode: HttpStatus.OK,
-        data: data,
-        message:'Parcel created successfully'
-      };
+      try{
+        let data = await this.parcelService.create(createParcelDto, request);
+        return {
+          statusCode: 200,
+          data: data,
+          message:'Parcel created successfully',
+          status:"success"
+        };
+      }
+      catch(error){
+        return _500_error;
+      }
+
+
   }
   @Get()
   findAll() {
     return this.parcelService.findAll();
   }
-  @Get('ofcustomer')
-  async ParcelsOfCustomer(@Req() request:Request){
+  @Get('ofuser')
+  async ParcelsOfUser(@Req() request:any, 
+  @Query('limit') limit: number = 10,
+  @Query('page') page: number = 10,
+  @Query('type') type:string){
+    
      try{
-      let data= await this.parcelService.ParcelsOfCustomer(request);
+       if(!type){
+          return {
+              statusCode:400,
+              data:null,
+              message:"Type should be customer or rider",
+              status:"success"
+            }
+       }
+       else{
+         if(type!='customer' && type!='rider'){
+          return {
+            statusCode:400,
+            data:null,
+            message:"Type should be customer or rider",
+            status:"success"
+          }
+         }
+       }
+      let data= await this.parcelService.ParcelsOfUser(request.user.id,type, +limit,
+        +page);
        return {
           statusCode:HttpStatus.OK,
           data:data,
@@ -44,9 +77,10 @@ export class ParcelController {
        } 
     }
      catch(error){
-      console.log(error);
+      return error
      }
-    }
+}
+
   // @Get(':id')
   // findOne(@Param('id') id: string) {
   //   return this.parcelService.findOne(+id);

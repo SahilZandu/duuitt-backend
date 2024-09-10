@@ -39,13 +39,34 @@ export class ParcelService {
       }]).exec();
      
   }
-  async ParcelsOfCustomer(request){
-    return await this.Parcel.aggregate([
-      {$match:{"customer_id":new mongoose.Types.ObjectId(request.user.id)}},
+  async ParcelsOfUser(id,type,limit: number = 10, page: number = 1){
+    const skip = (page - 1) * limit;
+    let match={};
+
+    if(type=='customer'){
+      match={"customer_id":new mongoose.Types.ObjectId(id)}
+    }
+    else{
+      match={"rider_id":new mongoose.Types.ObjectId(id)}
+    }
+
+    let parcels= await this.Parcel.aggregate([
+      {$match:{"customer_id":new mongoose.Types.ObjectId(id)}},
       {
         $lookup:{'from':"parcelorders","localField":"customer_id","foreignField":"customer_id","as":"parcelOrders"}
-      }
+      },
+     { $skip: skip },
+     { $limit: limit }
     ]).exec();
+    const total = await this.Parcel
+      .countDocuments({ isDeleted: false })
+      .exec();
+      return {
+        parcels,
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+      };
   }
   
 
