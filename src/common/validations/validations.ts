@@ -19,6 +19,11 @@ export class GlobalValidation implements ValidatorConstraintInterface {
         return !regex.test(text) ? false : true;
       case 'IsEmail':
        return  !emailRegex.test(text)?false:true;
+      case 'EmailorPhone':
+        const object = args.object as any;
+        const { email, phone } = object;
+         console.log("email || phone====",email || phone);
+        return email || phone;
       default:
         return true;
     }

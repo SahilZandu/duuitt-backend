@@ -106,13 +106,7 @@ export class CustomerService {
 
   // finding specific customer by its _id
   async findOne(_id: string) {
-    const customer = await this.customerModel
-      .findOne({
-        _id,
-        isDeleted: false,
-      })
-      .exec();
-
+    const customer = await this.customerModel.findOne({_id,isDeleted: false,}).exec();
     if (!customer) {
       throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
@@ -389,10 +383,8 @@ export class CustomerService {
    
   
    }
-
-  async getLoggedInCustomerInfo(req: any) {
-    const customerId = req.user.id;
-    return await this.customerModel.findById(customerId).exec();
+  async getLoggedInCustomerInfo(customer_id) {
+     return await this.customerModel.findById(customer_id).exec();
   }
 
   async logout(req: any) {
@@ -409,6 +401,21 @@ export class CustomerService {
   }
   async getDistenceFromRider(body) {
     return await getDistance(body.lat1, body.long1, body.lat2, body.long2)
+  }
+  async updateProfile(customerProfileDto,customer_id){
+   let user= await this.customerModel.findOne({"email":customerProfileDto.email,"_id":{$ne:customer_id}});
+    if(user){
+      return 'EMAIL_EXIST';
+    } 
+   user=await this.customerModel.findOne({"phone":customerProfileDto.phone,"_id":{$ne:customer_id}});
+   if(user){
+    return 'PHONE_EXIST';
+ } 
+  return await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
+  {$set:customerProfileDto},{new:true,upsert:true});
+  }
+  async updateProfileImage(){
+    
   }
   
 }

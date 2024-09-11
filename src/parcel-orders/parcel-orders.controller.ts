@@ -60,7 +60,6 @@ export class ParcelOrdersController {
   findOne(@Param('id') id: string) {
     return this.parcelOrdersService.findOne(+id);
   }
-
   @Patch(':id')
   async update(
     @Param('id') id: string,
@@ -84,7 +83,6 @@ export class ParcelOrdersController {
   remove(@Param('id') id: string) {
     return this.parcelOrdersService.remove(+id);
   }
-
   @Post('cancel')
   async cancel(
     @Body() cancelParcelOrderDto: CancelParcelOrderDto,

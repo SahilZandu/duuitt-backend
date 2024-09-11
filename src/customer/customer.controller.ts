@@ -11,13 +11,24 @@ import {
   Query,
   Req,
   Request,
-  UseGuards
+  UseGuards,
+  UseInterceptors,
+  BadRequestException,
+  UploadedFile
 } from '@nestjs/common';
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
+import {CustomerProfileDto} from "./dto/customer-profile.dto"
 import { Public } from 'src/common/decorators/public.decorator';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { _500_error } from 'src/common/utilities/500';
+import {Roles} from "../common/decorators/roles/roles.decorator"
+import {Role} from "../common/Enums/role.enum"
+import {RolesGuard} from "../common/guards/roles/roles.guard"
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { existsSync, mkdirSync } from 'fs';
+import { extname } from 'path';
 @Controller('customers')
 export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
@@ -81,20 +92,36 @@ export class CustomerController {
     };
   }
 
-  @Get('protected/customer-detail')
+  @Get('/detail')
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
   async customerInfo(@Req() req: any) {
-    return {
-      statusCode: HttpStatus.OK,
-      data: await this.customerService.getLoggedInCustomerInfo(req),
-    };
+    try{
+      return {
+        statusCode:200,
+        data: await this.customerService.getLoggedInCustomerInfo(req.user.id),
+        status:"success",
+        message:"Record fetched successfully"
+      };
+    }
+    catch(error){
+      return _500_error;
+    }
   }
-
   @Get('info/:id')
   async findOne(@Param('id') id: string) {
-    return {
-      statusCode: HttpStatus.OK,
-      data: await this.customerService.findOne(id),
-    };
+     try{
+      return {
+        statusCode: 200,
+        data: await this.customerService.findOne(id),
+        status:"success",
+        "message":"User fetched successfully"
+      };
+     }
+     catch(error){
+        return _500_error;
+     }
+
   }
 
   @Put('info/:id')
@@ -110,6 +137,12 @@ export class CustomerController {
 
   @Delete('info/:id')
   async remove(@Param('id') id: string) {
+    try{
+
+    }
+    catch(error){
+
+    }
     return {
       statusCode: HttpStatus.OK,
       data: await this.customerService.remove(id),
@@ -377,6 +410,8 @@ export class CustomerController {
   }
 }
   @Post('add-address')
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
   async addAddress(@Body() bodydata :{title:string,address:string,type:string}, @Req() request:Request){
     try{
          if(!bodydata.title || !bodydata.address){
@@ -391,8 +426,7 @@ export class CustomerController {
           return data;
       }
     catch(error){
-       console.log("error",error);
-      return error;
+       return _500_error;
 
     }
   }
@@ -413,5 +447,92 @@ export class CustomerController {
        data:data
     }
   }
+@Roles(Role.CUSTOMER)
+@UseGuards(RolesGuard)  
+@Post('update-profile')
+async updateProfile(@Body() customerProfileDto:CustomerProfileDto,@Req() request:any){
+  try{
+    let data=await this.customerService.updateProfile(customerProfileDto,request.user.id)
+    let obj= {
+      statusCode:400,
+      message:"",
+      "status":"success",
+      data:null
+     }
+    if(data=="EMAIL_EXIST"){
+       obj.message="Email already exist"
+       return obj
+      } 
+    if(data=="PHONE_EXIST"){
+
+       obj.message="Phone already exist"
+      return obj
+      }
+     obj.message="Profile updated succesfully";
+     obj.data=data;
+     return obj
+  }
+  catch(error){
+    return _500_error
+  }
+
+}
+
+@Roles(Role.CUSTOMER)
+@UseGuards(RolesGuard)  
+@Post('update-profile-image')
+@UseInterceptors(
+  FileInterceptor('file', {
+    storage: diskStorage({
+      destination: (req, file, callback) => {
+        const uploadPath = './uploads/profile';
+        if (!existsSync(uploadPath)) {
+          mkdirSync(uploadPath, { recursive: true });
+        }
+         
+        callback(null, uploadPath);
+      },
+      filename: (req, file, callback) => {
+        const uniqueSuffix =
+          Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const ext = extname(file.originalname);
+        const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+        callback(null, filename);
+      },
+    }),
+    fileFilter: (req, file, callback) => {
+      if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+        return callback(
+          new BadRequestException('Only image files are allowed!'),
+          false,
+        );
+      }
+      callback(null, true);
+    },
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  }),
+)
+async updateProfileImage(@UploadedFile() file: Express.Multer.File){
+  try{
+    if (!file) {
+      return {
+        statusCode:400,
+        status:"success",
+        data:null,
+        message:"File not found"
+      }
+    }
+    return {
+      statusCode:200,
+      data:{file: file.filename},
+      message: 'File uploaded successfully!',
+      status:"success"
+      };
+  }
+  catch(error){
+   return _500_error;
+  }
+
+}
   
 }
