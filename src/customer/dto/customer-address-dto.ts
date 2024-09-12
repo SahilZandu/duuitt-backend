@@ -1,5 +1,13 @@
-import { IsNotEmpty, IsNumber,IsOptional,Validate ,IsEnum} from "class-validator";
+import { IsLatLong,IsNotEmpty,IsOptional,Validate ,IsEnum,IsObject,ValidateNested,IsNotEmptyObject} from "class-validator";
 import { GlobalValidation } from "src/common/validations/validations";
+import { Type } from 'class-transformer';
+class GeoLocation{
+    @IsNotEmpty()
+    lat:string
+
+    @IsNotEmpty()
+    long:string
+}
 export class CustomerAddressDto{
 
     @IsNotEmpty()
@@ -20,6 +28,14 @@ export class CustomerAddressDto{
 
     @IsNotEmpty()
     @IsEnum(['add','update','delete'],{message:"type can be add,edit,delete"})
-    type:string
+    type:string;
+
+    
+   @IsObject({ message: 'Location must be an object' })
+   @ValidateNested({ each: true })
+   @Type(()=>GeoLocation)
+   geo_location:GeoLocation
+
+
 
 }
