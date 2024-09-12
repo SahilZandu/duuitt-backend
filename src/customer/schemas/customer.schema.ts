@@ -6,6 +6,8 @@ export class Customer extends Document {
   @Prop({ type: Number, required: false })
   phone: number;
 
+  @Prop({type:String,required:false})
+  name?:string
   @Prop({ type: Number, required: false })
   otp: number;
 

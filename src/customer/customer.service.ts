@@ -325,8 +325,9 @@ export class CustomerService {
            }
         }
         else{
-          let user=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(customer_id),
-            "phone":data.phone
+          let user=await this.customerModel.findOne({
+            "phone":data.phone,
+            "_id":{$ne:customer_id}
           });
           if(user){
               return {
@@ -337,13 +338,17 @@ export class CustomerService {
               }
           }
 
-         let updated_customer=this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-         {$set:{name:data.name,phone:data.phone}},{ returnOriginal: false ,new: true, upsert: true})
+
           let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-          {$push:{"addresses":{"title":data.title,'address':data.address,"address_detail":data.address_detail,geo_location:data.geo_location,
-            "landmark":data.landmark
+          {$push:{"addresses":{"title":data.title,'address':data.address,"address_detail":data.address_detail,
+          geo_location:data.geo_location,
+          landmark:data.landmark
           }}}, 
           { returnOriginal: false ,new: true, upsert: true})
+          let updated_customer=await this.customerModel.findOneAndUpdate(
+            {"_id":new mongoose.Types.ObjectId(customer_id)},
+           {$set:{name:data.name,phone:data.phone}},
+           { returnOriginal: false ,new: true, upsert: true})
           return {
             "statusCode":200,
             "data":updated_customer,
