@@ -325,8 +325,21 @@ export class CustomerService {
            }
         }
         else{
+          let user=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(customer_id),
+            "phone":data.phone
+          });
+          if(user){
+              return {
+                statusCode:400,
+                status:"success",
+                message:"Phone number already exist",
+                data:null
+              }
+          }
+         let updated_customer=this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
+         {$set:{name:data.name,phone:data.phone}})
           let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-          {$push:{"addresses":{"title":data.title,'address':data.address}}}, 
+          {$push:{"addresses":{"title":data.title,'address':data.address,geo_location:data.geo_location}}}, 
           { returnOriginal: false ,new: true, upsert: true})
           return {
             "statusCode":200,

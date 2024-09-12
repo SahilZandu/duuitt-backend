@@ -28,10 +28,10 @@ export class Customer extends Document {
   noOfTries: number;
 
   @Prop({
-    type: [{ title:String , address:String }],
+    type: [{ title:String , address:String , geo_location:{lat:String,long:String} }],
     required: false,
   })
-  addresses:{title:string,address:string}
+  addresses:{title:string,address:string,geo_location:{lat:string,long:string}}
   
 
   
