@@ -353,7 +353,9 @@ export class CustomerService {
     if(data.type=='update'){
     let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)
         , 'addresses.title':data.title},
-       {$set:{"addresses.$.address":data.address}}, 
+       {$set:{"addresses.$.address":data.address, "addresses.$.geo_location":data.geo_location,
+        "title":data.title
+       }}, 
       { new: true });
        if(output){
         return {
