@@ -17,40 +17,15 @@ export class CreateParcelOrderDto {
   parcel_id: number;
 
   @Validate(GlobalValidation, ['IsEmpty'], {
-    message: "Sender's primary arddress is required",
-  })
-  @Validate(GlobalValidation, ['IsString'], {
-    message: "Sender's primary arddress should be in string",
+    message: "Sender's address is required",
   })
 
-  sender_primary_address: string;
-
-  // @Validate(GlobalValidation, ['IsEmpty'], {
-  //   message: "Sender's secondary arddress is required",
-  // })
-  // @Validate(GlobalValidation, ['IsString'], {
-  //   message: "Sender's secondary arddress should be in string",
-  // })
-  
-  @IsOptional()
-  sender_secondary_address?: string;
+  sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
 
   @Validate(GlobalValidation, ['IsEmpty'], {
-    message: "Receiver's primary arddress is required",
+    message: "Receiver's address is required",
   })
-  @Validate(GlobalValidation, ['IsString'], {
-    message: "Receiver's primary arddress should be in string",
-  })
-  receiver_primary_address: string;
-
-  // @Validate(GlobalValidation, ['IsEmpty'], {
-  //   message: "Receiver' secondary arddress is required",
-  // })
-  // @Validate(GlobalValidation, ['IsString'], {
-  //   message: "Receiver's secondary arddress should be in string",
-  // })
-  @IsOptional()
-  receiver_secondary_address?: string;
+  receiver_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
 
   @IsOptional()
   @IsEnum(['customer', 'rider'])
@@ -80,11 +55,4 @@ export class CreateParcelOrderDto {
   @IsOptional()
   rating_review?:string
 
-  // @Validate(GlobalValidation, ['IsEmpty'], {
-  //   message: 'Created at date is required',
-  // })
-  // @Validate(GlobalValidation, ['IsDateString'], {
-  //   message: 'Date format shoud be YYYY-MM-DD HH:MM:SS',
-  // })
-  // created_at: Date;
 }

@@ -14,17 +14,13 @@ export class ParcelOrder extends Document {
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Parcel', required: true })
   parcel_id: mongoose.Schema.Types.ObjectId;
   
-  @Prop({ type:String, required: true })
-  sender_primary_address: string;
+  @Prop({ type:{}, required: true })
+  sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
 
-  @Prop({ type: String, required: false })
-  sender_secondary_address: string;
 
-  @Prop({ type: String, required: true })
-  receiver_primary_address: string;
+  @Prop({ type: {}, required: true })
+  receiver_address: {"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};;
 
-  @Prop({ type: String, required: false })
-  receiver_secondary_address: string;
 
   @Prop({ type: String, default:null ,enum: ['customer', 'rider'] })
   order_cancel_by?: string;

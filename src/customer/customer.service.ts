@@ -336,14 +336,17 @@ export class CustomerService {
                 data:null
               }
           }
+
          let updated_customer=this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-         {$set:{name:data.name,phone:data.phone}})
+         {$set:{name:data.name,phone:data.phone}},{ returnOriginal: false ,new: true, upsert: true})
           let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-          {$push:{"addresses":{"title":data.title,'address':data.address,"address_detail":data.address_detail,geo_location:data.geo_location}}}, 
+          {$push:{"addresses":{"title":data.title,'address':data.address,"address_detail":data.address_detail,geo_location:data.geo_location,
+            "landmark":data.landmark
+          }}}, 
           { returnOriginal: false ,new: true, upsert: true})
           return {
             "statusCode":200,
-            "data":output,
+            "data":updated_customer,
             "status":"success",
             "message":""
            }
