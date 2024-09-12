@@ -311,10 +311,10 @@ export class CustomerService {
       }
      }
   }
-  async addAddress(data,request){
+  async addAddress(data,customer_id){
     /********** add new address *******************/
     if(data.type=='add'){
-      let address= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(request.user.id), 
+      let address= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(customer_id), 
                    "addresses.title":data.title})
         if(address){
           return {
@@ -325,7 +325,7 @@ export class CustomerService {
            }
         }
         else{
-          let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
+          let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
           {$push:{"addresses":{"title":data.title,'address':data.address}}}, 
           { returnOriginal: false ,new: true, upsert: true})
           return {
@@ -338,7 +338,7 @@ export class CustomerService {
     }
   /******************************** */
     if(data.type=='update'){
-    let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)
+    let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)
         , 'addresses.title':data.title},
        {$set:{"addresses.$.address":data.address}}, 
       { new: true });
@@ -360,12 +360,12 @@ export class CustomerService {
        }
     }
     if(data.type=='delete'){
-      let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
+      let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
       {$pull:{"addresses":{"title":data.title}}}, 
       { returnOriginal: false ,new: true, upsert: true})
       if(output){
         return {
-          "statusCode":HttpStatus.OK,
+          "statusCode":200,
           "data":output,
           "status":"success",
           "message":"Address deleted successfully"
@@ -373,7 +373,7 @@ export class CustomerService {
       }
       else{
         return {
-          "statusCode":HttpStatus.OK,
+          "statusCode":200,
           "data":null,
           "status":"faliure",
           "message":"Something went wrong"

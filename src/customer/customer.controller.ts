@@ -29,6 +29,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
+import { CustomerAddressDto } from './dto/customer-address-dto';
 @Controller('customers')
 export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
@@ -409,25 +410,17 @@ export class CustomerController {
 
   }
 }
-  @Post('add-address')
+  @Post('address')
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
-  async addAddress(@Body() bodydata :{title:string,address:string,type:string}, @Req() request:Request){
+  async addAddress(@Body() customerAddressDto:CustomerAddressDto , @Req() request:any){
     try{
-         if(!bodydata.title || !bodydata.address){
-             return {
-               statusCode:200,
-               data:null,
-               status:"faliure",
-               message:"Address is missing"
-             }
-         }
-       let data=await this.customerService.addAddress(bodydata,request)
-          return data;
+         
+       let data=await this.customerService.addAddress(customerAddressDto,request.user.id)
+         return data;
       }
     catch(error){
        return _500_error;
-
     }
   }
   @Post('getDistence')
