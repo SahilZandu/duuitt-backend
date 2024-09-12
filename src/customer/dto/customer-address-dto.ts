@@ -6,7 +6,7 @@ class GeoLocation{
     lat:string
 
     @IsNotEmpty()
-    long:string
+    lng:string
 }
 export class CustomerAddressDto{
 
