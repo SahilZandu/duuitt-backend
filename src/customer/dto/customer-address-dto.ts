@@ -39,6 +39,9 @@ export class CustomerAddressDto{
    @Type(()=>GeoLocation)
    geo_location:GeoLocation
 
+   @IsNotEmpty()
+   location_id:string
+
 
 
 }

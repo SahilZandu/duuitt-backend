@@ -314,8 +314,21 @@ export class CustomerService {
   async addAddress(data,customer_id){
     /********** add new address *******************/
     if(data.type=='add'){
-      let address= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(customer_id), 
-                   "addresses.title":data.title})
+      let address= await this.customerModel.findOne(
+        {"_id":new mongoose.Types.ObjectId(customer_id), 
+        $or: [
+          {
+            addresses: {
+              $elemMatch: { location_id: data.location_id }
+            }
+          },
+          {
+            addresses: {
+              $elemMatch: {address:data.address}
+            }
+          }
+        ]}
+        )
         if(address){
           return {
             "statusCode":400,
@@ -337,12 +350,11 @@ export class CustomerService {
                 data:null
               }
           }
-
-
           let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
           {$push:{"addresses":{"title":data.title,'address':data.address,"address_detail":data.address_detail,
           geo_location:data.geo_location,
-          landmark:data.landmark
+          landmark:data.landmark,
+          location_id:data.location_id
           }}}, 
           { returnOriginal: false ,new: true, upsert: true})
           let updated_customer=await this.customerModel.findOneAndUpdate(
@@ -359,13 +371,26 @@ export class CustomerService {
     }
   /******************************** */
     if(data.type=='update'){
+      let user=await this.customerModel.findOne({
+        "phone":data.phone,
+        "_id":{$ne:customer_id}
+      });
+      if(user){
+          return {
+            statusCode:400,
+            status:"success",
+            message:"Phone number already exist",
+            data:null
+          }
+      }  
     let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)
-        , 'addresses.title':data.title},
+        , 'addresses.location_id':data.location_id},
        {$set:{"addresses.$.address":data.address, "addresses.$.geo_location":data.geo_location,
        "addresses.$.address_detail":data.address_detail,
-        "title":data.title
+        "landmark":data.landmark
        }}, 
       { new: true });
+      
        if(output){
         return {
           "statusCode":200,
@@ -384,8 +409,11 @@ export class CustomerService {
        }
     }
     if(data.type=='delete'){
-      let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-      {$pull:{"addresses":{"title":data.title}}}, 
+      let output= await this.customerModel.findOneAndUpdate(
+        {"_id":new mongoose.Types.ObjectId(customer_id),
+         "addresses.location_id":data.location_id 
+        },
+      {$pull:{"addresses":{"location_id":data.location_id}}}, 
       { returnOriginal: false ,new: true, upsert: true})
       if(output){
         return {
@@ -396,6 +424,7 @@ export class CustomerService {
          }
       }
       else{
+         console.log(output);
         return {
           "statusCode":200,
           "data":null,
