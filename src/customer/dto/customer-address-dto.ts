@@ -30,6 +30,8 @@ export class CustomerAddressDto{
     @IsEnum(['add','update','delete'],{message:"type can be add,edit,delete"})
     type:string;
 
+    @IsNotEmpty()
+    address_detail:string
     
    @IsObject({ message: 'Location must be an object' })
    @ValidateNested({ each: true })

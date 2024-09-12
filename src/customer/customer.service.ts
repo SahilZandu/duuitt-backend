@@ -339,7 +339,7 @@ export class CustomerService {
          let updated_customer=this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
          {$set:{name:data.name,phone:data.phone}})
           let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-          {$push:{"addresses":{"title":data.title,'address':data.address,geo_location:data.geo_location}}}, 
+          {$push:{"addresses":{"title":data.title,'address':data.address,"address_detail":data.address_detail,geo_location:data.geo_location}}}, 
           { returnOriginal: false ,new: true, upsert: true})
           return {
             "statusCode":200,
@@ -354,6 +354,7 @@ export class CustomerService {
     let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)
         , 'addresses.title':data.title},
        {$set:{"addresses.$.address":data.address, "addresses.$.geo_location":data.geo_location,
+       "addresses.$.address_detail":data.address_detail,
         "title":data.title
        }}, 
       { new: true });

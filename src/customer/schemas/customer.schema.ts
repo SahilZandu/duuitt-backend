@@ -28,12 +28,12 @@ export class Customer extends Document {
   noOfTries: number;
 
   @Prop({
-    type: [{ title:String , address:String , geo_location:{lat:String,long:String} }],
+    type: [{ title:String , address:String ,address_detail:String, geo_location:{lat:String,long:String} }],
     required: false,
   })
   addresses:{title:string,address:string,geo_location:{lat:string,long:string}}
   
-
+ 
   
   createdAt: Date;
 
