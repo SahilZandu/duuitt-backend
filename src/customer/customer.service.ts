@@ -338,56 +338,32 @@ export class CustomerService {
            }
         }
         else{
-          let user=await this.customerModel.findOne({
-            "phone":data.phone,
-            "_id":{$ne:customer_id}
-          });
-          if(user){
-              return {
-                statusCode:400,
-                status:"success",
-                message:"Phone number already exist",
-                data:null
-              }
-          }
           let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-          {$push:{"addresses":{"title":data.title,'address':data.address,"address_detail":data.address_detail,
+          {$push:{"addresses":{name:data.name,phone:data.phone,"title":data.title,'address':data.address,"address_detail":data.address_detail,
           geo_location:data.geo_location,
           landmark:data.landmark,
           location_id:data.location_id
+ 
           }}}, 
           { returnOriginal: false ,new: true, upsert: true})
-          let updated_customer=await this.customerModel.findOneAndUpdate(
-            {"_id":new mongoose.Types.ObjectId(customer_id)},
-           {$set:{name:data.name,phone:data.phone}},
-           { returnOriginal: false ,new: true, upsert: true})
+
           return {
             "statusCode":200,
-            "data":updated_customer,
+            "data":output,
             "status":"success",
-            "message":""
+            "message":"Address updated successfully"
            }
         }
     }
   /******************************** */
     if(data.type=='update'){
-      let user=await this.customerModel.findOne({
-        "phone":data.phone,
-        "_id":{$ne:customer_id}
-      });
-      if(user){
-          return {
-            statusCode:400,
-            status:"success",
-            message:"Phone number already exist",
-            data:null
-          }
-      }  
     let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)
         , 'addresses.location_id':data.location_id},
        {$set:{"addresses.$.address":data.address, "addresses.$.geo_location":data.geo_location,
        "addresses.$.address_detail":data.address_detail,
-        "landmark":data.landmark
+        "addresses.$.landmark":data.landmark,
+        "addresses.$.name":data.name,
+        "addresses.$.phone":data.phone
        }}, 
       { new: true });
       

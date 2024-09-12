@@ -39,6 +39,9 @@ export class ParcelOrder extends Document {
 
   @Prop({type:String,default:null})
   rating_review?:String
+
+  @Prop({type:String,default:null})
+  tracking_id?:string
   // Add createdAt and updatedAt fields
   @Prop({ type: Date, default: Date.now })
   created_at: Date;

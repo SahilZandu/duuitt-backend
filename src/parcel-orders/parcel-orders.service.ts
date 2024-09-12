@@ -4,6 +4,7 @@ import { ParcelOrder,ParcelOrderModel,ParcelOrderSchema } from './schemas/parcel
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{ Model } from 'mongoose';
 import { _500_error } from 'src/common/utilities/500';
+const { v4: uuidv4 } = require('uuid');
 @Injectable()
 export class ParcelOrdersService {
   constructor(
@@ -15,8 +16,13 @@ export class ParcelOrdersService {
         ...createParcelOrderDto,
         customer_id: request.user.id,
         status: 'pending',
+        "tracking_id":uuidv4()
       };
-      return await new this.parcelOrder(obj).save();
+      let data= await new this.parcelOrder(obj).save();
+      if(!data){
+         
+      }
+      return data;
     } catch (error) {
       console.log(error);
       return _500_error;

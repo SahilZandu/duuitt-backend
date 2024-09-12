@@ -5,6 +5,7 @@ import {
   IsDateString,
   Validate,
   IsEnum,
+  IsObject
 } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 import { ObjectId } from 'mongodb';
@@ -19,12 +20,13 @@ export class CreateParcelOrderDto {
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Sender's address is required",
   })
-
+  @IsObject({ message: "Sender's address must be an object" })
   sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
 
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Receiver's address is required",
   })
+  @IsObject({ message: "Receiver's address must be an object" })
   receiver_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
 
   @IsOptional()
@@ -54,5 +56,8 @@ export class CreateParcelOrderDto {
 
   @IsOptional()
   rating_review?:string
+
+  @IsOptional()
+  tracking_id?:string
 
 }
