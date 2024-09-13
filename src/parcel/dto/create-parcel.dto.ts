@@ -28,13 +28,17 @@ type:string;
     message: "Sender's address is required",
   })
   @IsObject({ message: "Sender's address must be an object" })
-  sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
+  sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number,
+    geo_location:{lat:string,lng:string}
+  };
 
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Receiver's address is required",
   })
   @IsObject({ message: "Receiver's address must be an object" })
-  receiver_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
+  receiver_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number,
+  geo_location:{lat:string,lng:string}
+  };
 
   
 }

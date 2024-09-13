@@ -18,11 +18,15 @@ export class Parcel extends Document {
   customer_id: mongoose.Schema.Types.ObjectId;
 
   @Prop({ type:{}, required: true })
-  sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
+  sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number,
+  geo_location:{lat:string,lng:string}
+  };
 
 
   @Prop({ type: {}, required: true })
-  receiver_address: {"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};;
+  receiver_address: {"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number,
+  geo_location:{lat:string,lng:string}
+  };;
 
   @Prop({ type: Date, default: Date.now })
   createdAt: Date;
