@@ -72,7 +72,7 @@ export class CustomerService {
       const otp = await this.sendOtp(phone,email)
       return  otp ;
     } else {
-      const { _id, email, lastLogin, phone } = existingCustomer;
+      const {  email, phone } = createCustomerDto;
       const otp = await this.sendOtp( phone,email)
       return  otp ;
     }
@@ -159,23 +159,30 @@ export class CustomerService {
       customer = await this.findOneByEmail(email);
     } 
     if (customer) {
+       
       // otp = generateNumericOtp(4);
       otp = 1234;
-
+      //  console.log(customer);
+      //  console.log(phone);
+      //  console.log(email)
       if (phone) {
         customer.otp = otp;
         customer.otpExpiresAt = expiresAt;
         await customer.save();
         return { otp };
       } else if (email) {
+          console.log("email---");
+       customer.otp = otp;
+        customer.otpExpiresAt = expiresAt;
+        await customer.save();
         await this.emailService.sendEmail(
           email,
           'Your OTP Code',
           `Your OTP code is ${otp}. It is valid for 15 minutes.`,
         );
-        customer.otp = otp;
-        customer.otpExpiresAt = expiresAt;
-        await customer.save();
+        // customer.otp = otp;
+        // customer.otpExpiresAt = expiresAt;
+        // await customer.save();
         return otp;
       }
     } else {

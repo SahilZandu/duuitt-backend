@@ -12,10 +12,10 @@ class GeoLocation{
 class AddressDto{
 
    @IsNotEmpty()
-   primary_address:string
+   address:string
 
    @IsNotEmpty()
-   custom_address:string;
+   address_detail:string;
    
    @IsOptional()
     landmark?:string
