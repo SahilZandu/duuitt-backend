@@ -57,8 +57,21 @@ export class ParcelOrdersController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.parcelOrdersService.findOne(+id);
+ async  findOne(@Param('id') id: string) {
+    try{
+     
+     return {
+      statusCode:200,
+      status:"success",
+      data:await this.parcelOrdersService.findOne(+id),
+      message:"success"
+     } 
+
+    }
+    catch(error){
+     return _500_error;
+    }
+
   }
   @Patch(':id')
   async update(

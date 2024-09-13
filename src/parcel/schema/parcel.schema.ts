@@ -17,6 +17,13 @@ export class Parcel extends Document {
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true })
   customer_id: mongoose.Schema.Types.ObjectId;
 
+  @Prop({ type:{}, required: true })
+  sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
+
+
+  @Prop({ type: {}, required: true })
+  receiver_address: {"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};;
+
   @Prop({ type: Date, default: Date.now })
   createdAt: Date;
 

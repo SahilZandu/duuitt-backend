@@ -81,10 +81,21 @@ export class ParcelController {
      }
 }
 
-  // @Get(':id')
-  // findOne(@Param('id') id: string) {
-  //   return this.parcelService.findOne(+id);
-  // }
+  @Get(':id')
+  async findOne(@Param('id') id: string, @Req() request:any) {
+  
+    try{
+       return {
+          statusCode:200,
+          status:"success",
+          message:"Parcel information fetched successfully",
+          data:await this.parcelService.findOne(id,request.user.id)
+       }
+    }
+    catch(error){
+      return _500_error
+    }
+  }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateParcelDto: UpdateParcelDto) {

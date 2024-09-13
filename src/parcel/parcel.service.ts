@@ -20,9 +20,9 @@ export class ParcelService {
     return `This action returns all parcel`;
   }
 
-  // findOne(id: number) {
-  //   return `This action returns a #${id} parcel`;
-  // }
+  async findOne(id: string,customer_id) {
+    return await this.Parcel.findById({"_id":new mongoose.Types.ObjectId(id),"id":customer_id})
+  }
 
   update(id: number, updateParcelDto: UpdateParcelDto) {
     return `This action updates a #${id} parcel`;

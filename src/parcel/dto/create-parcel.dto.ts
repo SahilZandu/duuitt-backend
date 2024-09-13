@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, Validate,IsEnum } from 'class-validator';
+import { IsNotEmpty, IsString, Validate,IsEnum,IsObject } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 export class CreateParcelDto {
   @Validate(GlobalValidation, ['IsEmpty'], {
@@ -14,7 +14,7 @@ export class CreateParcelDto {
   })
  
 @IsNotEmpty()
-@IsEnum(["documents","glass","liquid","food","electric","others"],{"message":"Parcel can be  glass, liquid , food ,electric or others"})
+@IsEnum(["documents","glass","liquid","food","electronic","others"],{"message":"Parcel can be  glass, liquid , food ,electric or others"})
 type:string;
 
 @Validate(GlobalValidation, ['IsEmpty'], {
@@ -24,6 +24,17 @@ type:string;
     message: "Parcel's quantity should be in number",
   })
   quantity: number;
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: "Sender's address is required",
+  })
+  @IsObject({ message: "Sender's address must be an object" })
+  sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
+
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: "Receiver's address is required",
+  })
+  @IsObject({ message: "Receiver's address must be an object" })
+  receiver_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number};
 
   
 }
