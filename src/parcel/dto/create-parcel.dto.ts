@@ -32,7 +32,9 @@ class AddressDto{
   geo_location: GeoLocation;
 
   }
+class BillDetail{
 
+}
 export class CreateParcelDto {
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Parcel's weight is required",
@@ -47,7 +49,7 @@ export class CreateParcelDto {
   })
  
 @IsNotEmpty()
-@IsEnum(["documents","glass","liquid","food","electronic","others"],{"message":"Parcel can be  glass, liquid , food ,electric or others"})
+@IsEnum(["Documents","Glass","Liquid","Food","Electronic","Others"],{"message":"Parcel can be Documents,Glass,Liquid,Food,Electronic,Others"})
 type:string;
 
 @Validate(GlobalValidation, ['IsEmpty'], {
@@ -72,6 +74,8 @@ type:string;
   @ValidateNested()
   @Type(()=>AddressDto)
   receiver_address:AddressDto
+
+ 
 
   
 }

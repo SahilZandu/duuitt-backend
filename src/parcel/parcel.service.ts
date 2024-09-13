@@ -12,7 +12,7 @@ export class ParcelService {
   async create(createParcelDto: any, request: any) {
 
         let data=await  new this.Parcel({...createParcelDto,"customer_id":request.user.id}).save()
-         return await data;
+        return await data;
     
   }
 

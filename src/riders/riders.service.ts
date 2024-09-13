@@ -64,7 +64,7 @@ export class RidersService {
           const otp = await this.sendOtp(phone,email)
           return  otp ;
         } else {
-          const { _id, email, phone } = rider;
+          const { email, phone } = createRiderDto;
           const otp = await this.sendOtp( phone,email)
           return otp
 
