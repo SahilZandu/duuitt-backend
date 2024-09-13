@@ -9,7 +9,8 @@ import {
   IsObject,
   IsNumber,
   IsNotEmpty,
-  Validate
+  Validate,
+  IsEnum
 } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 export class CreateRiderDto {
@@ -33,25 +34,30 @@ export class CreateRiderDto {
   
   @IsOptional() 
   @IsBoolean()
-  isOtpVerified?: boolean;
+  is_otp_verified?: boolean;
 
   @IsOptional()
   @IsString()
-  firstName?: string;
+  name?: string;
 
   @IsOptional()
   @IsBoolean()
-  isOnline?: boolean;
+  is_online?: boolean=true;
 
-  @IsString()
-  @IsOptional()
-  lastName?: string;
+  
 
   @IsDateString()
   @IsOptional()
-  birthDate?: string;
+  date_of_birth?: string;
 
   @IsOptional()
   @IsObject()
   current_location?:{lat:string,long:string}
+
+  @IsEnum(['available','occupied'],{message:"availability_status can be available,occupied"})
+  availability_status:string='available';
+
+  @IsOptional()
+  @IsBoolean()
+  is_deleted:boolean=false;
 }

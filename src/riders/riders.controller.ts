@@ -12,7 +12,8 @@ import {
   UploadedFile,
   BadRequestException,
   UseInterceptors,
-  Request
+  Request,
+  UseGuards
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
@@ -22,6 +23,10 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { existsSync, mkdirSync } from 'fs';
+import { _500_error } from 'src/common/utilities/500';
+import {Roles} from "../common/decorators/roles/roles.decorator"
+import {Role} from "../common/Enums/role.enum"
+import {RolesGuard} from "../common/guards/roles/roles.guard"
 @Controller('riders')
 export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
@@ -420,4 +425,21 @@ export class RidersController {
   // async remove( @Param('id') id: string) { 
   //   return await this.ridersService.remove( id);
   // }
+  @UseGuards(RolesGuard)
+  @Roles(Role.CUSTOMER,Role.ADMIN)
+  @Get('avaialble')
+  async Available(){
+    try{
+         let data=await this.ridersService.getAvailaleRiders();
+          return {
+            statusCode:200,
+            status:"success",
+            data:data,
+            message:"Available riders"
+          }
+        }
+    catch(error){
+      return _500_error;
+    }
+  }
 }

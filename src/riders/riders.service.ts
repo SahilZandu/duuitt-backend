@@ -56,7 +56,7 @@ export class RidersService {
           riderToSave = new this.riderModel({
             ...createRiderDto,
             password: encryptedPassword,
-            noOfTries:0,
+            no_of_tries:0,
             createdAt: new Date(),
           });
           await riderToSave.save();
@@ -238,17 +238,17 @@ export class RidersService {
     if (customer.otp==otp && Date.now() > customer.otpExpiresAt.getTime()) {
       customer.otp = null;
       customer.otpExpiresAt = null;
-      customer.noOfTries = 0;
+      customer.no_of_tries = 0;
       await customer.save();
       return "OTP_EXPIRED"; 
     }
     if (customer.otp !== otp) {
-      customer.noOfTries += 1;
+      customer.no_of_tries += 1;
 
-      if (customer.noOfTries >= 3) {
+      if (customer.no_of_tries >= 3) {
         customer.otp = null;
         customer.otpExpiresAt = null;
-        customer.noOfTries = 0;
+        customer.no_of_tries = 0;
         await customer.save();
         return "LIMIT_REACHED"
         // throw new BadRequestException(
@@ -262,7 +262,7 @@ export class RidersService {
     if(customer.otp==otp){
       customer.otp = null;
       customer.otpExpiresAt = null;
-      customer.noOfTries = 0;
+      customer.no_of_tries = 0;
       await customer.save();
       await customer.save();
       if(request.body.api_type=='update_password'){
@@ -351,5 +351,8 @@ export class RidersService {
    async AllOrders(){
       return "okk";
    }
+  async getAvailaleRiders(){
+    return await this.riderModel.find({"is_deleted":false,"is_online":true,"availability_status":'available'})
+  }  
 
 }

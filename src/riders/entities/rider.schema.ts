@@ -19,22 +19,19 @@ export class Rider extends Document {
   otpExpiresAt: Date;
 
   @Prop({ type: String, required: false })
-  firstName?: string;
-
-  @Prop({ type: String, required: false })
-  lastName?: string;
+  name?: string;
 
   @Prop({ type: Date, required: false })
-  birthDate?: Date;
+  date_of_birth?: Date;
 
   @Prop({ type: Date, required: false })
-  lastLogin: Date;
+  last_login: Date;
 
   @Prop({ type: Boolean, default: false })
-  isOnline: boolean;
+  is_online: boolean;
 
   @Prop({ type: Number, default: 0 })
-  noOfTries: number;
+  no_of_tries: number;
   @Prop({
     type: [{ title:String , address:String }],
     required: false,
@@ -150,6 +147,12 @@ export class Rider extends Document {
   };
   @Prop({type:{lat: String, long: String}})
   current_location:{lat:string,long:string} 
+   
+  @Prop({type:String,required:false}) 
+  availability_status?:string
+
+ @Prop({type:Boolean,required:false})
+ is_deleted:boolean 
 
   @Prop({ type: Date, required: false })
   createdAt: Date;
