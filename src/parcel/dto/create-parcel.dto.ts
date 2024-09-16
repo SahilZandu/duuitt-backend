@@ -103,4 +103,18 @@ amount:number
 @IsOptional()
 distance?:number
 
+@IsOptional()
+@IsEnum(['cash','online'],{message:"Payment mode must be one of the following values: cash , online"})
+payment_mode: string;
+
+@IsOptional()
+@IsEnum([1,2,3,4,5])
+rating_to_rider?:number
+
+@IsOptional()
+rating_review?:string
+
+@IsOptional()
+tracking_id?:string
+
 }
