@@ -3,7 +3,7 @@ import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Parcel } from './schema/parcel.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
-import {ObjectId} from "mongodb"
+import {getDistance} from "src/common/utilities/locationService"
 @Injectable()
 export class ParcelService {
   constructor(
@@ -68,6 +68,22 @@ export class ParcelService {
         totalPages: Math.ceil(total / limit),
       };
   }
-  
+  async riderAcceptOrder(riderAcceptOrderDto,rider_id){
+    return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id)},{
+      $set:{"rider_id":new mongoose.Types.ObjectId(rider_id),
+            "status":riderAcceptOrderDto.status}
+     })
+  }
+  async UpdateOrderStatus(id,rider_id,status){
+    return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
+       "rider_id":new mongoose.Types.ObjectId(rider_id)
+     },{
+       $set:{ "status":status }
+     })
+   }  
+async getRemainingDistence(parcel_id,rider_id,customer_id){
+ 
+
+}  
 
 }

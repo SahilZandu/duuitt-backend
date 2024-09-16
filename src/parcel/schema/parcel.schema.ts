@@ -5,6 +5,9 @@ export class Parcel extends Document {
   // @Prop({ type: mongoose.Schema.Types.ObjectId, required: true })
   // _id: mongoose.Schema.Types.ObjectId;
 
+  @Prop({ type: mongoose.Schema.Types.ObjectId })
+  rider_id?: mongoose.Schema.Types.ObjectId=null;
+
   @Prop({ type: Number, required: true })
   weight: number;
 
@@ -33,7 +36,14 @@ export class Parcel extends Document {
 
   @Prop({ type: Date, default: Date.now })
   updatedAt: Date;
+
+  @Prop({type:{}, required:true})
+  bill_detail:{"delivery_fee":number,"discount":number,"platform_fee":number,"gst":number}
+
+  @Prop({ type: String,default:'pending', enum: ['pending', 'accepted', 'rejected', 'delivered'] })
+  status: string='pending';
 }
+
 
 // Create a Mongoose schema from the Parcel class
 export const ParcelSchema = SchemaFactory.createForClass(Parcel);

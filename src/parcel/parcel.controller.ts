@@ -8,12 +8,17 @@ import {
   Param,
   Delete,
   HttpStatus,
-  Query
+  Query,
+  UseGuards
 } from '@nestjs/common';
 import { ParcelService } from './parcel.service';
 import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import {_500_error} from "../common/utilities/500"
+import {Roles} from "../common/decorators/roles/roles.decorator"
+import {Role} from "../common/Enums/role.enum"
+import {RolesGuard} from "../common/guards/roles/roles.guard"
+import {RiderAcceptOrderDto} from "../parcel/dto/rider-accept-order.dto"
 @Controller('parcels')
 export class ParcelController {
   constructor(private readonly parcelService: ParcelService) {}
@@ -114,5 +119,58 @@ export class ParcelController {
        statusCode:HttpStatus.OK,
        "data":data
      }
+  }
+  // @Post('/update-order-status/')
+  // @Roles(Role.RIDER)
+  // @UseGuards(RolesGuard)
+  // async UpdateOrderStatus(@Body() updateParcelOrderDto:ParceOrderStatusDto,@Req() request:any){
+  //    try{
+  //        let data= await this.parcelOrdersService.UpdateOrderStatus(updateParcelOrderDto._id,
+  //         request.user.id,updateParcelOrderDto.status,
+  //         ); 
+  //        return {
+  //           statusCode:200,
+  //           "status":"success",
+  //           message:"Parcel order's status updated",
+  //           data:data
+  //        }
+  //       }
+  //    catch(error){
+  //       return _500_error;
+  //    }
+  
+  //   }
+ 
+  @Post('/rider-accept-order')
+  @Roles(Role.RIDER)
+  @UseGuards(RolesGuard)
+  async  riderAcceptOrder(@Body() riderAcceptOrderDto:RiderAcceptOrderDto,@Req() request:any){
+    try{
+     let data= await this.parcelService.riderAcceptOrder(riderAcceptOrderDto,request.user.id);
+      return {
+         statusCode:200,
+         status:"success",
+         message:"Rider accepted the order",
+         data:data
+      }
+    }
+    catch(error){
+      console.log(error);
+      return _500_error;
+    }
+  } 
+  @Post('get-remaining-diatence')
+  async getRemainingDistence(@Body() body:{parcel_id:string,rider_id:string},@Req() request:any ){
+    try{
+         let data=await this.parcelService.getRemainingDistence(body.parcel_id,body.rider_id,request.user.id);  
+         return {
+          statusCode:200,
+          status:"success",
+          messsage:"Rider's location updated"
+         }
+        }
+    catch(error){
+      return _500_error;
+    }
   }
 }

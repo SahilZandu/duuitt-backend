@@ -26,13 +26,24 @@ class AddressDto{
    @IsNotEmpty()
    phone:number
 
-   @IsObject()
+  @IsObject()
   @ValidateNested()
   @Type(() => GeoLocation) // Use class-transformer to convert plain object to GeoLocationDto
   geo_location: GeoLocation;
 
   }
 class BillDetail{
+  @IsNotEmpty()
+  delivery_fee:number
+
+  @IsNotEmpty()
+  discount:number
+
+  @IsNotEmpty()
+  platform_fee:number
+
+  @IsNotEmpty()
+  gst:number
 
 }
 export class CreateParcelDto {
@@ -75,7 +86,15 @@ type:string;
   @Type(()=>AddressDto)
   receiver_address:AddressDto
 
- 
+ @IsObject({message:"Bill detail should be object"})
+ @ValidateNested()
+ @Type(()=>BillDetail)
+ bill_detail:BillDetail
 
-  
+@IsOptional()
+rider_id:string=null 
+@IsNotEmpty()
+@IsEnum(['pending', 'accepted', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
+status: string='pending';
+
 }
