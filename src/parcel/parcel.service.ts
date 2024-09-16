@@ -13,7 +13,7 @@ export class ParcelService {
 
         let detail=createParcelDto.billing_detail;
         console.log("detail----",detail)
-         let amount=((detail.delivery_fee+detail.platform_fee-detail.discount)*detail.gst)/100;
+         let amount=((detail.delivery_fee+detail.platform_fee-detail.discount)*18)/100;
          createParcelDto.total_amount=amount;
         console.log("test",createParcelDto); 
         let data=await  new this.Parcel({...createParcelDto,"customer_id":request.user.id}).save()
