@@ -11,11 +11,17 @@ export class ParcelService {
   ) {}
   async create(createParcelDto: any, request: any) {
 
-        let detail=createParcelDto.billing_detail;
-        console.log("detail----",detail)
-         let amount=((detail.delivery_fee+detail.platform_fee-detail.discount)*18)/100;
-         createParcelDto.total_amount=amount;
-        console.log("test",createParcelDto); 
+      let sender_address= createParcelDto.sender_address.geo_location;
+      let receiver_address=createParcelDto.receiver_address.geo_location;
+      
+      let distance =await this.getRemainingDistence(sender_address.lat,sender_address.lng,receiver_address.lat,receiver_address.lng);
+        console.log(distance);  
+        distance=distance/1000;
+      let detail=createParcelDto.billing_detail;
+      let amount=detail.delivery_fee*distance +detail.platform_fee-detail.discount;
+       amount=amount+((amount)*18)/100;
+         createParcelDto.total_amount=Math.round(amount);
+         createParcelDto.distance=distance;
         let data=await  new this.Parcel({...createParcelDto,"customer_id":request.user.id}).save()
         return await data;
     
@@ -79,17 +85,29 @@ export class ParcelService {
             "status":riderAcceptOrderDto.status}
      })
   }
-  async UpdateOrderStatus(id,rider_id,status){
-    return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
+  async UpdateOrderStatus(updateParcelOrderDto,rider_id){
+    return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
        "rider_id":new mongoose.Types.ObjectId(rider_id)
      },{
-       $set:{ "status":status }
+       $set:{ "status":updateParcelOrderDto.status }
      })
    }  
 async getRemainingDistence(lat1,lng1,lat2,lng2){
 
   let data= await getDistance(lat1,lng1,lat2,lng2)
  return Math.round((data))
+}
+async cancelOrder(cancelParcelOrderDto: any, user_id) {
+  try{
+    let data=await this.Parcel.findOneAndUpdate({
+      "_id":new mongoose.Types.ObjectId(user_id)
+     },
+    {$set:{...cancelParcelOrderDto}},{ new: true }).exec();
+    return data;
+  }
+  catch(e){
+    console.log("error", e);
+  }    
 }  
 
 }

@@ -99,4 +99,8 @@ status: string='pending';
 
 @IsOptional()
 amount:number
+
+@IsOptional()
+distance?:number
+
 }

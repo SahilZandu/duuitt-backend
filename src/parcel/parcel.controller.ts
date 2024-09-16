@@ -19,6 +19,8 @@ import {Roles} from "../common/decorators/roles/roles.decorator"
 import {Role} from "../common/Enums/role.enum"
 import {RolesGuard} from "../common/guards/roles/roles.guard"
 import {RiderAcceptOrderDto} from "../parcel/dto/rider-accept-order.dto"
+import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
+
 @Controller('parcels')
 export class ParcelController {
   constructor(private readonly parcelService: ParcelService) {}
@@ -121,26 +123,24 @@ export class ParcelController {
        "data":data
      }
   }
-  // @Post('/update-order-status/')
-  // @Roles(Role.RIDER)
-  // @UseGuards(RolesGuard)
-  // async UpdateOrderStatus(@Body() updateParcelOrderDto:ParceOrderStatusDto,@Req() request:any){
-  //    try{
-  //        let data= await this.parcelOrdersService.UpdateOrderStatus(updateParcelOrderDto._id,
-  //         request.user.id,updateParcelOrderDto.status,
-  //         ); 
-  //        return {
-  //           statusCode:200,
-  //           "status":"success",
-  //           message:"Parcel order's status updated",
-  //           data:data
-  //        }
-  //       }
-  //    catch(error){
-  //       return _500_error;
-  //    }
+  @Post('/update-order-status/')
+  @Roles(Role.RIDER)
+  @UseGuards(RolesGuard)
+  async UpdateOrderStatus(@Body() updateParcelOrderDto:RiderAcceptOrderDto,@Req() request:any){
+     try{
+         let data= await this.parcelService.UpdateOrderStatus(updateParcelOrderDto,request.user.id); 
+         return {
+            statusCode:200,
+            "status":"success",
+            message:"Parcel order's status updated",
+            data:data
+         }
+        }
+     catch(error){
+        return _500_error;
+     }
   
-  //   }
+    }
  
   @Post('/rider-accept-order')
   @Roles(Role.RIDER)
@@ -158,6 +158,24 @@ export class ParcelController {
     catch(error){
       console.log(error);
       return _500_error;
+    }
+  }
+  @Post('cancel')
+  async cancel(
+    @Body() cancelParcelOrderDto: CancelParcelOrderDto,
+    @Req() request: any,
+  ) {
+    try {
+      await this.parcelService.cancelOrder(cancelParcelOrderDto, request.user.id);
+      return {
+        statusCode: 200,
+        data: [],
+        status: 'success',
+        code: 200,
+        message: 'Order canceled successsfully',
+      };
+    } catch (error) {
+     return _500_error;
     }
   } 
   @Post('get-remaining-diatence')

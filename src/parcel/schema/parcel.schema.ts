@@ -45,6 +45,9 @@ export class Parcel extends Document {
 
   @Prop({type:Number, required:false})
   total_amount?:number=null
+
+  @Prop({type:Number, required:false})
+  distance?:number=null
 }
 
 
