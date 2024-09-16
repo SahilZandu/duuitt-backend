@@ -4,6 +4,7 @@ import { Parcel } from './schema/parcel.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import {getDistance} from "src/common/utilities/locationService"
+import { _500_error } from 'src/common/utilities/500';
 @Injectable()
 export class ParcelService {
   constructor(
@@ -86,11 +87,22 @@ export class ParcelService {
      })
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
-    return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-       "rider_id":new mongoose.Types.ObjectId(rider_id)
-     },{
-       $set:{ "status":updateParcelOrderDto.status }
-     })
+      
+    if(updateParcelOrderDto.status=='cancelled'){
+      return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+      "rider_id":new mongoose.Types.ObjectId(rider_id)
+    },{
+      $set:{ "status":updateParcelOrderDto.status,"order_cancel_by":"rider"}
+    })
+      }
+      else{
+        return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+        "rider_id":new mongoose.Types.ObjectId(rider_id)
+      },{
+        $set:{ "status":updateParcelOrderDto.status}
+      })
+      }
+
    }  
 async getRemainingDistence(lat1,lng1,lat2,lng2){
 
@@ -99,14 +111,17 @@ async getRemainingDistence(lat1,lng1,lat2,lng2){
 }
 async cancelOrder(cancelParcelOrderDto: any, user_id) {
   try{
+    console.log(cancelParcelOrderDto,user_id);
     let data=await this.Parcel.findOneAndUpdate({
-      "_id":new mongoose.Types.ObjectId(user_id)
+      "_id":new mongoose.Types.ObjectId(cancelParcelOrderDto.parcel_id),
+      "customer_id":new mongoose.Types.ObjectId(user_id),
+      "status":{$ne:"cancelled"}
      },
-    {$set:{...cancelParcelOrderDto}},{ new: true }).exec();
+    {$set:{...cancelParcelOrderDto}},{ new: true});
     return data;
   }
   catch(e){
-    console.log("error", e);
+    return _500_error;
   }    
 }  
 

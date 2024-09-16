@@ -160,16 +160,18 @@ export class ParcelController {
       return _500_error;
     }
   }
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
   @Post('cancel')
   async cancel(
     @Body() cancelParcelOrderDto: CancelParcelOrderDto,
     @Req() request: any,
   ) {
     try {
-      await this.parcelService.cancelOrder(cancelParcelOrderDto, request.user.id);
+      let data=await this.parcelService.cancelOrder(cancelParcelOrderDto, request.user.id);
       return {
         statusCode: 200,
-        data: [],
+        data: data,
         status: 'success',
         code: 200,
         message: 'Order canceled successsfully',

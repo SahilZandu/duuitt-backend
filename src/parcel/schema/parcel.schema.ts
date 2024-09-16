@@ -40,7 +40,7 @@ export class Parcel extends Document {
   @Prop({type:{}, required:true})
   billing_detail:{"delivery_fee":number,"discount":number,"platform_fee":number,"gst":number}
 
-  @Prop({ type: String,default:'pending', enum: ['pending', 'accepted', 'rejected', 'delivered'] })
+  @Prop({ type: String,default:'pending', enum: ['pending', 'accepted', 'rejected', 'delivered',"cancelled"] })
   status: string='pending';
 
   @Prop({type:Number, required:false})
@@ -48,6 +48,12 @@ export class Parcel extends Document {
 
   @Prop({type:Number, required:false})
   distance?:number=null
+
+  @Prop({ type: String, default:null ,enum: ['customer', 'rider'] })
+  order_cancel_by?: string;
+
+  @Prop({ type: String ,default:null})
+  reason_of_cancellation?: string;
 }
 
 
