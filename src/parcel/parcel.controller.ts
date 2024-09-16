@@ -20,6 +20,7 @@ import {Role} from "../common/Enums/role.enum"
 import {RolesGuard} from "../common/guards/roles/roles.guard"
 import {RiderAcceptOrderDto} from "../parcel/dto/rider-accept-order.dto"
 import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
+import {RatingToRiderDto} from "./dto/rating-to-rider.dto"
 
 @Controller('parcels')
 export class ParcelController {
@@ -180,6 +181,24 @@ export class ParcelController {
      return _500_error;
     }
   } 
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
+  @Post('rate-to-rider')
+  async RateToRider(@Body() ratingToRiderDto:RatingToRiderDto,@Req() request:any){
+    try{
+     let data= await this.parcelService.RateToRider(ratingToRiderDto,request.user.id);
+     return {
+      statusCode: 200,
+      data: data,
+      status: 'success',
+      code: 200,
+      message: 'Rating and review given successfully',
+    };
+    }
+    catch(error){
+     return _500_error;
+    }
+  }  
   @Post('get-remaining-diatence')
   async getRemainingDistence(@Body() body:{lat1:string,lng1:string,lat2:string,lng2:string}){
     try{

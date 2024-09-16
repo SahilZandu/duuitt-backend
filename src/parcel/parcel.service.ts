@@ -109,6 +109,19 @@ async getRemainingDistence(lat1,lng1,lat2,lng2){
   let data= await getDistance(lat1,lng1,lat2,lng2)
  return Math.round((data))
 }
+
+async RateToRider(ratingToRiderDto:any,customer_id){
+  return  await this.Parcel.findOneAndUpdate(
+   {
+   "_id":new mongoose.Types.ObjectId(ratingToRiderDto.parcel_id),
+   "customer_id":new mongoose.Types.ObjectId(customer_id),
+   "rider_id":new mongoose.Types.ObjectId(ratingToRiderDto.rider_id),
+  "rating_to_rider":null
+  },
+ { $set:{...ratingToRiderDto}},{new:true});
+   
+}
+
 async cancelOrder(cancelParcelOrderDto: any, user_id) {
   try{
     console.log(cancelParcelOrderDto,user_id);
