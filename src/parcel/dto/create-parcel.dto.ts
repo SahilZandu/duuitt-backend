@@ -89,7 +89,7 @@ type:string;
  @IsObject({message:"Bill detail should be object"})
  @ValidateNested()
  @Type(()=>BillDetail)
- bill_detail:BillDetail
+ billing_detail:BillDetail
 
 @IsOptional()
 rider_id:string=null 
@@ -97,4 +97,6 @@ rider_id:string=null
 @IsEnum(['pending', 'accepted', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
 status: string='pending';
 
+@IsOptional()
+amount:number
 }

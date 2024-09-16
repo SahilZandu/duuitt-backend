@@ -11,6 +11,11 @@ export class ParcelService {
   ) {}
   async create(createParcelDto: any, request: any) {
 
+        let detail=createParcelDto.billing_detail;
+        console.log("detail----",detail)
+         let amount=((detail.delivery_fee+detail.platform_fee-detail.discount)*detail.gst)/100;
+         createParcelDto.total_amount=amount;
+        console.log("test",createParcelDto); 
         let data=await  new this.Parcel({...createParcelDto,"customer_id":request.user.id}).save()
         return await data;
     
@@ -81,9 +86,10 @@ export class ParcelService {
        $set:{ "status":status }
      })
    }  
-async getRemainingDistence(parcel_id,rider_id,customer_id){
- 
+async getRemainingDistence(lat1,lng1,lat2,lng2){
 
+  let data= await getDistance(lat1,lng1,lat2,lng2)
+ return Math.round((data))
 }  
 
 }

@@ -38,10 +38,13 @@ export class Parcel extends Document {
   updatedAt: Date;
 
   @Prop({type:{}, required:true})
-  bill_detail:{"delivery_fee":number,"discount":number,"platform_fee":number,"gst":number}
+  billing_detail:{"delivery_fee":number,"discount":number,"platform_fee":number,"gst":number}
 
   @Prop({ type: String,default:'pending', enum: ['pending', 'accepted', 'rejected', 'delivered'] })
   status: string='pending';
+
+  @Prop({type:Number, required:false})
+  total_amount?:number=null
 }
 
 

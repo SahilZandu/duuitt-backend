@@ -37,6 +37,7 @@ export class ParcelController {
         };
       }
       catch(error){
+        console.log("eror--",error);
         return _500_error;
       }
 
@@ -160,17 +161,20 @@ export class ParcelController {
     }
   } 
   @Post('get-remaining-diatence')
-  async getRemainingDistence(@Body() body:{parcel_id:string,rider_id:string},@Req() request:any ){
+  async getRemainingDistence(@Body() body:{lat1:string,lng1:string,lat2:string,lng2:string}){
     try{
-         let data=await this.parcelService.getRemainingDistence(body.parcel_id,body.rider_id,request.user.id);  
+         let data=await this.parcelService.getRemainingDistence(body.lat1,body.lng1,body.lat2,body.lng2);  
          return {
           statusCode:200,
           status:"success",
-          messsage:"Rider's location updated"
+          data:data,
+          messsage:"Distence difference"
          }
         }
     catch(error){
+      
       return _500_error;
     }
+  
   }
 }
