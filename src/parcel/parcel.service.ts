@@ -5,10 +5,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import {getDistance} from "src/common/utilities/locationService"
 import { _500_error } from 'src/common/utilities/500';
+import { RidersService } from 'src/riders/riders.service';
 @Injectable()
 export class ParcelService {
   constructor(
-  @InjectModel('Parcel') private readonly Parcel:Model<Parcel>
+    @InjectModel('Parcel') private readonly Parcel:Model<Parcel>,
+    private readonly riderService:RidersService,
+  
+  
   ) {}
   async create(createParcelDto: any, request: any) {
 
@@ -36,8 +40,15 @@ export class ParcelService {
     return await this.Parcel.findById({"_id":new mongoose.Types.ObjectId(id),"id":customer_id})
   }
 
-  update(id: number, updateParcelDto: UpdateParcelDto,customer_id) {
-    return `This action updates a #${id} parcel`;
+  async update(id,data,customer_id) {
+       await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
+       "customer_id":new mongoose.Types.ObjectId(customer_id)},
+       {
+        $set:{"payment_mode":data.payment_mode}
+       },{
+        new:true
+       }
+      )
   }
 
   remove(id: number) {
@@ -137,5 +148,26 @@ async cancelOrder(cancelParcelOrderDto: any, user_id) {
     return _500_error;
   }    
 }  
+
+async findRiderInRange(findRiderDto){
+
+  let riders = await this.riderService.allRidersWithoutPagination();
+  const output = await Promise.all(
+    riders.map(async (data) => {
+      let distance = await this.getRemainingDistence(
+        findRiderDto.geo_location.lat,
+        findRiderDto.geo_location.lng,
+        data?.geo_location?.lat ? data.geo_location.lat:0,
+        data?.geo_location?.lng?data.geo_location.lng:0
+      );
+      return {"rider_id":data._id,
+              "distance":Math.round(distance/1000),
+              "geo_location":data.geo_location?data.geo_location:{lat:null,lng:null}
+            }
+    })
+  );
+  return output;
+ 
+}
 
 }

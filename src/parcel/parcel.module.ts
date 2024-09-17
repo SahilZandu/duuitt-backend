@@ -1,15 +1,15 @@
 import { Module } from '@nestjs/common';
 import { ParcelService } from './parcel.service';
-import { CustomerService } from '../customer/customer.service';
 import { ParcelController } from './parcel.controller';
 import { ParcelSchema } from './schema/parcel.schema';
 import { Customer } from '../customer/schemas/customer.schema';
-import { EmailService } from 'src/common/utilities/send_emails';
 import { MongooseModule } from '@nestjs/mongoose';
+import {RidersModule} from "../riders/riders.module"
 @Module({
   controllers: [ParcelController],
   providers: [ParcelService],
   imports: [
+    RidersModule,
     MongooseModule.forFeature([
       { name: 'Parcel', schema: ParcelSchema },
       { name: 'Customer', schema: Customer },

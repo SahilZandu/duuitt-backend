@@ -20,5 +20,6 @@ import { CustomerService } from '../customer/customer.service';
   ],
   controllers: [RidersController],
   providers: [RidersService,JwtService, CustomerService,EmailService,LocalStrategy,JwtStrategy,AuthService],
+  exports: [RidersService],
 })
 export class RidersModule {}

@@ -101,6 +101,9 @@ export class RidersService {
       totalPages: Math.ceil(total / limit),
     };
   }
+  async allRidersWithoutPagination(){
+   return  await this.riderModel.find({"is_deleted":false,"is_online":true,"availability_status":"available"})
+  }
 
   async findOne(id: string) {
     const rider = await this.riderModel

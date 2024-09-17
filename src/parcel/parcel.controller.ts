@@ -21,6 +21,7 @@ import {RolesGuard} from "../common/guards/roles/roles.guard"
 import {RiderAcceptOrderDto} from "../parcel/dto/rider-accept-order.dto"
 import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
 import {RatingToRiderDto} from "./dto/rating-to-rider.dto"
+import {FindRiderDto} from "./dto/find-rider.dto"
 
 @Controller('parcels')
 export class ParcelController {
@@ -110,7 +111,7 @@ export class ParcelController {
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
   update(@Param('id') id: string, @Body() updateParcelDto: UpdateParcelDto,@Req() request:any) {
-    return this.parcelService.update(+id, updateParcelDto, request.user.id);
+    return this.parcelService.update(+id,updateParcelDto,request.user.id);
   }
 
   @Delete(':id')
@@ -163,7 +164,7 @@ export class ParcelController {
       return _500_error;
     }
   }
-  @Roles(Role.CUSTOMER)
+  @Roles(Role.CUSTOMER,Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('cancel')
   async cancel(
@@ -220,7 +221,21 @@ export class ParcelController {
   }
   
   @Post('find-rider')
-  async FindRider(){
+  async FindRider(@Body() findRiderDto:FindRiderDto,@Req() request:any){
+    try{
+      let data=await this.parcelService.findRiderInRange(findRiderDto);
+      await this.parcelService.update(findRiderDto.parcel_id,findRiderDto,request.user.id);
+       return {
+        statusCode:200,
+        data:data,
+        status:"success",
+        "message":"success"
+       }
+    }
+    catch(error){
+      console.log(error);
+      return _500_error;
+    }
 
   }
 
