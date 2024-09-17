@@ -160,8 +160,11 @@ async findRiderInRange(findRiderDto){
         data?.geo_location?.lat ? data.geo_location.lat:0,
         data?.geo_location?.lng?data.geo_location.lng:0
       );
+       distance=Number(distance)
+        let d="";
+        d=(distance/1000).toFixed(2)
       return {"rider_id":data._id,
-              "distance":Math.round(distance/1000),
+              "distance":d,
               "geo_location":data.geo_location?data.geo_location:{lat:null,lng:null}
             }
     })
