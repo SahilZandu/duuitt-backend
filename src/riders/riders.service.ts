@@ -269,7 +269,10 @@ export class RidersService {
           return "OTP_VERIFIED"
       } 
        let req={user:customer,"body":{"type":"rider"}}
-      let token= await this.authService.login(req)
+
+       request.user=customer;
+      request.body.type="rider"
+      let token= await this.authService.login(request)
        return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
     }
    

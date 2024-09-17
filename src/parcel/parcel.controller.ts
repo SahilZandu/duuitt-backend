@@ -107,8 +107,10 @@ export class ParcelController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateParcelDto: UpdateParcelDto) {
-    return this.parcelService.update(+id, updateParcelDto);
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
+  update(@Param('id') id: string, @Body() updateParcelDto: UpdateParcelDto,@Req() request:any) {
+    return this.parcelService.update(+id, updateParcelDto, request.user.id);
   }
 
   @Delete(':id')
@@ -199,7 +201,7 @@ export class ParcelController {
      return _500_error;
     }
   }  
-  @Post('get-remaining-diatence')
+  @Post('get-remaining-distance')
   async getRemainingDistence(@Body() body:{lat1:string,lng1:string,lat2:string,lng2:string}){
     try{
          let data=await this.parcelService.getRemainingDistence(body.lat1,body.lng1,body.lat2,body.lng2);  
@@ -216,4 +218,10 @@ export class ParcelController {
     }
   
   }
+  
+  @Post('find-rider')
+  async FindRider(){
+
+  }
+
 }

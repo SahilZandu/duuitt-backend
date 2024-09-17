@@ -24,18 +24,13 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
   ): Promise<any> {
     const { type } = req.body;
     let user;
-     console.log("which will work first local strategy " );
     if (this.isEmail(username)) {
       if (!password) {
         throw new UnauthorizedException(
           'Password is required for email login.',
         );
       }
-      user = await this.authService.validateCustomerByEmail(
-        type,
-        username,
-        password,
-      );
+      user = await this.authService.validateCustomerByEmail(type,username,password);
     } else {
       user = await this.authService.validateCustomerByPhone(type, username);
     }

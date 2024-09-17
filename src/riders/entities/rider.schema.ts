@@ -1,6 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 
+@Schema({ _id: false }) // Disable _id for this schema
+export class GeoLocation {
+  @Prop({ type: String, required: false })
+  lat?: string;
+
+  @Prop({ type: String, required: false })
+  lng?: string;
+}
 @Schema({ collection: 'riders', timestamps: true })
 export class Rider extends Document {
   @Prop({ type: Number, required: false })
@@ -150,6 +158,9 @@ export class Rider extends Document {
    
   @Prop({type:String,required:false}) 
   availability_status?:string
+
+  @Prop({ type: GeoLocation, required: false })
+  geo_location?: GeoLocation;
 
  @Prop({type:Boolean,required:false})
  is_deleted:boolean 

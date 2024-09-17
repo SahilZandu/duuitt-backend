@@ -58,6 +58,9 @@ export class CreateRiderDto {
   availability_status:string='available';
 
   @IsOptional()
+  geo_location:{"lat":string,"lng":string}
+  
+  @IsOptional()
   @IsBoolean()
   is_deleted:boolean=false;
 }

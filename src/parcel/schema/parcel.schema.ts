@@ -55,7 +55,7 @@ export class Parcel extends Document {
   @Prop({ type: String ,default:null})
   reason_of_cancellation?: string;
 
-  @Prop({type:String ,defaut:null})
+  @Prop({type:String ,defaut:null,enum:['online','cash']})
   payment_mode?:string
 
   @Prop({type:Number,default:null,enum:[1,2,3,4,5]})

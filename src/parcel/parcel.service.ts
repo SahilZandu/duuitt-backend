@@ -36,7 +36,7 @@ export class ParcelService {
     return await this.Parcel.findById({"_id":new mongoose.Types.ObjectId(id),"id":customer_id})
   }
 
-  update(id: number, updateParcelDto: UpdateParcelDto) {
+  update(id: number, updateParcelDto: UpdateParcelDto,customer_id) {
     return `This action updates a #${id} parcel`;
   }
 

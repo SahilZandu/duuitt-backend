@@ -30,11 +30,12 @@ export class CreateCustomerDto {
   @IsOptional()
   @IsDate()
   lastLogin?: Date;
-  
  
-
   @IsOptional({ message: 'Password cannot be empty' })
   @IsString({ message: 'Password must be a string' })
   @Length(6, 50)
   password?: string;
+
+  @IsOptional()
+  geo_location:{"lat":string,"lng":string}
 }

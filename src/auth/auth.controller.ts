@@ -15,7 +15,7 @@ export class AuthController {
     let data= await this.authService.login(req);
     
      return {
-        statusCode:HttpStatus.OK,
+        statusCode:200,
         data:data,
         status:"success",
         message:"Otp send successfully"

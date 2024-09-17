@@ -32,7 +32,6 @@ export class AuthService {
       }
     } else if (type === 'rider') {
       const rider = await this.riderService.findOneByPhone(phone);
-
       if (rider) {
         // Returning the rider without the password
         const { password, ...result } = rider;
@@ -42,17 +41,10 @@ export class AuthService {
     }
     return null;
   }
-  async validateCustomerByEmail(
-    type: string,
-    email: string,
-    password: string,
-  ): Promise<any> {
+  async validateCustomerByEmail(type: string,email: string,password: string,): Promise<any> {
     if (type === 'customer') {
       const customer = await this.customerService.findOneByEmail(email);
-      if (
-        customer &&
-        (await this.validatePassword(customer.password, password))
-      ) {
+      if (customer &&(await this.validatePassword(customer.password, password))) {
         // Returning the customer without the password
         const { password, ...result } = customer;
         return result;
@@ -98,7 +90,7 @@ export class AuthService {
              [customer.phone ? 'phone' : 'email']:
                customer.phone || customer.email,
            },
-           { lastLogin: new Date() },
+           { lastLogin: new Date(),geo_location:req.body.geo_location },
          );
          return token;
        } 
@@ -121,7 +113,7 @@ export class AuthService {
            {
              [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
            },
-           { lastLogin: new Date() },
+           { lastLogin: new Date(), geo_location:req.body.geo_location },
          );
          req.user.token = token;
          return  token

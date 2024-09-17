@@ -34,7 +34,10 @@ export class Customer extends Document {
     required: false,
   })
   addresses:{name:string,phone:number,title:string,address:string,address_detail:string,landmark:string,location_id:string,geo_location:{lat:string,lng:string}}
-  
+
+  @Prop({type:{lat:String,lng:String},required:false})
+  geo_location?:{lat:string,lng:string}
+
   createdAt: Date;
 
   updatedAt: Date;
