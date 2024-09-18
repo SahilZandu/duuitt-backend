@@ -150,7 +150,6 @@ async cancelOrder(cancelParcelOrderDto: any, user_id) {
 }  
 
 async findRiderInRange(findRiderDto){
-
   let riders = await this.riderService.allRidersWithoutPagination();
   const output = await Promise.all(
     riders.map(async (data) => {
@@ -171,6 +170,43 @@ async findRiderInRange(findRiderDto){
   );
   return output;
  
+}
+
+async parcelsList(){
+
+  return await this.Parcel.aggregate([
+   {
+    $match:{"status":"pending"}
+   },
+    {
+    $lookup:{
+      from:"customers",
+      localField:"customer_id",
+      foreignField:"_id",
+      as:"customer"
+    }
+   },
+   {
+    $project:{
+      "_id":1,
+      "weight":1,
+      "type":1,
+      quanity:1,
+      sender_address:1,
+      receiver_address:1,
+      billing_detail:1,
+      total_amount:1,
+      distance:1,
+      customer:{
+        name:1,
+        email:1,
+        phone:1
+      }
+      
+    }
+   }
+  ])
+
 }
 
 }

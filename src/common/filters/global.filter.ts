@@ -16,7 +16,6 @@ export class GlobalFilter<T> implements ExceptionFilter {
           message=res.message;
          }
      }   
-
       response.json({
         statusCode:exception.getStatus() || 500,
         message: message|| 'Something went wrong',

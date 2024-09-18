@@ -91,7 +91,7 @@ export class ParcelController {
      }
 }
 
-  @Get(':id')
+  @Get('/info')
   async findOne(@Param('id') id: string, @Req() request:any) {
   
     try{
@@ -238,5 +238,23 @@ export class ParcelController {
     }
 
   }
+
+  @Get('/list')
+  async ParcelListWithInfo(){
+     try{
+         let data= await this.parcelService.parcelsList();
+         return {
+           statusCode:200,
+           status:"success",
+           data:data,
+           message:"Parcel information fetched successfully"
+         }
+        }
+     catch(error){
+       console.log(error);
+       return _500_error;
+     }
+  }
+
 
 }
