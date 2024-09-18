@@ -91,7 +91,7 @@ export class ParcelController {
      }
 }
 
-  @Get('/info')
+  @Get('/info/:id')
   async findOne(@Param('id') id: string, @Req() request:any) {
   
     try{
