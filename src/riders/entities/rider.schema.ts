@@ -27,7 +27,10 @@ export class Rider extends Document {
   otpExpiresAt: Date;
 
   @Prop({ type: String, required: false })
-  name?: string;
+  first_name?: string;
+
+  @Prop({ type: String, required: false })
+  last_name?: string;
 
   @Prop({ type: Date, required: false })
   date_of_birth?: Date;
@@ -170,6 +173,9 @@ export class Rider extends Document {
 
   @Prop({ type: Date, required: false })
   updatedAt: Date;
+
+ @Prop({type:String,required:false})
+ profile_pic?:string 
 }
 
 export const RiderSchema = SchemaFactory.createForClass(Rider);

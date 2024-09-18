@@ -27,6 +27,8 @@ import { _500_error } from 'src/common/utilities/500';
 import {Roles} from "../common/decorators/roles/roles.decorator"
 import {Role} from "../common/Enums/role.enum"
 import {RolesGuard} from "../common/guards/roles/roles.guard"
+import {RiderProfileDto} from "./dto/rider-profile.dto"
+import {BasicInfoDto} from "./dto/basic-info.dto" 
 @Controller('riders')
 export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
@@ -96,6 +98,33 @@ export class RidersController {
       data: await this.ridersService.getLoggedInRiderInfo(req),
     };
   }
+ 
+  @Post('update-basic-info')
+  async UpdateBasicInfo(@Body() basicInfoDto:BasicInfoDto, @Req() request:any){
+    try{
+
+      let data=await this.ridersService.updateBasicInfo(basicInfoDto,request.user.id)
+      if(data=='ALREADY_EXIST'){
+          return {
+            "statusCode":400,
+            "status":"success",
+            data:null,
+            "message":"Email is already in use"
+          }
+      }
+      return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Rider profile updated successfully"
+      }
+    }
+    catch(error){
+      console.log("error",error);
+      return _500_error;
+    }
+
+  }
 
   @Get('info/:id')
   async findOne(@Param('id') id: string) {
@@ -105,7 +134,7 @@ export class RidersController {
     };
   }
 
-  @Patch('/info:id')
+  @Patch('/info/:id')
   async update(
     @Param('id') id: string,
     @Body() updateRiderDto: UpdateRiderDto,
@@ -376,7 +405,7 @@ export class RidersController {
     }
 
     return {
-      statusCode: HttpStatus.OK,
+      statusCode:200,
       data: await this.ridersService.uploadDocumentFile(
         riderId,
         documentType,
@@ -420,6 +449,77 @@ export class RidersController {
       }
     } 
   }
+
+@Roles(Role.RIDER)
+@UseGuards(RolesGuard)  
+@UseInterceptors(
+  FileInterceptor('file', {
+    storage: diskStorage({
+      destination: (req, file, callback) => {
+        const uploadPath = './uploads/rider/profile';
+        if (!existsSync(uploadPath)) {
+          mkdirSync(uploadPath, { recursive: true });
+        }
+         
+        callback(null, uploadPath);
+      },
+      filename: (req, file, callback) => {
+        const uniqueSuffix =
+          Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const ext = extname(file.originalname);
+        const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+        callback(null, filename);
+      },
+    }),
+    fileFilter: (req, file, callback) => {
+      if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+        return callback(
+          new BadRequestException('Only image files are allowed!'),
+          false,
+        );
+      }
+      callback(null, true);
+    },
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  }),
+)
+@Post('update-profile')
+async updateProfile(@Body() riderProfileDto:RiderProfileDto,@Req() request:any,@UploadedFile() file: Express.Multer.File){
+  try{
+    if (!file) {
+      return {
+        statusCode:400,
+        status:"success",
+        data:null,
+        message:"File not found"
+      }
+    }
+    riderProfileDto.profile_pic= file.path;
+    let data=await this.ridersService.updateProfile(riderProfileDto,request.user.id)
+    let obj= {
+      statusCode:400,
+      message:"",
+      "status":"success",
+      data:null
+     }
+    if(data=="EMAIL_EXIST"){
+       obj.message="Email already exist"
+       return obj
+      } 
+    if(data=="PHONE_EXIST"){
+
+       obj.message="Phone already exist"
+      return obj
+      }
+     obj.message="Profile updated succesfully";
+     obj.data=data;
+     return obj
+  }
+  catch(error){
+    return _500_error
+  }
+
+}
 
   // @Delete(':id')
   // async remove( @Param('id') id: string) { 

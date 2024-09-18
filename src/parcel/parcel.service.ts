@@ -173,7 +173,6 @@ async findRiderInRange(findRiderDto){
 }
 
 async parcelsList(){
-
   return await this.Parcel.aggregate([
    {
     $match:{"status":"pending"}
@@ -184,8 +183,10 @@ async parcelsList(){
       localField:"customer_id",
       foreignField:"_id",
       as:"customer"
-    }
+    },
+
    },
+
    {
     $project:{
       "_id":1,
@@ -201,12 +202,48 @@ async parcelsList(){
         name:1,
         email:1,
         phone:1
-      }
-      
+      },
     }
    }
   ])
 
+}
+async acceptedParcelInfo(parcel_id,customer_id){
+  return await this.Parcel.aggregate([
+   {
+     $match:{"_id":new mongoose.Types.ObjectId(parcel_id),
+             "customer_id": new mongoose.Types.ObjectId(customer_id),
+             "status":"accepted"
+     }
+   },{
+    $lookup:{
+      from:"riders",
+      localField:"rider_id",
+      foreignField:"_id",
+      as:"rider"
+    }
+   },
+   {
+    $project:{
+      "_id":1,
+      "weight":1,
+      "type":1,
+      quanity:1,
+      sender_address:1,
+      receiver_address:1,
+      billing_detail:1,
+      total_amount:1,
+      rider:{
+        name:1,
+        email:1,
+        phone:1,
+        vehical_number:1
+      }
+
+    }
+   }
+
+  ])
 }
 
 }

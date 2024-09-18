@@ -72,7 +72,17 @@ export class RidersService {
       } 
     
   }
-
+ async updateBasicInfo(basicInfoDto,rider_id){
+   if(await this.riderModel.findOne({"email":basicInfoDto.email,"_id":{$ne:rider_id}}))
+    {
+      return "ALREADY_EXIST";
+   }
+   return await this.riderModel.findOneAndUpdate({
+    "_id":new mongoose.Types.ObjectId(rider_id)},
+  {
+    $set:{ ...basicInfoDto }
+  })
+ }
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
     const skip = (page - 1) * limit;
 
@@ -360,5 +370,17 @@ export class RidersService {
   async getAvailaleRiders(){
     return await this.riderModel.find({"is_deleted":false,"is_online":true,"availability_status":'available'})
   }  
+  async updateProfile(riderProfileDto,rider_id){
+    let user= await this.riderModel.findOne({"email":riderProfileDto.email,"_id":{$ne:rider_id}});
+     if(user){
+       return 'EMAIL_EXIST';
+     } 
+    user=await this.riderModel.findOne({"phone":riderProfileDto.phone,"_id":{$ne:rider_id}});
+    if(user){
+     return 'PHONE_EXIST';
+  } 
+   return await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(rider_id)},
+   {$set:riderProfileDto},{new:true});
+   }
 
 }

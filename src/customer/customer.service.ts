@@ -299,8 +299,6 @@ export class CustomerService {
       else{
        return "NOT_EXIST";
       }
-
-    
   }
  async updatePassword(newPassword,confirmPassword,email){
     let customer=await this.findOneByEmail(email);
@@ -450,7 +448,7 @@ export class CustomerService {
     return 'PHONE_EXIST';
  } 
   return await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-  {$set:customerProfileDto},{new:true,upsert:true});
+  {$set:customerProfileDto},{new:true});
   }
   async updateProfileImage(){
     

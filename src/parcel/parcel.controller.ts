@@ -239,7 +239,7 @@ export class ParcelController {
 
   }
 
-  @Get('/list')
+  @Get('/pendind-list')
   async ParcelListWithInfo(){
      try{
          let data= await this.parcelService.parcelsList();
@@ -256,5 +256,29 @@ export class ParcelController {
      }
   }
 
+  @Post('accepted-parcel-info')
+  async AcceptedParcelInfo(@Body() body:any,@Req() request:any){
+     try{
+       if(!body.parcel_id){
+           return {
+            statusCode:400,
+            status:"success",
+            message:"parcel id is required",
+            data:null
+           }           
+       }
+
+        let data=await this.parcelService.acceptedParcelInfo(body.parcel_id,request.user.id);
+        return {
+          statusCode:200,
+          data:data,
+          status:"success",
+          message:"Accepted parcel information"
+        }
+     }
+     catch(error){
+       return _500_error;
+     }
+  }
 
 }

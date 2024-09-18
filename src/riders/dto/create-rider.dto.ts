@@ -63,4 +63,9 @@ export class CreateRiderDto {
   @IsOptional()
   @IsBoolean()
   is_deleted:boolean=false;
+
+  @IsOptional()
+  rating:number=0
+
+
 }
