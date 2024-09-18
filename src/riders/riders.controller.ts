@@ -109,7 +109,7 @@ export class RidersController {
             "statusCode":400,
             "status":"success",
             data:null,
-            "message":"Email is already in use"
+            "message":"Email/Phone is already in use"
           }
       }
       return {

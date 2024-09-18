@@ -73,7 +73,9 @@ export class RidersService {
     
   }
  async updateBasicInfo(basicInfoDto,rider_id){
-   if(await this.riderModel.findOne({"email":basicInfoDto.email,"_id":{$ne:rider_id}}))
+   if(await this.riderModel.findOne({$or:[{"email":basicInfoDto.email,"_id":{$ne:rider_id}},
+   {"phone":basicInfoDto.phone,"_id":{$ne:rider_id}}
+   ]}))
     {
       return "ALREADY_EXIST";
    }
