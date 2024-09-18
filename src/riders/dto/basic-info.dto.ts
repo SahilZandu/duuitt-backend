@@ -14,8 +14,10 @@ export class BasicInfoDto{
 
 
     @IsNotEmpty()    
-    @Validate(GlobalValidation,['IsDateString'],{message:"Date of birth should be in YYYY-mm-dd hh:ii:ss format"})
+    @Validate(GlobalValidation,['IsDateString'],{message:"Date of birth should be in dd-mm-yyyy format"})
     date_of_birth:string
 
-
+    @IsNotEmpty()
+    @Validate(GlobalValidation,['IsNumber'],{"message":"Phone number should be in number"})
+    phone:number    
 }
