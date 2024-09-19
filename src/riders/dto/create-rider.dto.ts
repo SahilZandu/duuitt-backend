@@ -44,8 +44,6 @@ export class CreateRiderDto {
   @IsBoolean()
   is_online?: boolean=true;
 
-  
-
   @IsDateString()
   @IsOptional()
   date_of_birth?: string;
@@ -66,6 +64,15 @@ export class CreateRiderDto {
 
   @IsOptional()
   rating:number=0
+
+  @IsOptional()
+  @IsEnum(['two_whleelar','four_wheelar','three_wheelar'])
+  vehical_type?:string
+
+  @IsOptional()
+  vehical_number?:string
+
+
 
 
 }

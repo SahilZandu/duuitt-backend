@@ -29,11 +29,22 @@ import {Role} from "../common/Enums/role.enum"
 import {RolesGuard} from "../common/guards/roles/roles.guard"
 import {RiderProfileDto} from "./dto/rider-profile.dto"
 import {BasicInfoDto} from "./dto/basic-info.dto" 
+import {VehicalInfo} from "./dto/vehical-info.dto"
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 @Controller('riders')
 export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
 /**********CREATE RIDER API**************/
-  @Public()
+getDto(key){
+  switch(key){
+    case 'vehicle':
+     return VehicalInfo
+    default:
+      return null
+  }
+}   
+@Public()
   @Post()
    async create(@Body() createRiderDto: CreateRiderDto,@Req() request:Request) {
     try{
@@ -291,6 +302,41 @@ export class RidersController {
      }
     }
 
+  }
+  @Post('update-rider')
+  async updateRider(@Body() body:any, @Req() request:any){
+    try{
+      const { key, ...data } = body;
+     let dto=this.getDto(key);
+      if(!dto){
+       let err=_500_error;
+       err.statusCode=400;
+       return err;
+      }
+      const dtoInstance = plainToInstance(dto, data);
+      const errors = await validate(dtoInstance);
+      console.log("errors --",errors);
+      if(errors && errors.length>0){
+        const firstConstraintKey = Object.keys(errors[0].constraints)[0];
+        return {
+          statusCode:400,
+          data:null,
+          message:firstConstraintKey ? errors[0].constraints[firstConstraintKey] : null,
+          status:"faliure"
+        }
+      }
+      let output=await this.ridersService.updateRider(dtoInstance,request.user.id)
+      return {
+        statusCode:200,
+        status:"success",
+        data:output,
+        message:"Vehicle information updated"
+      }
+    }
+    catch(error){
+      console.log(error);
+     return _500_error;
+    }
   }
   @Public()
   @Post('/update-password')

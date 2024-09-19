@@ -133,7 +133,18 @@ export class RidersService {
       return rider;
     }
   }
-
+ async updateRider(vehicleInfoDto,rider_id){
+   return  await this.riderModel.findOneAndUpdate({
+      "_id":new mongoose.Types.ObjectId(rider_id)
+    },
+     {
+      $set:{...vehicleInfoDto}
+     },
+     {
+      new:true
+     }
+  );
+ }
   async update(id: string, updateRiderDto: UpdateRiderDto) {
     const existingRider = await this.riderModel.findById(id).exec();
 

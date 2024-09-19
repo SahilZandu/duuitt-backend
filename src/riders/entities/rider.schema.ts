@@ -176,6 +176,12 @@ export class Rider extends Document {
 
  @Prop({type:String,required:false})
  profile_pic?:string 
+
+ @Prop({type:String,enum:['two_wheeler','three_wheeler','four_wheeler'],required:false})
+ vehicle_type?:string=null
+
+ @Prop({type:String,required:false})
+ vehicle_number?:string=null
 }
 
 export const RiderSchema = SchemaFactory.createForClass(Rider);
