@@ -31,7 +31,9 @@ import {RiderProfileDto} from "./dto/rider-profile.dto"
 import {BasicInfoDto} from "./dto/basic-info.dto" 
 import {VehicalInfo} from "./dto/vehical-info.dto"
 import { plainToInstance } from 'class-transformer';
+import {VehicleLicenseDto} from "./dto/vehicle-license.dto"
 import { validate } from 'class-validator';
+import {FileInterceptorConfig} from "src/common/validations/image"
 @Controller('riders')
 export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
@@ -40,6 +42,8 @@ getDto(key){
   switch(key){
     case 'vehicle':
      return VehicalInfo
+    case 'vehicle_license':
+     return VehicleLicenseDto
     default:
       return null
   }
@@ -306,10 +310,55 @@ getDto(key){
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)  
   @Post('update-rider')
-  async updateRider(@Body() body:any, @Req() request:any){
+  // @UseInterceptors(
+  //   FileInterceptor('file', {
+  //     storage: diskStorage({
+  //       destination: (req:any, file, callback) => {
+  //         let uploadPath=""
+  //         if(req.body.key=='vehicle_license'){
+  //           uploadPath  = "./uploads/rider/"+req.user.id+"/documents/lisence/";
+  //         }
+  //         else{
+  //            uploadPath = './uploads/rider/documents/'+req.user.id;
+  //         }
+
+  //         if (!existsSync(uploadPath)) {
+  //           // Create the directory if it doesn't exist
+  //           mkdirSync(uploadPath, { recursive: true });
+  //         }
+  //         callback(null, uploadPath);
+  //       },
+  //       filename: (req, file, callback) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const ext = extname(file.originalname);
+  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //         callback(null, filename);
+  //       },
+  //     }),
+  //     fileFilter: (req, file, callback) => {
+  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //         return callback(
+  //           new BadRequestException('Only image files are allowed!'),
+  //           false,
+  //         );
+  //       }
+  //       callback(null, true);
+  //     },
+  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //   }),
+  // )
+
+  // @UseInterceptors(
+  //   FileInterceptor('image1', FileInterceptorConfig(req.user.id, req.body.key)),
+  // )
+  // @UseInterceptors(
+  //   FileInterceptor('image2', FileInterceptorConfig(req.user.id, req.body.key)),
+  // )
+  async updateRider(@Body() body:any, files: Express.Multer.File[], @Req() request:any){
     try{
       const { key, ...data } = body;
-     let dto=this.getDto(key);
+     let dto:any=this.getDto(key);
       if(!dto){
        let err=_500_error;
        err.statusCode=400;
@@ -317,7 +366,6 @@ getDto(key){
       }
       const dtoInstance = plainToInstance(dto, data);
       const errors = await validate(dtoInstance);
-      console.log("errors --",errors);
       if(errors && errors.length>0){
         const firstConstraintKey = Object.keys(errors[0].constraints)[0];
         return {

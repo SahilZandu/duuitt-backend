@@ -239,7 +239,7 @@ export class ParcelController {
 
   }
 
-  @Get('/pendind-list')
+  @Get('/pending-list')
   async ParcelListWithInfo(){
      try{
          let data= await this.parcelService.parcelsList();
