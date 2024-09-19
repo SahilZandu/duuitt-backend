@@ -83,7 +83,11 @@ export class RidersService {
     "_id":new mongoose.Types.ObjectId(rider_id)},
   {
     $set:{ ...basicInfoDto }
-  })
+  },
+  {
+    new:true
+  }
+)
  }
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
     const skip = (page - 1) * limit;
