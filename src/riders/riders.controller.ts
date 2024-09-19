@@ -110,7 +110,7 @@ export class RidersController {
             "status":"success",
             data:null,
             "message":"Email/Phone is already in use"
-            
+
           }
       }
       return {
@@ -122,6 +122,7 @@ export class RidersController {
     }
     catch(error){
       console.log("error",error);
+      return error
       return _500_error;
     }
 
