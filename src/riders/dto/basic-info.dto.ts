@@ -14,7 +14,7 @@ export class BasicInfoDto{
 
 
     @IsNotEmpty()    
-    @Validate(GlobalValidation,['IsDateString'],{message:"Date of birth should be in dd-mm-yyyy format"})
+    @Validate(GlobalValidation,['IsDateString'],{message:"Date of birth should be in yyyy-mm-dd format"})
     date_of_birth:string
 
     @IsNotEmpty()
