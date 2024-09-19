@@ -21,6 +21,7 @@ export class ResponseInterceptor implements NestInterceptor {
     return next.handle().pipe(
       map((data) => {
         if(data instanceof HttpException) {
+          return data
           const { statusCode, ...rest } = data.getResponse() as any;
           return {
             statusCode: statusCode || HttpStatus.INTERNAL_SERVER_ERROR,
