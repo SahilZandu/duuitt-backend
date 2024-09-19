@@ -110,6 +110,7 @@ export class RidersController {
             "status":"success",
             data:null,
             "message":"Email/Phone is already in use"
+            
           }
       }
       return {
