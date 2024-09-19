@@ -183,8 +183,8 @@ export class Rider extends Document {
  @Prop({type:String,required:false})
  vehicle_number?:string=null
 
- @Prop({type:Boolean,required:false})
- is_profile_completed?:false
+ @Prop({type:Boolean,required:false, default:false})
+ is_profile_completed?:boolean=false
 
 }
 

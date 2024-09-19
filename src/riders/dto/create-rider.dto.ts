@@ -74,7 +74,7 @@ export class CreateRiderDto {
 
   @IsOptional()
   @IsBoolean()
-  is_profile_completed?:false
+  is_profile_completed?:boolean
 
 
 
