@@ -72,6 +72,10 @@ export class CreateRiderDto {
   @IsOptional()
   vehical_number?:string
 
+  @IsOptional()
+  @IsBoolean()
+  is_profile_completed?:false
+
 
 
 
