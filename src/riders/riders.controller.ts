@@ -303,6 +303,8 @@ getDto(key){
     }
 
   }
+  @Roles(Role.RIDER)
+  @UseGuards(RolesGuard)  
   @Post('update-rider')
   async updateRider(@Body() body:any, @Req() request:any){
     try{
