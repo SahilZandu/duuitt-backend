@@ -7,7 +7,7 @@ export class GlobalFilter<T> implements ExceptionFilter {
     let response = ctx.getResponse();
     let res:any=exception.getResponse();
     let message="";
-   
+    console.log("res in filter", res);
      if(res.message && res.message[0]){
          if(res.message instanceof Array){
            message=res.message[0];
