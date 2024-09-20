@@ -66,7 +66,7 @@ export class CreateRiderDto {
   rating:number=0
 
   @IsOptional()
-  @IsEnum(['two_whleelar','four_wheelar','three_wheelar'])
+  @IsEnum(['bike','scooty'])
   vehical_type?:string
 
   @IsOptional()

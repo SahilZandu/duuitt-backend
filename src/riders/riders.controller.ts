@@ -10,16 +10,18 @@ import {
   HttpStatus,
   Req,
   UploadedFile,
+  UploadedFiles,
   BadRequestException,
   UseInterceptors,
   Request,
-  UseGuards
+  UseGuards,
+  RawBody
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
 import { Public } from 'src/common/decorators/public.decorator';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor ,FileFieldsInterceptor} from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { existsSync, mkdirSync } from 'fs';
@@ -33,8 +35,10 @@ import {VehicalInfo} from "./dto/vehical-info.dto"
 import { plainToInstance } from 'class-transformer';
 import {VehicleLicenseDto} from "./dto/vehicle-license.dto"
 import { validate } from 'class-validator';
-import {FileInterceptorConfig} from "src/common/validations/image"
-@Controller('riders')
+import { FormDataRequest } from 'nestjs-form-data';
+import {CustomFileInterceptor} from "src/common/interceptors/custom-file-interceptor"
+
+@Controller("riders")
 export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
 /**********CREATE RIDER API**************/
@@ -58,6 +62,7 @@ getDto(key){
         status:"faliure",
         "message":""
       }
+   
       if(createRiderDto.email && !createRiderDto.password){
          obj.message= "Password is required";
          return obj;
@@ -307,56 +312,91 @@ getDto(key){
     }
 
   }
+//   @Post('/update-rider')
+//   async UpdateRider(@Req() request:Request,
+//   @Body() vehicleLicenseDto:any
+// ){
+//      console.log(vehicleLicenseDto)
+//     return {
+//       statusCode:200,
+//       data:request.body,
+//       status:"",
+//       message:""
+//     }
+//   }
+// @Post('test')
+// test(@Req() request:any){
+//   console.log(request.body);
+//   return {
+//     statusCode:200,
+//     data:request.body,
+//     status:"",
+//     message:""
+//   }
+// }
   @Roles(Role.RIDER)
-  @UseGuards(RolesGuard)  
+  @UseGuards(RolesGuard) 
+ 
   @Post('update-rider')
-  // @UseInterceptors(
-  //   FileInterceptor('file', {
-  //     storage: diskStorage({
-  //       destination: (req:any, file, callback) => {
-  //         let uploadPath=""
-  //         if(req.body.key=='vehicle_license'){
-  //           uploadPath  = "./uploads/rider/"+req.user.id+"/documents/lisence/";
-  //         }
-  //         else{
-  //            uploadPath = './uploads/rider/documents/'+req.user.id;
-  //         }
+ 
+  @UseInterceptors(
+    FileFieldsInterceptor([ { name: 'front'},
+     { name: 'back'},], {
+      storage: diskStorage({
+        destination: (request:any, file, callback) => {
+          const { key, ...data } = request.body;
+          let uploadPath = '';
+          if (key === 'vehicle_license') {
+            uploadPath = `./uploads/rider/${request.user.id}/documents/license/`;
+          } else {
+            uploadPath = `./uploads/rider/documents/${request.user.id}/`;
+          }
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const filename = `${file.fieldname}-${uniqueSuffix}${extname(file.originalname)}`;
+          callback(null, filename);
+        },
+        
+      }),
+      
+      fileFilter: (req, file, callback) => {
+        // if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+        //   return callback(new BadRequestException('Only image files are allowed!'), false);
+        // }
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
 
-  //         if (!existsSync(uploadPath)) {
-  //           // Create the directory if it doesn't exist
-  //           mkdirSync(uploadPath, { recursive: true });
-  //         }
-  //         callback(null, uploadPath);
-  //       },
-  //       filename: (req, file, callback) => {
-  //         const uniqueSuffix =
-  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
-  //         const ext = extname(file.originalname);
-  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-  //         callback(null, filename);
-  //       },
-  //     }),
-  //     fileFilter: (req, file, callback) => {
-  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-  //         return callback(
-  //           new BadRequestException('Only image files are allowed!'),
-  //           false,
-  //         );
-  //       }
-  //       callback(null, true);
-  //     },
-  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
-  //   }),
-  // )
+   
+  )
 
-  // @UseInterceptors(
-  //   FileInterceptor('image1', FileInterceptorConfig(req.user.id, req.body.key)),
-  // )
-  // @UseInterceptors(
-  //   FileInterceptor('image2', FileInterceptorConfig(req.user.id, req.body.key)),
-  // )
-  async updateRider(@Body() body:any, files: Express.Multer.File[], @Req() request:any){
+  
+  async updateRider(@UploadedFiles() files,
+         @Body() body: any,@Req() request:any){
     try{
+      const { front, back } = files;
+      if (!front ) {
+        return {
+          statusCode: 400,
+          status: "failure",
+          data: null,
+          message: "License front image  is required",
+        };
+      }
+        if (!back ) {
+        return {
+          statusCode: 400,
+          status: "failure",
+          data: null,
+          message: "License back image  is required",
+        };
+      }
       const { key, ...data } = body;
      let dto:any=this.getDto(key);
       if(!dto){
@@ -365,7 +405,9 @@ getDto(key){
        return err;
       }
       const dtoInstance = plainToInstance(dto, data);
+      console.log("dtoInstance",dtoInstance);
       const errors = await validate(dtoInstance);
+      console.log(errors);
       if(errors && errors.length>0){
         const firstConstraintKey = Object.keys(errors[0].constraints)[0];
         return {
@@ -550,39 +592,11 @@ getDto(key){
 
 @Roles(Role.RIDER)
 @UseGuards(RolesGuard)  
-@UseInterceptors(
-  FileInterceptor('file', {
-    storage: diskStorage({
-      destination: (req, file, callback) => {
-        const uploadPath = './uploads/rider/profile';
-        if (!existsSync(uploadPath)) {
-          mkdirSync(uploadPath, { recursive: true });
-        }
-         
-        callback(null, uploadPath);
-      },
-      filename: (req, file, callback) => {
-        const uniqueSuffix =
-          Date.now() + '-' + Math.round(Math.random() * 1e9);
-        const ext = extname(file.originalname);
-        const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-        callback(null, filename);
-      },
-    }),
-    fileFilter: (req, file, callback) => {
-      if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-        return callback(
-          new BadRequestException('Only image files are allowed!'),
-          false,
-        );
-      }
-      callback(null, true);
-    },
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
-  }),
-)
+
 @Post('update-profile')
-async updateProfile(@Body() riderProfileDto:RiderProfileDto,@Req() request:any,@UploadedFile() file: Express.Multer.File){
+async updateProfile(@Body() riderProfileDto:RiderProfileDto,@Req() request:any,
+@UploadedFile() 
+file: Express.Multer.File){
   try{
     if (!file) {
       return {

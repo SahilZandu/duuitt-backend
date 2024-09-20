@@ -177,7 +177,7 @@ export class Rider extends Document {
  @Prop({type:String,required:false})
  profile_pic?:string 
 
- @Prop({type:String,enum:['bike','scooty','two_wheeler','three_wheeler','four_wheeler'],required:false})
+ @Prop({type:String,default:null,enum:['bike','scooty'],required:false})
  vehicle_type?:string=null
 
  @Prop({type:String,required:false})

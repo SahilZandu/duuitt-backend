@@ -16,16 +16,19 @@ export class ResponseInterceptor implements NestInterceptor {
     next: CallHandler<any>,
   ): Observable<any> {
     const ctx = context.switchToHttp();
+    console.log("console.log-------",ctx.getRequest().body);
     const response = ctx.getResponse(); // Get the native response object
-     console.log("intercepor",ctx.getRequest().body);
+//    console.log(response)
+//     console.log("intercepor",ctx.getRequest().body);
     return next.handle().pipe(
       map((data) => {
         if(data instanceof HttpException) {
+
           const { statusCode, ...rest } = data.getResponse() as any;
           return {
             statusCode: statusCode || HttpStatus.INTERNAL_SERVER_ERROR,
             ...rest,
-            data:null,
+            data:data,
             status:'faliure'
           };
         }

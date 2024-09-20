@@ -176,6 +176,7 @@ async parcelsList(){
   return await this.Parcel.aggregate([
    {
     $match:{"status":"pending"}
+
    },
     {
     $lookup:{

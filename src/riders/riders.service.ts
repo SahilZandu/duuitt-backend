@@ -37,6 +37,7 @@ export class RidersService {
             ...createRiderDto,
             createdAt: new Date(),
           });
+
           await riderToSave.save();
           const { _id, email, phone } = riderToSave;
           const otp = await this.sendOtp(phone,email)
@@ -51,6 +52,7 @@ export class RidersService {
         rider = await this.riderModel
           .findOne({ email: createRiderDto.email })
           .exec();
+
         if (!rider) {
           encryptedPassword = await encryptPassword(createRiderDto.password);
           riderToSave = new this.riderModel({
@@ -65,7 +67,10 @@ export class RidersService {
           return  otp ;
         } else {
           const { email, phone } = createRiderDto;
+          
           const otp = await this.sendOtp( phone,email)
+          
+          //console.log("pppp",otp);
           return otp
 
         }
@@ -134,6 +139,7 @@ export class RidersService {
     }
   }
  async updateRider(dto,rider_id){
+  console.log("dto", dto)
    return  await this.riderModel.findOneAndUpdate({
       "_id":new mongoose.Types.ObjectId(rider_id)
     },
@@ -231,7 +237,7 @@ export class RidersService {
     if (customer) {
       // otp = generateNumericOtp(4);
       otp = 1234;
-
+   
       if (phone) {
         customer.otp = otp;
         customer.otpExpiresAt = expiresAt;
@@ -245,7 +251,9 @@ export class RidersService {
         );
         customer.otp = otp;
         customer.otpExpiresAt = expiresAt;
-        await customer.save();
+          await customer.save();
+
+
         return otp;
       }
     } else {

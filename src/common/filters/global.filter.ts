@@ -7,7 +7,7 @@ export class GlobalFilter<T> implements ExceptionFilter {
     let response = ctx.getResponse();
     let res:any=exception.getResponse();
     let message="";
-    
+     console.log("filter--",exception);
      if(res.message && res.message[0]){
          if(res.message instanceof Array){
            message=res.message[0];
@@ -19,7 +19,7 @@ export class GlobalFilter<T> implements ExceptionFilter {
       response.json({
         statusCode:exception.getStatus() || 500,
         message: message|| 'Something went wrong',
-        data:null,
+        data:exception,
         status:'faliure'
      }); 
     }

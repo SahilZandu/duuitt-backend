@@ -4,6 +4,7 @@ import { AppModule } from './app.module';
 import { logger } from './logger.config'; // Import your logger configuration
 import { ValidationPipe } from '@nestjs/common';
 import {GlobalFilter} from "./common/filters/global.filter"
+import * as bodyParser from 'body-parser'
 import helmet from 'helmet';
 async function bootstrap() {
   try {
@@ -11,6 +12,9 @@ async function bootstrap() {
   app.use(helmet());
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
   app.useGlobalFilters(new GlobalFilter());
+  app.use(bodyParser.urlencoded({extended: true}))
+app.use(bodyParser.text({type: 'text/html'}))
+app.use(bodyParser.json())
     app.useLogger({
       log: (message: string, context: string) => {
         logger.info(`[${context}] ${message}`);
