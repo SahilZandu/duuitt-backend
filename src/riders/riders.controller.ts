@@ -310,33 +310,9 @@ getDto(key){
     }
 
   }
-//   @Post('/update-rider')
-//   async UpdateRider(@Req() request:Request,
-//   @Body() vehicleLicenseDto:any
-// ){
-//      console.log(vehicleLicenseDto)
-//     return {
-//       statusCode:200,
-//       data:request.body,
-//       status:"",
-//       message:""
-//     }
-//   }
-// @Post('test')
-// test(@Req() request:any){
-//   console.log(request.body);
-//   return {
-//     statusCode:200,
-//     data:request.body,
-//     status:"",
-//     message:""
-//   }
-// }
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard) 
- 
   @Post('update-rider')
- 
   @UseInterceptors(
     FileFieldsInterceptor([ { name: 'front'},
      { name: 'back'},], {
@@ -370,32 +346,36 @@ getDto(key){
       },
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
-
-   
   )
-
-  
   async updateRider(@UploadedFiles() files,
          @Body() body: any,@Req() request:any){
     try{
-      const { front, back } = files;
-      if (!front ) {
-        return {
-          statusCode: 400,
-          status: "failure",
-          data: null,
-          message: "License front image  is required",
-        };
-      }
-        if (!back ) {
-        return {
-          statusCode: 400,
-          status: "failure",
-          data: null,
-          message: "License back image  is required",
-        };
-      }
+      
       const { key, ...data } = body;
+      if(key=='profile_pic'){
+
+      }
+      else{
+        const { front, back } = files;
+        if (!front ) {
+          return {
+            statusCode: 400,
+            status: "failure",
+            data: null,
+            message: "License front image  is required",
+          };
+        }
+          if (!back ) {
+          return {
+            statusCode: 400,
+            status: "failure",
+            data: null,
+            message: "License back image  is required",
+          };
+        }
+      }
+
+
      let dto:any=this.getDto(key);
       if(!dto){
        let err=_500_error;
