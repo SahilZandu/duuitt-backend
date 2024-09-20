@@ -35,8 +35,6 @@ import {VehicalInfo} from "./dto/vehical-info.dto"
 import { plainToInstance } from 'class-transformer';
 import {VehicleLicenseDto} from "./dto/vehicle-license.dto"
 import { validate } from 'class-validator';
-import { FormDataRequest } from 'nestjs-form-data';
-import {CustomFileInterceptor} from "src/common/interceptors/custom-file-interceptor"
 
 @Controller("riders")
 export class RidersController {
