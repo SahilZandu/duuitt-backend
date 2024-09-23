@@ -406,7 +406,6 @@ getDto(key){
       }
       if(key=='rc'|| key=='pan'||key=='aadhar'||key=='vehicle_license'){
         const { front, back } = files;
-         console.log(front)
           
         if (!front ) {
           return {
@@ -425,11 +424,12 @@ getDto(key){
           };
         }
         if(front && back ){
-           body.front_image=front[0].path
-           body.back_image=back[0].path
+           
+           data.front=front[0].path
+           data.back=back[0].path
         }
       }
-
+    
 
      let dto:any=this.getDto(key);
       if(!dto){
@@ -437,7 +437,8 @@ getDto(key){
        err.statusCode=400;
        return err;
       }
-      const dtoInstance = plainToInstance(dto, data);
+      let oWithKey:any = { [key]: { ...data } };
+      const dtoInstance = plainToInstance(dto, oWithKey);
       console.log("dtoInstance",dtoInstance);
       const errors = await validate(dtoInstance);
       console.log(errors);

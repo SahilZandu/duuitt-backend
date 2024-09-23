@@ -3,8 +3,8 @@ import { GlobalValidation } from "src/common/validations/validations";
 
 class Rc{
 
-    @Validate(GlobalValidation,['IsEmpty'],{"message":"Rcc  is required"})
-    expiry_date
+    @Validate(GlobalValidation,['IsEmpty'],{"message":"Rc  is required"})
+    expiry_date:string
     
     @IsOptional()
     front:string

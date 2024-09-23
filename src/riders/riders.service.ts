@@ -139,7 +139,7 @@ export class RidersService {
     }
   }
  async updateRider(dto,rider_id){
-  console.log("dto", dto)
+
    return  await this.riderModel.findOneAndUpdate({
       "_id":new mongoose.Types.ObjectId(rider_id)
     },
