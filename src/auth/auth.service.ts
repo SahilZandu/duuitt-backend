@@ -81,6 +81,8 @@ export class AuthService {
            phone: customer.phone,
            sub: customer._id.toString(),
            type: req.body.type,
+           data:customer
+           
          };
          let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
          token = encryptToken(token);
