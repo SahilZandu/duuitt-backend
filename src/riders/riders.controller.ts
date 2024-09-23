@@ -5,7 +5,6 @@ import {
   Body,
   Patch,
   Param,
-  Delete,
   Query,
   HttpStatus,
   Req,
@@ -15,7 +14,7 @@ import {
   UseInterceptors,
   Request,
   UseGuards,
-  RawBody
+
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
@@ -550,7 +549,7 @@ getDto(key){
   @Get('/orders')
   async AllOrders(@Body() type:string){
     try{
-      let data=this.ridersService.AllOrders();
+      let data=await this.ridersService.AllOrders();
         return {
            statusCode:200,
            data:data,

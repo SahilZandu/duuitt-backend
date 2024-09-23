@@ -16,7 +16,6 @@ export class ResponseInterceptor implements NestInterceptor {
     next: CallHandler<any>,
   ): Observable<any> {
     const ctx = context.switchToHttp();
-    console.log("console.log-------",ctx.getRequest().body);
     const response = ctx.getResponse(); // Get the native response object
 //    console.log(response)
 //     console.log("intercepor",ctx.getRequest().body);

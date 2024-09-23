@@ -352,7 +352,7 @@ export class CustomerService {
           location_id:data.location_id
  
           }}}, 
-          { returnOriginal: false ,new: true, upsert: true})
+          { returnOriginal: false ,new: true})
 
           return {
             "statusCode":200,
