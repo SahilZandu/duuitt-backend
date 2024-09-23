@@ -11,10 +11,10 @@ export class GeoLocation {
 }
 @Schema({ collection: 'riders', timestamps: true })
 export class Rider extends Document {
-  @Prop({ type: Number, required: false })
+  @Prop({ type: Number, required: false, default:null })
   phone?: number;
 
-  @Prop({ type: String, required: false })
+  @Prop({ type: String, required: false , default:null})
   email?: string;
 
   @Prop({ type: String, required: false })
@@ -26,13 +26,13 @@ export class Rider extends Document {
   @Prop({ type: Date, required: false })
   otpExpiresAt: Date;
 
-  @Prop({ type: String, required: false })
+  @Prop({ type: String, required: false , default:null})
   first_name?: string;
 
-  @Prop({ type: String, required: false })
+  @Prop({ type: String, required: false ,default:null})
   last_name?: string;
 
-  @Prop({ type: Date, required: false })
+  @Prop({ type: Date, required: false ,default:null})
   date_of_birth?: Date;
 
   @Prop({ type: Date, required: false })
@@ -174,13 +174,13 @@ export class Rider extends Document {
   @Prop({ type: Date, required: false })
   updatedAt: Date;
 
- @Prop({type:String,required:false})
+ @Prop({type:String,required:false, default:null})
  profile_pic?:string 
 
  @Prop({type:String,default:null,enum:['bike','scooty'],required:false})
  vehicle_type?:string=null
 
- @Prop({type:String,required:false})
+ @Prop({type:String,required:false,default:null})
  vehicle_number?:string=null
 
  @Prop({type:Boolean,required:false, default:false})
@@ -189,7 +189,7 @@ export class Rider extends Document {
  @Prop({type:{},required:false, default:{license_number:null,date_of_birth:null,front:null,back:null}})
  license:{license_number:string,date_of_birth:string,license_front:string,license_back:string}
 
- @Prop({type:{},required:false,default:{"expory_date":null,front:null,back:null}})
+ @Prop({type:{},required:false,default:{"expiry_date":null,front:null,back:null}})
  rc?:{expiry_date:string,front_string,back:string}
  
  @Prop({type:{},required:false,default:{aadhar_number:null,front:null,back:null}}) 

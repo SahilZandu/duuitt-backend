@@ -302,7 +302,7 @@ export class RidersService {
       customer.otpExpiresAt = null;
       customer.no_of_tries = 0;
       await customer.save();
-      await customer.save();
+
       if(request.body.api_type=='update_password'){
           return "OTP_VERIFIED"
       } 
@@ -310,8 +310,9 @@ export class RidersService {
 
        request.user=customer;
       request.body.type="rider"
-      let token= await this.authService.login(request)
-       return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
+      let rider= await this.authService.login(request)
+       rider.access_token=request.user.token
+       return rider;
     }
    
   return "faliure";

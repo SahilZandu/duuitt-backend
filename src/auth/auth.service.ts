@@ -72,7 +72,7 @@ export class AuthService {
   async login(req: any) {
     
     try{
-       console.log("login body----", req.body);
+      
       if (req.body.type === 'customer') {
          const customer = req.user._doc ?req.user._doc: req.user;
 
@@ -81,7 +81,7 @@ export class AuthService {
            phone: customer.phone,
            sub: customer._id.toString(),
            type: req.body.type,
-           data:customer
+          
            
          };
          let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
@@ -98,15 +98,13 @@ export class AuthService {
        } 
        else if (req.body.type === 'rider') {
          const rider =  req.user._doc ?req.user._doc: req.user;
-        //  if (rider.isLoggedIn) {
-        //    throw new BadRequestException('You are already logged in');
-        //  }
          console.log(rider._id)
          const payload = {
            email: rider.email,
            phone: rider.phone,
            sub: rider._id.toString(),
            type: req.body.type,
+          
          };
          console.log("rider --payload",payload);
          let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
@@ -118,7 +116,7 @@ export class AuthService {
            { lastLogin: new Date(), geo_location:req.body.geo_location },
          );
          req.user.token = token;
-         return  token
+         return  rider
          
        }
     }
