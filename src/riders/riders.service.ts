@@ -139,17 +139,24 @@ export class RidersService {
     }
   }
  async updateRider(dto,rider_id){
-
-   return  await this.riderModel.findOneAndUpdate({
+   
+  console.log("in rider service ",dto);
+  console.log("rider----",rider_id);
+   const updatedRider=  await this.riderModel.findOneAndUpdate({
       "_id":new mongoose.Types.ObjectId(rider_id)
     },
      {
       $set:{...dto}
      },
      {
-      new:true
+      new:true,runValidators: true
      }
   );
+  if (!updatedRider) {
+    console.log('No rider found with that ID.');
+    return null; // or handle accordingly
+  }
+  return updatedRider
  }
   async update(id: string, updateRiderDto: UpdateRiderDto) {
     const existingRider = await this.riderModel.findById(id).exec();

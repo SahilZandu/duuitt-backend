@@ -65,6 +65,23 @@ getDto(key){
   }
 }   
 
+ formatValidationErrors(errors) {
+  
+    return errors.map(error => {
+      // Gather messages from constraints
+      const messages = Object.values(error.constraints || {});
+      
+      // Check for nested errors and recursively format them
+      const children = error.children.length > 0 ? this.formatValidationErrors(error.children) : [];
+      
+      return {
+        property: error.property,
+        messages,
+        children, // Include any nested validation errors
+      };
+    });
+  
+}
 @Public()
   @Post()
    async create(@Body() createRiderDto: CreateRiderDto,@Req() request:Request) {
@@ -437,21 +454,23 @@ getDto(key){
        err.statusCode=400;
        return err;
       }
-      let oWithKey:any = { [key]: { ...data } };
+     
+      let oWithKey:any = { [key]:  {...data}  };
       const dtoInstance = plainToInstance(dto, oWithKey);
-      console.log("dtoInstance",dtoInstance);
+      console.log("dtoInstance",dtoInstance instanceof RcDto);
       const errors = await validate(dtoInstance);
-      console.log(errors);
+      console.log("error ----",errors);
       if(errors && errors.length>0){
-        const firstConstraintKey = Object.keys(errors[0].constraints)[0];
+         const firstConstraintKey = Object.keys(errors[0].children[0].constraints)[0];
         return {
           statusCode:400,
-          data:null,
-          message:firstConstraintKey ? errors[0].constraints[firstConstraintKey] : null,
+          data: null,
+          message:firstConstraintKey ? errors[0].children[0].constraints[firstConstraintKey] : null,
           status:"faliure"
         }
       }
       let output=await this.ridersService.updateRider(dtoInstance,request.user.id)
+
       return {
         statusCode:200,
         status:"success",

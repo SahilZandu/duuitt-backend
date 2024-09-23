@@ -1,9 +1,10 @@
 import { IsNotEmpty, IsObject, IsOptional, Validate, ValidateNested } from "class-validator";
 import { GlobalValidation } from "src/common/validations/validations";
-
+import { Type } from "class-transformer";
 class Rc{
 
     @Validate(GlobalValidation,['IsEmpty'],{"message":"Rc  is required"})
+    @IsNotEmpty()
     expiry_date:string
     
     @IsOptional()
@@ -15,5 +16,6 @@ class Rc{
 export class RcDto{
 @IsObject()
 @ValidateNested()
-rc:Rc
+@Type(() => Rc)
+rc: Rc;
 }
