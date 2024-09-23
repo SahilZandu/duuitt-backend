@@ -33,8 +33,13 @@ import {BasicInfoDto} from "./dto/basic-info.dto"
 import {VehicalInfo} from "./dto/vehical-info.dto"
 import { plainToInstance } from 'class-transformer';
 import {VehicleLicenseDto} from "./dto/vehicle-license.dto"
+import {ProfilePicDto} from "./dto/profile-pic.dto"
+import {AadharDto} from "./dto/aadhar-info.dto"
+import{PanDto} from "./dto/pan-info.dto"
+import { RcDto } from './dto/rcc.dto';
+import {VehicleInsuranceDto} from "./dto/vehicle-insurance.dto"
 import { validate } from 'class-validator';
-import{CustomFileInterceptor} from "../common/interceptors/custom-file-interceptor"
+
 
 @Controller("riders")
 export class RidersController {
@@ -46,7 +51,16 @@ getDto(key){
      return VehicalInfo
     case 'vehicle_license':
      return VehicleLicenseDto
-    default:
+    case 'profile_pic':
+    return ProfilePicDto
+    case 'aadhar':
+    return AadharDto
+    case 'pan':
+    return PanDto
+    case "rc":
+    return RcDto
+    case 'vehicle_insurance':
+    return VehicleInsuranceDto  
       return null
   }
 }   
@@ -359,10 +373,11 @@ getDto(key){
       }),
       fileFilter: (req, file, callback) => {
         const { key, ...data } = req.body;
-         if(!key){
-
+         
+         if(!file){
+          return callback(new BadRequestException('Image is required'), false);
          }
-         if(key=='vehical_insurance'||key=='profile_pic'||key=='pcc'){
+         if(key=='vehicle_insurance'||key=='profile_pic'||key=='pcc'){
 
          }
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
@@ -378,17 +393,27 @@ getDto(key){
          @Body() body: any,@Req() request:any){
     try{
        const { key, ...data } = body;
-      if(key=='profile_pic'){
+      if(key=='vehicle_insurance'||key=='profile_pic'||key=='pcc'){
+         if(!files.front){
+          return {
+            statusCode: 400,
+            status: "failure",
+            data: null,
+            message: "Image  is required",
+          }; 
+         }
           data.profile_pic=files.front[0].filename
       }
-      else{
+      if(key=='rc'|| key=='pan'||key=='aadhar'||key=='vehicle_license'){
         const { front, back } = files;
+         console.log(front)
+          
         if (!front ) {
           return {
             statusCode: 400,
             status: "failure",
             data: null,
-            message: "License front image  is required",
+            message: "Front image  is required",
           };
         }
         if (!back ) {
@@ -396,12 +421,12 @@ getDto(key){
             statusCode: 400,
             status: "failure",
             data: null,
-            message: "License back image  is required",
+            message: "Back image  is required",
           };
         }
         if(front && back ){
-           body.front_image=front[0].filename
-           body.back_image=back[0].filename
+           body.front_image=front[0].path
+           body.back_image=back[0].path
         }
       }
 

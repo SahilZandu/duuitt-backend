@@ -186,9 +186,27 @@ export class Rider extends Document {
  @Prop({type:Boolean,required:false, default:false})
  is_profile_completed?:boolean=false
 
- @Prop({type:{},required:false, default:{license_number:null,date_of_birth:null,license_front:null,license_back:null}})
+ @Prop({type:{},required:false, default:{license_number:null,date_of_birth:null,front:null,back:null}})
  license:{license_number:string,date_of_birth:string,license_front:string,license_back:string}
 
+ @Prop({type:{},required:false,default:{"expory_date":null,front:null,back:null}})
+ rc?:{expiry_date:string,front_string,back:string}
+ 
+ @Prop({type:{},required:false,default:{aadhar_number:null,front:null,back:null}}) 
+ aadhaar:{aadhar_number:string,front:null,back:null}
+
+ @Prop({type:{},required:false,default:{pan_number:null,front:null,back:null}}) 
+ pan:{pan_number:string,front:null,back:null}
+
+ @Prop({type:{},required:false,default:{expiry_date:null,front:null}}) 
+ vehicle_insurance:{expiry_date:string,front:null}
+
+ @Prop({type:{},required:false,default:{expiry_date:null,front:null}}) 
+ pcc:{expiry_date:string,front:null}
+
+
+
 }
+
 
 export const RiderSchema = SchemaFactory.createForClass(Rider);

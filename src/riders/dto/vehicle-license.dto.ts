@@ -20,6 +20,4 @@ export class VehicleLicenseDto{
 @IsObject()
 @ValidateNested()
 license:License
-
-
 }
