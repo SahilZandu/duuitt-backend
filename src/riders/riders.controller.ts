@@ -34,6 +34,7 @@ import {VehicalInfo} from "./dto/vehical-info.dto"
 import { plainToInstance } from 'class-transformer';
 import {VehicleLicenseDto} from "./dto/vehicle-license.dto"
 import { validate } from 'class-validator';
+import{CustomFileInterceptor} from "../common/interceptors/custom-file-interceptor"
 
 @Controller("riders")
 export class RidersController {
@@ -49,6 +50,7 @@ getDto(key){
       return null
   }
 }   
+
 @Public()
   @Post()
    async create(@Body() createRiderDto: CreateRiderDto,@Req() request:Request) {
@@ -313,16 +315,36 @@ getDto(key){
   @UseGuards(RolesGuard) 
   @Post('update-rider')
   @UseInterceptors(
-    FileFieldsInterceptor([ { name: 'front'},
-     { name: 'back'},], {
+    FileFieldsInterceptor([ { name: 'front'},{ name: 'back'}], {
       storage: diskStorage({
         destination: (request:any, file, callback) => {
           const { key, ...data } = request.body;
           let uploadPath = '';
-          if (key === 'vehicle_license') {
-            uploadPath = `./uploads/rider/${request.user.id}/documents/license/`;
-          } else {
-            uploadPath = `./uploads/rider/documents/${request.user.id}/`;
+          switch(key){
+           case 'vehicle_license':
+            uploadPath = `./uploads/rider/${request.user.id}/documents/license/`
+            break;
+           case 'profile_pic':
+            uploadPath = `./uploads/rider/${request.user.id}/profile/`
+           break;
+            case 'aadhaar':
+            uploadPath = `./uploads/rider/${request.user.id}/documents/aadhar/` 
+            break;
+           case 'pan':
+            uploadPath = `./uploads/rider/${request.user.id}/documents/pan/`
+            break;
+            case 'rc':
+              uploadPath = `./uploads/rider/${request.user.id}/documents/rc/`
+            break;
+              case 'vehicle_insurance':
+              uploadPath = `./uploads/rider/${request.user.id}/documents/insurance/`
+             break
+              case 'pcc':
+              uploadPath = `./uploads/rider/${request.user.id}/documents/pcc/`
+             break
+             default:
+              uploadPath = `./uploads/rider/documents/${request.user.id}/`;
+
           }
           if (!existsSync(uploadPath)) {
             mkdirSync(uploadPath, { recursive: true });
@@ -334,25 +356,30 @@ getDto(key){
           const filename = `${file.fieldname}-${uniqueSuffix}${extname(file.originalname)}`;
           callback(null, filename);
         },
-        
       }),
-      
       fileFilter: (req, file, callback) => {
-        // if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-        //   return callback(new BadRequestException('Only image files are allowed!'), false);
-        // }
+        const { key, ...data } = req.body;
+         if(!key){
+
+         }
+         if(key=='vehical_insurance'||key=='profile_pic'||key=='pcc'){
+
+         }
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(new BadRequestException('Only image files are allowed!'), false);
+        }
         callback(null, true);
       },
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
+
   async updateRider(@UploadedFiles() files,
          @Body() body: any,@Req() request:any){
     try{
-      
-      const { key, ...data } = body;
+       const { key, ...data } = body;
       if(key=='profile_pic'){
-
+          data.profile_pic=files.front[0].filename
       }
       else{
         const { front, back } = files;
@@ -364,13 +391,17 @@ getDto(key){
             message: "License front image  is required",
           };
         }
-          if (!back ) {
+        if (!back ) {
           return {
             statusCode: 400,
             status: "failure",
             data: null,
             message: "License back image  is required",
           };
+        }
+        if(front && back ){
+           body.front_image=front[0].filename
+           body.back_image=back[0].filename
         }
       }
 
@@ -407,6 +438,8 @@ getDto(key){
      return _500_error;
     }
   }
+
+
   @Public()
   @Post('/update-password')
   async updatePassword(

@@ -6,9 +6,12 @@ import { extname } from 'path';
 import { existsSync, mkdirSync } from 'fs';
 import { BadRequestException } from '@nestjs/common';
 import { map } from 'rxjs/operators'; 
+import { tap } from 'rxjs/operators';
 @Injectable()
 export class CustomFileInterceptor implements NestInterceptor {
   constructor(private readonly name: any) {}
+
+
 //  intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
 //   const request = context.switchToHttp().getRequest();
 //   const userId = request.user.id;
@@ -63,7 +66,6 @@ intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
       FileInterceptor(this.name, {
             storage: diskStorage({
               destination: (request:any, file, callback) => {
-                  console.log("jjjjjjjj",request.body);
                 const { key, ...data } = request.body;
                 let uploadPath = '';
                 if (key === 'vehicle_license') {
@@ -84,7 +86,7 @@ intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
               },
             }),
             fileFilter: (req, file, callback) => {
-             
+               console.log("file in filter", file);
               if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
                 return callback(new BadRequestException('Only image files are allowed!'), false);
               }
@@ -92,10 +94,10 @@ intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
             },
             limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
           })
-        
+      console.log("fileintercep",fileInterceptor);  
       return {
         statusCode:200,
-        data:request.files,
+        data:fileInterceptor,
         status:"success",
         message:""
       }

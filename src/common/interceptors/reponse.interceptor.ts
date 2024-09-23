@@ -34,7 +34,7 @@ export class ResponseInterceptor implements NestInterceptor {
        
           return {
                  statusCode:data.statusCode||200,
-                 data:data || null,
+                 data:data.data || null,
                  message:data.message || 'success' ,
                  status:data.status || 'success'
                 }
