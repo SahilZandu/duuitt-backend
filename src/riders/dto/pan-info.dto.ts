@@ -1,9 +1,9 @@
 import { IsNotEmpty, IsObject, IsOptional, Validate, ValidateNested } from "class-validator";
 import { GlobalValidation } from "src/common/validations/validations";
-
+import { Type } from "class-transformer";
 class Pan{
 
-    @Validate(GlobalValidation,['IsEmpty'],{"message":"Aadhar number is required"})
+    @Validate(GlobalValidation,['IsEmpty'],{"message":"Pan number is required"})
     pan_number:string
     
     @IsOptional()
@@ -15,5 +15,6 @@ class Pan{
 export class PanDto{
 @IsObject()
 @ValidateNested()
+@Type(()=>Pan)
 pan:Pan
 }

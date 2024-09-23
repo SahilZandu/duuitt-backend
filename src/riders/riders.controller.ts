@@ -47,7 +47,7 @@ export class RidersController {
 /**********CREATE RIDER API**************/
 getDto(key){
   switch(key){
-    case 'vehicle':
+    case 'vehicle_info':
      return VehicalInfo
     case 'vehicle_license':
      return VehicleLicenseDto
@@ -419,7 +419,7 @@ getDto(key){
             message: "Image  is required",
           }; 
          }
-          data.profile_pic=files.front[0].filename
+          data.profile_pic=files.front[0].path
       }
       if(key=='rc'|| key=='pan'||key=='aadhar'||key=='vehicle_license'){
         const { front, back } = files;
@@ -454,10 +454,15 @@ getDto(key){
        err.statusCode=400;
        return err;
       }
-     
-      let oWithKey:any = { [key]:  {...data}  };
+        let oWithKey:any='';
+        if(key!="profile_pic"){
+          oWithKey= { [key]:  {...data}  };
+        }
+        else{
+          oWithKey= { [key]: data[key]  };
+        }
+        console.log("with key --",oWithKey)
       const dtoInstance = plainToInstance(dto, oWithKey);
-      console.log("dtoInstance",dtoInstance instanceof RcDto);
       const errors = await validate(dtoInstance);
       console.log("error ----",errors);
       if(errors && errors.length>0){

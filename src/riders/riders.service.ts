@@ -140,8 +140,10 @@ export class RidersService {
   }
  async updateRider(dto,rider_id){
    
-  console.log("in rider service ",dto);
-  console.log("rider----",rider_id);
+  console.log("in service ", dto);
+  if (typeof dto === 'string') {
+    dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
+  }
    const updatedRider=  await this.riderModel.findOneAndUpdate({
       "_id":new mongoose.Types.ObjectId(rider_id)
     },

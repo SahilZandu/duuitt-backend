@@ -186,6 +186,9 @@ export class Rider extends Document {
  @Prop({type:Boolean,required:false, default:false})
  is_profile_completed?:boolean=false
 
+ @Prop({type:{},required:false, default:{vehicle_type:null,vehicle_number:null}})
+ vehicle_info:{vehicle_type:string,vehicle_number:string}
+
  @Prop({type:{},required:false, default:{license_number:null,date_of_birth:null,front:null,back:null}})
  license:{license_number:string,date_of_birth:string,license_front:string,license_back:string}
 

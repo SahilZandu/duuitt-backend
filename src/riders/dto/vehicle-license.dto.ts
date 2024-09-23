@@ -1,6 +1,6 @@
 import { IsNotEmpty, IsObject, IsOptional, Validate, ValidateNested } from "class-validator";
 import { GlobalValidation } from "src/common/validations/validations";
-
+import { Type } from "class-transformer";
 class License{
 
     @Validate(GlobalValidation,['IsEmpty'],{"message":"License number is required"})
@@ -19,5 +19,6 @@ class License{
 export class VehicleLicenseDto{
 @IsObject()
 @ValidateNested()
+@Type(()=>License)
 license:License
 }
