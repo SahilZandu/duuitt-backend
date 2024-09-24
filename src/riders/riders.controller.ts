@@ -37,6 +37,7 @@ import {ProfilePicDto} from "./dto/profile-pic.dto"
 import {AadharDto} from "./dto/aadhar-info.dto"
 import{PanDto} from "./dto/pan-info.dto"
 import { RcDto } from './dto/rcc.dto';
+import {Pc} from "./dto/pcc.dto"
 import {VehicleInsuranceDto} from "./dto/vehicle-insurance.dto"
 import { validate } from 'class-validator';
 
@@ -59,6 +60,8 @@ getDto(key){
     return PanDto
     case "rc":
     return RcDto
+    case "pcc":
+    return Pc
     case 'vehicle_insurance':
     return VehicleInsuranceDto  
       return null
@@ -419,7 +422,8 @@ getDto(key){
             message: "Image  is required",
           }; 
          }
-          data.profile_pic=files.front[0].path
+         key=='profile_pic'?data.profile_pic=files.front[0].path: data.front=files.front[0].path
+
       }
       if(key=='rc'|| key=='pan'||key=='aadhar'||key=='vehicle_license'){
         const { front, back } = files;
@@ -455,6 +459,7 @@ getDto(key){
        return err;
       }
         let oWithKey:any='';
+          console.log("hiiiii",data);
         if(key!="profile_pic"){
           oWithKey= { [key]:  {...data}  };
         }
@@ -714,4 +719,15 @@ file: Express.Multer.File){
       return _500_error;
     }
   }
+
+  @Post('update-current-location')
+  async updateCurrentLocation(){
+    try{
+      
+    }
+    catch(err){
+      return _500_error
+    }
+  }
+
 }

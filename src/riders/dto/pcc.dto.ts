@@ -1,18 +1,17 @@
 import { IsNotEmpty, IsObject, IsOptional, Validate, ValidateNested } from "class-validator";
 import { GlobalValidation } from "src/common/validations/validations";
 import { Type } from "class-transformer";
-class Pcc{
+ class Pcc{
 
-    @Validate(GlobalValidation,['IsEmpty'],{"message":"Expiry is required"})
+    @Validate(GlobalValidation,['IsEmpty'],{"message":"Expiry date is required"})
     expiry_date:string
     
     @IsOptional()
     front:string
    
-    @IsOptional()
-    back:string
+
 }
-export class VehicleInsuranceDto{
+export class Pc{
 @IsObject()
 @ValidateNested()
 @Type(()=>Pcc)
