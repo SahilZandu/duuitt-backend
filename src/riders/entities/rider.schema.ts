@@ -189,8 +189,8 @@ export class Rider extends Document {
  @Prop({type:{},required:false, default:{vehicle_type:null,vehicle_number:null}})
  vehicle_info:{vehicle_type:string,vehicle_number:string}
 
- @Prop({type:{},required:false, default:{license_number:null,date_of_birth:null,front:null,back:null}})
- license:{license_number:string,date_of_birth:string,license_front:string,license_back:string}
+ @Prop({type:{},required:false, default:{license_number:null,expiry_date:null,front:null,back:null}})
+ vehicle_license:{license_number:string,expiry_date:string,front:string,back:string}
 
  @Prop({type:{},required:false,default:{"expiry_date":null,front:null,back:null}})
  rc?:{expiry_date:string,front_string,back:string}

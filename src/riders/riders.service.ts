@@ -140,7 +140,6 @@ export class RidersService {
   }
  async updateRider(dto,rider_id){
    
-  console.log("in service ", dto);
   if (typeof dto === 'string') {
     dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
   }
