@@ -6,9 +6,9 @@ class License{
     @Validate(GlobalValidation,['IsEmpty'],{"message":"License number is required"})
     license_number:string
     
-    @Validate(GlobalValidation,['IsEmpty'],{message:" Date of birth is required"}) 
-    @Validate(GlobalValidation,['isDate'],{message:"Date of birth should be in yyyy-mm-dd format"})
-    date_of_birth:string
+    @Validate(GlobalValidation,['IsEmpty'],{message:"Expiry date is required"}) 
+    @Validate(GlobalValidation,['isDate'],{message:"Expiry date should be in yyyy-mm-dd format"})
+    expiry_date:string
    
     @IsOptional()
     front:string
@@ -20,5 +20,5 @@ export class VehicleLicenseDto{
 @IsObject()
 @ValidateNested()
 @Type(()=>License)
-license:License
+vehicle_license:License
 }

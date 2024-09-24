@@ -180,7 +180,7 @@ export class ParcelController {
         data: data,
         status: 'success',
         code: 200,
-        message: 'Order canceled successsfully',
+        message: 'Order cancelled successfully',
       };
     } catch (error) {
      return _500_error;

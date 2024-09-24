@@ -150,7 +150,7 @@ async cancelOrder(cancelParcelOrderDto: any, user_id) {
       "_id":new mongoose.Types.ObjectId(cancelParcelOrderDto.parcel_id),
       "customer_id":new mongoose.Types.ObjectId(user_id),
       "status":{$ne:"rejected"},
-      "customer_cancel_order":true
+     
      },
     {$set:{...cancelParcelOrderDto}},{ new: true});
     return data;
