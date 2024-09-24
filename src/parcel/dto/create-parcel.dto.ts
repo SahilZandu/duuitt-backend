@@ -1,4 +1,4 @@
-import { IsNotEmpty,IsOptional,ValidateNested, IsString, Validate,IsEnum,IsObject } from 'class-validator';
+import {IsNotEmpty,IsOptional,ValidateNested, IsString, Validate,IsEnum,IsObject, IsArray } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 import { Type } from 'class-transformer';
 class GeoLocation{
@@ -93,6 +93,7 @@ type:string;
 
 @IsOptional()
 rider_id:string=null 
+
 @IsNotEmpty()
 @IsEnum(['pending', 'accepted', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
 status: string='pending';
@@ -116,5 +117,14 @@ rating_review?:string
 
 @IsOptional()
 tracking_id?:string
+
+@Validate(GlobalValidation,['IsEmpty'],{message:"Order type is required"})
+@IsEnum(['parcel','ride','food'],{message:"Order can be of type parcel , ride , food"})
+order_type:string
+
+@IsOptional()
+@IsArray()
+@IsString({ each: true }) // Ensures each element in the array is a string
+rejected_by_riders?: string[];
 
 }

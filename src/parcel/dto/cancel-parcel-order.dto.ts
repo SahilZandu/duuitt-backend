@@ -1,4 +1,4 @@
-import { Validate,IsEnum, IsNotEmpty } from 'class-validator';
+import { Validate,IsEnum, IsNotEmpty, IsBoolean } from 'class-validator';
 import { GlobalValidation, } from '../../common/validations/validations';
 export class CancelParcelOrderDto {
   @Validate(GlobalValidation, ['IsEmpty'], { message: 'Parcel id is required' })
@@ -13,8 +13,9 @@ export class CancelParcelOrderDto {
   @Validate(GlobalValidation, ['IsString'], {
     message: 'Order cancelled by should be in string',
   })
-  @IsEnum(['customer'],{message:"order_cancel_by is required and can only be declined by  customer"})
-  order_cancel_by: string;
+  @IsNotEmpty()
+  @IsBoolean()
+  customer_cancel_order: boolean;
 
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: 'Reason of cancellation by is required',

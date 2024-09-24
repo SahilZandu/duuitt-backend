@@ -27,7 +27,7 @@ export class ParcelService {
        amount=amount+((amount)*18)/100;
          createParcelDto.total_amount=Math.round(amount);
          createParcelDto.distance=distance;
-        let data=await  new this.Parcel({...createParcelDto,"customer_id":request.user.id}).save()
+        let data=await  new this.Parcel({...createParcelDto,"customer_id":new mongoose.Types.ObjectId(request.user.id)}).save()
         return await data;
     
   }
@@ -92,18 +92,25 @@ export class ParcelService {
       };
   }
   async riderAcceptOrder(riderAcceptOrderDto,rider_id){
-    return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id)},{
+    return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+      "status":"pending"
+    },{
       $set:{"rider_id":new mongoose.Types.ObjectId(rider_id),
             "status":riderAcceptOrderDto.status}
-     })
+     },
+    {
+      new:true
+    })
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
-      
-    if(updateParcelOrderDto.status=='cancelled'){
+    if(updateParcelOrderDto.status=='rejected'){
       return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
       "rider_id":new mongoose.Types.ObjectId(rider_id)
     },{
-      $set:{ "status":updateParcelOrderDto.status,"order_cancel_by":"rider"}
+      $set:{ "status":updateParcelOrderDto.status},
+      $addToSet: { "rejected_by_riders": rider_id }
+    },{
+      new:true
     })
       }
       else{
@@ -111,7 +118,10 @@ export class ParcelService {
         "rider_id":new mongoose.Types.ObjectId(rider_id)
       },{
         $set:{ "status":updateParcelOrderDto.status}
-      })
+      },
+    {
+      new:true
+    })
       }
 
    }  
@@ -172,11 +182,10 @@ async findRiderInRange(findRiderDto){
  
 }
 
-async parcelsList(){
+async parcelsList(rider_id){
   return await this.Parcel.aggregate([
    {
-    $match:{"status":"pending"}
-
+    $match:{"status":"pending","rejected_by_riders": { $nin: [rider_id] }}
    },
     {
     $lookup:{

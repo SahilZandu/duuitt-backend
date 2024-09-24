@@ -164,6 +164,8 @@ export class ParcelController {
       return _500_error;
     }
   }
+
+
   @Roles(Role.CUSTOMER,Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('cancel')
@@ -240,9 +242,9 @@ export class ParcelController {
   }
 
   @Get('/pending-list')
-  async ParcelListWithInfo(){
+  async ParcelListWithInfo(@Req() request:any){
      try{
-         let data= await this.parcelService.parcelsList();
+         let data= await this.parcelService.parcelsList(request.user.id);
          return {
            statusCode:200,
            status:"success",

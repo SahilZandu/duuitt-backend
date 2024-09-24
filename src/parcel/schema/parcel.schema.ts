@@ -49,8 +49,8 @@ export class Parcel extends Document {
   @Prop({type:Number, required:false})
   distance?:number=null
 
-  @Prop({ type: String, default:null ,enum: ['customer', 'rider'] })
-  order_cancel_by?: string;
+  @Prop({ type: Boolean, default:null})
+  customer_cancel_order?: boolean;
 
   @Prop({ type: String ,default:null})
   reason_of_cancellation?: string;
@@ -63,6 +63,12 @@ export class Parcel extends Document {
 
   @Prop({type:String,default:null})
   rating_review?:string
+
+  @Prop({type:String,enum:['ride','parcel','food'], default:null})
+  order_type:string
+
+  @Prop({ type: [String], default: [] }) // Changed to string array
+  rejected_by_riders?: string[];
 
 }
 
