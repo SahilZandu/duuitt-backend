@@ -186,7 +186,7 @@ async findRiderInRange(findRiderDto){
 async parcelsList(rider_id){
   return await this.Parcel.aggregate([
    {
-    $match:{"status":"pending","rejected_by_riders": { $nin: [rider_id] }}
+    $match:{"status":"pending","customer_cancel_order":{ $ne: true },"rejected_by_riders": { $nin: [rider_id] }}
    },
     {
     $lookup:{
