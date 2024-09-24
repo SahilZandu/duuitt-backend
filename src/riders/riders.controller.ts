@@ -353,28 +353,28 @@ getDto(key){
           let uploadPath = '';
           switch(key){
            case 'vehicle_license':
-            uploadPath = `./uploads/rider/${request.user.id}/documents/license/`
+            uploadPath = `./public/uploads/rider/${request.user.id}/documents/license/`
             break;
            case 'profile_pic':
-            uploadPath = `./uploads/rider/${request.user.id}/profile/`
+            uploadPath = `./public/uploads/rider/${request.user.id}/profile/`
            break;
             case 'aadhaar':
-            uploadPath = `./uploads/rider/${request.user.id}/documents/aadhar/` 
+            uploadPath = `./public/uploads/rider/${request.user.id}/documents/aadhar/` 
             break;
            case 'pan':
-            uploadPath = `./uploads/rider/${request.user.id}/documents/pan/`
+            uploadPath = `./public/uploads/rider/${request.user.id}/documents/pan/`
             break;
             case 'rc':
-              uploadPath = `./uploads/rider/${request.user.id}/documents/rc/`
+              uploadPath = `./public/uploads/rider/${request.user.id}/documents/rc/`
             break;
               case 'vehicle_insurance':
-              uploadPath = `./uploads/rider/${request.user.id}/documents/insurance/`
+              uploadPath = `./public/uploads/rider/${request.user.id}/documents/insurance/`
              break
               case 'pcc':
-              uploadPath = `./uploads/rider/${request.user.id}/documents/pcc/`
+              uploadPath = `./public/uploads/rider/${request.user.id}/documents/pcc/`
              break
              default:
-              uploadPath = `./uploads/rider/documents/${request.user.id}/`;
+              uploadPath = `./public/uploads/rider/documents/${request.user.id}/`;
 
           }
           if (!existsSync(uploadPath)) {

@@ -4,7 +4,7 @@ import { AppModule } from './app.module';
 import { logger } from './logger.config'; // Import your logger configuration
 import { ValidationPipe } from '@nestjs/common';
 import {GlobalFilter} from "./common/filters/global.filter"
-
+import { ServeStaticModule } from '@nestjs/serve-static';
 import helmet from 'helmet';
 async function bootstrap() {
   try {

@@ -21,6 +21,8 @@ import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { JwtService } from '@nestjs/jwt';
 import { Customer, CustomerSchema } from './customer/schemas/customer.schema';
 import { ParcelSchema, Parcel } from './parcel/schema/parcel.schema';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
 import {
   ParcelOrder,
   ParcelOrderSchema,
@@ -29,6 +31,10 @@ import { Rider, RiderSchema } from './riders/entities/rider.schema';
 import { TestModule } from './test/test.module';
 @Module({
   imports: [
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '../public'), // Path to the public folder
+      serveRoot: '/public/', // URL path to access the public folder
+    }),
     ThrottlerModule.forRoot([{
       ttl: 60000,
       limit: 20,
