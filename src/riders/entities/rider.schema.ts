@@ -156,8 +156,8 @@ export class Rider extends Document {
       updatedAt?: Date;
     };
   };
-  @Prop({type:{lat: String, long: String}})
-  current_location:{lat:string,long:string} 
+  @Prop({type:{lat: String, lng: String},default:{lat:null,lng:null}})
+  current_location:{lat:string,lng:string} 
    
   @Prop({type:String,required:false}) 
   availability_status?:string
@@ -196,7 +196,7 @@ export class Rider extends Document {
  rc?:{expiry_date:string,front_string,back:string}
  
  @Prop({type:{},required:false,default:{aadhar_number:null,front:null,back:null}}) 
- aadhaar:{aadhar_number:string,front:null,back:null}
+ aadhar:{aadhar_number:string,front:null,back:null}
 
  @Prop({type:{},required:false,default:{pan_number:null,front:null,back:null}}) 
  pan:{pan_number:string,front:null,back:null}
