@@ -26,6 +26,6 @@ export class CancelParcelOrderDto {
   reason_of_cancellation?: string;
 
   @IsNotEmpty()
-  @IsEnum(['cancelled'],{message:"Status must be one of the following values: cancelled"})
+  @IsEnum(['rejected'],{message:"Status must be one of the following values: rejected"})
   status: string;
 }
