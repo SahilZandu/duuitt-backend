@@ -1,4 +1,4 @@
-import {IsNotEmpty,IsEnum,IsObject,ValidateNested} from "class-validator"
+import {IsNotEmpty,IsOptional,IsEnum,IsObject,ValidateNested} from "class-validator"
 
 class ParcelOtps{
     @IsNotEmpty()
@@ -15,9 +15,9 @@ status: string;
 @IsNotEmpty()
 parcel_id:string
 
-@IsNotEmpty()
+@IsOptional()
 @IsObject()
 @ValidateNested()
-parcel_otp:ParcelOtps
+parcel_otp?:ParcelOtps
 
 }

@@ -72,7 +72,7 @@ export class Parcel extends Document {
 
   @Prop({type:{parcel_otp:{sender_otp:{type:Number, default:null },
                            receiver_otp:{type:Number,default:null}}}})
-  parcel_otp:{sender_otp:number,receiver_otp:number}
+  parcel_otp?:{sender_otp:number,receiver_otp:number}
 
 }
 

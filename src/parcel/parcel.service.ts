@@ -93,7 +93,7 @@ export class ParcelService {
   }
   async riderAcceptOrder(riderAcceptOrderDto,rider_id){
 
-    await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+   let u= await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       "status":"pending"
     },{
       $set:{"rider_id":new mongoose.Types.ObjectId(rider_id),
@@ -102,7 +102,7 @@ export class ParcelService {
     {
       new:true
     })
-    return     await this.Parcel.aggregate([
+    let data= await this.Parcel.aggregate([
       {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       }},{
         $lookup:{
@@ -111,9 +111,25 @@ export class ParcelService {
           "foreignField":"_id",
           "as":"rider"
         }
+      },
+      {
+        $unwind: {
+            path: "$rider",
+            preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
+        }
+    },
+    {
+      $replaceRoot: {
+          newRoot: {
+              parcel: "$$ROOT", // Include the parcel data
+              rider: "$rider"   // Include the rider as an object
+          }
       }
+  },
 
-    ])
+    ]);
+ 
+    return data?data[0]:u
 
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
