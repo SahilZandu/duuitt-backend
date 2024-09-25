@@ -9,7 +9,7 @@ export class ParceOrderStatusDto{
     @IsNotEmpty()
     rider_id:string
 
-    @IsEnum(['pending', 'accepted', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
+    @IsEnum(['pending', 'accepted','picked', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
     status?: string;
 
    

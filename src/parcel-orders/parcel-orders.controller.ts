@@ -132,24 +132,15 @@ export class ParcelOrdersController {
      return _500_error;
     }
   }
-  @Post('/update-order-status/')
-  @Roles(Role.RIDER)
-  @UseGuards(RolesGuard)
-  async UpdateOrderStatus(@Body() updateParcelOrderDto:ParceOrderStatusDto,@Req() request:any){
-     try{
-         let data= await this.parcelOrdersService.UpdateOrderStatus(updateParcelOrderDto._id,
-          request.user.id,updateParcelOrderDto.status,
-          ); 
-         return {
-            statusCode:200,
-            "status":"success",
-            message:"Parcel order's status updated",
-            data:data
-         }
-        }
-     catch(error){
-        return _500_error;
-     }
-  }
+  // @Post('picked')
+  // async OrderPicked(){
+  //   try{
+
+  //   }
+  //   catch(err){
+  //      return _500_error
+  //   }
+  // }
+
   
 }

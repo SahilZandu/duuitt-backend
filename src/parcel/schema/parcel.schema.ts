@@ -70,6 +70,10 @@ export class Parcel extends Document {
   @Prop({ type: [String], default: [] }) // Changed to string array
   rejected_by_riders?: string[];
 
+  @Prop({type:{parcel_otp:{sender_otp:{type:Number, default:null },
+                           receiver_otp:{type:Number,default:null}}}})
+  parcel_otp:{sender_otp:number,receiver_otp:number}
+
 }
 
 

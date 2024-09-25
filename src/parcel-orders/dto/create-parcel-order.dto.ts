@@ -30,7 +30,7 @@ export class CreateParcelOrderDto {
   delivery_instruction?: string;
 
   @IsOptional()
-  @IsEnum(['pending', 'accepted', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
+  @IsEnum(['pending', 'accepted','picked', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, picked, accepted, rejected, delivered'"})
   status?: string;
 
   @Validate(GlobalValidation, ['IsEmpty'], {

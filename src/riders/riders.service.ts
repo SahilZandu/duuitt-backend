@@ -428,12 +428,21 @@ export class RidersService {
     return await this.riderModel.find({"is_deleted":false,"is_online":true,"availability_status":'available'})
   }  
   async updateProfile(riderProfileDto,rider_id){
-    let user= await this.riderModel.findOne({"email":riderProfileDto.email,"_id":{$ne:rider_id}});
+    let user= await this.riderModel.findOne({ $and: [
+      { email: { $ne: null } },          // Exclude null
+      { email: { $ne: '' } },            // Exclude empty string
+      { email: riderProfileDto.email }    // Match the given email
+  ],"_id":{$ne:rider_id}});
      if(user){
        return 'EMAIL_EXIST';
      } 
-    user=await this.riderModel.findOne({"phone":riderProfileDto.phone,"_id":{$ne:rider_id}});
+    user=await this.riderModel.findOne({$and: [
+      { phone: { $ne: null } },         // Exclude null
+      { phone: { $ne: '' } },           // Exclude empty string
+      { phone: riderProfileDto.phone },  // Match the given phone
+  ],"_id":{$ne:rider_id}});
     if(user){
+      console.log(user);
      return 'PHONE_EXIST';
   } 
    return await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(rider_id)},

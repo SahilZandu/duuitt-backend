@@ -1,9 +1,23 @@
-import {IsNotEmpty,IsEnum} from "class-validator"
+import {IsNotEmpty,IsEnum,IsObject,ValidateNested} from "class-validator"
+
+class ParcelOtps{
+    @IsNotEmpty()
+    sender_otp:number
+  
+    @IsNotEmpty()
+    receiver_otp:number
+  }
 export class RiderAcceptOrderDto{
 @IsNotEmpty()
-@IsEnum(['pending', 'accepted', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
+@IsEnum(['pending', 'accepted','picked', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, picked, rejected, delivered'"})
 status: string;
 
 @IsNotEmpty()
 parcel_id:string
+
+@IsNotEmpty()
+@IsObject()
+@ValidateNested()
+parcel_otp:ParcelOtps
+
 }

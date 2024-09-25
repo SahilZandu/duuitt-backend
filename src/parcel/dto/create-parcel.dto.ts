@@ -31,6 +31,8 @@ class AddressDto{
   @Type(() => GeoLocation) // Use class-transformer to convert plain object to GeoLocationDto
   geo_location: GeoLocation;
 
+
+
   }
 class BillDetail{
   @IsNotEmpty()
@@ -45,6 +47,13 @@ class BillDetail{
   @IsNotEmpty()
   gst:number
 
+}
+class ParcelOtps{
+  @IsNotEmpty()
+  sender_otp:number
+
+  @IsNotEmpty()
+  receiver_otp:number
 }
 export class CreateParcelDto {
   @Validate(GlobalValidation, ['IsEmpty'], {
@@ -126,5 +135,10 @@ order_type:string
 @IsArray()
 @IsString({ each: true }) // Ensures each element in the array is a string
 rejected_by_riders?: string[];
+
+@IsOptional()
+@IsObject()
+@ValidateNested()
+parcel_otp:ParcelOtps
 
 }

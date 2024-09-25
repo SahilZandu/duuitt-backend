@@ -118,12 +118,11 @@ export class ParcelService {
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
     if(updateParcelOrderDto.status=='rejected'){
-      return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-    },{
-      $addToSet: { "rejected_by_riders": rider_id }
-    },{
-      new:true
-    })
+      return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
+      {$addToSet: { "rejected_by_riders": rider_id }},{new:true})
+      }
+      if(updateParcelOrderDto.status=='picked'){
+          
       }
       else{
         return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
