@@ -15,6 +15,7 @@ import { encryptPassword ,decryptPassword} from 'src/common/utilities/encrypting
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
 import {AuthService} from "../auth/auth.service"
+import { _500_error } from 'src/common/utilities/500';
 @Injectable()
 export class RidersService {
   constructor(
@@ -457,5 +458,14 @@ export class RidersService {
     }
 
   )
+  }
+
+  async updateRiderAvailability(riderAvailabilityDto,rider_id){
+    
+    return  await this.riderModel.findOneAndUpdate({
+      "_id":new mongoose.Types.ObjectId(rider_id)
+    },{
+      $set:{...riderAvailabilityDto}
+    }) 
   }
 }

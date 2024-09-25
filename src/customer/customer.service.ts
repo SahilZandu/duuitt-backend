@@ -439,11 +439,19 @@ export class CustomerService {
     return await getDistance(body.lat1, body.long1, body.lat2, body.long2)
   }
   async updateProfile(customerProfileDto,customer_id){
-   let user= await this.customerModel.findOne({"email":customerProfileDto.email,"_id":{$ne:customer_id}});
+   let user= await this.customerModel.findOne({$and: [
+    { email: { $ne: null } },          // Exclude null
+    { email: { $ne: '' } },            // Exclude empty string
+    { email: customerProfileDto.email }    // Match the given email
+],"_id":{$ne:customer_id}});
     if(user){
       return 'EMAIL_EXIST';
     } 
-   user=await this.customerModel.findOne({"phone":customerProfileDto.phone,"_id":{$ne:customer_id}});
+   user=await this.customerModel.findOne({$and: [
+    { phone: { $ne: null } },         // Exclude null
+    { phone: { $ne: '' } },           // Exclude empty string
+    { phone: customerProfileDto.phone },  // Match the given phone
+],"_id":{$ne:customer_id}});
    if(user){
     return 'PHONE_EXIST';
  } 

@@ -659,7 +659,7 @@ getDto(key){
   FileInterceptor('profile_pic', {
     storage: diskStorage({
       destination: (req:any, file, callback) => {
-        const uploadPath = './uploads/'+req.user.id+'/profile';
+        const uploadPath = './uploads/rider/'+req.user.id+'/profile';
         if (!existsSync(uploadPath)) {
           mkdirSync(uploadPath, { recursive: true });
         }
@@ -709,6 +709,7 @@ async updateProfile(@Body() riderProfileDto:RiderProfileDto,@Req() request:any,
       }
      obj.message="Profile updated succesfully";
      obj.data=data;
+     obj.statusCode=200
      return obj
   }
   catch(error){

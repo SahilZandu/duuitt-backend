@@ -35,6 +35,11 @@ export class Rider extends Document {
   @Prop({ type: Date, required: false ,default:null})
   date_of_birth?: Date;
 
+  @Prop({type:String,enum:['male','female','others'],required:false ,default:null})
+  gender?:string
+
+
+
   @Prop({ type: Date, required: false })
   last_login: Date;
 

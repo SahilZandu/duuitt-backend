@@ -29,6 +29,12 @@ export class Customer extends Document {
   @Prop({ type: Number, default: 0 })
   noOfTries: number;
 
+  @Prop({type:String,enum:['male','female','others'],required:false, default:null})
+   gender?:string
+
+   @Prop({ type: Date, required: false ,default:null})
+   date_of_birth?: Date;
+
   @Prop({
     type: [{ name:String,phone:Number,title:String , address:String ,address_detail:String,location_id:String,landmark:String, geo_location:{lat:String,lng:String} }],
     required: false,
@@ -37,6 +43,9 @@ export class Customer extends Document {
 
   @Prop({type:{lat:String,lng:String},required:false})
   geo_location?:{lat:string,lng:string}
+  
+  @Prop({type:String,default:null})
+  profile_pic?:string
 
   createdAt: Date;
 

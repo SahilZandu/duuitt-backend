@@ -20,4 +20,9 @@ export class CustomerProfileDto{
 
     @IsEnum(['male','female','others'],{message:"Gender should be in male, female or others"})
     gender:string
+
+    @IsOptional()
+    profile_pic?:string
+
+
 }
