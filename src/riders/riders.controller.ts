@@ -491,8 +491,6 @@ getDto(key){
      return _500_error;
     }
   }
-
-
   @Public()
   @Post('/update-password')
   async updatePassword(
@@ -658,7 +656,7 @@ getDto(key){
 
 @Post('update-profile')
 @UseInterceptors(
-  FileInterceptor('file', {
+  FileInterceptor('profile_pic', {
     storage: diskStorage({
       destination: (req:any, file, callback) => {
         const uploadPath = './uploads/'+req.user.id+'/profile';
@@ -694,7 +692,7 @@ async updateProfile(@Body() riderProfileDto:RiderProfileDto,@Req() request:any,
     
     riderProfileDto.profile_pic= file?file.path:null;
     let data=await this.ridersService.updateProfile(riderProfileDto,request.user.id)
-    let obj= {
+       let obj= {
       statusCode:400,
       message:"",
       "status":"success",

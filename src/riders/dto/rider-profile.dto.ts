@@ -2,7 +2,7 @@ import {GlobalValidation} from "../../common/validations/validations"
 import { Validate,IsEnum, IsOptional} from "class-validator"
 export class RiderProfileDto{
 
-    @Validate(GlobalValidation,['IsEmpty'],{message:"First name is required"})
+    @Validate(GlobalValidation,['IsEmpty'],{message:"Name is required"})
     name:string
 
     // @IsOptional()
@@ -13,9 +13,9 @@ export class RiderProfileDto{
 
 
 //    @ValidateIf(o => !o.hasOwnProperty('email'))
-    @Validate(GlobalValidation,['IsNumber'],{"message":"Phone number should be in number"})
+   // @Validate(GlobalValidation,['IsNumber'],{"message":"Phone number should be in number"})
     //@Length(10,11)
-    phone:number    
+    phone:string    
     
     @Validate(GlobalValidation,['IsDateString'],{message:"Date of birth should be in YYYY-mm-dd hh:ii:ss format"})
     date_of_birth:string
