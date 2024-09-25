@@ -139,11 +139,12 @@ export class RidersService {
     }
   }
  async updateRider(dto,rider_id){
-   
+
+
   if (typeof dto === 'string') {
     dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
   }
-   const updatedRider=  await this.riderModel.findOneAndUpdate({
+   const user=  await this.riderModel.findOneAndUpdate({
       "_id":new mongoose.Types.ObjectId(rider_id)
     },
      {
@@ -153,11 +154,33 @@ export class RidersService {
       new:true,runValidators: true
      }
   );
-  if (!updatedRider) {
+  if (!user) {
     console.log('No rider found with that ID.');
     return null; // or handle accordingly
   }
-  return updatedRider
+  console.log(user)
+  if(user.profile_pic 
+    && user.vehicle_info && user.vehicle_info.vehicle_type
+    && user.vehicle_license && user.vehicle_license.license_number 
+    && user.rc && user.rc.expiry_date && user.aadhar 
+    && user.aadhar.aadhar_number
+    && user.pan && user.pan.pan_number
+    && user.vehicle_insurance && user.vehicle_insurance.expiry_date
+    && user.pcc && user.pcc.expiry_date
+  ){
+
+    let x=await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(rider_id)},
+    {
+      $set:{is_profile_completed:true}
+    },
+    {
+      new:true
+    })
+    return x  
+   
+  }
+
+  return user
  }
   async update(id: string, updateRiderDto: UpdateRiderDto) {
     const existingRider = await this.riderModel.findById(id).exec();

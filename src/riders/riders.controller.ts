@@ -459,17 +459,14 @@ getDto(key){
        return err;
       }
         let oWithKey:any='';
-          console.log("hiiiii",data);
         if(key!="profile_pic"){
           oWithKey= { [key]:  {...data}  };
         }
         else{
           oWithKey= { [key]: data[key]  };
         }
-        console.log("with key --",oWithKey)
       const dtoInstance = plainToInstance(dto, oWithKey);
       const errors = await validate(dtoInstance);
-      console.log("error ----",errors);
       if(errors && errors.length>0){
          const firstConstraintKey = Object.keys(errors[0].children[0].constraints)[0];
         return {
@@ -480,7 +477,7 @@ getDto(key){
         }
       }
       let output=await this.ridersService.updateRider(dtoInstance,request.user.id)
-
+      
       return {
         statusCode:200,
         status:"success",
