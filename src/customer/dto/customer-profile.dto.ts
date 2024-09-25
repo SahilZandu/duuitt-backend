@@ -15,6 +15,7 @@ export class CustomerProfileDto{
     //@Length(10,11)
     phone:number    
     
+    
     @Validate(GlobalValidation,['IsDateString'],{message:"Date of birth should be in YYYY-mm-dd hh:ii:ss format"})
     date_of_birth:string
 
