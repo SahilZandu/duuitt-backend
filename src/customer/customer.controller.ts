@@ -496,6 +496,7 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() customerPr
       }
      obj.message="Profile updated succesfully";
      obj.data=data;
+     obj.statusCode=200
      return obj
   }
   catch(error){
