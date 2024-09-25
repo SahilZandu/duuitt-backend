@@ -156,7 +156,7 @@ export class Rider extends Document {
       updatedAt?: Date;
     };
   };
-  @Prop({type:{lat: String, lng: String},default:{lat:null,lng:null}})
+  @Prop({type:{lat: String, lng: String},default:{lat:null,lng:null}, _id: false})
   current_location:{lat:string,lng:string} 
    
   @Prop({type:String,required:false}) 

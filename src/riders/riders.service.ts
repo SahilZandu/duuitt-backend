@@ -439,5 +439,14 @@ export class RidersService {
    return await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(rider_id)},
    {$set:riderProfileDto},{new:true});
    }
+  async updateLocation(rider_id,data){
+    return await this.riderModel.findOneAndUpdate({
+      "_id":new mongoose.Types.ObjectId(rider_id)
+    },
+    {
+      $set:{...data}
+    }
 
+  )
+  }
 }
