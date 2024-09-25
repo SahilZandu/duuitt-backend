@@ -3,10 +3,10 @@ import { Validate,IsEnum, IsOptional, IsNotEmpty} from "class-validator"
 export class BasicInfoDto{
 
     @Validate(GlobalValidation,['IsEmpty'],{message:"First name is required"})
-    first_name:string
+    name:string
 
-    @Validate(GlobalValidation,['IsEmpty'],{message:"Last name is required"})
-    last_name:string
+    // @Validate(GlobalValidation,['IsEmpty'],{message:"Last name is required"})
+    // last_name:string
 
     @IsNotEmpty()
     @Validate(GlobalValidation,['IsEmail'],{"message":"Email format is incorrect"})

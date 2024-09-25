@@ -112,21 +112,19 @@ export class ParcelService {
           "as":"rider"
         }
       },
-      {
-        $unwind: {
-            path: "$rider",
-            preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
-        }
-    },
     {
-      $replaceRoot: {
-          newRoot: {
-              parcel: "$$ROOT", // Include the parcel data
-              rider: "$rider"   // Include the rider as an object
-          }
-      }
-  },
+      $addFields: {
+        rider: {
+          _id: "$rider._id",   
+          first_name: "$rider.name",
+          last_name:"$rider.last_name",
+          email:"$rider.email",
+          phone:"$rider.phone",
+          current_location:"$rider.current_location"  
 
+      }
+      }
+  }
     ]);
  
     return data?data[0]:u
