@@ -39,6 +39,7 @@ import{PanDto} from "./dto/pan-info.dto"
 import { RcDto } from './dto/rcc.dto';
 import {Pc} from "./dto/pcc.dto"
 import {VehicleInsuranceDto} from "./dto/vehicle-insurance.dto"
+//import {CurrntLocation} from "./dto/current-location.dto"
 import { validate } from 'class-validator';
 
 
@@ -718,9 +719,15 @@ file: Express.Multer.File){
   }
 
   @Post('update-current-location')
-  async updateCurrentLocation(){
+  async updateCurrentLocation(@Req() request:any,@Body() currentLocation:any){
     try{
-      
+      //let data =await this.ridersService.updateLocation(request.user.id)
+      return {
+        statusCode:200,
+        data:null,
+        status:"success",
+        message:"success"
+      }
     }
     catch(err){
       return _500_error

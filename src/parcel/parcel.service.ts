@@ -92,7 +92,8 @@ export class ParcelService {
       };
   }
   async riderAcceptOrder(riderAcceptOrderDto,rider_id){
-    return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+
+    await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       "status":"pending"
     },{
       $set:{"rider_id":new mongoose.Types.ObjectId(rider_id),
@@ -101,6 +102,19 @@ export class ParcelService {
     {
       new:true
     })
+    return     await this.Parcel.aggregate([
+      {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+      }},{
+        $lookup:{
+          "from":"riders",
+          "localField":"rider_id",
+          "foreignField":"_id",
+          "as":"rider"
+        }
+      }
+
+    ])
+
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
     if(updateParcelOrderDto.status=='rejected'){
