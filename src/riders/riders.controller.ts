@@ -659,7 +659,7 @@ getDto(key){
   FileInterceptor('profile_pic', {
     storage: diskStorage({
       destination: (req:any, file, callback) => {
-        const uploadPath = './uploads/rider/'+req.user.id+'/profile';
+        const uploadPath = './public/uploads/rider/'+req.user.id+'/profile';
         if (!existsSync(uploadPath)) {
           mkdirSync(uploadPath, { recursive: true });
         }

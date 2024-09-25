@@ -447,7 +447,7 @@ export class CustomerController {
   FileInterceptor('profile_pic', {
     storage: diskStorage({
       destination: (req:any, file, callback) => {
-        const uploadPath = './uploads/customer/'+req.user.id+'/profile';
+        const uploadPath = './public/uploads/customer/'+req.user.id+'/profile';
         if (!existsSync(uploadPath)) {
           mkdirSync(uploadPath, { recursive: true });
         }
