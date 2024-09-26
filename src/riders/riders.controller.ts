@@ -618,18 +618,19 @@ getDto(key){
     };
   }
   @Post('online')
-  async  online(@Req() request:Request){
+  async  online(@Req() request:any,@Body() body:any){
      try{
-      let data=await  this.ridersService.online(request);
+      let data=await  this.ridersService.online(request.user.id,body.is_online);
       return {
-        "statusCode":HttpStatus.OK,
+        "statusCode":200,
         "data":data,
         "status":"success",
         "message":""
       } 
     }
      catch(error){
-      return error;
+      console.log(error);
+      return _500_error;
      }
   }
   @Get('/orders')

@@ -43,7 +43,7 @@ export class Rider extends Document {
   @Prop({ type: Date, required: false })
   last_login: Date;
 
-  @Prop({ type: Boolean, default: false })
+  @Prop({ type: Boolean, default: true })
   is_online: boolean;
 
   @Prop({ type: Number, default: 0 })

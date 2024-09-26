@@ -412,9 +412,15 @@ export class RidersService {
     await rider.save();
     return { message: 'Document uploaded successfully' };
   }
-  async online(request){
-   return await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(request.user.id)},
-   {"isOnline":request.body.is_online}, { returnOriginal: false })
+  async online(rider_id,is_online){
+   
+   let data= await this.riderModel.findOneAndUpdate(
+    {"_id":new mongoose.Types.ObjectId(rider_id)},
+    {
+    $set:{"is_online":is_online}
+     }, 
+     { new:true })
+   return data;
   }
    async AllOrders(){
       return "okk";
