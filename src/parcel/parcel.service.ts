@@ -94,7 +94,9 @@ export class ParcelService {
       };
   }
   async riderAcceptOrder(riderAcceptOrderDto,rider){
-   if(rider.availability_status!='available' || rider.is_online==false){
+    
+   let rinfo=await this.riderService.getLoggedInRiderInfo(rider.id)
+   if(rinfo.availability_status!='available' || rinfo.is_online==false){
     return "UNAVAILABLE";
    }
    let otp1=generateNumericOtp(4);

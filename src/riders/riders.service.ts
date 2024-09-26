@@ -241,10 +241,8 @@ export class RidersService {
     return this.riderModel.findOne({ email }).exec();
   }
 
-  async getLoggedInRiderInfo(req: any) {
-    const riderId = req.user.id;
-
-    return this.riderModel.findById(riderId).select('_id phone email').exec();
+  async getLoggedInRiderInfo(riderId) {
+    return this.riderModel.findById(riderId).exec();
   }
   async forgetPassword({email}){
     let data= await this.findOneByEmail(email)

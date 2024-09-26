@@ -146,10 +146,12 @@ getDto(key){
   }
 
   @Get('/rider-details')
-  async riderInfo(@Req() req: Request) {
+  async riderInfo(@Req() req: any) {
     return {
-      statusCode: HttpStatus.OK,
-      data: await this.ridersService.getLoggedInRiderInfo(req),
+      statusCode: 200,
+      data: await this.ridersService.getLoggedInRiderInfo(req.user.id),
+      status:"success",
+      message:"success" 
     };
   }
  
@@ -185,7 +187,7 @@ getDto(key){
   @Get('info/:id')
   async findOne(@Param('id') id: string) {
     return {
-      statusCode: HttpStatus.OK,
+      statusCode: 200,
       data: await this.ridersService.findOne(id),
     };
   }
