@@ -161,6 +161,7 @@ export class ParcelController {
      if(data=='UNAVAILABLE'){
        obj.message="Rider is unavailable"
        obj.statusCode=400
+       return obj
       } 
       obj.data=data
       return obj
