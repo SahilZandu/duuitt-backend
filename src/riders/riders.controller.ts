@@ -758,5 +758,13 @@ async updateProfile(@Body() riderProfileDto:RiderProfileDto,@Req() request:any,
       return _500_error
     }
   }
+  async matchOtp(@Req() request:any,@Body() body:any ) {
+     try{
+
+     }
+     catch(err){
+       return _500_error
+     }
+  } 
 
 }

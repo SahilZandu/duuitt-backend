@@ -463,7 +463,6 @@ export class RidersService {
 
   )
   }
-
   async updateRiderAvailability(riderAvailabilityDto,rider_id){
     
     return  await this.riderModel.findOneAndUpdate({
@@ -477,4 +476,8 @@ export class RidersService {
   )
 
   }
+  async matchOtp() {
+    
+  } 
+
 }

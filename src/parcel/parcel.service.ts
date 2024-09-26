@@ -29,8 +29,51 @@ export class ParcelService {
        amount=amount+((amount)*18)/100;
          createParcelDto.total_amount=Math.round(amount);
          createParcelDto.distance=distance;
-        let data=await  new this.Parcel({...createParcelDto,"customer_id":new mongoose.Types.ObjectId(request.user.id)}).save()
-        return await data;
+        let data:any=await  new this.Parcel({...createParcelDto,"customer_id":new mongoose.Types.ObjectId(request.user.id)}).save()
+       let parcel=await this.Parcel.aggregate([
+          {
+            $match:{"_id":new mongoose.Types.ObjectId(data._id)}
+          },
+          {
+            $lookup:{
+              "from":"customers",
+              "localField":"customer_id",
+              "foreignField":"_id",
+              "as":"customer"
+            }
+          },
+          {
+            $unwind: {
+                path: "$customer",
+                preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
+            }
+        },
+        {
+          $project:{
+            "_id":1,
+            customer_id:1,
+            rider_id:1,
+            sender_address:1,
+            receiver_address:1,
+            billing_detail:1,
+            weight:1,
+            type:1,
+            order_type:1,
+            status:1,
+            total_amount:1,
+            distance:1,
+            customer: {
+              _id: "$customer._id",   
+              name: "$customer.name",
+              email:"$customer.email",
+              phone:"$customer.phone",
+              current_location:"$customer.current_location",
+              profile_pic:"$customer.profile_pic"  
+          }
+          }
+        }
+        ])
+        return  parcel?parcel[0]:data;
     
   }
 
