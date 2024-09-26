@@ -104,9 +104,7 @@ export class AuthService {
            phone: rider.phone,
            sub: rider._id.toString(),
            id:rider._id.toString(),
-           user_type: req.body.type,
-           is_online:rider.is_online,
-           availability_status:rider.availability_status,
+           user_type: req.body.type
          };
          console.log("rider --payload",payload);
          let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});

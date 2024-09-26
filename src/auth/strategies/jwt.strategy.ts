@@ -32,8 +32,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         email: payload.email,
         phone: payload.phone,
         sub: payload.sub.toString(),
-        is_online:payload.is_online,
-        availability_status:payload.availability_status,
         };
     } catch (error) {
       console.log(error);
