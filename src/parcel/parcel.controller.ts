@@ -151,13 +151,19 @@ export class ParcelController {
   @UseGuards(RolesGuard)
   async  riderAcceptOrder(@Body() riderAcceptOrderDto:RiderAcceptOrderDto,@Req() request:any){
     try{
-     let data= await this.parcelService.riderAcceptOrder(riderAcceptOrderDto,request.user.id);
-      return {
-         statusCode:200,
-         status:"success",
-         message:"Rider accepted the order",
-         data:data
-      }
+     let data= await this.parcelService.riderAcceptOrder(riderAcceptOrderDto,request.user);
+     let obj={
+      statusCode:200,
+      status:"success",
+      message:"Rider accepted the order",
+      data:null
+   } 
+     if(data=='UNAVAILABLE'){
+       obj.message="Rider is unavailable"
+       obj.statusCode=400
+      } 
+      obj.data=data
+      return obj
     }
     catch(error){
       console.log(error);

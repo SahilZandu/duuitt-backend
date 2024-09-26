@@ -6,6 +6,8 @@ import mongoose, { Model } from 'mongoose';
 import {getDistance} from "src/common/utilities/locationService"
 import { _500_error } from 'src/common/utilities/500';
 import { RidersService } from 'src/riders/riders.service';
+import {RiderAvailableDto} from "src/riders/dto/rider-availability.dto"
+import {generateNumericOtp} from "src/common/utilities/generateOtp"
 @Injectable()
 export class ParcelService {
   constructor(
@@ -91,18 +93,27 @@ export class ParcelService {
         totalPages: Math.ceil(total / limit),
       };
   }
-  async riderAcceptOrder(riderAcceptOrderDto,rider_id){
-
-    // this.riderService.
+  async riderAcceptOrder(riderAcceptOrderDto,rider){
+   if(rider.availability_status!='available' || rider.is_online==false){
+    return "UNAVAILABLE";
+   }
+   let otp1=generateNumericOtp(4);
+   let otp2=generateNumericOtp(4);
    let u= await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       "status":"pending"
     },{
-      $set:{"rider_id":new mongoose.Types.ObjectId(rider_id),
-            "status":riderAcceptOrderDto.status}
+      $set:{"rider_id":new mongoose.Types.ObjectId(rider.id),
+            "status":riderAcceptOrderDto.status,
+            "parcel_otp":{sender_otp:otp1,receiver_otp:otp2}}
      },
     {
       new:true
     });
+    let riderAvailableDto=new RiderAvailableDto();
+    riderAvailableDto.availability_status='occupied'
+    //this.riderService
+    console.log(riderAvailableDto);
+    await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
     let data= await this.Parcel.aggregate([
       {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       }},{
@@ -142,7 +153,7 @@ export class ParcelService {
       }
     }
     ]);
- 
+     
     return data?data[0]:u
 
   }

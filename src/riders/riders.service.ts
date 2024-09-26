@@ -295,7 +295,6 @@ export class RidersService {
 
   async verifyOtp(request:any,phone?: number, email?: string, otp?: number) {
     let customer: Rider | null;
-
     if (phone) {
       customer = await this.findOneByPhone(phone);
     } else if (email) {
@@ -304,8 +303,7 @@ export class RidersService {
      if(!customer){
         return "NOT_EXIST";
      }
-
-    if (customer.otp==otp && Date.now() > customer.otpExpiresAt.getTime()) {
+    if(customer.otp==otp && Date.now() > customer.otpExpiresAt.getTime()) {
       customer.otp = null;
       customer.otpExpiresAt = null;
       customer.no_of_tries = 0;
@@ -333,14 +331,12 @@ export class RidersService {
       customer.otp = null;
       customer.otpExpiresAt = null;
       customer.no_of_tries = 0;
-      await customer.save();
+      let upc=await customer.save();
 
       if(request.body.api_type=='update_password'){
           return "OTP_VERIFIED"
       } 
-       let req={user:customer,"body":{"type":"rider"}}
-
-       request.user=customer;
+       request.user=upc;
       request.body.type="rider"
       let rider= await this.authService.login(request)
        rider.access_token=request.user.token
@@ -455,7 +451,11 @@ export class RidersService {
     },
     {
       $set:{...data}
+    },
+    {
+      new:true
     }
+
 
   )
   }
@@ -466,6 +466,11 @@ export class RidersService {
       "_id":new mongoose.Types.ObjectId(rider_id)
     },{
       $set:{...riderAvailabilityDto}
-    }) 
+    },
+    {
+      new:true
+    }
+  )
+
   }
 }

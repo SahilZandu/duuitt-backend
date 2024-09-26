@@ -98,24 +98,27 @@ export class AuthService {
        } 
        else if (req.body.type === 'rider') {
          const rider =  req.user._doc ?req.user._doc: req.user;
-         console.log(rider._id)
+        
          const payload = {
            email: rider.email,
            phone: rider.phone,
            sub: rider._id.toString(),
-           type: req.body.type,
-          
+           id:rider._id.toString(),
+           user_type: req.body.type,
+           is_online:rider.is_online,
+           availability_status:rider.availability_status,
          };
          console.log("rider --payload",payload);
          let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
          token = encryptToken(token);
-         await this.riderModel.updateOne(
+        let up= await this.riderModel.updateOne(
            {
              [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
            },
            { lastLogin: new Date(), geo_location:req.body.geo_location },
          );
          req.user.token = token;
+         req.user_type=payload.user_type
          return  rider
          
        }
