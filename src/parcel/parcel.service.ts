@@ -278,7 +278,7 @@ async findRiderInRange(findRiderDto){
  
 }
 
-async parcelsList(rider_id){
+async pendingParcelsList(rider_id){
   return await this.Parcel.aggregate([
    {
     $match:{"status":"pending","customer_cancel_order":{ $ne: true },"rejected_by_riders": { $nin: [rider_id] }}
@@ -315,12 +315,28 @@ async parcelsList(rider_id){
   ])
 
 }
-async acceptedParcelInfo(parcel_id,customer_id){
+async OrderInProcess(user){
+ 
+  if(user.user_type=='customer'){
+    return await this.Parcel.find({"customer_id":new mongoose.Types.ObjectId(user.id),
+    status: { $nin: ["pending", "completed"] }
+    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -customer_cancel_order -reason_of_cancellation -rating_to_rider -rating_review' )
+  }
+  if(user.user_type=='rider'){
+    return await this.Parcel.find({"rider_id":new mongoose.Types.ObjectId(user.id),
+    status: { $nin: ["pending", "completed"] }
+    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -customer_cancel_order -reason_of_cancellation -rating_to_rider -rating_review' )
+  }
+  return null;
+}
+async acceptedParcelInfo(parcel_id,user){
+  
+ 
   return await this.Parcel.aggregate([
    {
      $match:{"_id":new mongoose.Types.ObjectId(parcel_id),
-             "customer_id": new mongoose.Types.ObjectId(customer_id),
-             "status":"accepted"
+     "customer_id": new mongoose.Types.ObjectId(user),
+     "status":"accepted"
      }
    },{
     $lookup:{
@@ -340,11 +356,12 @@ async acceptedParcelInfo(parcel_id,customer_id){
       receiver_address:1,
       billing_detail:1,
       total_amount:1,
+      order_type:1,
       rider:{
         name:1,
         email:1,
         phone:1,
-        vehical_number:1
+        vehicle_info:1
       }
 
     }
@@ -352,5 +369,6 @@ async acceptedParcelInfo(parcel_id,customer_id){
 
   ])
 }
+
 
 }

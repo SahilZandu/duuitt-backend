@@ -232,8 +232,9 @@ export class CustomerService {
       let req={user:customer,"body":{"type":"customer"}}
       request.user=customer;
       request.body.type="customer"
-     let token= await this.authService.login(request)
-      return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
+     let user= await this.authService.login(request)
+     user.access_token=request.user.token
+       return user;
     }
    
   return "faliure";

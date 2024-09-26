@@ -251,7 +251,7 @@ export class ParcelController {
   @Get('/pending-list')
   async ParcelListWithInfo(@Req() request:any){
      try{
-         let data= await this.parcelService.parcelsList(request.user.id);
+         let data= await this.parcelService.pendingParcelsList(request.user.id);
          return {
            statusCode:200,
            status:"success",
@@ -263,6 +263,21 @@ export class ParcelController {
        console.log(error);
        return _500_error;
      }
+  }
+  @Get('/in-process')
+  async OrderInProcess(@Req() request:any){
+    try{
+      let data= await this.parcelService.OrderInProcess(request.user); 
+       return {
+         statusCode:200,
+         data:data,
+         status:"success",
+         "message":"Order in processing"
+       }
+    }
+    catch(err){
+     return _500_error
+    }
   }
 
   @Post('accepted-parcel-info')

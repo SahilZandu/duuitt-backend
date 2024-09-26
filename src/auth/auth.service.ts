@@ -80,7 +80,7 @@ export class AuthService {
            email: customer.email,
            phone: customer.phone,
            sub: customer._id.toString(),
-           type: req.body.type,
+           user_type: req.body.type,
           
            
          };
@@ -94,7 +94,9 @@ export class AuthService {
            },
            { lastLogin: new Date(),geo_location:req.body.geo_location },
          );
-         return token;
+         req.user.token = token;
+         req.user_type=payload.user_type
+         return customer;
        } 
        else if (req.body.type === 'rider') {
          const rider =  req.user._doc ?req.user._doc: req.user;
