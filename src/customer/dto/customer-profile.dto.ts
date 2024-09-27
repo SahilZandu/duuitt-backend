@@ -1,18 +1,18 @@
 import {GlobalValidation} from "../../common/validations/validations"
-import { Validate,IsOptional,Length,ValidateIf,IsEnum} from "class-validator"
+import { Validate,IsOptional,Length,ValidateIf,IsEnum,IsNumberString} from "class-validator"
+import { Transform } from 'class-transformer';
 export class CustomerProfileDto{
 
     @Validate(GlobalValidation,['IsEmpty'],{message:"Customer name is required"})
     name:string
 
-//    @ValidateIf(o=> !o.hasOwnProperty('phone'))
+
     @Validate(GlobalValidation,['IsEmail'],{"message":"Email format is incorrect"})
     email:string
 
-
-//    @ValidateIf(o => !o.hasOwnProperty('email'))
+    @IsNumberString()
+    @Transform(({ value }) => Number(value))
     @Validate(GlobalValidation,['IsNumber'],{"message":"Phone number should be in number"})
-    //@Length(10,11)
     phone:number    
     
     
