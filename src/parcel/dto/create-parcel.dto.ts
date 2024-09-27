@@ -104,7 +104,7 @@ type:string;
 rider_id:string=null 
 
 @IsNotEmpty()
-@IsEnum(['pending', 'accepted', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, rejected, delivered'"})
+@IsEnum(['pending', 'accepted','picked', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, picked, rejected, delivered'"})
 status: string='pending';
 
 @IsOptional()

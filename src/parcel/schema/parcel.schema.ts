@@ -77,6 +77,9 @@ export class Parcel extends Document {
   @Prop({type:String, default:null})
   tracking_id?:string
 
+  @Prop({type:String, default:null})
+  order_id?:string
+
 }
 
 
