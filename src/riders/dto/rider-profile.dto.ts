@@ -13,11 +13,10 @@ export class RiderProfileDto{
     email:string
 
 
-    @IsNumberString()
+    
     @Transform(({ value }) => Number(value))
     @Validate(GlobalValidation,['IsNumber'],{"message":"Phone number should be in number"})
-   
-    phone:string    
+    phone:number    
     
     @Validate(GlobalValidation,['IsDateString'],{message:"Date of birth should be in YYYY-mm-dd hh:ii:ss format"})
     date_of_birth:string
