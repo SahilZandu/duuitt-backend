@@ -144,7 +144,7 @@ export class ParcelService {
     });
     let riderAvailableDto=new RiderAvailableDto();
     riderAvailableDto.availability_status='occupied'
-    await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
+   // await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
     let data= await this.Parcel.aggregate([
       {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       }},{
