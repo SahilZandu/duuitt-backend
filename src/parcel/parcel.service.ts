@@ -9,7 +9,8 @@ import { RidersService } from 'src/riders/riders.service';
 import {RiderAvailableDto} from "src/riders/dto/rider-availability.dto"
 import {generateNumericOtp} from "src/common/utilities/generateOtp"
 const { v4: uuidv4 } = require('uuid');
-const { nanoid } = require('nanoid');
+const crypto = require('crypto');
+//const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
   constructor(
@@ -31,7 +32,9 @@ export class ParcelService {
        amount=amount+((amount)*18)/100;
          createParcelDto.total_amount=Math.round(amount);
          createParcelDto.distance=distance;
-         createParcelDto.order_id="ORD-"+nanoid(10);
+         const uuid = uuidv4();
+         let hash=crypto.createHash('sha256').update(uuid).digest('hex').substring(0, 16)
+         createParcelDto.order_id= "ORD-"+hash//"ORD-"+nanoid(10);
         let data:any=await  new this.Parcel({...createParcelDto,"customer_id":new mongoose.Types.ObjectId(request.user.id)}).save()
        let parcel=await this.Parcel.aggregate([
           {
