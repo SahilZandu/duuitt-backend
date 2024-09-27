@@ -142,8 +142,8 @@ export class ParcelService {
    if(rinfo.availability_status!='available' || rinfo.is_online==false){
     return "UNAVAILABLE";
    }
-   let otp1=generateNumericOtp(4);
-   let otp2=generateNumericOtp(4);
+   let otp1=1234//generateNumericOtp(4);
+   let otp2=1234//generateNumericOtp(4);
    let u= await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       "status":"pending"
     },{
