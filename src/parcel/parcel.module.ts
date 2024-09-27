@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module,forwardRef } from '@nestjs/common';
 import { ParcelService } from './parcel.service';
 import { ParcelController } from './parcel.controller';
 import { ParcelSchema } from './schema/parcel.schema';
@@ -9,7 +9,7 @@ import {RidersModule} from "../riders/riders.module"
   controllers: [ParcelController],
   providers: [ParcelService],
   imports: [
-    RidersModule,
+    forwardRef(() => RidersModule),
     MongooseModule.forFeature([
       { name: 'Parcel', schema: ParcelSchema },
       { name: 'Customer', schema: Customer },

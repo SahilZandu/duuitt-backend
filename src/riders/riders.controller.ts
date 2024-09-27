@@ -40,8 +40,8 @@ import { RcDto } from './dto/rcc.dto';
 import {Pc} from "./dto/pcc.dto"
 import {VehicleInsuranceDto} from "./dto/vehicle-insurance.dto"
 import {CurrentLocation} from "./dto/current-location.dto"
-import {MatchOtpDto} from "./dto/match-otp.dto"
-import {Parcel} from "src/parcel/schema/parcel.schema"
+
+
 import { validate } from 'class-validator';
 
 
@@ -760,14 +760,6 @@ async updateProfile(@Body() riderProfileDto:RiderProfileDto,@Req() request:any,
       return _500_error
     }
   }
-  @Post('match-otp')
-  async matchOtp(@Req() request:any,@Body() body:MatchOtpDto ,parcel: Partial<Parcel>) {
-     try{
-         this.ridersService.matchOtp(request.user.id,body,parcel);
-     }
-     catch(err){
-       return _500_error
-     }
-  } 
+
 
 }

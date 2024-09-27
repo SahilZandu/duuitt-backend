@@ -369,6 +369,24 @@ async acceptedParcelInfo(parcel_id,user){
 
   ])
 }
+async matchOtp(user_id:any,matchOtpDto:any) {
+  if(matchOtpDto.type=='sender_otp'){
+    
+  return  await this.Parcel.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    "rider_id":new mongoose.Types.ObjectId(user_id),  
+    "parcel_otp.sender_otp":matchOtpDto.otp,
+     })
+     
+  }
+  if(matchOtpDto.type=='receiver_otp'){
+    return await this.Parcel.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    "rider_id":new mongoose.Types.ObjectId(user_id),
+    "parcel_otp.receiver_otp":matchOtpDto.otp,
+   })
+ }
+  return null;
 
+
+} 
 
 }

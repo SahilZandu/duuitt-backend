@@ -22,10 +22,13 @@ import {RiderAcceptOrderDto} from "../parcel/dto/rider-accept-order.dto"
 import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
 import {RatingToRiderDto} from "./dto/rating-to-rider.dto"
 import {FindRiderDto} from "./dto/find-rider.dto"
-
+import { RidersService } from 'src/riders/riders.service';
+import {MatchOtpDto} from "./dto/match-otp.dto"
 @Controller('parcels')
 export class ParcelController {
-  constructor(private readonly parcelService: ParcelService) {}
+  constructor(private readonly parcelService: ParcelService,
+    private readonly ridersService:RidersService
+  ) {}
   @Post()
   async create(
     @Body() createParcelDto: CreateParcelDto,
@@ -304,5 +307,20 @@ export class ParcelController {
        return _500_error;
      }
   }
+  @Post('match-order-otp')
+  async matchOtp(@Req() request:any,@Body() body:MatchOtpDto ) {
+     try{
+        let data= await this.parcelService.matchOtp(request.user.id,body)
+         return {
+          statusCode:200,
+          status:"success",
+          message:"success",
+          data:data
+         }
+     }
+     catch(err){
+       return _500_error
+     }
+  } 
 
 }

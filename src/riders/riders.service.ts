@@ -16,11 +16,12 @@ import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
 import {AuthService} from "../auth/auth.service"
 import { _500_error } from 'src/common/utilities/500';
-
+import {Parcel} from "src/parcel/schema/parcel.schema"
 @Injectable()
 export class RidersService {
   constructor(
     @InjectModel(Rider.name) private readonly riderModel: Model<Rider>,
+    
     private readonly emailService: EmailService,
     @Inject(forwardRef(() => AuthService))
     private readonly authService: AuthService,
@@ -477,21 +478,7 @@ export class RidersService {
   )
 
   }
-  async matchOtp(rider_id:any,matchOtpDto:any,Parcel:any) {
-    if(matchOtpDto.type=='sender_otp'){
-      return  await Parcel.exists({"parcel_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-        "parcel_otp.sender_otp":matchOtpDto.otp,
-       })
-    }
-    if(matchOtpDto.type=='receiver_otp'){
-      return await Parcel.exists({"parcel_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-      "parcel_otp.receiver_otp":matchOtpDto.otp,
-     })
-    }
-    return null;
-  
-  
-  } 
+
   
 
 }
