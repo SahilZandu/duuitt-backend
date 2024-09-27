@@ -10,7 +10,7 @@ export class CustomerProfileDto{
     @Validate(GlobalValidation,['IsEmail'],{"message":"Email format is incorrect"})
     email:string
 
-    @IsNumberString()
+    
     @Transform(({ value }) => Number(value))
     @Validate(GlobalValidation,['IsNumber'],{"message":"Phone number should be in number"})
     phone:number    
