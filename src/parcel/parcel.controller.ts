@@ -54,14 +54,10 @@ export class ParcelController {
   findAll() {
     return this.parcelService.findAll();
   }
-  @Get('ofuser')
-  async ParcelsOfUser(@Req() request:any, 
-  @Query('limit') limit: number = 10,
-  @Query('page') page: number = 10,
-  @Query('type') type:string){
-    
+  @Post('ofuser')
+  async ParcelsOfUser(@Req() request:any, @Body() body:any){
      try{
-       if(!type){
+       if(!body.type){
           return {
               statusCode:400,
               data:null,
@@ -70,7 +66,7 @@ export class ParcelController {
             }
        }
        else{
-         if(type!='customer' && type!='rider'){
+         if(body.type!='customer' && body.type!='rider'){
           return {
             statusCode:400,
             data:null,
@@ -79,8 +75,7 @@ export class ParcelController {
           }
          }
        }
-      let data= await this.parcelService.ParcelsOfUser(request.user.id,type, +limit,
-        +page);
+      let data= await this.parcelService.ParcelsOfUser(request.user.id,body.type,body.limit);
        return {
           statusCode:HttpStatus.OK,
           data:data,

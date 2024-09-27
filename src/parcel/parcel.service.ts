@@ -114,37 +114,18 @@ export class ParcelService {
       }]).exec();
      
   }
-  async ParcelsOfUser(id,type,limit: number = 10, page: number = 1){
-    const skip = (page - 1) * limit;
-    let match={};
+  async ParcelsOfUser(id,type,limit: number = 10){
 
+    let match={};
     if(type=='customer'){
-      match={"customer_id":new mongoose.Types.ObjectId(id)}
+      return await this.Parcel.find({"customer_id":new mongoose.Types.ObjectId(id)}).limit(limit)
     }
     else{
-      match={"rider_id":new mongoose.Types.ObjectId(id)}
+      return await this.Parcel.find({"rider_id":new mongoose.Types.ObjectId(id)}).limit(limit)
     }
-
-    let parcels= await this.Parcel.aggregate([
-      {$match:{"customer_id":new mongoose.Types.ObjectId(id)}},
-      {
-        $lookup:{'from':"parcelorders","localField":"customer_id","foreignField":"customer_id","as":"parcelOrders"}
-      },
-     { $skip: skip },
-     { $limit: limit }
-    ]).exec();
-    const total = await this.Parcel
-      .countDocuments({ isDeleted: false })
-      .exec();
-      return {
-        parcels,
-        total,
-        page,
-        totalPages: Math.ceil(total / limit),
-      };
+     
   }
   async riderAcceptOrder(riderAcceptOrderDto,rider){
-    
    let rinfo=await this.riderService.getLoggedInRiderInfo(rider.id)
    if(rinfo.availability_status!='available' || rinfo.is_online==false){
     return "UNAVAILABLE";
@@ -209,8 +190,12 @@ export class ParcelService {
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
     if(updateParcelOrderDto.status=='rejected'){
-      return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
+      let data= await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
       {$addToSet: { "rejected_by_riders": rider_id }},{new:true})
+      let riderAvailableDto=new RiderAvailableDto();
+      riderAvailableDto.availability_status='available'
+      await this.riderService.updateRiderAvailability(riderAvailableDto,rider_id);
+      return data
       }
       if(updateParcelOrderDto.status=='picked'){
           

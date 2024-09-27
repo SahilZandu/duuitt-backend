@@ -14,7 +14,6 @@ import {ThrottlerModule ,ThrottlerGuard} from '@nestjs/throttler';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { ParcelModule } from './parcel/parcel.module';
-import { ParcelOrdersModule } from './parcel-orders/parcel-orders.module';
 import { RidersModule } from './riders/riders.module';
 import { AuthMiddleware } from './auth-middleware/auth-middleware.middleware';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
@@ -23,12 +22,7 @@ import { Customer, CustomerSchema } from './customer/schemas/customer.schema';
 import { ParcelSchema, Parcel } from './parcel/schema/parcel.schema';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
-import {
-  ParcelOrder,
-  ParcelOrderSchema,
-} from './parcel-orders/schemas/parcel-order.schema';
 import { Rider, RiderSchema } from './riders/entities/rider.schema';
-import { TestModule } from './test/test.module';
 @Module({
   imports: [
     ServeStaticModule.forRoot({
@@ -52,17 +46,12 @@ import { TestModule } from './test/test.module';
      MongooseModule.forFeature([
        { name: Customer.name, schema: CustomerSchema },
        { name: 'Parcel', schema: ParcelSchema },
-       { name: ParcelOrder.name, schema: ParcelOrderSchema },
        { name: Rider.name, schema: RiderSchema },
      ]),
     AuthModule,
     CustomerModule,
     ParcelModule,
-    ParcelOrdersModule,
     RidersModule,
-    TestModule,
-    
-  
   ],
   providers: [
     {
