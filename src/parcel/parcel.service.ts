@@ -8,6 +8,7 @@ import { _500_error } from 'src/common/utilities/500';
 import { RidersService } from 'src/riders/riders.service';
 import {RiderAvailableDto} from "src/riders/dto/rider-availability.dto"
 import {generateNumericOtp} from "src/common/utilities/generateOtp"
+const { v4: uuidv4 } = require('uuid');
 @Injectable()
 export class ParcelService {
   constructor(
@@ -372,19 +373,43 @@ async acceptedParcelInfo(parcel_id,user){
 async matchOtp(user_id:any,matchOtpDto:any) {
   if(matchOtpDto.type=='sender_otp'){
     
-  return  await this.Parcel.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  let data=  await this.Parcel.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
     "rider_id":new mongoose.Types.ObjectId(user_id),  
     "parcel_otp.sender_otp":matchOtpDto.otp,
      })
+  if(!data){
+     return "NOT_MATCHED";
+  }
+  else{
+    return await  this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+     "rider_id":new mongoose.Types.ObjectId(user_id)},
+    {
+      $set:{"status":"picked", "tracking_id":uuidv4()}
+    },{
+      new:true
+    }).select('-rejected_by_riders -parcel_otp')
+  }   
      
   }
   if(matchOtpDto.type=='receiver_otp'){
-    return await this.Parcel.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    let out= await this.Parcel.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
     "rider_id":new mongoose.Types.ObjectId(user_id),
     "parcel_otp.receiver_otp":matchOtpDto.otp,
    })
+   if(!out){
+    return "NOT_MATCHED";
+   }
+   else{
+    return await  this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    "rider_id":new mongoose.Types.ObjectId(user_id)},
+   {
+     $set:{"status":"delivered"}
+   },{
+    new:true
+   }).select('-rejected_by_riders -parcel_otp')
+   }
  }
-  return null;
+  return "WRONG";
 
 
 } 

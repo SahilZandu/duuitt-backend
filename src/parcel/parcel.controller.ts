@@ -310,12 +310,28 @@ export class ParcelController {
   @Post('match-order-otp')
   async matchOtp(@Req() request:any,@Body() body:MatchOtpDto ) {
      try{
-        let data= await this.parcelService.matchOtp(request.user.id,body)
-         return {
+        let out= await this.parcelService.matchOtp(request.user.id,body)
+         if(out=="NOT_MATCHED"){
+             return {
+              sttausCode:400,
+              status:"success",
+              data:null,
+              message:"Otp does not matched."
+             }
+         }
+         if(out=="WRONG"){
+          return {
+            sttausCode:400,
+            status:"success",
+            data:null,
+            message:"Something went wrong."
+           }
+         } 
+        return {
           statusCode:200,
           status:"success",
           message:"success",
-          data:data
+          data:out
          }
      }
      catch(err){

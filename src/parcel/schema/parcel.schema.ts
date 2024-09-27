@@ -74,6 +74,8 @@ export class Parcel extends Document {
                receiver_otp:{type:Number,default:null},
               _id:false }})
   parcel_otp?:{sender_otp:number,receiver_otp:number}
+  @Prop({type:String, default:null})
+  tracking_id?:string
 
 }
 
