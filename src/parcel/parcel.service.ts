@@ -431,6 +431,8 @@ async pendingParcelsList(rider_id){
       total_amount:1,
       distance:1,
       status:1,
+      payment_mode:1,
+      order_type:1,
       customer:{
         name:1,
         email:1,
