@@ -345,8 +345,22 @@ export class ParcelController {
   @Post('/feedback')
   async feedback(@Req() request:any,@Body() body:any){
     try{
-      this.parcelService.feedback(request.user.id,body.order_id,body.type);
-    }
+       if(body.type!='rider' && body.type!='customer'){
+            return {
+              statusCode:400,
+              status:"success",
+              data:null,
+              message:"Type should be customer or rider"
+            }
+       }
+       let data=await this.parcelService.feedback(request.user.id,body.order_id,body.type,body.feedback);
+        return {
+           statusCode:200,
+           data:data,
+           status:"success",
+           message:"Feedback updated successfully"
+        }
+      }
     catch(err){
       return _500_error
     }

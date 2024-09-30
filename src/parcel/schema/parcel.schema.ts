@@ -80,6 +80,11 @@ export class Parcel extends Document {
   @Prop({type:String, default:null})
   order_id?:string
 
+  @Prop({type:String,default:null})
+   customer_feedback?:string
+
+   @Prop({type:String,default:null})
+   rider_feedback?:string  
 }
 
 
