@@ -30,6 +30,8 @@ export class ParcelController {
     private readonly ridersService:RidersService
   ) {}
   @Post()
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
   async create(
     @Body() createParcelDto: CreateParcelDto,
     @Req() request: Request,
@@ -74,8 +76,16 @@ export class ParcelController {
             status:"success"
           }
          }
+         if(body.order_type != 'food' && body.order_type!='ride' && body.order_type!='parcel' && body.order_type!='all'){
+             return {
+               statusCode:400,
+               data:null,
+               status:"success",
+               message:"order type can be parcel , food , ride , all"
+             }
+         }
        }
-      let data= await this.parcelService.ParcelsOfUser(request.user.id,body.type,body.limit);
+      let data= await this.parcelService.ParcelsOfUser(request.user.id,body.type,body.order_type,body.limit);
        return {
           statusCode:HttpStatus.OK,
           data:data,
@@ -169,8 +179,6 @@ export class ParcelController {
       return _500_error;
     }
   }
-
-
   @Roles(Role.CUSTOMER,Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('cancel')

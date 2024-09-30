@@ -147,7 +147,7 @@ getDto(key){
     };
   }
 
-  @Get('/rider-details')
+  @Get('/detail')
   async riderInfo(@Req() req: any) {
     return {
       statusCode: 200,
@@ -185,7 +185,7 @@ getDto(key){
     }
 
   }
-
+  
   @Get('info/:id')
   async findOne(@Param('id') id: string) {
     return {

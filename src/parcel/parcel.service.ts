@@ -114,14 +114,142 @@ export class ParcelService {
       }]).exec();
      
   }
-  async ParcelsOfUser(id,type,limit: number = 10){
+  async ParcelsOfUser(id,type,order_type,limit: number = 10){
 
-    let match={};
+    let match: { [key: string]: any } = {
+     };
     if(type=='customer'){
-      return await this.Parcel.find({"customer_id":new mongoose.Types.ObjectId(id)}).limit(limit)
+      if(order_type!='all'){
+        match.customer_id= new mongoose.Types.ObjectId(id) 
+        match.order_type=order_type
+      }
+      else{
+        match.customer_id= new mongoose.Types.ObjectId(id)
+      }
+
+      return await   this.Parcel.aggregate([
+        {$match:match},
+        {$lookup:{
+          "from":"riders",
+          "localField":"rider_id",
+          "foreignField":"_id",
+          "as":"rider"
+        }},
+        {
+          $project: {
+            _id: 1,
+            rider_id: 1,
+            weight: 1,
+            type: 1,
+            quantity: 1,
+            customer_id: 1,
+            sender_address: 1, // Assuming you want to keep the Object
+            receiver_address: 1, // Assuming you want to keep the Object
+            billing_detail: 1, // Assuming you want to keep the Object
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            customer_cancel_order: 1,
+            reason_of_cancellation: 1,
+            rating_to_rider: 1,
+            rating_review: 1,
+            order_type: 1,
+            createdAt: 1,
+            rider: {
+              _id: "$rider._id",
+              email: "$rider.email",
+              isDeleted: "$rider.isDeleted",
+              addresses: "$rider.addresses",
+              gender: "$rider.gender",
+              name: "$rider.name",
+              profile_pic: "$rider.profile_pic",
+              phone: "$rider.phone"
+          }
+        }
+        },
+        {
+          $limit:limit
+        }
+      ])
     }
     else{
-      return await this.Parcel.find({"rider_id":new mongoose.Types.ObjectId(id)}).limit(limit)
+      if(order_type!='all'){
+        match.rider_id= new mongoose.Types.ObjectId(id) 
+        match.order_type=order_type
+        console.log(match)
+      }
+      else{
+        match.rider_id= new mongoose.Types.ObjectId(id)
+      }
+      return await  this.Parcel.aggregate([
+        { $match: match},
+        {
+            $lookup: {
+                from: "customers",
+                localField: "customer_id",
+                foreignField: "_id",
+                as: "customer"
+            }
+        },
+        {
+            $project: {
+                _id: 1,
+                rider_id: 1,
+                weight: 1,
+                type: 1,
+                quantity: 1,
+                customer_id: 1,
+                sender_address: 1, // Assuming you want to keep the Object
+                receiver_address: 1, // Assuming you want to keep the Object
+                billing_detail: 1, // Assuming you want to keep the Object
+                status: 1,
+                total_amount: 1,
+                distance: 1,
+                customer_cancel_order: 1,
+                reason_of_cancellation: 1,
+                rating_to_rider: 1,
+                rating_review: 1,
+                payment_mode:1,
+                order_type: 1,
+                createdAt: 1,
+                customer: { $arrayElemAt: ["$customer", 0] } // Get the first customer object directly
+            }
+        },
+        {
+            $project: {
+                _id: 1,
+                rider_id: 1,
+                weight: 1,
+                type: 1,
+                quantity: 1,
+                customer_id: 1,
+                sender_address: 1,
+                receiver_address: 1,
+                billing_detail: 1,
+                status: 1,
+                total_amount: 1,
+                distance: 1,
+                customer_cancel_order: 1,
+                reason_of_cancellation: 1,
+                rating_to_rider: 1,
+                rating_review: 1,
+                order_type: 1,
+                createdAt: 1,
+                customer: {
+                    _id: "$customer._id",
+                    email: "$customer.email",
+                    isDeleted: "$customer.isDeleted",
+                    addresses: "$customer.addresses",
+                    gender: "$customer.gender",
+                    name: "$customer.name",
+                    profile_pic: "$customer.profile_pic",
+                    phone: "$customer.phone"
+                }
+            }
+        },
+        { $limit: limit }
+    ]);
+    
     }
      
   }
