@@ -433,14 +433,33 @@ async pendingParcelsList(rider_id){
       status:1,
       payment_mode:1,
       order_type:1,
-      customer: {
-        _id: "$customer._id",   
-        name: "$customer.name",
-        email:"$customer.email",
-        phone:"$customer.phone",
-        profile_pic:"$customer.profile_pic"  
+      customer: { $arrayElemAt: ["$customer", 0] },
     }
+  },
+    {
+      $project:{
+        "_id":1,
+        "weight":1,
+        "type":1,
+        quanity:1,
+        sender_address:1,
+        receiver_address:1,
+        billing_detail:1,
+        total_amount:1,
+        distance:1,
+        status:1,
+        payment_mode:1,
+        order_type:1,
+        customer: {
+          _id: "$customer._id",   
+          name: "$customer.name",
+          email:"$customer.email",
+          phone:"$customer.phone",
+          profile_pic:"$customer.profile_pic"  
+      }
+      
     }
+    
    }
   ])
 
