@@ -69,6 +69,7 @@ export class ParcelService {
             total_amount:1,
             distance:1,
             order_id:1,
+            payment_mode:1,
             customer: {
               _id: "$customer._id",   
               name: "$customer.name",
@@ -298,6 +299,8 @@ export class ParcelService {
         billing_detail:1,
         weight:1,
         type:1,
+        order_type:1,
+        payment_mode:1,
         status:1,
         total_amount:1,
         distance:1,
@@ -306,7 +309,8 @@ export class ParcelService {
           name: "$rider.name",
           email:"$rider.email",
           phone:"$rider.phone",
-          current_location:"$rider.current_location"  
+          current_location:"$rider.current_location",
+          profile_pic:1  
       }
       }
     }
@@ -393,6 +397,9 @@ async findRiderInRange(findRiderDto){
             }
     })
   );
+  this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
+    $set:{"payment_mode":findRiderDto.payment_mode}
+  })
   return output;
  
 }
@@ -427,7 +434,8 @@ async pendingParcelsList(rider_id){
       customer:{
         name:1,
         email:1,
-        phone:1
+        phone:1,
+        profile_pic:1
       },
     }
    }
