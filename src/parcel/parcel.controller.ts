@@ -342,4 +342,14 @@ export class ParcelController {
      }
   } 
 
+  @Post('/feedback')
+  async feedback(@Req() request:any,@Body() body:any){
+    try{
+      this.parcelService.feedback(request.user.id,body.order_id,body.type);
+    }
+    catch(err){
+      return _500_error
+    }
+  }
+
 }

@@ -433,13 +433,13 @@ async pendingParcelsList(rider_id){
       status:1,
       payment_mode:1,
       order_type:1,
-      
-      customer:{
-        name:1,
-        email:1,
-        phone:1,
-        profile_pic:1
-      },
+      customer: {
+        _id: "$customer._id",   
+        name: "$customer.name",
+        email:"$customer.email",
+        phone:"$customer.phone",
+        profile_pic:"$customer.profile_pic"  
+    }
     }
    }
   ])
@@ -542,5 +542,8 @@ async matchOtp(user_id:any,matchOtpDto:any) {
 
 
 } 
+async feedback(user_id,order_id,type){
+  await this.Parcel.findOneAndUpdate({})
+}
 
 }
