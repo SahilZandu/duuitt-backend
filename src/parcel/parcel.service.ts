@@ -460,7 +460,13 @@ async pendingParcelsList(rider_id){
       
     }
     
-   }
+   },
+   {
+    $sort: {
+      createdAt: -1 // Sort by createdAt in descending order
+    }
+  }
+
   ])
 
 }
