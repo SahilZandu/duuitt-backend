@@ -68,6 +68,7 @@ import { Rider, RiderSchema } from './riders/entities/rider.schema';
     },
     EmailService,
     JwtService,
+    
   ],
 })
 export class AppModule implements OnModuleInit {

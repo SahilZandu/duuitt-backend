@@ -342,7 +342,7 @@ export class ParcelController {
      }
   } 
 
-  @Post('/feedback')
+  @Post('/app-feedback')
   async feedback(@Req() request:any,@Body() body:any){
     try{
        if(body.type!='rider' && body.type!='customer'){
@@ -353,7 +353,7 @@ export class ParcelController {
               message:"Type should be customer or rider"
             }
        }
-       let data=await this.parcelService.feedback(request.user.id,body.order_id,body.type,body.feedback);
+       let data=await this.parcelService.feedback(request.user.id,body.type,body.feedback);
        
        return {
            statusCode:200,
@@ -365,6 +365,15 @@ export class ParcelController {
     catch(err){
       return _500_error
     }
+  }
+  @Get('recent-ride')
+  async recentRide(){
+     try{
+
+     }
+     catch(err){
+       return _500_error;
+     }
   }
 
 }
