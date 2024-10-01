@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 @Schema({collection:"appreviews",timestamps:true})
-export class AppReview{
+export class AppReviewSchema{
   
    @Prop({type:String})
    user_id:string

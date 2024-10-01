@@ -158,17 +158,43 @@ export class ParcelService {
             payment_mode:1,
             order_type: 1,
             createdAt: 1,
-            customer: { $arrayElemAt: ["$rider", 0] },
+            rider: { $arrayElemAt: ["$rider", 0] },
             tracking_id:1,
             order_id:1,
-            rider: {
-              _id: "$rider._id",
-              email: "$rider.email",
-              gender: "$rider.gender",
-              name: "$rider.name",
-              profile_pic: "$rider.profile_pic",
-              phone: "$rider.phone"
-          }
+        }
+        },
+                {
+          $project: {
+            _id: 1,
+            rider_id: 1,
+            weight: 1,
+            type: 1,
+            quantity: 1,
+            customer_id: 1,
+            sender_address: 1, // Assuming you want to keep the Object
+            receiver_address: 1, // Assuming you want to keep the Object
+            billing_detail: 1, // Assuming you want to keep the Object
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            customer_cancel_order: 1,
+            reason_of_cancellation: 1,
+            rating_to_rider: 1,
+            rating_review: 1,
+            payment_mode:1,
+            order_type: 1,
+            createdAt: 1,
+            rider: { 
+              "first_name":"$rider.first_name",
+              "last_name":"$rider.last_name",
+              "email":"$rider.email",
+              "phone":"$rider.phone",
+              "profile_pic":"$rider.profile_pic",
+              "gender":"$rider.gender"
+
+             },
+            tracking_id:1,
+            order_id:1,
         }
         },
         {

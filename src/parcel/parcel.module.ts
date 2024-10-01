@@ -7,6 +7,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import {RidersModule} from "../riders/riders.module"
 import { RiderService } from './rider.service';
 import { FoodService} from './food.service';
+import {AppReviewSchema} from "./schema/appreview.schema"
 @Module({
   controllers: [ParcelController],
   providers: [ParcelService, RiderService, FoodService],
@@ -15,6 +16,7 @@ import { FoodService} from './food.service';
     MongooseModule.forFeature([
       { name: 'Parcel', schema: ParcelSchema },
       { name: 'Customer', schema: Customer },
+     // {name:"AppReviewSchema",schema:AppReviewSchema}
     ]),
   ],
 })
