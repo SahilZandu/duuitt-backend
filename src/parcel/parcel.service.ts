@@ -568,10 +568,15 @@ async matchOtp(user_id:any,matchOtpDto:any) {
 
 } 
 async feedback(user_id,order_id,type,feedback){
+   console.log(user_id,order_id,type,feedback);
   if(type=='customer'){
-    await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(order_id),
-    "customer_id":new mongoose.Types.ObjectId(user_id)
-  },{
+   return  await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(order_id),
+    "customer_id":new mongoose.Types.ObjectId(user_id),
+    "$or": [
+      { "customer_feedback": null },
+      { "customer_feedback": "" }
+    ]
+   },{
     $set:{
         customer_feedback:feedback       
     }
@@ -582,8 +587,13 @@ async feedback(user_id,order_id,type,feedback){
 )
   }
   else{
-    await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(order_id),
-    "rider_id":new mongoose.Types.ObjectId(user_id)
+
+   return  await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(order_id),
+    "rider_id":new mongoose.Types.ObjectId(user_id),
+    "$or": [
+      { "rider_feedback": null },
+      { "rider_feedback": "" }
+    ]
   },{
     $set:{rider_feedback:feedback}
   },
