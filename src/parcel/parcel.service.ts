@@ -159,6 +159,8 @@ export class ParcelService {
             order_type: 1,
             createdAt: 1,
             customer: { $arrayElemAt: ["$rider", 0] },
+            tracking_id:1,
+            order_id:1,
             rider: {
               _id: "$rider._id",
               email: "$rider.email",
@@ -214,6 +216,8 @@ export class ParcelService {
                 payment_mode:1,
                 order_type: 1,
                 createdAt:1,
+                tracking_id:1,
+                order_id:1,
                 customer: { $arrayElemAt: ["$customer", 0] } // Get the first customer object directly
             }
         },
