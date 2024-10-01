@@ -239,10 +239,10 @@ export class ParcelController {
   async FindRider(@Body() findRiderDto:FindRiderDto,@Req() request:any){
     try{
       let data=await this.parcelService.findRiderInRange(findRiderDto);
-      await this.parcelService.update(findRiderDto.parcel_id,findRiderDto,request.user.id);
+      let data2=await this.parcelService.update(findRiderDto.parcel_id,findRiderDto,request.user.id);
        return {
         statusCode:200,
-        data:data,
+        data:{"riders":data,"order":data2},
         status:"success",
         "message":"success"
        }

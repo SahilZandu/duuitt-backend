@@ -94,7 +94,8 @@ export class ParcelService {
   }
 
   async update(id,data,customer_id) {
-       await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
+     
+      return  await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
        "customer_id":new mongoose.Types.ObjectId(customer_id)},
        {
         $set:{"payment_mode":data.payment_mode}
