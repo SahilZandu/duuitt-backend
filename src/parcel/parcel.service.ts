@@ -94,11 +94,12 @@ export class ParcelService {
   }
 
   async update(id,data,customer_id) {
-     
+    let otp1=1234//generateNumericOtp(4);
+    let otp2=1234//generateNumericOtp(4);
       return  await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
        "customer_id":new mongoose.Types.ObjectId(customer_id)},
        {
-        $set:{"payment_mode":data.payment_mode}
+        $set:{"payment_mode":data.payment_mode,"parcel_otp":{sender_otp:otp1,receiver_otp:otp2}}
        },{
         new:true
        }
@@ -290,14 +291,13 @@ export class ParcelService {
    if(rinfo.availability_status!='available' || rinfo.is_online==false){
     return "UNAVAILABLE";
    }
-   let otp1=1234//generateNumericOtp(4);
-   let otp2=1234//generateNumericOtp(4);
+
    let u= await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       "status":"pending"
     },{
       $set:{"rider_id":new mongoose.Types.ObjectId(rider.id),
             "status":riderAcceptOrderDto.status,
-            "parcel_otp":{sender_otp:otp1,receiver_otp:otp2}}
+            }
      },
     {
       new:true

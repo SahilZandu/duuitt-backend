@@ -15,7 +15,7 @@ export class AppReviewService{
          let data=await this.App.findOne({"user_id":user_id,"type":type}).exec() 
          console.log(data); 
          if(!data){
-            this.App.create({...body})
+           return  await this.App.create({...body})
          }
          else{
             return "ALREADY_EXIST";

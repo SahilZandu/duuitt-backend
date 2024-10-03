@@ -349,8 +349,8 @@ export class OrderController {
   async feedback(@Req() request:any,@Body() body:AppReviewDto){
     try{
        body.user_id=request.user.id;
-      
-       let data=await this.appReviewService.feedback(body,request.user.id,request.user.type);
+ 
+       let data=await this.appReviewService.feedback(body,request.user.id,request.user.user_type);
        if(data=='ALREADY_EXIST'){
            return {
             "statusCode":400,
