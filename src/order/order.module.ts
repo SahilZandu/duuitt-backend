@@ -1,21 +1,22 @@
 import { Module,forwardRef } from '@nestjs/common';
 import { ParcelService } from './parcel.service';
 import { OrderController } from './order.controller';
-import { ParcelSchema } from './schema/parcel.schema';
+import { OrderSchema } from './schema/order.schema';
 import { Customer } from '../customer/schemas/customer.schema';
 import { MongooseModule } from '@nestjs/mongoose';
 import {RidersModule} from "../riders/riders.module"
 import { AppReviewService } from './app.service';
 import { FoodService} from './food.service';
 import {AppReviewSchema} from "./schema/app.schema"
+import { RideService } from './ride.service';
 
 @Module({
   controllers: [OrderController],
-  providers: [ParcelService, AppReviewService, FoodService],
+  providers: [ParcelService, AppReviewService, FoodService,RideService],
   imports: [
     forwardRef(() => RidersModule),
     MongooseModule.forFeature([
-      { name: 'Parcel', schema: ParcelSchema },
+      { name: 'Order', schema: OrderSchema },
       { name: 'Customer', schema: Customer },
       {name:"App",schema:AppReviewSchema}
     ]),

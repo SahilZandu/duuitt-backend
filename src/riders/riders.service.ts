@@ -16,7 +16,6 @@ import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
 import {AuthService} from "../auth/auth.service"
 import { _500_error } from 'src/common/utilities/500';
-import {Parcel} from "src/parcel/schema/parcel.schema"
 @Injectable()
 export class RidersService {
   constructor(

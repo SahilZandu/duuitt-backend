@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Parcel } from './schema/parcel.schema';
+import { Order } from './schema/order.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import {getDistance} from "src/common/utilities/locationService"
@@ -14,10 +15,8 @@ const crypto = require('crypto');
 @Injectable()
 export class ParcelService {
   constructor(
-    @InjectModel('Parcel') private readonly Parcel:Model<Parcel>,
+    @InjectModel('Order') private readonly Order:Model<Order>,
     private readonly riderService:RidersService,
-  
-  
   ) {}
   async create(createParcelDto: any, request: any) {
 
@@ -35,8 +34,8 @@ export class ParcelService {
          const uuid = uuidv4();
          let hash=crypto.createHash('sha256').update(uuid).digest('hex').substring(0, 16)
          createParcelDto.order_id= "ORD-"+hash//"ORD-"+nanoid(10);
-        let data:any=await  new this.Parcel({...createParcelDto,"customer_id":new mongoose.Types.ObjectId(request.user.id)}).save()
-       let parcel=await this.Parcel.aggregate([
+        let data:any=await  new this.Order({...createParcelDto,"customer_id":new mongoose.Types.ObjectId(request.user.id)}).save()
+       let parcel=await this.Order.aggregate([
           {
             $match:{"_id":new mongoose.Types.ObjectId(data._id)}
           },
@@ -90,13 +89,13 @@ export class ParcelService {
   }
 
   async findOne(id: string,customer_id) {
-    return await this.Parcel.findById({"_id":new mongoose.Types.ObjectId(id),"id":customer_id})
+    return await this.Order.findById({"_id":new mongoose.Types.ObjectId(id),"id":customer_id})
   }
 
   async update(id,data,customer_id) {
     let otp1=1234//generateNumericOtp(4);
     let otp2=1234//generateNumericOtp(4);
-      return  await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
+      return  await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
        "customer_id":new mongoose.Types.ObjectId(customer_id)},
        {
         $set:{"payment_mode":data.payment_mode,"parcel_otp":{sender_otp:otp1,receiver_otp:otp2}}
@@ -110,7 +109,7 @@ export class ParcelService {
     return `This action removes a #${id} parcel`;
   }
   async detail(id,request){
-    return await this.Parcel.aggregate([{$match: 
+    return await this.Order.aggregate([{$match: 
       { _id:new mongoose.Types.ObjectId(id),customer_id:new mongoose.Types.ObjectId(request.user.id)}},
       {
         $lookup:{"from":"parcelorders","localField":'_id',"foreignField":'parcel_id',"as":'relatedOrders'}
@@ -130,7 +129,7 @@ export class ParcelService {
         match.customer_id= new mongoose.Types.ObjectId(id)
       }
 
-      return await   this.Parcel.aggregate([
+      return await   this.Order.aggregate([
         {$match:match},
         {$lookup:{
           "from":"riders",
@@ -212,7 +211,7 @@ export class ParcelService {
       else{
         match.rider_id= new mongoose.Types.ObjectId(id)
       }
-      return await  this.Parcel.aggregate([
+      return await  this.Order.aggregate([
         { $match: match},
         {
             $lookup: {
@@ -292,7 +291,7 @@ export class ParcelService {
     return "UNAVAILABLE";
    }
 
-   let u= await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+   let u= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       "status":"pending"
     },{
       $set:{"rider_id":new mongoose.Types.ObjectId(rider.id),
@@ -305,7 +304,7 @@ export class ParcelService {
     let riderAvailableDto=new RiderAvailableDto();
     riderAvailableDto.availability_status='occupied'
    // await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
-    let data= await this.Parcel.aggregate([
+    let data= await this.Order.aggregate([
       {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       }},{
         $lookup:{
@@ -353,7 +352,7 @@ export class ParcelService {
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
     if(updateParcelOrderDto.status=='rejected'){
-      let data= await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
+      let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
       {$addToSet: { "rejected_by_riders": rider_id }},{new:true})
       let riderAvailableDto=new RiderAvailableDto();
       riderAvailableDto.availability_status='available'
@@ -364,7 +363,7 @@ export class ParcelService {
           
       }
       else{
-        return await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+        return await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
         "rider_id":new mongoose.Types.ObjectId(rider_id)
       },{
         $set:{ "status":updateParcelOrderDto.status}
@@ -382,7 +381,7 @@ async getRemainingDistence(lat1,lng1,lat2,lng2){
 }
 
 async RateToRider(ratingToRiderDto:any,customer_id){
-  return  await this.Parcel.findOneAndUpdate(
+  return  await this.Order.findOneAndUpdate(
    {
    "_id":new mongoose.Types.ObjectId(ratingToRiderDto.parcel_id),
    "customer_id":new mongoose.Types.ObjectId(customer_id),
@@ -396,7 +395,7 @@ async RateToRider(ratingToRiderDto:any,customer_id){
 async cancelOrder(cancelParcelOrderDto: any, user_id) {
   try{
     console.log(cancelParcelOrderDto,user_id);
-    let data=await this.Parcel.findOneAndUpdate({
+    let data=await this.Order.findOneAndUpdate({
       "_id":new mongoose.Types.ObjectId(cancelParcelOrderDto.parcel_id),
       "customer_id":new mongoose.Types.ObjectId(user_id),
       "status":{$ne:"rejected"},
@@ -429,7 +428,7 @@ async findRiderInRange(findRiderDto){
             }
     })
   );
-  this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
+  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
     $set:{"payment_mode":findRiderDto.payment_mode}
   })
   return output;
@@ -437,7 +436,7 @@ async findRiderInRange(findRiderDto){
 }
 
 async pendingParcelsList(rider_id){
-  return await this.Parcel.aggregate([
+  return await this.Order.aggregate([
    {
     $match:{"status":"pending","customer_cancel_order":{ $ne: true },"rejected_by_riders": { $nin: [rider_id] }}
    },
@@ -505,12 +504,12 @@ async pendingParcelsList(rider_id){
 async OrderInProcess(user){
  
   if(user.user_type=='customer'){
-    return await this.Parcel.find({"customer_id":new mongoose.Types.ObjectId(user.id),
+    return await this.Order.find({"customer_id":new mongoose.Types.ObjectId(user.id),
     status: { $nin: ["pending", "completed"] }
     }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -customer_cancel_order -reason_of_cancellation -rating_to_rider -rating_review' )
   }
   if(user.user_type=='rider'){
-    return await this.Parcel.find({"rider_id":new mongoose.Types.ObjectId(user.id),
+    return await this.Order.find({"rider_id":new mongoose.Types.ObjectId(user.id),
     status: { $nin: ["pending", "completed"] }
     }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -customer_cancel_order -reason_of_cancellation -rating_to_rider -rating_review' )
   }
@@ -519,7 +518,7 @@ async OrderInProcess(user){
 async acceptedParcelInfo(parcel_id,user){
   
  
-  return await this.Parcel.aggregate([
+  return await this.Order.aggregate([
    {
      $match:{"_id":new mongoose.Types.ObjectId(parcel_id),
      "customer_id": new mongoose.Types.ObjectId(user),
@@ -559,7 +558,7 @@ async acceptedParcelInfo(parcel_id,user){
 async matchOtp(user_id:any,matchOtpDto:any) {
   if(matchOtpDto.type=='sender_otp'){
     
-  let data=  await this.Parcel.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  let data=  await this.Order.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
     "rider_id":new mongoose.Types.ObjectId(user_id),  
     "parcel_otp.sender_otp":matchOtpDto.otp,
      })
@@ -567,7 +566,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      return "NOT_MATCHED";
   }
   else{
-    return await  this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    return await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
      "rider_id":new mongoose.Types.ObjectId(user_id)},
     {
       $set:{"status":"picked", "tracking_id":uuidv4()}
@@ -578,7 +577,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      
   }
   if(matchOtpDto.type=='receiver_otp'){
-    let out= await this.Parcel.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    let out= await this.Order.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
     "rider_id":new mongoose.Types.ObjectId(user_id),
     "parcel_otp.receiver_otp":matchOtpDto.otp,
    })
@@ -586,7 +585,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     return "NOT_MATCHED";
    }
    else{
-    return await  this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    return await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
     "rider_id":new mongoose.Types.ObjectId(user_id)},
    {
      $set:{"status":"delivered"}
@@ -599,42 +598,6 @@ async matchOtp(user_id:any,matchOtpDto:any) {
 
 
 } 
-async feedback(body){
-  
-//   if(type=='customer'){
-//    return  await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(order_id),
-//     "customer_id":new mongoose.Types.ObjectId(user_id),
-//     "$or": [
-//       { "customer_feedback": null },
-//       { "customer_feedback": "" }
-//     ]
-//    },{
-//     $set:{
-//         customer_feedback:feedback       
-//     }
-//   },
-//   {
-//     new:true
-//   }
-// )
-//   }
-//   else{
 
-//    return  await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(order_id),
-//     "rider_id":new mongoose.Types.ObjectId(user_id),
-//     "$or": [
-//       { "rider_feedback": null },
-//       { "rider_feedback": "" }
-//     ]
-//   },{
-//     $set:{rider_feedback:feedback}
-//   },
-//   {
-//     new:true
-//   }
-// )
-//   }
-
-}
 
 }

@@ -26,11 +26,13 @@ import { RidersService } from 'src/riders/riders.service';
 import {MatchOtpDto} from "./dto/match-otp.dto"
 import {AppReviewDto} from "./dto/app-review/app.dto"
 import {AppReviewService} from "./app.service"
+import { RideService } from './ride.service';
 @Controller('orders')
 export class OrderController {
   constructor(private readonly parcelService: ParcelService,
     private readonly ridersService:RidersService,
-    private readonly appReviewService:AppReviewService
+    private readonly appReviewService:AppReviewService,
+    private readonly rideService:RideService
   ) {}
   @Post()
   @Roles(Role.CUSTOMER)
@@ -370,11 +372,18 @@ export class OrderController {
       return _500_error
     }
   }
-  @Get('recent-ride')
-  async recentRide(){
+  @Post('/recent-order')
+  async recentRide(@Req() request:any,@Body() body:any){
      try{
-
-     }
+       console.log(body)
+        let data =await this.rideService.recentOrder(request.user.id,body)
+         return {
+          "statusCode":200,
+          data:data,
+          status:"success",
+          message:"Recent order information fetched successfuly"
+         }
+      }
      catch(err){
        return _500_error;
      }
