@@ -599,7 +599,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
 
 
 } 
-async feedback(user_id,type,feedback){
+async feedback(body){
   
 //   if(type=='customer'){
 //    return  await this.Parcel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(order_id),

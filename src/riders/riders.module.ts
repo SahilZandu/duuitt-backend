@@ -12,7 +12,7 @@ import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
 import {AuthModule} from "../auth/auth.module"
 import { JwtService } from '@nestjs/jwt';
 import { CustomerService } from '../customer/customer.service';
-import { ParcelModule } from 'src/parcel/parcel.module';
+import { ParcelModule } from 'src/parcel/order.module';
 import {Parcel} from "src/parcel/schema/parcel.schema"
 @Module({
   imports: [

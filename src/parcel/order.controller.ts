@@ -18,16 +18,19 @@ import {_500_error} from "../common/utilities/500"
 import {Roles} from "../common/decorators/roles/roles.decorator"
 import {Role} from "../common/Enums/role.enum"
 import {RolesGuard} from "../common/guards/roles/roles.guard"
-import {RiderAcceptOrderDto} from "../parcel/dto/rider-accept-order.dto"
+import {RiderAcceptOrderDto} from "./dto/rider-accept-order.dto"
 import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
 import {RatingToRiderDto} from "./dto/rating-to-rider.dto"
 import {FindRiderDto} from "./dto/find-rider.dto"
 import { RidersService } from 'src/riders/riders.service';
 import {MatchOtpDto} from "./dto/match-otp.dto"
-@Controller('parcels')
-export class ParcelController {
+import {AppReviewDto} from "./dto/app-review/app.dto"
+import {AppReviewService} from "./app.service"
+@Controller('orders')
+export class OrderController {
   constructor(private readonly parcelService: ParcelService,
-    private readonly ridersService:RidersService
+    private readonly ridersService:RidersService,
+    private readonly appReviewService:AppReviewService
   ) {}
   @Post()
   @Roles(Role.CUSTOMER)
@@ -343,18 +346,19 @@ export class ParcelController {
   } 
 
   @Post('/app-feedback')
-  async feedback(@Req() request:any,@Body() body:any){
+  async feedback(@Req() request:any,@Body() body:AppReviewDto){
     try{
-       if(body.type!='rider' && body.type!='customer'){
-            return {
-              statusCode:400,
-              status:"success",
-              data:null,
-              message:"Type should be customer or rider"
-            }
+       body.user_id=request.user.id;
+      
+       let data=await this.appReviewService.feedback(body,request.user.id,request.user.type);
+       if(data=='ALREADY_EXIST'){
+           return {
+            "statusCode":400,
+            data:null,
+            status:"success",
+            "message":"You have already given review to this app"
+           }
        }
-       let data=await this.parcelService.feedback(request.user.id,body.type,body.feedback);
-       
        return {
            statusCode:200,
            data:data,
