@@ -12,7 +12,8 @@ export class AppReviewService{
         body.user_id=user_id;
             body.type=type;
 
-         let data=await this.App.find({"user_id":user_id,"type":type})  
+         let data=await this.App.findOne({"user_id":user_id,"type":type}).exec() 
+         console.log(data); 
          if(!data){
             this.App.create({...body})
          }
