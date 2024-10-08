@@ -12,16 +12,19 @@ import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
 import { LocalStrategy } from '../auth/strategies/local.strategy';
 import { JwtStrategy } from '../auth//strategies/jwt.strategy';
 import {AuthService} from "../auth/auth.service"
+import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
+import { VendorService } from 'src/food/vendor/vendor.service';
 @Module({
   imports: [
       MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
+      { name: Vendor.name, schema: VendorSchema },
     ]),
     AuthModule,
   ],
   controllers: [CustomerController],
-  providers: [CustomerService,LocalStrategy,JwtStrategy,JwtService,RidersService,EmailService,AuthService],
+  providers: [VendorService,CustomerService,LocalStrategy,JwtStrategy,JwtService,RidersService,EmailService,AuthService],
   exports: [CustomerService],
 })
 export class CustomerModule {}

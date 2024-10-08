@@ -9,10 +9,13 @@ import { Customer } from 'src/customer/schemas/customer.schema';
 import { Rider } from 'src/riders/entities/rider.schema';
 import { RidersService } from 'src/riders/riders.service';
 import { encryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
+import {Vendor} from "src/food/vendor/entities/vendor.schema"
+import { VendorService } from 'src/food/vendor/vendor.service';
 
 @Injectable()
 export class AuthService {
   constructor(
+    private readonly jwtService: JwtService,
     @InjectModel(Customer.name)
     private readonly customerModel: Model<Customer>,
     @InjectModel(Rider.name)
@@ -21,7 +24,10 @@ export class AuthService {
     private readonly customerService: CustomerService,
     @Inject(forwardRef(() => RidersService))
     private readonly riderService: RidersService,
-    private readonly jwtService: JwtService,
+    @InjectModel(Vendor.name)
+    private readonly vendorModel:Model<Vendor>,
+    @Inject(forwardRef(() => VendorService))
+    private readonly vendorService: VendorService,
   ) {}
   async validateCustomerByPhone(type: string, phone: number): Promise<any> {
     if (type === 'customer') {
@@ -100,7 +106,6 @@ export class AuthService {
        } 
        else if (req.body.type === 'rider') {
          const rider =  req.user._doc ?req.user._doc: req.user;
-        
          const payload = {
            email: rider.email,
            phone: rider.phone,
@@ -108,7 +113,6 @@ export class AuthService {
            id:rider._id.toString(),
            user_type: req.body.type
          };
-         console.log("rider --payload",payload);
          let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
          token = encryptToken(token);
         let up= await this.riderModel.updateOne(
@@ -122,6 +126,27 @@ export class AuthService {
          return  rider
          
        }
+      //  else if(req.body.type === 'vendor'){
+      //   const rider =  req.user._doc ?req.user._doc: req.user;
+      //   const payload = {
+      //     email: rider.email,
+      //     phone: rider.phone,
+      //     sub: rider._id.toString(),
+      //     id:rider._id.toString(),
+      //     user_type: req.body.type
+      //   };
+      //   let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
+      //   token = encryptToken(token);
+      //  let up= await this.vendorModel.updateOne(
+      //     {
+      //       [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
+      //     },
+      //     { lastLogin: new Date(), geo_location:req.body.geo_location },
+      //   );
+      //   req.user.token = token;
+      //   req.user_type=payload.user_type
+      //   return  rider
+      //  }
     }
     catch(error){
       console.log("myerror ",error);

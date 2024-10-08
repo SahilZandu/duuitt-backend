@@ -12,22 +12,25 @@ import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
 import {AuthModule} from "../auth/auth.module"
 import { JwtService } from '@nestjs/jwt';
 import { CustomerService } from '../customer/customer.service';
-import { ParcelModule } from 'src/order/order.module';
-import {Parcel} from "src/order/schema/parcel.schema"
+import { OrderModule } from 'src/order/order.module';
+import {Order} from "src/order/schema/order.schema"
+import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
+import { VendorService } from 'src/food/vendor/vendor.service';
+import {RiderGateway} from "src/common/gateways/rider/rider.gateway"
 @Module({
   imports: [
     
     MongooseModule.forFeature([{ name: Rider.name, schema: RiderSchema },
       { name: Customer.name, schema: CustomerSchema },
-      {name:Parcel.name,schema:Parcel}
+     { name: Vendor.name, schema: VendorSchema },
     
     ]),
     AuthModule,
-    forwardRef(() => ParcelModule)
+    forwardRef(() => OrderModule)
    
   ],
   controllers: [RidersController],
-  providers: [RidersService,JwtService, CustomerService,EmailService,LocalStrategy,JwtStrategy,AuthService],
+  providers: [RiderGateway,VendorService,RidersService,JwtService, CustomerService,EmailService,LocalStrategy,JwtStrategy,AuthService],
   exports: [RidersService],
 })
 export class RidersModule {}

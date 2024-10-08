@@ -1,0 +1,151 @@
+import { Injectable,Inject,forwardRef } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { CreateVendorDto } from './dto/create-vendor.dto';
+import { UpdateVendorDto } from './dto/update-vendor.dto';
+import { Vendor } from './entities/vendor.schema';
+import mongoose,{ Model } from 'mongoose';
+import { EmailService } from 'src/common/utilities/send_emails';
+import {AuthService} from "../../auth/auth.service"
+import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
+@Injectable()
+export class VendorService {
+  constructor(
+    @InjectModel(Vendor.name)
+    private readonly vendorModel: Model<Vendor>,
+    private readonly emailService: EmailService,
+    @Inject(forwardRef(() => AuthService))
+    private readonly authService: AuthService,
+  ) { }
+  async create(createVendorDto: CreateVendorDto) {
+    let existingVendor: Vendor | null;
+     
+    if (createVendorDto.phone) {
+      existingVendor = await this.vendorModel.findOne({phone: createVendorDto.phone,is_deleted: false,}).exec();
+    } else if (createVendorDto.email) {
+      if (!createVendorDto.password) {
+          return "NO_PASSWORD";
+      }
+      existingVendor = await this.vendorModel.findOne({email: createVendorDto.email,is_deleted: false,}).exec();
+    } 
+    if (!existingVendor) {
+      const newvendor =  new this.vendorModel({...createVendorDto,
+        password: await encryptPassword(createVendorDto.password),
+        no_of_tries:0,
+        is_deleted: false,createdAt: new Date()});      
+        await newvendor.save();
+      const { _id, email, last_login, phone } = newvendor;
+      const otp = await this.sendOtp(phone,email)
+      return  otp ;
+    } else {
+      const {  email, phone } = createVendorDto;
+      const otp = await this.sendOtp( phone,email)
+      return  otp ;
+    }
+  }
+  async sendOtp(phone?: number, email?: string) {
+    let vendor: Vendor | null;
+    let otp: number;
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+    if(phone) {
+        vendor = await this.findOneByPhone(phone);
+    } else if (email) {
+      vendor = await this.findOneByEmail(email);
+    } 
+    if (vendor) {
+      // otp = generateNumericOtp(4);
+      otp = 1234;
+      if(phone) {
+         vendor.otp = otp;
+         vendor.otp_expires_at = expiresAt;
+        await vendor.save();
+        return { otp };
+      } else if (email) {
+        vendor.otp = otp;
+        vendor.otp_expires_at = expiresAt;
+        await vendor.save();
+        await this.emailService.sendEmail(
+          email,
+          'Your OTP Code',
+          `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+        );
+        vendor.otp = otp;
+        vendor.otp_expires_at = expiresAt;
+        await vendor.save();
+        return otp;
+      }
+    } else {
+        return false;
+    }
+  }
+  async verifyOtp(request:any,phone?: number, email?: string, otp?: number) {
+    let vendor: Vendor | null;
+    if (phone) {
+      vendor = await this.findOneByPhone(phone);
+    } else if (email) {
+      vendor = await this.findOneByEmail(email);
+    } 
+     if(!vendor){
+        return "NOT_EXIST";
+     }
+    if(vendor.otp==otp && Date.now() > vendor.otp_expires_at.getTime()) {
+      vendor.otp = null;
+      vendor.otp_expires_at = null;
+      vendor.no_of_tries = 0;
+      await vendor.save();
+      return "OTP_EXPIRED"; 
+    }
+    if(vendor.otp !== otp) {
+      vendor.no_of_tries += 1;
+      if (vendor.no_of_tries >= 3) {
+        vendor.otp = null;
+        vendor.otp_expires_at = null;
+        vendor.no_of_tries = 0;
+        await vendor.save();
+        return "LIMIT_REACHED"
+      } else {
+        await vendor.save();
+        return "INVALID_OTP";
+      }
+    }
+    if(vendor.otp==otp){
+      vendor.otp = null;
+      vendor.otp_expires_at = null;
+      vendor.no_of_tries = 0;
+      await vendor.save();
+     if(request.body.api_type=='update_password'){
+         return "OTP_VERIFIED"
+     } 
+      let req={user:vendor,"body":{"type":"vendor"}}
+      request.user=vendor;
+      request.body.type="vendor"
+
+     let user= await this.authService.login(request)
+      console.log("user---",user);
+     user.access_token=request.user.token
+       return user;
+    }
+    console.log("test");
+    return "faliure";
+    //let token=await this.authService.login(request);
+    //return { _id: vendor._id, phone: vendor.phone, email: vendor.email, access_token:token };
+    
+  }
+  async findOneByPhone(phone: number): Promise<Vendor | null> {
+    return await this.vendorModel.findOne({ phone, is_deleted: false }).exec();
+  }
+  async findOneByEmail(email: string): Promise<Vendor | null> {
+    return this.vendorModel.findOne({ email, is_deleted: false }).exec();
+  }
+  findAll() {
+    return `This action returns all vendor`;
+  }
+  findOne(id: number) {
+    return `This action returns a #${id} vendor`;
+  }
+  update(id: number, updateVendorDto: UpdateVendorDto) {
+    return `This action updates a #${id} vendor`;
+  }
+  remove(id: number) {
+    return `This action removes a #${id} vendor`;
+  }
+}

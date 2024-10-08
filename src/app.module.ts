@@ -13,7 +13,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import {ThrottlerModule ,ThrottlerGuard} from '@nestjs/throttler';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
-import { ParcelModule } from './order/order.module';
+import { OrderModule } from './order/order.module';
 import { RidersModule } from './riders/riders.module';
 import { AuthMiddleware } from './auth-middleware/auth-middleware.middleware';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
@@ -23,6 +23,10 @@ import { ParcelSchema } from './order/schema/parcel.schema';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { Rider, RiderSchema } from './riders/entities/rider.schema';
+import { VendorModule } from './food/vendor/vendor.module';
+import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
+
+import { RiderGateway } from './common/gateways/rider/rider.gateway';
 @Module({
   imports: [
     ServeStaticModule.forRoot({
@@ -47,11 +51,13 @@ import { Rider, RiderSchema } from './riders/entities/rider.schema';
        { name: Customer.name, schema: CustomerSchema },
        { name: 'Parcel', schema: ParcelSchema },
        { name: Rider.name, schema: RiderSchema },
+       { name: Vendor.name, schema: VendorSchema },
      ]),
     AuthModule,
     CustomerModule,
-    ParcelModule,
+    OrderModule,
     RidersModule,
+    VendorModule,
   ],
   providers: [
     {
@@ -68,6 +74,8 @@ import { Rider, RiderSchema } from './riders/entities/rider.schema';
     },
     EmailService,
     JwtService,
+   
+    RiderGateway,
     
   ],
 })

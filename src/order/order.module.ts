@@ -22,4 +22,4 @@ import { RideService } from './ride.service';
     ]),
   ],
 })
-export class ParcelModule {}
+export class OrderModule {}

@@ -23,8 +23,11 @@ export class ParcelService {
       let sender_address= createParcelDto.sender_address.geo_location;
       let receiver_address=createParcelDto.receiver_address.geo_location;
       
+      let pendingOrder=this.Order.findOne({"customer_id":request.user.id,"status":'pending'})
+       if(pendingOrder){
+          return "PENDING_ORDER";
+       }
       let distance =await this.getRemainingDistence(sender_address.lat,sender_address.lng,receiver_address.lat,receiver_address.lng);
-        console.log(distance);  
         distance=distance/1000;
       let detail=createParcelDto.billing_detail;
       let amount=detail.delivery_fee*distance +detail.platform_fee-detail.discount;
@@ -303,7 +306,7 @@ export class ParcelService {
     });
     let riderAvailableDto=new RiderAvailableDto();
     riderAvailableDto.availability_status='occupied'
-   // await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
+    await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
     let data= await this.Order.aggregate([
       {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       }},{
@@ -595,7 +598,6 @@ async matchOtp(user_id:any,matchOtpDto:any) {
    }
  }
   return "WRONG";
-
 
 } 
 

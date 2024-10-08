@@ -14,13 +14,16 @@ import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
 import { CustomerService } from 'src/customer/customer.service';
 import { EmailService } from 'src/common/utilities/send_emails';
 import { JwtService } from '@nestjs/jwt';
+import { VendorService } from 'src/food/vendor/vendor.service';
+import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
+     { name: Rider.name, schema: RiderSchema },
+     { name: Vendor.name, schema: VendorSchema },
     ]),
-    MongooseModule.forFeature([{ name: Rider.name, schema: RiderSchema }]),
     PassportModule,
     JwtModule.registerAsync({
       useFactory: async (configService: ConfigService) => ({
@@ -38,7 +41,8 @@ import { JwtService } from '@nestjs/jwt';
     EmailService,
     LocalStrategy,
     JwtStrategy,
-    JwtService
+    JwtService,
+    VendorService
   ],
   exports: [AuthService],
 })
