@@ -1,16 +1,14 @@
 // src/auth/customer-auth.service.ts
 import { BadRequestException, Injectable ,forwardRef,Inject} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { CustomerService } from '../customer/customer.service';
 import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Customer } from 'src/customer/schemas/customer.schema';
 import { Rider } from 'src/riders/entities/rider.schema';
-import { RidersService } from 'src/riders/riders.service';
 import { encryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
 import {Vendor} from "src/food/vendor/entities/vendor.schema"
-import { VendorService } from 'src/food/vendor/vendor.service';
+
 
 @Injectable()
 export class AuthService {
@@ -20,24 +18,19 @@ export class AuthService {
     private readonly customerModel: Model<Customer>,
     @InjectModel(Rider.name)
     private readonly riderModel: Model<Rider>,
-    @Inject(forwardRef(() => CustomerService))
-    private readonly customerService: CustomerService,
-    @Inject(forwardRef(() => RidersService))
-    private readonly riderService: RidersService,
     @InjectModel(Vendor.name)
-    private readonly vendorModel:Model<Vendor>,
-    @Inject(forwardRef(() => VendorService))
-    private readonly vendorService: VendorService,
+    private readonly vendorModel: Model<Vendor>,
+   
   ) {}
   async validateCustomerByPhone(type: string, phone: number): Promise<any> {
     if (type === 'customer') {
-      const customer = await this.customerService.findOneByPhone(phone);
+      const customer = await this.customerModel.findOne({ phone, isDeleted: false }).exec();;
       if (customer) {
         const { password, ...result } = customer;
         return customer;
       }
     } else if (type === 'rider') {
-      const rider = await this.riderService.findOneByPhone(phone);
+      const rider = await this.riderModel.findOne({ phone }).exec();
       if (rider) {
         // Returning the rider without the password
         const { password, ...result } = rider;
@@ -49,14 +42,15 @@ export class AuthService {
   }
   async validateCustomerByEmail(type: string,email: string,password: string,): Promise<any> {
     if (type === 'customer') {
-      const customer = await this.customerService.findOneByEmail(email);
+      //const customer='';
+      const customer = await this.customerModel.findOne({ email, isDeleted: false }).exec();;
       if (customer &&(await this.validatePassword(customer.password, password))) {
         // Returning the customer without the password
         const { password, ...result } = customer;
         return result;
       }
     } else if (type === 'rider') {
-      const rider = await this.riderService.findOneByEmail(email);
+      const rider = await  this.riderModel.findOne({ email }).exec();
       if (rider && (await this.validatePassword(rider.password, password))) {
         // Returning the rider without the password
         const { password, ...result } = rider;

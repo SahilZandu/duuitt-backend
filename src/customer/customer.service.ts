@@ -27,7 +27,6 @@ export class CustomerService {
     @InjectModel(Customer.name)
     private readonly customerModel: Model<Customer>,
     private readonly emailService: EmailService,
-    @Inject(forwardRef(() => AuthService))
     private readonly authService: AuthService,
   ) { }
   // creating a customer

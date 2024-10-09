@@ -14,7 +14,7 @@ import { RideService } from './ride.service';
   controllers: [OrderController],
   providers: [ParcelService, AppReviewService, FoodService,RideService],
   imports: [
-    forwardRef(() => RidersModule),
+    RidersModule,
     MongooseModule.forFeature([
       { name: 'Order', schema: OrderSchema },
       { name: 'Customer', schema: Customer },

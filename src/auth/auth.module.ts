@@ -36,14 +36,12 @@ import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
   controllers: [AuthController],
   providers: [
     AuthService,
-    RidersService,
-    CustomerService,
     EmailService,
     LocalStrategy,
     JwtStrategy,
     JwtService,
-    VendorService
+
   ],
-  exports: [AuthService],
+  exports: [AuthService,EmailService],
 })
 export class AuthModule {}

@@ -16,14 +16,16 @@ import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
 import {AuthService} from "../auth/auth.service"
 import { _500_error } from 'src/common/utilities/500';
+import { LocationGateway } from 'src/common/utilities/locationGateway';
 @Injectable()
 export class RidersService {
   constructor(
     @InjectModel(Rider.name) private readonly riderModel: Model<Rider>,
     
     private readonly emailService: EmailService,
-    @Inject(forwardRef(() => AuthService))
     private readonly authService: AuthService,
+   // private readonly locationGateway:LocationGateway
+  
   ) {}
 
   async create(createRiderDto: CreateRiderDto,request:any) {

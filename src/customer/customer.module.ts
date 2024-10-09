@@ -14,6 +14,8 @@ import { JwtStrategy } from '../auth//strategies/jwt.strategy';
 import {AuthService} from "../auth/auth.service"
 import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
 import { VendorService } from 'src/food/vendor/vendor.service';
+
+
 @Module({
   imports: [
       MongooseModule.forFeature([
@@ -24,7 +26,7 @@ import { VendorService } from 'src/food/vendor/vendor.service';
     AuthModule,
   ],
   controllers: [CustomerController],
-  providers: [VendorService,CustomerService,LocalStrategy,JwtStrategy,JwtService,RidersService,EmailService,AuthService],
+  providers: [CustomerService],
   exports: [CustomerService],
 })
 export class CustomerModule {}

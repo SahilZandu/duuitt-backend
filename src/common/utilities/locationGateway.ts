@@ -4,7 +4,13 @@ import {ConnectedSocket,WebSocketGateway,WebSocketServer,SubscribeMessage,Messag
   import { Injectable } from '@nestjs/common';
   
   @Injectable()
-  @WebSocketGateway()
+  @WebSocketGateway({
+    cors: {
+      origin: '*', // Allow all origins (for development; restrict in production)
+      methods: ['GET', 'POST'],
+      credentials: true,
+    },
+  })
 
   export class LocationGateway
     implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
@@ -12,18 +18,26 @@ import {ConnectedSocket,WebSocketGateway,WebSocketServer,SubscribeMessage,Messag
     @WebSocketServer()
     server: Server;
   
-    private riders = new Map<string, { latitude: number; longitude: number; fcmToken: string }>();
-//    private socket;
+    private riders = new Map();
+    private socket:Socket;
     afterInit(server: Server) {
       console.log('WebSocket server initialized00000000');
      
     }
     handleConnection(client: Socket) {
+      const username = client.handshake.query.username;
+    const sessionId = client.handshake.query.sessionId;
+    const user_id=client.handshake.query.rider_id?client.handshake.query.rider_id:"user_id"
+
       // this.socket=client;  
       // setInterval(()=>{
       //   this.handleUpdateLocation({latitude:1,longitude:2,fcmToken:"hello"},client)
       //         }, 5000);
-      console.log(` +++++++++++++++++++++++++++++Client connected: ${client.id}`);
+      console.log(username,sessionId,client.id);
+      this.riders.set(user_id,{ latitude: "",
+        longitude: "",
+        fcmToken: '',
+        client_id: client.id})
     }
   
     handleDisconnect(client: Socket) {
@@ -32,11 +46,11 @@ import {ConnectedSocket,WebSocketGateway,WebSocketServer,SubscribeMessage,Messag
     }
     @SubscribeMessage('updateLocation')
     handleUpdateLocation(
-      @MessageBody() data: { latitude: number; longitude: number; fcmToken: string },
+      @MessageBody() data: { latitude: string; longitude: string; fcmToken: string,rider_id:string },
       @ConnectedSocket() client: Socket,
     ) {
          console.log("hello updating user location");
-      //this.riders.set(client.id, data);
+      //this.riders.set(rider_id, data);
       //console.log(`Location updated for rider ${client.id}: ${data}`);
     }
   

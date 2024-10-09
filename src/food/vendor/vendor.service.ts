@@ -13,7 +13,6 @@ export class VendorService {
     @InjectModel(Vendor.name)
     private readonly vendorModel: Model<Vendor>,
     private readonly emailService: EmailService,
-    @Inject(forwardRef(() => AuthService))
     private readonly authService: AuthService,
   ) { }
   async create(createVendorDto: CreateVendorDto) {

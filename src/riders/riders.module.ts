@@ -16,21 +16,19 @@ import { OrderModule } from 'src/order/order.module';
 import {Order} from "src/order/schema/order.schema"
 import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
 import { VendorService } from 'src/food/vendor/vendor.service';
-import {RiderGateway} from "src/common/gateways/rider/rider.gateway"
+import { LocationGateway } from 'src/common/gateways/Location.gateway';
 @Module({
   imports: [
     
-    MongooseModule.forFeature([{ name: Rider.name, schema: RiderSchema },
+    MongooseModule.forFeature([
+      { name: Rider.name, schema: RiderSchema },
       { name: Customer.name, schema: CustomerSchema },
-     { name: Vendor.name, schema: VendorSchema },
-    
+      { name: Vendor.name, schema: VendorSchema },
     ]),
     AuthModule,
-    forwardRef(() => OrderModule)
-   
   ],
   controllers: [RidersController],
-  providers: [RiderGateway,VendorService,RidersService,JwtService, CustomerService,EmailService,LocalStrategy,JwtStrategy,AuthService],
+  providers: [RidersService],
   exports: [RidersService],
 })
 export class RidersModule {}
