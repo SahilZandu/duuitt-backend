@@ -56,7 +56,7 @@ export class CommonService{
             }
           }
         ])
-        return data? data[0]:null
+        return data? data:null
     } 
 }
     
