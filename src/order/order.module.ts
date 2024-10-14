@@ -9,10 +9,11 @@ import { AppReviewService } from './app.service';
 import { FoodService} from './food.service';
 import {AppReviewSchema} from "./schema/app.schema"
 import { RideService } from './ride.service';
+import { CommonService } from './common.service';
 
 @Module({
   controllers: [OrderController],
-  providers: [ParcelService, AppReviewService, FoodService,RideService],
+  providers: [ParcelService, AppReviewService, FoodService,RideService,CommonService],
   imports: [
     RidersModule,
     MongooseModule.forFeature([
