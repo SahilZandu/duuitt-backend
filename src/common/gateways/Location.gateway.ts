@@ -28,47 +28,33 @@ export class LocationGateway
     console.log('WebSocket server initialized00000000');
    
   }
-  handleConnection(client: Socket) {
-      console.log("handle connection ---");
-  const username = client.handshake.query.username;
-  const sessionId = client.handshake.query.sessionId;
-  const lat =client.handshake.query.lat;
-  const lng=client.handshake.query.lng;
-  const user_id:any=client.handshake.query.user_id?client.handshake.query.user_id:"user_id";
-  console.log(username,sessionId,lat,lng,user_id);  
-  this.riders.set(user_id,
-      { 
-      lat: lat,
-      lng: lng,
-      fcmToken: '',
-      client_id: client.id
-    });
-    console.log(this.riders)
-     this.riderModel.findOneAndUpdate(
-      {"_id": new mongoose.Types.ObjectId(user_id)},
-      {$set:{"current_location":{"lat":lat,"lng":lng}}},{new:true})
-      .then(updatedDocument => {
-        console.log('Updated Document:', updatedDocument);
-    })
-    .catch(err => {
-        console.error('Error updating document:', err);
-    });;      
- 
+ async handleConnection(client: Socket) {
+  //   let data =await this.riderModel.findOneAndUpdate(
+  //     {"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
+  //   {$set:{"first_name":"basha22"}},{new:true});
+  //   let data2 = await this.riderModel.find({"_id":new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")});
+  // console.log("yeeee",data2);
+
     }
 
   handleDisconnect(client: Socket) {
     console.log(`Client disconnected: ${client.id}`);
     this.riders.delete(client.id); // Clean up rider data on disconnect
   }
-  @SubscribeMessage('updateLocation')
-  handleUpdateLocation(
-    @MessageBody() data: { latitude: string; longitude: string; fcmToken: string,rider_id:string },
+  @SubscribeMessage('update-location')
+  async handleUpdateLocation(
+    @MessageBody() data: { lat: string; lng: string; fcmToken: string,user_id:string },
     @ConnectedSocket() client: Socket,
   ) {
-      //  this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId(data.rider_id)},
-      //   {$set:{"current_location":{"lat":data.latitude,"lng":data.longitude}}});
-    // this.riders.set(rider_id, data);
-    //console.log(`Location updated for rider ${client.id}: ${data}`);
+    this.riders.set(data.user_id,
+        { 
+        lat: data.lat,
+        lng: data.lng,
+        fcmToken: '',
+        client_id: client.id
+      });
+       await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
+        {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
   }
 
   @SubscribeMessage('findNearbyRiders')

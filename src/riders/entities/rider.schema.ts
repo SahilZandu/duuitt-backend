@@ -27,10 +27,10 @@ export class Rider extends Document {
   otpExpiresAt: Date;
 
   @Prop({ type: String, required: false , default:null})
-  name?: string;
+  first_name?: string;
 
-  // @Prop({ type: String, required: false ,default:null})
-  // last_name?: string;
+  @Prop({ type: String, required: false ,default:null})
+  last_name?: string;
 
   @Prop({ type: Date, required: false ,default:null})
   date_of_birth?: Date;
