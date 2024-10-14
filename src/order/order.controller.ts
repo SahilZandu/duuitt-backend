@@ -45,14 +45,15 @@ export class OrderController {
   ) {
       try{
         let data = await this.parcelService.create(createParcelDto, request);
-         if(data=='PENDING_ORDER'){
-          return {
-            statusCode: 400,
-            data: null,
-            message:'Your previous order is till not accepted.Please try after some time.',
-            status:"success"
-          };    
-         }
+        //  if(data=='PENDING_ORDER'){
+        //   return {
+        //     statusCode: 400,
+        //     data: null,
+        //     message:'Your previous order is till not accepted.Please try after some time.',
+        //     status:"success"
+        //   };    
+        //  }
+        
         return {
           statusCode: 200,
           data: data,
