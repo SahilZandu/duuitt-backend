@@ -432,10 +432,11 @@ export class OrderController {
              message:"Order Id and Tracking Id is required"
           }
       }
-      // let data =this.commonService.TrackOrders(request.body.user,body.order_id,body.tracking_id)
+
+       let data =await this.commonService.TrackOrders(request.user.id,body.order_id,body.tracking_id)
       return {
          statusCode:200,
-         data:null,
+         data:data,
          status:"success",
          message:"Tracking orders list fetched successfully"
       }
