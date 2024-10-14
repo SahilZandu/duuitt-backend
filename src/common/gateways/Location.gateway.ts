@@ -29,17 +29,12 @@ export class LocationGateway
    
   }
  async handleConnection(client: Socket) {
-  //   let data =await this.riderModel.findOneAndUpdate(
-  //     {"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
-  //   {$set:{"first_name":"basha22"}},{new:true});
-  //   let data2 = await this.riderModel.find({"_id":new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")});
-  // console.log("yeeee",data2);
+   console.log("socket connected",this.riders);
 
-    }
+}
 
   handleDisconnect(client: Socket) {
-    console.log(`Client disconnected: ${client.id}`);
-    this.riders.delete(client.id); // Clean up rider data on disconnect
+    console.log("disconnected")
   }
   @SubscribeMessage('update-location')
   async handleUpdateLocation(
@@ -72,7 +67,10 @@ export class LocationGateway
   private toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);
   }
-
+@SubscribeMessage('disconnect-rider')
+disconnect(@MessageBody() data: {user_id: string },){
+  this.riders.delete(data.user_id)
+}
   private haversineDistance(lat1: string, lon1: string, lat2: string, lon2: string): number {
     const R = 6371; // Radius of the Earth in km
     const dLat = this.toRadians(Number(lat2) - Number(lat1));

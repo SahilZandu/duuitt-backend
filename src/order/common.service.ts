@@ -13,12 +13,51 @@ export class CommonService{
          return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
          order_type:body.type}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -customer_cancel_order -reason_of_cancellation').sort({ createdAt: -1 })
        }
- async TrackOrders(user_id, order_id,tracking_id){
-   return await this.Order.find({
-    "_id":new mongoose.Types.ObjectId(order_id),
-    "customer_id":user_id,
-    "tracking_id":tracking_id,
-    "status":{$in:['accepted','arrive_to_pick','picked','arrived_to_destination' ]}
-   }).select("-rejected_by_riders -rating_to_rider -rating_review -reason_of_cancellation -customer_cancel_order -parcel_otp -rider_feedback -customer_feedback -sender_address -receiver_address -billing_detail")
-}      
+ async TrackOrders(user_id){
+  let data=  await this.Order.aggregate([
+       {
+        $lookup:{
+        "from":"riders",
+        "localField":"rider_id",
+        "foreignField":"_id",
+        "as":"rider"
+       }
+       },
+       {
+        $unwind: {
+            path: "$rider",
+            preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
+        },
+
+    },
+        {
+            $project:{
+              "_id":1,
+              customer_id:1,
+              rider_id:1,
+              sender_address:1,
+              receiver_address:1,
+              billing_detail:1,
+              type:1,
+              order_type:1,
+              status:1,
+              total_amount:1,
+              distance:1,
+              order_id:1,
+              payment_mode:1,
+              rider: {
+                _id: "$rider._id",   
+                name: "$rider.name",
+                email:"$rider.email",
+                phone:"$rider.phone",
+                current_location:"$rider.current_location",
+                profile_pic:"$rider.profile_pic"  
+            }
+            }
+          }
+        ])
+        return data? data[0]:null
+    } 
 }
+    
+  

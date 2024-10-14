@@ -53,7 +53,7 @@ export class OrderController {
         //     status:"success"
         //   };    
         //  }
-        
+
         return {
           statusCode: 200,
           data: data,
@@ -422,19 +422,11 @@ export class OrderController {
       return _500_error
     }
   }
-  @Post('track-order')
+  @Get('track-order')
   async trackOrder(@Req() request:any,@Body() body:any){
     try{
-      if(!body.order_id && !body.tracking_id){
-          return {
-             statusCode:400,
-             status:"success",
-             data:null,
-             message:"Order Id and Tracking Id is required"
-          }
-      }
-
-       let data =await this.commonService.TrackOrders(request.user.id,body.order_id,body.tracking_id)
+      
+       let data =await this.commonService.TrackOrders(request.user.id)
       return {
          statusCode:200,
          data:data,
