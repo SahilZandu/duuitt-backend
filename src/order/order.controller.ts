@@ -27,12 +27,14 @@ import {MatchOtpDto} from "./dto/match-otp.dto"
 import {AppReviewDto} from "./dto/app-review/app.dto"
 import {AppReviewService} from "./app.service"
 import { RideService } from './ride.service';
+import { CommonService } from './common.service';
 @Controller('orders')
 export class OrderController {
   constructor(private readonly parcelService: ParcelService,
     private readonly ridersService:RidersService,
     private readonly appReviewService:AppReviewService,
-    private readonly rideService:RideService
+    private readonly rideService:RideService,
+    private readonly commonService:CommonService
   ) {}
   @Post()
   @Roles(Role.CUSTOMER)
@@ -45,7 +47,7 @@ export class OrderController {
         let data = await this.parcelService.create(createParcelDto, request);
          if(data=='PENDING_ORDER'){
           return {
-            statusCode: 200,
+            statusCode: 400,
             data: null,
             message:'Your previous order is till not accepted.Please try after some time.',
             status:"success"
@@ -396,5 +398,50 @@ export class OrderController {
        return _500_error;
      }
   }
-
+  @Post('/update-parcel-price')
+  async updateParcelPrice(@Body() body:any, @Req() req:any){
+    try{
+        if(!body.order_id && !body.amount){
+            return {
+              statusCode:400,
+              data:null,
+              status:"success",
+              message:"Order id/Amount is required"
+            }
+        }
+       return {
+          statusCode:200,
+          data: await this.parcelService.updateParcelPrice(body.order_id, req.user.id,body.amount),
+          status:"success",
+          message:"Order amount updated"
+          }
+    }
+    catch(err){
+      console.log(err)
+      return _500_error
+    }
+  }
+  @Post('track-order')
+  async trackOrder(@Req() request:any,@Body() body:any){
+    try{
+      if(!body.order_id && !body.tracking_id){
+          return {
+             statusCode:400,
+             status:"success",
+             data:null,
+             message:"Order Id and Tracking Id is required"
+          }
+      }
+      let data =this.commonService.TrackOrders(request.body.user,body.order_id,body.tracking_id)
+      return {
+         statusCode:200,
+         data:null,
+         status:"success",
+         message:"Tracking orders list fetched successfully"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
+  }
 }

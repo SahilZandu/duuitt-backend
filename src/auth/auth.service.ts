@@ -38,6 +38,14 @@ export class AuthService {
         //return result;
       }
     }
+    else if(type==='vendor'){
+      const vendor = await this.vendorModel.findOne({ phone }).exec();
+      if (vendor) {
+        const { password, ...result } = vendor;
+         return vendor;
+      }
+    }
+
     return null;
   }
   async validateCustomerByEmail(type: string,email: string,password: string,): Promise<any> {
@@ -120,27 +128,27 @@ export class AuthService {
          return  rider
          
        }
-      //  else if(req.body.type === 'vendor'){
-      //   const rider =  req.user._doc ?req.user._doc: req.user;
-      //   const payload = {
-      //     email: rider.email,
-      //     phone: rider.phone,
-      //     sub: rider._id.toString(),
-      //     id:rider._id.toString(),
-      //     user_type: req.body.type
-      //   };
-      //   let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
-      //   token = encryptToken(token);
-      //  let up= await this.vendorModel.updateOne(
-      //     {
-      //       [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
-      //     },
-      //     { lastLogin: new Date(), geo_location:req.body.geo_location },
-      //   );
-      //   req.user.token = token;
-      //   req.user_type=payload.user_type
-      //   return  rider
-      //  }
+       else if(req.body.type === 'vendor'){
+        const rider =  req.user._doc ?req.user._doc: req.user;
+        const payload = {
+          email: rider.email,
+          phone: rider.phone,
+          sub: rider._id.toString(),
+          id:rider._id.toString(),
+          user_type: req.body.type
+        };
+        let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
+        token = encryptToken(token);
+       let up= await this.vendorModel.updateOne(
+          {
+            [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
+          },
+          { lastLogin: new Date(), geo_location:req.body.geo_location },
+        );
+        req.user.token = token;
+        req.user_type=payload.user_type
+        return  rider
+       }
     }
     catch(error){
       console.log("myerror ",error);

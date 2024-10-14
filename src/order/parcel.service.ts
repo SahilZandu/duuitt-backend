@@ -600,6 +600,22 @@ async matchOtp(user_id:any,matchOtpDto:any) {
   return "WRONG";
 
 } 
+async updateParcelPrice(order_id, user_id,amount){
+  return  await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(order_id),
+  "customer_id":new mongoose.Types.ObjectId(user_id)},
+  {
+   $set:{"total_amount":amount}
+  },{
+   new:true
+  }
+ )
+}
+// async TrackOrders(user_id, order_id,tracking_id){
+//    this.Order.find({
+//     "_id":new mongoose.Types.ObjectId(user_id),
+//     ""
+//    })
+// }
 
 
 }
