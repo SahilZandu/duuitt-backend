@@ -23,10 +23,10 @@ export class ParcelService {
       let sender_address= createParcelDto.sender_address.geo_location;
       let receiver_address=createParcelDto.receiver_address.geo_location;
       
-      let pendingOrder=this.Order.findOne({"customer_id":request.user.id,"status":'pending'})
-       if(pendingOrder){
-          return "PENDING_ORDER";
-       }
+      // let pendingOrder=this.Order.findOne({"customer_id":request.user.id,"status":'pending'})
+      //  if(pendingOrder){
+      //     return "PENDING_ORDER";
+      //  }
       let distance =await this.getRemainingDistence(sender_address.lat,sender_address.lng,receiver_address.lat,receiver_address.lng);
         distance=distance/1000;
       let detail=createParcelDto.billing_detail;
