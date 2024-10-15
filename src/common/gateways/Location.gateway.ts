@@ -89,9 +89,9 @@ disconnect(@MessageBody() data: {user_id: string },){
   }
 
 @SubscribeMessage('remaining-distance')
- remainingDistance(@MessageBody() data: {lat1: string, lon1: string, lat2: string, lon2: string}){
+ remainingDistance(@MessageBody() data: {lat1: string, lon1: string, lat2: string, lon2: string,user_id:string}){
   let remaining_distance=getDistance(data.lat1,data.lon1,data.lat2,data.lon2);
-  this.server.emit('remaining-distance',remaining_distance)
+  this.server.to(this.users.get(data.user_id).client_id).emit('get-remaining-distance',{data:remaining_distance/1000})
 }  
 
 }
