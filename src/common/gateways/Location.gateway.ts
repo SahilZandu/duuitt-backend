@@ -5,6 +5,7 @@ import { Injectable } from '@nestjs/common';
 import mongoose, { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { Rider } from 'src/riders/entities/rider.schema';
+import  {getDistance} from "./LocationService";
 
 @Injectable()
 @WebSocketGateway({
@@ -52,7 +53,6 @@ export class LocationGateway
       });
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
-       console.log("riders-",this.users) 
   }
   @SubscribeMessage('find-nearby-riders')
   async handleFindNearbyRiders(
@@ -87,6 +87,13 @@ disconnect(@MessageBody() data: {user_id: string },){
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }
+
+@SubscribeMessage('remaining-distance')
+ remainingDistance(@MessageBody() data: {lat1: string, lon1: string, lat2: string, lon2: string}){
+  let remaining_distance=getDistance(data.lat1,data.lon1,data.lat2,data.lon2);
+  this.server.emit('remaining-distance',remaining_distance)
+}  
+
 }
 
 

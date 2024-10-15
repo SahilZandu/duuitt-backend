@@ -45,6 +45,7 @@ export class CommonService{
               distance:1,
               order_id:1,
               payment_mode:1,
+              tracking_id:1,
               rider: {
                 _id: "$rider._id",   
                 name: "$rider.name",

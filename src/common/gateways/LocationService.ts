@@ -1,4 +1,4 @@
-const EARTH_RADIUS_METERS = 6371e3;
+export const EARTH_RADIUS_METERS = 6371e3;
 export  function  getDistance(lat1:string,long1:string,lat2:string,long2:string){
     const point1 = { latitude: parseFloat(lat1), longitude: parseFloat(long1) };
     const point2 = { latitude: parseFloat(lat2), longitude: parseFloat(long2) };
@@ -23,6 +23,6 @@ export  function  getDistance(lat1:string,long1:string,lat2:string,long2:string)
 
     return EARTH_RADIUS_METERS * c;
   }
-   function  toRadians(degrees: number){
+  export  function  toRadians(degrees: number){
     return degrees * (Math.PI / 180);
   }
