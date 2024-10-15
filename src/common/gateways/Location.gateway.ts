@@ -22,14 +22,14 @@ export class LocationGateway
   @WebSocketServer()
   server: Server;
 
-  private riders = new Map();
+  private users = new Map();
   private socket:Socket;
   afterInit(server: Server) {
     console.log('WebSocket server initialized00000000');
    
   }
  async handleConnection(client: Socket) {
-   console.log("socket connected",this.riders);
+   console.log("socket connected",this.users);
 
 }
 
@@ -38,38 +38,43 @@ export class LocationGateway
   }
   @SubscribeMessage('update-location')
   async handleUpdateLocation(
-    @MessageBody() data: { lat: string; lng: string; fcmToken: string,user_id:string },
+    @MessageBody() data: { lat: string; lng: string; fcmToken: string,user_id:string ,user_type},
     @ConnectedSocket() client: Socket,
   ) {
-    this.riders.set(data.user_id,
+    this.users.set(data.user_id,
         { 
         lat: data.lat,
         lng: data.lng,
         fcmToken: '',
-        client_id: client.id
+        client_id: client.id,
+        user_id:data.user_id,
+        type:data.user_type?data.user_type:'unknown'
       });
-       await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
-        {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
+      //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
+      //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
+       console.log("riders-",this.users) 
   }
-
-  @SubscribeMessage('findNearbyRiders')
+  @SubscribeMessage('find-nearby-riders')
   async handleFindNearbyRiders(
     @MessageBody() data: { lat: string; lng: string; user_id: string },
   ) {
     const { lat, lng, user_id } = data;
-
-    const nearbyRiders = Array.from(this.riders.entries())
+    const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
-        this.haversineDistance(lat, lng, rider.latitude, rider.longitude) <= 5, // 5 km
+         {
+            if(rider.type=='rider' && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+               return rider;
+            } 
+         }
       ).map(([id, rider]) => rider);
-      this.server.to(user_id).emit('nearbyRiders', { lat, lng, riders: nearbyRiders });
-  }
+        this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
+    }
   private toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);
   }
-@SubscribeMessage('disconnect-rider')
+@SubscribeMessage('remove-user')
 disconnect(@MessageBody() data: {user_id: string },){
-  this.riders.delete(data.user_id)
+  this.users.delete(data.user_id)
 }
   private haversineDistance(lat1: string, lon1: string, lat2: string, lon2: string): number {
     const R = 6371; // Radius of the Earth in km
