@@ -32,10 +32,8 @@ export class AuthService {
     } else if (type === 'rider') {
       const rider = await this.riderModel.findOne({ phone }).exec();
       if (rider) {
-        // Returning the rider without the password
         const { password, ...result } = rider;
          return rider;
-        //return result;
       }
     }
     else if(type==='vendor'){
@@ -45,7 +43,6 @@ export class AuthService {
          return vendor;
       }
     }
-
     return null;
   }
   async validateCustomerByEmail(type: string,email: string,password: string,): Promise<any> {

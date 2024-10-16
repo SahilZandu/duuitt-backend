@@ -19,4 +19,5 @@ export class RideService{
         }
           return null;
        }
+      
 }

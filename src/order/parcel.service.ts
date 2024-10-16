@@ -419,24 +419,6 @@ async RateToRider(ratingToRiderDto:any,customer_id){
  { $set:{...ratingToRiderDto}},{new:true});
    
 }
-
-async cancelOrder(cancelParcelOrderDto: any, user_id) {
-  try{
-    console.log(cancelParcelOrderDto,user_id);
-    let data=await this.Order.findOneAndUpdate({
-      "_id":new mongoose.Types.ObjectId(cancelParcelOrderDto.parcel_id),
-      "customer_id":new mongoose.Types.ObjectId(user_id),
-      "status":{$ne:"rejected"},
-     
-     },
-    {$set:{...cancelParcelOrderDto}},{ new: true});
-    return data;
-  }
-  catch(e){
-    return _500_error;
-  }    
-}  
-
 async findRiderInRange(findRiderDto){
   let riders = await this.riderService.allRidersWithoutPagination();
   const output = await Promise.all(

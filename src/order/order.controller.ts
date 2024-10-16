@@ -19,7 +19,7 @@ import {Roles} from "../common/decorators/roles/roles.decorator"
 import {Role} from "../common/Enums/role.enum"
 import {RolesGuard} from "../common/guards/roles/roles.guard"
 import {RiderAcceptOrderDto} from "./dto/rider-accept-order.dto"
-import { CancelParcelOrderDto } from './dto/cancel-parcel-order.dto';
+import { CancelOrderDto } from './dto/cancel-parcel-order.dto';
 import {RatingToRiderDto} from "./dto/rating-to-rider.dto"
 import {FindRiderDto} from "./dto/find-rider.dto"
 import { RidersService } from 'src/riders/riders.service';
@@ -197,11 +197,11 @@ export class OrderController {
   @UseGuards(RolesGuard)
   @Post('cancel')
   async cancel(
-    @Body() cancelParcelOrderDto: CancelParcelOrderDto,
+    @Body() cancelOrderDto: CancelOrderDto,
     @Req() request: any,
   ) {
     try {
-      let data=await this.parcelService.cancelOrder(cancelParcelOrderDto, request.user.id);
+      let data=await this.commonService.cancelOrder(cancelOrderDto, request.user);
       return {
         statusCode: 200,
         data: data,
@@ -389,7 +389,7 @@ export class OrderController {
       return _500_error
     }
   }
-  /**** recent order of customer *******/
+  /**** recent order of customer */
   @Post('/recent-order')
   async recentRide(@Req() request:any,@Body() body:any){
      try{
