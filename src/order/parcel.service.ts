@@ -294,63 +294,67 @@ export class ParcelService {
     return "UNAVAILABLE";
    }
 
-   let u= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+   let u= await this.Order.findOneAndUpdate(
+    {"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       "status":"pending"
     },{
       $set:{"rider_id":new mongoose.Types.ObjectId(rider.id),
-            "status":riderAcceptOrderDto.status,
-            }
+            "status":'accepted',
+           }
      },
     {
       new:true
     });
+
     let riderAvailableDto=new RiderAvailableDto();
     riderAvailableDto.availability_status='occupied'
-    await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
-    let data= await this.Order.aggregate([
-      {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-      }},{
-        $lookup:{
-          "from":"riders",
-          "localField":"rider_id",
-          "foreignField":"_id",
-          "as":"rider"
-        }
-      },
-      {
-        $unwind: {
-            path: "$rider",
-            preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
-        }
-    },
-    {
-      $project:{
-        "_id":1,
-        customer_id:1,
-        rider_id:1,
-        sender_address:1,
-        receiver_address:1,
-        billing_detail:1,
-        weight:1,
-        type:1,
-        order_type:1,
-        payment_mode:1,
-        status:1,
-        total_amount:1,
-        distance:1,
-        rider: {
-          _id: "$rider._id",   
-          name: "$rider.name",
-          email:"$rider.email",
-          phone:"$rider.phone",
-          current_location:"$rider.current_location",
-          profile_pic:1  
-      }
-      }
-    }
-    ]);
+    let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
+    return {"order":u,rider:rider_data}
+    // let data= await this.Order.aggregate([
+    //   {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+    //   }},{
+    //     $lookup:{
+    //       "from":"riders",
+    //       "localField":"rider_id",
+    //       "foreignField":"_id",
+    //       "as":"rider"
+    //     }
+    //   },
+    //   {
+    //     $unwind: {
+    //         path: "$rider",
+    //         preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
+    //     }
+    // },
+    // {
+    //   $project:{
+    //     "_id":1,
+    //     customer_id:1,
+    //     rider_id:1,
+    //     sender_address:1,
+    //     receiver_address:1,
+    //     billing_detail:1,
+    //     weight:1,
+    //     type:1,
+    //     order_type:1,
+    //     payment_mode:1,
+    //     status:1,
+    //     total_amount:1,
+    //     distance:1,
+    //     rider: {
+    //       _id: "$rider._id",   
+    //       name: "$rider.name",
+    //       email:"$rider.email",
+    //       phone:"$rider.phone",
+    //       current_location:"$rider.current_location",
+    //       availability_status:"$rider.availibility_status",
+    //       profile_pic:1  
+    //   }
+    //   }
+    // }
+    // ]);
      
-    return data?data[0]:u
+    //return data?data[0]:u
 
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
@@ -366,7 +370,7 @@ export class ParcelService {
           
       }
       else{
-      let order= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+      return  await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
         "rider_id":new mongoose.Types.ObjectId(rider_id)
       },{
         $set:{ "status":updateParcelOrderDto.status}
@@ -374,10 +378,7 @@ export class ParcelService {
     {
       new:true
     })
-    let riderAvailableDto=new RiderAvailableDto();
-    riderAvailableDto.availability_status='occupied'
-    let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,rider_id);
-     return {rider:rider,"order":order} 
+
   }
 
    }  
