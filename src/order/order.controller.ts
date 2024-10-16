@@ -338,7 +338,7 @@ export class OrderController {
         let out= await this.parcelService.matchOtp(request.user.id,body)
          if(out=="NOT_MATCHED"){
              return {
-              sttausCode:400,
+              statusCode:400,
               status:"success",
               data:null,
               message:"Otp does not matched."
@@ -346,7 +346,7 @@ export class OrderController {
          }
          if(out=="WRONG"){
           return {
-            sttausCode:400,
+            statusCode:400,
             status:"success",
             data:null,
             message:"Something went wrong."
