@@ -253,6 +253,14 @@ export class OrderController {
   async FindRider(@Body() findRiderDto:FindRiderDto,@Req() request:any){
     try{
       let data=await this.parcelService.findRiderInRange(findRiderDto);
+       if(!data){
+           return {
+             statusCode:400,
+             status:"success",
+             data:null,
+             message:"No rider avialable within range"
+           }
+       }
       let data2=await this.parcelService.update(findRiderDto.parcel_id,findRiderDto,request.user.id);
        return {
         statusCode:200,

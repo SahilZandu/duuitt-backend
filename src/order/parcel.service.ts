@@ -101,7 +101,7 @@ export class ParcelService {
       return  await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
        "customer_id":new mongoose.Types.ObjectId(customer_id)},
        {
-        $set:{"payment_mode":data.payment_mode,"parcel_otp":{sender_otp:otp1,receiver_otp:otp2}}
+        $set:{"status":"find-rider","payment_mode":data.payment_mode,"parcel_otp":{sender_otp:otp1,receiver_otp:otp2}}
        },{
         new:true
        }
