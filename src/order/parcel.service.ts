@@ -359,8 +359,8 @@ export class ParcelService {
       {$addToSet: { "rejected_by_riders": rider_id }},{new:true})
       let riderAvailableDto=new RiderAvailableDto();
       riderAvailableDto.availability_status='available'
-      await this.riderService.updateRiderAvailability(riderAvailableDto,rider_id);
-      return data
+      let rider=await this.riderService.updateRiderAvailability(riderAvailableDto,rider_id);
+      return rider
       }
       if(updateParcelOrderDto.status=='picked'){
           
