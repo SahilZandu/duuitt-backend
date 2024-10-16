@@ -359,14 +359,14 @@ export class ParcelService {
       {$addToSet: { "rejected_by_riders": rider_id }},{new:true})
       let riderAvailableDto=new RiderAvailableDto();
       riderAvailableDto.availability_status='available'
-      let rider=await this.riderService.updateRiderAvailability(riderAvailableDto,rider_id);
+     let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,rider_id);
       return rider
       }
       if(updateParcelOrderDto.status=='picked'){
           
       }
       else{
-        return await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+      let order= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
         "rider_id":new mongoose.Types.ObjectId(rider_id)
       },{
         $set:{ "status":updateParcelOrderDto.status}
@@ -374,7 +374,11 @@ export class ParcelService {
     {
       new:true
     })
-      }
+    let riderAvailableDto=new RiderAvailableDto();
+    riderAvailableDto.availability_status='occupied'
+    let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,rider_id);
+     return {rider:rider,"order":order} 
+  }
 
    }  
 async getRemainingDistence(lat1,lng1,lat2,lng2){
