@@ -271,7 +271,7 @@ export class OrderController {
   @Get('/pending-list')
   async ParcelListWithInfo(@Req() request:any){
      try{
-         let data= await this.parcelService.pendingParcelsList(request.user.id);
+         let data= await this.commonService.pendingOrderOfRiderList(request.user.id);
          return {
            statusCode:200,
            status:"success",
@@ -280,7 +280,7 @@ export class OrderController {
          }
         }
      catch(error){
-       console.log(error);
+      
        return _500_error;
      }
   }
