@@ -495,6 +495,9 @@ async pendingParcelsList(rider_id){
       customer: { $arrayElemAt: ["$customer", 0] },
     }
   },
+  {
+    $sort: { createdAt: -1 } // Sort by createdAt field in descending order
+  },
     {
       $project:{
         "_id":1,
@@ -594,13 +597,14 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      return "NOT_MATCHED";
   }
   else{
-    return await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+     await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
      "rider_id":new mongoose.Types.ObjectId(user_id)},
     {
       $set:{"status":"picked", "tracking_id":uuidv4()}
     },{
       new:true
     }).select('-rejected_by_riders -parcel_otp')
+     return null;
   }   
      
   }
@@ -621,10 +625,9 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     new:true
    }).select('-rejected_by_riders -parcel_otp')
    let riderAvailableDto=new RiderAvailableDto();
-   riderAvailableDto.availability_status='occupied'
+   riderAvailableDto.availability_status='available'
    let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
-   return {"order":u,rider:rider_data}
-
+   return rider_data
   }
    
  }
