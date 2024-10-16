@@ -593,14 +593,20 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     return "NOT_MATCHED";
    }
    else{
-    return await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    let u= await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
     "rider_id":new mongoose.Types.ObjectId(user_id)},
    {
      $set:{"status":"delivered"}
    },{
     new:true
    }).select('-rejected_by_riders -parcel_otp')
-   }
+   let riderAvailableDto=new RiderAvailableDto();
+   riderAvailableDto.availability_status='occupied'
+   let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
+   return {"order":u,rider:rider_data}
+
+  }
+   
  }
   return "WRONG";
 
