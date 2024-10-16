@@ -10,7 +10,14 @@ export class RideService{
         @InjectModel('Order') private readonly Order:Model<Order>,
       ) {}
        async recentOrder(user_id,body){
-         return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
-         order_type:body.type}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -customer_cancel_order -reason_of_cancellation').sort({ createdAt: -1 })
+         console.log(body);
+        if(body.sender=='customer'){
+          return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
+          order_type:body.type}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -customer_cancel_order -reason_of_cancellation').sort({ createdAt: -1 })
+        } 
+        if(body.sender=='rider'){
+          return await this.Order.findOne({"rider_id":new mongoose.Types.ObjectId(user_id)}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -customer_cancel_order -reason_of_cancellation').sort({ createdAt: -1 })
+        }
+   return null;
        }
 }

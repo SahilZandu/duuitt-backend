@@ -65,8 +65,6 @@ export class OrderController {
         console.log("eror--",error);
         return _500_error;
       }
-
-
   }
   @Get()
   findAll() {
@@ -386,7 +384,6 @@ export class OrderController {
   @Post('/recent-order')
   async recentRide(@Req() request:any,@Body() body:any){
      try{
-       console.log(body)
         let data =await this.rideService.recentOrder(request.user.id,body)
          return {
           "statusCode":200,
