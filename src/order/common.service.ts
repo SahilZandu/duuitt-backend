@@ -134,7 +134,7 @@ export class CommonService{
       async recentPendingOrderOfRider(user_id){
       let data= await this.Order.aggregate([
         {
-          $match:{"rider_id":new mongoose.Types.ObjectId(user_id)}
+          $match:{"rider_id":new mongoose.Types.ObjectId(user_id),"status":"accepted"}
         },
         {
           $sort: { createdAt: -1 } // Sort orders by createdAt in descending order
