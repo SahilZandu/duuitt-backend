@@ -13,7 +13,7 @@ export class CommonService{
          return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
          order_type:body.type}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -customer_cancel_order -reason_of_cancellation').sort({ createdAt: -1 })
        }
- async TrackOrders(user_id){
+      async TrackOrders(user_id){
   let data=  await this.Order.aggregate([
        {
         $lookup:{
@@ -130,6 +130,9 @@ export class CommonService{
     
       ])
     
+    }
+    async recentPendingOrderOfRider(user_id){
+      return await this.Order.findOne({"status":"accepted","rider_id":user_id}).sort({ createdAt: -1 })
     }
 }
     

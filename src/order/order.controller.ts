@@ -389,6 +389,7 @@ export class OrderController {
       return _500_error
     }
   }
+  /**** recent order of customer *******/
   @Post('/recent-order')
   async recentRide(@Req() request:any,@Body() body:any){
      try{
@@ -404,6 +405,23 @@ export class OrderController {
        return _500_error;
      }
   }
+  /****** pending order for rider********/ 
+  @Post('/recent-pending-order')
+  async recentPendingOrderOfRider(@Req() request:any){
+     
+      try{
+        let data=await this.commonService.recentPendingOrderOfRider(request.user.id)
+        return {
+           statusCode:200,
+           data:data,
+           status:"success",
+           message:"Recent pending order fetched successfully"
+        }
+      }
+      catch(error){
+        return _500_error
+      }
+    }
   @Post('/update-parcel-price')
   async updateParcelPrice(@Body() body:any, @Req() req:any){
     try{
