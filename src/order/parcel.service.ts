@@ -309,52 +309,72 @@ export class ParcelService {
     let riderAvailableDto=new RiderAvailableDto();
     riderAvailableDto.availability_status='occupied'
     let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
-    return {"order":u,rider:rider_data}
-    // let data= await this.Order.aggregate([
-    //   {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-    //   }},{
-    //     $lookup:{
-    //       "from":"riders",
-    //       "localField":"rider_id",
-    //       "foreignField":"_id",
-    //       "as":"rider"
-    //     }
-    //   },
-    //   {
-    //     $unwind: {
-    //         path: "$rider",
-    //         preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
-    //     }
-    // },
-    // {
-    //   $project:{
-    //     "_id":1,
-    //     customer_id:1,
-    //     rider_id:1,
-    //     sender_address:1,
-    //     receiver_address:1,
-    //     billing_detail:1,
-    //     weight:1,
-    //     type:1,
-    //     order_type:1,
-    //     payment_mode:1,
-    //     status:1,
-    //     total_amount:1,
-    //     distance:1,
-    //     rider: {
-    //       _id: "$rider._id",   
-    //       name: "$rider.name",
-    //       email:"$rider.email",
-    //       phone:"$rider.phone",
-    //       current_location:"$rider.current_location",
-    //       availability_status:"$rider.availibility_status",
-    //       profile_pic:1  
-    //   }
-    //   }
-    // }
-    // ]);
+    
+    let data= await this.Order.aggregate([
+      {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+      }},{
+        $lookup:{
+          "from":"riders",
+          "localField":"rider_id",
+          "foreignField":"_id",
+          "as":"rider"
+        }
+      },
+      {
+        $lookup:{
+          "from":"customers",
+          "localField":"customer_id",
+          "foreignField":"_id",
+          "as":"customer"
+        }
+      },
+      {
+        $unwind: {
+            path: "$rider",
+            preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
+        }
+    },
+    {
+      $unwind: {
+          path: "$customer",
+          preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
+      }
+  },
+    {
+      $project:{
+        "_id":1,
+        customer_id:1,
+        rider_id:1,
+        sender_address:1,
+        receiver_address:1,
+        billing_detail:1,
+        weight:1,
+        type:1,
+        order_type:1,
+        payment_mode:1,
+        status:1,
+        total_amount:1,
+        distance:1,
+        rider: {
+          _id: "$rider._id",   
+          name: "$rider.name",
+          email:"$rider.email",
+          phone:"$rider.phone",
+          availability_status:"$rider.availability_status",
+          profile_pic:"$rider.profile_pic"  
+      },
+      customer: {
+        _id: "$customer._id",   
+        name: "$customer.name",
+        email:"$customer.email",
+        phone:"$customer.phone",
+        profile_pic:"$customer.profile_pic"  
+    }
+      }
+    }
+    ]);
      
-    //return data?data[0]:u
+    return data?data[0]:u
 
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
