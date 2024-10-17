@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
-import { Parcel } from './schema/parcel.schema';
 import { Order } from './schema/order.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
@@ -145,8 +144,6 @@ export class ParcelService {
             _id: 1,
             rider_id: 1,
             weight: 1,
-            type: 1,
-            quantity: 1,
             customer_id: 1,
             sender_address: 1, // Assuming you want to keep the Object
             receiver_address: 1, // Assuming you want to keep the Object
@@ -171,8 +168,6 @@ export class ParcelService {
             _id: 1,
             rider_id: 1,
             weight: 1,
-            type: 1,
-            quantity: 1,
             customer_id: 1,
             sender_address: 1, // Assuming you want to keep the Object
             receiver_address: 1, // Assuming you want to keep the Object
@@ -229,8 +224,6 @@ export class ParcelService {
                 _id: 1,
                 rider_id: 1,
                 weight: 1,
-                type: 1,
-                quantity: 1,
                 customer_id: 1,
                 sender_address: 1, // Assuming you want to keep the Object
                 receiver_address: 1, // Assuming you want to keep the Object
@@ -255,8 +248,6 @@ export class ParcelService {
                 _id: 1,
                 rider_id: 1,
                 weight: 1,
-                type: 1,
-                quantity: 1,
                 customer_id: 1,
                 sender_address: 1,
                 receiver_address: 1,

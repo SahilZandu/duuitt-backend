@@ -19,7 +19,6 @@ import { AuthMiddleware } from './auth-middleware/auth-middleware.middleware';
 import { ResponseInterceptor } from './common/interceptors/reponse.interceptor';
 import { JwtService } from '@nestjs/jwt';
 import { Customer, CustomerSchema } from './customer/schemas/customer.schema';
-import { ParcelSchema } from './order/schema/parcel.schema';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { Rider, RiderSchema } from './riders/entities/rider.schema';
@@ -48,7 +47,6 @@ import { LocationGateway } from './common/gateways/Location.gateway';
      }),
      MongooseModule.forFeature([
        { name: Customer.name, schema: CustomerSchema },
-       { name: 'Parcel', schema: ParcelSchema },
        { name: Rider.name, schema: RiderSchema },
        { name: Vendor.name, schema: VendorSchema },
      ]),

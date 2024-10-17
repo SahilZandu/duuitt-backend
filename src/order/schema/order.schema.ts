@@ -11,12 +11,6 @@ export class Order extends Document {
   @Prop({ type: Number, required: true })
   weight: number;
 
-  @Prop({ type: String, required: true , default:"Others"})
-  type: string;
-
-  @Prop({ type: Number, required: true , default:1})
-  quantity: number;
-
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true })
   customer_id: mongoose.Schema.Types.ObjectId;
 

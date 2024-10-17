@@ -1,20 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { Order } from './schema/order.schema';
+import { CancelledOrders } from './schema/cancelledorders.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { _500_error } from 'src/common/utilities/500';
-import { RidersService } from 'src/riders/riders.service';
 @Injectable()
 export class CommonService{
     constructor(
         @InjectModel('Order') private readonly Order:Model<Order>,
+        @InjectModel('CancelledOrders') private readonly cancelledOrders:Model<CancelledOrders>
       ) {}
        async recentOrder(user_id,body){
          return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
          order_type:body.type}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -customer_cancel_order -reason_of_cancellation').sort({ createdAt: -1 })
        }
       async TrackOrders(user_id){
-  let data=  await this.Order.aggregate([
+        let data=  await this.Order.aggregate([
        {
         $lookup:{
         "from":"riders",
@@ -276,13 +277,9 @@ export class CommonService{
       return data?data[0]:null
   
       }
+    /***  Order Cancelled by user****/  
       async cancelOrder(cancelOrderDto: any, user) {
       try{
-
-        if(user.uer_type=='rider'){
-          cancelOrderDto.customer_cancel_order=false
-          cancelOrderDto.status='find-rider'
-        }
         let data=await this.Order.findOneAndUpdate({
           "_id":new mongoose.Types.ObjectId(cancelOrderDto.parcel_id),
           "customer_id":new mongoose.Types.ObjectId(user.id),
@@ -294,8 +291,11 @@ export class CommonService{
       catch(e){
         return _500_error;
       }    
-      }  
-
+      }
+    /*****One Order Cancelled By Multiple Riders******/    
+      async OrderCancelledByRiders(body){
+         await new this.cancelledOrders({...body}).save()  
+      }
     
 }
     

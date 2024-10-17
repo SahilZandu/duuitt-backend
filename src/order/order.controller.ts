@@ -14,6 +14,7 @@ import {
 import { ParcelService } from './parcel.service';
 import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
+import {CancelOrderByRidersDto} from "./dto/cancel-order-by-rider/cancel.dto"
 import {_500_error} from "../common/utilities/500"
 import {Roles} from "../common/decorators/roles/roles.decorator"
 import {Role} from "../common/Enums/role.enum"
@@ -472,6 +473,22 @@ export class OrderController {
          message:"Tracking orders list fetched successfully"
       }
     }
+    catch(err){
+      return _500_error
+    }
+  }
+  @Post('cancelled-by-riders')
+  async OrderCancelledByRiders(@Req() request:any,@Body() cancelOrderByRidersDto:CancelOrderByRidersDto){
+    try{
+      cancelOrderByRidersDto.rider_id=request.user.id
+        let data= await this.commonService.OrderCancelledByRiders(cancelOrderByRidersDto);
+         return {
+           statusCode:200,
+           data:data,
+           status:"success",
+           "message":"Order cancelled by rider successfully"
+         }
+      }
     catch(err){
       return _500_error
     }

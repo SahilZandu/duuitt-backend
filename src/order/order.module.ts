@@ -8,6 +8,7 @@ import {RidersModule} from "../riders/riders.module"
 import { AppReviewService } from './app.service';
 import { FoodService} from './food.service';
 import {AppReviewSchema} from "./schema/app.schema"
+import {CancelledOrdersSchema} from "./schema/cancelledorders.schema"
 import { RideService } from './ride.service';
 import { CommonService } from './common.service';
 
@@ -19,7 +20,8 @@ import { CommonService } from './common.service';
     MongooseModule.forFeature([
       { name: 'Order', schema: OrderSchema },
       { name: 'Customer', schema: Customer },
-      {name:"App",schema:AppReviewSchema}
+      {name:"App",schema:AppReviewSchema},
+      {name:"CancelledOrders",schema:CancelledOrdersSchema}
     ]),
   ],
 })
