@@ -52,8 +52,6 @@ export class LocationGateway
         user_id:data.user_id,
         type:data.user_type?data.user_type:'unknown'
       });
-      console.log("user added",this.users);
-      this.server.emit('get-remaining-distance',{data:0,users:this.users.get(data.user_id)})
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
   }
@@ -94,17 +92,18 @@ disconnect(@MessageBody() data: {user_id: string },){
 @SubscribeMessage('remaining-distance')
  remainingDistance(@MessageBody() data: {lat: string, lng: string,rider_id:string,customer_id}){
  
-  //let lat2=this.users.get(data.rider_id).lat;
-  //let lng2=this.users.get(data.customer_id).lng;
-  //console.log(data.lat,data.lng,lat2,lng2);
-  let lat2="30.707600"
-  let lng2="76.715126"
-  console.log("riders",this.users)
+  let lat2=this.users.get(data.rider_id).lat;
+  let lng2=this.users.get(data.customer_id).lng;
+  // console.log(data.lat,data.lng,lat2,lng2);
+  // let lat2="30.707600"
+  // let lng2="76.715126"
+  // console.log("riders",this.users)
 
   let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
   console.log("hiii",this.users)
-  this.server.emit('get-remaining-distance',{data:remaining_distance/1000,users:
-  this.users.entries().next().value})
+  // this.server.emit('get-remaining-distance',{data:remaining_distance/1000,users:
+  // this.users.entries().next().value})
+  this.server.emit('get-remaining-distance',{data:remaining_distance/1000})
  }  
 
 }
