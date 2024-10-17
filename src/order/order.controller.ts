@@ -277,7 +277,7 @@ export class OrderController {
   }
 
   @Get('/pending-list')
-  async ParcelListWithInfo(@Req() request:any){
+  async PendingOrderOfRiderList(@Req() request:any){
      try{
          let data= await this.commonService.pendingOrderOfRiderList(request.user.id);
          return {
@@ -291,6 +291,21 @@ export class OrderController {
       
        return _500_error;
      }
+  }
+  @Get('pending-for-customer')
+  async PendingOrderOfCustomers(@Req() request:any){
+    try{
+      let data=await this.commonService.pendingOrderOfCustomrList(request.user.id)
+       return {
+        statusCode:200,
+        data:data,
+        message:"Pending orders of customers fetched successfully",
+        status:"success"
+       }
+    }
+    catch(err){
+      return _500_error
+    }
   }
   @Get('/in-process')
   async OrderInProcess(@Req() request:any){

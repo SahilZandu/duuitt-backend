@@ -65,7 +65,7 @@ export class CommonService{
       async pendingOrderOfRiderList(rider_id){
       return await this.Order.aggregate([
        {
-        $match:{"status":"find-rider","customer_cancel_order":{ $ne: true },"rejected_by_riders": { $nin: [rider_id] }}
+        $match:{rider_id:new mongoose.Types.ObjectId(rider_id),"status":"find-rider","customer_cancel_order":{ $ne: true },"rejected_by_riders": { $nin: [rider_id] }}
        },
         {
         $lookup:{
@@ -130,6 +130,75 @@ export class CommonService{
     
       ])
     
+      }
+      async pendingOrderOfCustomrList(user_id){
+        return await this.Order.aggregate([
+          {
+           $match:{"customer_id":new mongoose.Types.ObjectId(user_id),
+           $in:{"status":['pending','find-rider','accepted']},"customer_cancel_order":{ $ne: true }}
+          },
+           {
+           $lookup:{
+             from:"customers",
+             localField:"customer_id",
+             foreignField:"_id",
+             as:"customer"
+           },
+       
+          },
+       
+          {
+           $project:{
+             "_id":1,
+             "weight":1,
+             "type":1,
+             quanity:1,
+             sender_address:1,
+             receiver_address:1,
+             billing_detail:1,
+             total_amount:1,
+             distance:1,
+             status:1,
+             payment_mode:1,
+             order_type:1,
+             customer: { $arrayElemAt: ["$customer", 0] },
+           }
+         },
+         {
+           $sort: { createdAt: -1 } // Sort by createdAt field in descending order
+         },
+           {
+             $project:{
+               "_id":1,
+               "weight":1,
+               "type":1,
+               quanity:1,
+               sender_address:1,
+               receiver_address:1,
+               billing_detail:1,
+               total_amount:1,
+               distance:1,
+               status:1,
+               payment_mode:1,
+               order_type:1,
+               customer: {
+                 _id: "$customer._id",   
+                 name: "$customer.name",
+                 email:"$customer.email",
+                 phone:"$customer.phone",
+                 profile_pic:"$customer.profile_pic"  
+             }
+             
+           }
+           
+          },
+          {
+           $sort: {
+             createdAt: -1 // Sort by createdAt in descending order
+           }
+         }
+       
+         ])
       }
       async recentPendingOrderOfRider(user_id){
       let data= await this.Order.aggregate([
@@ -226,6 +295,8 @@ export class CommonService{
         return _500_error;
       }    
       }  
+
+    
 }
     
   
