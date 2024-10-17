@@ -11,6 +11,11 @@ async function bootstrap() {
   app.use(helmet());
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
   app.useGlobalFilters(new GlobalFilter());
+  app.enableCors({
+    origin: true, // Allows all origins, specify a URL string or array for specific origins
+    credentials: true, // Allows cookies to be sent
+  });
+  
     // app.useLogger({
     //   log: (message: string, context: string) => {
     //     logger.info(`[${context}] ${message}`);
@@ -25,11 +30,7 @@ async function bootstrap() {
     //     logger.debug(`[${context}] ${message}`);
     //   },
     // });
-    app.enableCors({
-      origin: true,
-      methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-      credentials: true, // Include credentials if needed
-    });    
+
 /*********************************************************** */
 
 /******************************************************* */
