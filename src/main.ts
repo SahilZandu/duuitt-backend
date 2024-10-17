@@ -26,8 +26,7 @@ async function bootstrap() {
     //   },
     // });
     app.enableCors({
-      origin: ["https://duuitt.hashsoft.io"],
-
+      origin: true,
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
       credentials: true, // Include credentials if needed
     });    
