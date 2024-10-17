@@ -96,6 +96,7 @@ disconnect(@MessageBody() data: {user_id: string },){
   //console.log(data.lat,data.lng,lat2,lng2);
   let lat2="30.707600"
   let lng2="76.715126"
+  console.log("riders",this.users)
 
   let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
   this.server.emit('get-remaining-distance',{data:remaining_distance/1000})
