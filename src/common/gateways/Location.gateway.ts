@@ -53,7 +53,7 @@ export class LocationGateway
         type:data.user_type?data.user_type:'unknown'
       });
       console.log("user added",this.users);
-      this.server.emit('get-remaining-distance',{data:0,users:this.users.get("66e4098886dc0a26001a75f8")})
+      this.server.emit('get-remaining-distance',{data:0,users:this.users.get(data.user_id)})
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
   }
@@ -103,7 +103,8 @@ disconnect(@MessageBody() data: {user_id: string },){
 
   let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
   console.log("hiii",this.users)
-  this.server.emit('get-remaining-distance',{data:remaining_distance/1000,users:this.users.get("66e4098886dc0a26001a75f8")})
+  this.server.emit('get-remaining-distance',{data:remaining_distance/1000,users:
+  this.users.entries().next().value})
  }  
 
 }
