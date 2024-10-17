@@ -90,9 +90,12 @@ disconnect(@MessageBody() data: {user_id: string },){
 
 @SubscribeMessage('remaining-distance')
  remainingDistance(@MessageBody() data: {lat: string, lng: string,rider_id:string,customer_id}){
-  let lat2=this.users.get(data.rider_id).lat;
-  let lng2=this.users.get(data.customer_id).lng;
-  console.log(data.lat,data.lng,lat2,lng2);
+  console.log("test");  
+  //let lat2=this.users.get(data.rider_id).lat;
+  //let lng2=this.users.get(data.customer_id).lng;
+  //console.log(data.lat,data.lng,lat2,lng2);
+  let lat2="30.707600"
+  let lng2="76.715126"
 
   let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
   this.server.emit('get-remaining-distance',{data:remaining_distance/1000})
