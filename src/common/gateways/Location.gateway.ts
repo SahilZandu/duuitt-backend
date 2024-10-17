@@ -30,7 +30,7 @@ export class LocationGateway
    
   }
  async handleConnection(client: Socket) {
-   console.log("socket connected",this.users);
+  
 
 }
 
@@ -42,6 +42,7 @@ export class LocationGateway
     @MessageBody() data: { lat: string; lng: string; fcmToken: string,user_id:string ,user_type},
     @ConnectedSocket() client: Socket,
   ) {
+
     this.users.set(data.user_id,
         { 
         lat: data.lat,
@@ -51,6 +52,8 @@ export class LocationGateway
         user_id:data.user_id,
         type:data.user_type?data.user_type:'unknown'
       });
+      console.log("user added",this.users);
+      this.server.emit('get-remaining-distance',{data:0,users:this.users.get("66e4098886dc0a26001a75f8")})
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
   }
@@ -90,7 +93,7 @@ disconnect(@MessageBody() data: {user_id: string },){
 
 @SubscribeMessage('remaining-distance')
  remainingDistance(@MessageBody() data: {lat: string, lng: string,rider_id:string,customer_id}){
-  console.log("test");  
+ 
   //let lat2=this.users.get(data.rider_id).lat;
   //let lng2=this.users.get(data.customer_id).lng;
   //console.log(data.lat,data.lng,lat2,lng2);
@@ -99,7 +102,8 @@ disconnect(@MessageBody() data: {user_id: string },){
   console.log("riders",this.users)
 
   let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
-  this.server.emit('get-remaining-distance',{data:remaining_distance/1000,"users":this.users})
+  console.log("hiii",this.users)
+  this.server.emit('get-remaining-distance',{data:remaining_distance/1000,users:this.users.get("66e4098886dc0a26001a75f8")})
  }  
 
 }
