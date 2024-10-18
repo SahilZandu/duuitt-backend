@@ -14,8 +14,12 @@ export class CommonService{
          return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
          order_type:body.type}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -customer_cancel_order -reason_of_cancellation').sort({ createdAt: -1 })
        }
+     /*****Track order for customer*** */  
       async TrackOrders(user_id){
         let data=  await this.Order.aggregate([
+          {
+            $match:{"status":{$in:['picked','arrived_to_destination']}}
+          },
        {
         $lookup:{
         "from":"riders",
