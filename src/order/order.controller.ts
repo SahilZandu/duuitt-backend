@@ -438,6 +438,7 @@ export class OrderController {
         return _500_error
       }
     }
+  /*******Parcel price updated by user**** */  
   @Post('/update-parcel-price')
   async updateParcelPrice(@Body() body:any, @Req() req:any){
     try{
@@ -461,6 +462,7 @@ export class OrderController {
       return _500_error
     }
   }
+  /*******Track order for customer***** */
   @Get('track-order')
   async trackOrder(@Req() request:any,@Body() body:any){
     try{
@@ -477,6 +479,7 @@ export class OrderController {
       return _500_error
     }
   }
+  /****Cancel order after accepting  for customer and riders ***** */
   @Post('cancel')
   async OrderCancelledByRiders(@Req() request:any,@Body() cancelOrderDto:CancelOrderDto){
     try{
