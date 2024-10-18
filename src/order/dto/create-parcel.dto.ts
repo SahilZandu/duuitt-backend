@@ -64,13 +64,6 @@ export class CreateParcelDto {
   })
   weight: number;
 
-  @Validate(GlobalValidation, ['IsEmpty'], {
-    message: "Parcel's category is required",
-  })
- 
-@IsNotEmpty()
-@IsEnum(["Documents","Glass","Liquid","Food","Electronic","Others"],{"message":"Parcel can be Documents,Glass,Liquid,Food,Electronic,Others"})
-type:string;
 
 @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Parcel's quantity is required",
