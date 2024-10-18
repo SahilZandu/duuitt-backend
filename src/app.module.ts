@@ -33,7 +33,7 @@ import { LocationGateway } from './common/gateways/Location.gateway';
     }),
     ThrottlerModule.forRoot([{
       ttl: 60000,
-      limit: 20,
+      limit: 10,
     }]),
     ConfigModule.forRoot({ isGlobal: true }),
      MongooseModule.forRootAsync({
