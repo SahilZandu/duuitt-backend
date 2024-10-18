@@ -12,9 +12,10 @@ export class CommonService{
         @InjectModel('CancelledOrders') private readonly cancelledOrders:Model<CancelledOrders>,
         @InjectModel('Rider') private readonly riderModel:Model<Rider>
       ) {}
+      /****Latest Completed Order of** */
        async recentOrder(user_id,body){
          return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
-         order_type:body.type}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -customer_cancel_order -reason_of_cancellation').sort({ createdAt: -1 })
+         order_type:body.type,"status":"completed"}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider  -reason_of_cancellation').sort({ createdAt: -1 })
        }
      /*****Track order for customer*** */  
       async TrackOrders(user_id){
@@ -72,7 +73,7 @@ export class CommonService{
       async pendingOrderOfRiderList(rider_id){
       return await this.Order.aggregate([
        {
-        $match:{"status":"find-rider","customer_cancel_order":{ $ne: true },"rejected_by_riders": { $nin: [rider_id] }}
+        $match:{"status":"find-rider","cancelled_by":null,"rejected_by_riders": { $nin: [rider_id] }}
        },
         {
         $lookup:{
@@ -88,7 +89,6 @@ export class CommonService{
         $project:{
           "_id":1,
           "weight":1,
-          "type":1,
           quanity:1,
           sender_address:1,
           receiver_address:1,
@@ -143,7 +143,7 @@ export class CommonService{
         return await this.Order.aggregate([
           {
            $match:{"customer_id":new mongoose.Types.ObjectId(user_id),
-           $in:{"status":['pending','find-rider','accepted']},"customer_cancel_order":{ $ne: true }}
+           $in:{"status":['pending','find-rider','accepted']},"cancelled_by":null}
           },
            {
            $lookup:{
@@ -284,16 +284,41 @@ export class CommonService{
       return data?data[0]:null
   
       }
-    /***  Order Cancelled by user****/  
-      async cancelOrder(cancelOrderDto: any, user) {
+    /***  Order Cancelled by customer/rider ****/  
+      async cancelOrder(body) {
       try{
-        let data=await this.Order.findOneAndUpdate({
-          "_id":new mongoose.Types.ObjectId(cancelOrderDto.parcel_id),
-          "customer_id":new mongoose.Types.ObjectId(user.id),
-          "status":{$ne:"rejected"},
-         },
-        {$set:{...cancelOrderDto}},{ new: true});
-        return data;
+        if(body.user_id=='customer'){
+          let data=await this.Order.findOneAndUpdate({
+            "_id":new mongoose.Types.ObjectId(body.order_id),
+            "customer_id":new mongoose.Types.ObjectId(body.user_id),
+            "status":{$ne:"rejected"},
+           },
+          {$set:{
+              "cancelled_by":"customer",
+              "status":"rejected"
+          }},{ new: true});
+          
+        }
+        else{
+          let data=await this.Order.findOneAndUpdate({
+            "_id":new mongoose.Types.ObjectId(body.order_id),
+            "rider_id":new mongoose.Types.ObjectId(body.user_id),
+            "status":{$ne:"rejected"},
+           },
+          {$set:{
+              "cancelled_by":null,
+              "rider_id":null,
+              "status":"find-rider"
+          }},{ new: true});
+          await this.riderModel.findByIdAndUpdate({"_id": new mongoose.Types.ObjectId(body.user_id)},
+          {
+            $set:{"availability_status":"available"}
+          })
+          //return body
+         
+        }
+        return await new this.cancelledOrders({...body}).save() 
+
       }
       catch(e){
         return _500_error;

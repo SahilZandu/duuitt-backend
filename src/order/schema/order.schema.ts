@@ -34,7 +34,7 @@ export class Order extends Document {
   @Prop({type:{}, required:true})
   billing_detail:{"delivery_fee":number,"discount":number,"platform_fee":number,"gst":number}
 
-  @Prop({ type: String,default:'pending', enum: ['pending' , 'find-rider' ,'accepted','arrive_to_pick','picked','arrived_to_destination', 'rejected', 'delivered',"cancelled"] })
+  @Prop({ type: String,default:'pending', enum: ['pending' , 'find-rider' ,'accepted','arrive_to_pick','picked','arrived_to_destination', 'rejected', 'completed',"cancelled"] })
   status: string='pending';
 
   @Prop({type:Number, required:false})
@@ -43,8 +43,9 @@ export class Order extends Document {
   @Prop({type:Number, required:false})
   distance?:number=null
 
-  @Prop({ type: Boolean, default:null})
-  customer_cancel_order?: boolean;
+
+  @Prop({ type: String, enum:['rider','customer',null],default:null})
+  cancelled_by?: string;
 
   @Prop({ type: String ,default:null})
   reason_of_cancellation?: string;

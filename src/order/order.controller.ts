@@ -196,24 +196,26 @@ export class OrderController {
   }
   @Roles(Role.CUSTOMER,Role.RIDER)
   @UseGuards(RolesGuard)
-  // @Post('cancel')
-  // async cancel(
-  //   @Body() cancelOrderDto: CancelOrderDto,
-  //   @Req() request: any,
-  // ) {
-  //   try {
-  //     let data=await this.commonService.cancelOrder(cancelOrderDto, request.user);
-  //     return {
-  //       statusCode: 200,
-  //       data: data,
-  //       status: 'success',
-  //       code: 200,
-  //       message: 'Order cancelled successfully',
-  //     };
-  //   } catch (error) {
-  //    return _500_error;
-  //   }
-  // } 
+  @Post('cancel')
+  async cancel(
+    @Body() cancelOrderDto: CancelOrderDto,
+    @Req() request: any,
+  ) {
+    try {
+      cancelOrderDto.user_type=request.user.user_type
+      cancelOrderDto.user_id=request.user.id
+      let data=await this.commonService.cancelOrder(cancelOrderDto);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        code: 200,
+        message: 'Order cancelled successfully',
+      };
+    } catch (error) {
+     return _500_error;
+    }
+  } 
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
   @Post('rate-to-rider')
@@ -293,7 +295,6 @@ export class OrderController {
        return _500_error;
      }
   }
-  /********Pending order/Incomplete orders of customer******** */
   @Get('pending-for-customer')
   async PendingOrderOfCustomers(@Req() request:any){
     try{
@@ -439,7 +440,6 @@ export class OrderController {
         return _500_error
       }
     }
-  /*******Parcel price updated by user**** */  
   @Post('/update-parcel-price')
   async updateParcelPrice(@Body() body:any, @Req() req:any){
     try{
@@ -463,7 +463,6 @@ export class OrderController {
       return _500_error
     }
   }
-  /*******Track order for customer***** */
   @Get('track-order')
   async trackOrder(@Req() request:any,@Body() body:any){
     try{
@@ -480,19 +479,19 @@ export class OrderController {
       return _500_error
     }
   }
-  /****Cancel order after accepting  for customer and riders ***** */
-  @Post('cancel')
-  async OrderCancelledByRiders(@Req() request:any,@Body() cancelOrderDto:CancelOrderDto){
+  @Post('cancelled-by-riders')
+  async OrderCancelledByRiders(@Req() request:any,@Body() cancelOrderDto: CancelOrderDto){
     try{
-      cancelOrderDto.user_id=request.user.id
       cancelOrderDto.user_type=request.user.user_type
-        let data= await this.commonService.OrderCancelledByRiders(cancelOrderDto);
-         return {
-           statusCode:200,
-           data:data,
-           status:"success",
-           "message":"Order cancelled successfully"
-         }
+      cancelOrderDto.user_id=request.user.id
+      let data=await this.commonService.cancelOrder(cancelOrderDto);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        code: 200,
+        message: 'Order cancelled successfully',
+      };
       }
     catch(err){
       return _500_error

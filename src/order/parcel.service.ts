@@ -151,7 +151,7 @@ export class ParcelService {
             status: 1,
             total_amount: 1,
             distance: 1,
-            customer_cancel_order: 1,
+            cancelled_by: 1,
             reason_of_cancellation: 1,
             rating_to_rider: 1,
             rating_review: 1,
@@ -175,7 +175,7 @@ export class ParcelService {
             status: 1,
             total_amount: 1,
             distance: 1,
-            customer_cancel_order: 1,
+            cancelled_by: 1,
             reason_of_cancellation: 1,
             rating_to_rider: 1,
             rating_review: 1,
@@ -231,7 +231,7 @@ export class ParcelService {
                 status: 1,
                 total_amount: 1,
                 distance: 1,
-                customer_cancel_order: 1,
+                cancelled_by: 1,
                 reason_of_cancellation: 1,
                 rating_to_rider: 1,
                 rating_review: 1,
@@ -255,7 +255,7 @@ export class ParcelService {
                 status: 1,
                 total_amount: 1,
                 distance: 1,
-                customer_cancel_order: 1,
+                cancelled_by: 1,
                 reason_of_cancellation: 1,
                 rating_to_rider: 1,
                 rating_review: 1,
@@ -442,12 +442,12 @@ async OrderInProcess(user){
   if(user.user_type=='customer'){
     return await this.Order.find({"customer_id":new mongoose.Types.ObjectId(user.id),
     status: { $nin: ["pending", "completed"] }
-    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -customer_cancel_order -reason_of_cancellation -rating_to_rider -rating_review' )
+    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -cancelled_by -reason_of_cancellation -rating_to_rider -rating_review' )
   }
   if(user.user_type=='rider'){
     return await this.Order.find({"rider_id":new mongoose.Types.ObjectId(user.id),
     status: { $nin: ["pending", "completed"] }
-    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -customer_cancel_order -reason_of_cancellation -rating_to_rider -rating_review' )
+    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -cancelled_by -reason_of_cancellation -rating_to_rider -rating_review' )
   }
   return null;
 }
