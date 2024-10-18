@@ -204,7 +204,7 @@ export class CommonService{
       async recentPendingOrderOfRider(user_id){
       let data= await this.Order.aggregate([
         {
-          $match:{"rider_id":new mongoose.Types.ObjectId(user_id),"status":"accepted"}
+          $match:{"rider_id":new mongoose.Types.ObjectId(user_id),"status":{$in:['pending','find-rider']}}
         },
         {
           $sort: { createdAt: -1 } // Sort orders by createdAt in descending order
@@ -294,7 +294,8 @@ export class CommonService{
       }
     /*****One Order Cancelled By Multiple Riders******/    
       async OrderCancelledByRiders(body){
-         await new this.cancelledOrders({...body}).save()  
+         await new this.cancelledOrders({...body}).save() 
+
       }
     
 }
