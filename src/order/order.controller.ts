@@ -478,15 +478,16 @@ export class OrderController {
     }
   }
   @Post('cancelled-by-riders')
-  async OrderCancelledByRiders(@Req() request:any,@Body() cancelOrderByRidersDto:CancelOrderByRidersDto){
+  async OrderCancelledByRiders(@Req() request:any,@Body() cancelOrderDto:CancelOrderDto){
     try{
-      cancelOrderByRidersDto.rider_id=request.user.id
-        let data= await this.commonService.OrderCancelledByRiders(cancelOrderByRidersDto);
+      cancelOrderDto.user_id=request.user.id
+      cancelOrderDto.user_type="rider"
+        let data= await this.commonService.OrderCancelledByRiders(cancelOrderDto);
          return {
            statusCode:200,
            data:data,
            status:"success",
-           "message":"Order cancelled by rider successfully"
+           "message":"Order cancelled successfully"
          }
       }
     catch(err){

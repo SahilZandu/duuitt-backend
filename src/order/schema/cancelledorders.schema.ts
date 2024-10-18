@@ -4,13 +4,19 @@ import mongoose,{ Document } from 'mongoose';
 export class CancelledOrders extends Document{
  
     @Prop({ type: mongoose.Schema.Types.ObjectId })
-    rider_id: mongoose.Schema.Types.ObjectId;
+    user_id: mongoose.Schema.Types.ObjectId;
 
     @Prop({type:mongoose.Schema.Types.ObjectId})
     order_id:mongoose.Schema.Types.ObjectId
 
     @Prop({type:String})
     reason_of_cancellation:string
+
+    @Prop({type:String})
+    user_type:string
+    
+    @Prop({type:String})
+    order_type:string
 
     @Prop({ type: Date, default: Date.now })
     createdAt: Date;
