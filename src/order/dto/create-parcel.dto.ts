@@ -65,13 +65,7 @@ export class CreateParcelDto {
   weight: number;
 
 
-@Validate(GlobalValidation, ['IsEmpty'], {
-    message: "Parcel's quantity is required",
-  })
-  @Validate(GlobalValidation, ['IsNumber'], {
-    message: "Parcel's quantity should be in number",
-  })
-  quantity: number;
+
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Sender's address is required",
   })
