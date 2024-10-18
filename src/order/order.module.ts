@@ -11,7 +11,7 @@ import {AppReviewSchema} from "./schema/app.schema"
 import {CancelledOrdersSchema} from "./schema/cancelledorders.schema"
 import { RideService } from './ride.service';
 import { CommonService } from './common.service';
-
+import {RiderSchema} from 'src/riders/entities/rider.schema';
 @Module({
   controllers: [OrderController],
   providers: [ParcelService, AppReviewService, FoodService,RideService,CommonService],
@@ -21,7 +21,8 @@ import { CommonService } from './common.service';
       { name: 'Order', schema: OrderSchema },
       { name: 'Customer', schema: Customer },
       {name:"App",schema:AppReviewSchema},
-      {name:"CancelledOrders",schema:CancelledOrdersSchema}
+      {name:"CancelledOrders",schema:CancelledOrdersSchema},
+      {name:"Rider",schema:RiderSchema}
     ]),
   ],
 })

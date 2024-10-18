@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Order } from './schema/order.schema';
 import { CancelledOrders } from './schema/cancelledorders.schema';
+import { Rider } from 'src/riders/entities/rider.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { _500_error } from 'src/common/utilities/500';
@@ -8,7 +9,8 @@ import { _500_error } from 'src/common/utilities/500';
 export class CommonService{
     constructor(
         @InjectModel('Order') private readonly Order:Model<Order>,
-        @InjectModel('CancelledOrders') private readonly cancelledOrders:Model<CancelledOrders>
+        @InjectModel('CancelledOrders') private readonly cancelledOrders:Model<CancelledOrders>,
+        @InjectModel('Rider') private readonly riderModel:Model<Rider>
       ) {}
        async recentOrder(user_id,body){
          return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
@@ -136,6 +138,7 @@ export class CommonService{
       ])
     
       }
+      /******Incomplete orders for customer****** */
       async pendingOrderOfCustomrList(user_id){
         return await this.Order.aggregate([
           {
@@ -299,6 +302,13 @@ export class CommonService{
     /*****One Order Cancelled By Multiple Riders******/    
       async OrderCancelledByRiders(body){
          await new this.cancelledOrders({...body}).save() 
+         if(body.user_type=='rider'){
+            await this.riderModel.findByIdAndUpdate({"_id": new mongoose.Types.ObjectId(body.user_id)},
+          {
+            $set:{"availability_status":"available"}
+          })
+         }
+
 
       }
     
