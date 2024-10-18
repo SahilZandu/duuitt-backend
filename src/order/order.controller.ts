@@ -422,7 +422,7 @@ export class OrderController {
      }
   }
   /****** pending order for rider********/ 
-  @Post('/recent-pending-order')
+  @Get('/recent-pending-order')
   async recentPendingOrderOfRider(@Req() request:any){
      
       try{

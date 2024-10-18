@@ -66,7 +66,7 @@ export class CommonService{
       async pendingOrderOfRiderList(rider_id){
       return await this.Order.aggregate([
        {
-        $match:{rider_id:new mongoose.Types.ObjectId(rider_id),"status":"find-rider","customer_cancel_order":{ $ne: true },"rejected_by_riders": { $nin: [rider_id] }}
+        $match:{"status":"find-rider","customer_cancel_order":{ $ne: true },"rejected_by_riders": { $nin: [rider_id] }}
        },
         {
         $lookup:{
