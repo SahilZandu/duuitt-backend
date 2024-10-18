@@ -16,8 +16,7 @@ export class CancelOrderDto {
     message: 'Reason of cancellation should be in string',
   })
   reason_of_cancellation?: string;
-  @IsNotEmpty()
-  @IsEnum(["rider",'customer'],{message:"User should be rider or customer"})
+  @IsOptional()
   user_type:string
   
   @IsNotEmpty()

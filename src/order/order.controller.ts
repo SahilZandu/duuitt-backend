@@ -196,24 +196,24 @@ export class OrderController {
   }
   @Roles(Role.CUSTOMER,Role.RIDER)
   @UseGuards(RolesGuard)
-  @Post('cancel')
-  async cancel(
-    @Body() cancelOrderDto: CancelOrderDto,
-    @Req() request: any,
-  ) {
-    try {
-      let data=await this.commonService.cancelOrder(cancelOrderDto, request.user);
-      return {
-        statusCode: 200,
-        data: data,
-        status: 'success',
-        code: 200,
-        message: 'Order cancelled successfully',
-      };
-    } catch (error) {
-     return _500_error;
-    }
-  } 
+  // @Post('cancel')
+  // async cancel(
+  //   @Body() cancelOrderDto: CancelOrderDto,
+  //   @Req() request: any,
+  // ) {
+  //   try {
+  //     let data=await this.commonService.cancelOrder(cancelOrderDto, request.user);
+  //     return {
+  //       statusCode: 200,
+  //       data: data,
+  //       status: 'success',
+  //       code: 200,
+  //       message: 'Order cancelled successfully',
+  //     };
+  //   } catch (error) {
+  //    return _500_error;
+  //   }
+  // } 
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
   @Post('rate-to-rider')
@@ -477,11 +477,11 @@ export class OrderController {
       return _500_error
     }
   }
-  @Post('cancelled-by-riders')
+  @Post('cancel')
   async OrderCancelledByRiders(@Req() request:any,@Body() cancelOrderDto:CancelOrderDto){
     try{
       cancelOrderDto.user_id=request.user.id
-      cancelOrderDto.user_type="rider"
+      cancelOrderDto.user_type=request.user.user_type
         let data= await this.commonService.OrderCancelledByRiders(cancelOrderDto);
          return {
            statusCode:200,
