@@ -287,7 +287,7 @@ export class ParcelService {
 
    let u= await this.Order.findOneAndUpdate(
     {"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-      "status":"pending"
+      // "status":"pending"
     },{
       $set:{"rider_id":new mongoose.Types.ObjectId(rider.id),
             "status":'accepted',
