@@ -33,7 +33,6 @@ export class LocationGateway
   
 
 }
-
   handleDisconnect(client: Socket) {
     console.log("disconnected")
   }
@@ -52,8 +51,8 @@ export class LocationGateway
         user_id:data.user_id,
         type:data.user_type?data.user_type:'unknown'
       });
-        this.server.emit('get-remaining-distance',{data:0,users:
-          Array.from(this.users.values())})
+        // this.server.emit('get-remaining-distance',{data:0,users:
+        //   Array.from(this.users.values())})
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
   }
@@ -92,20 +91,21 @@ disconnect(@MessageBody() data: {user_id: string },){
   }
 
 @SubscribeMessage('remaining-distance')
- remainingDistance(@MessageBody() data: {lat: string, lng: string,rider_id:string,customer_id}){
- 
-  let lat2=this.users.get(data.rider_id).lat;
-  let lng2=this.users.get(data.customer_id).lng;
-  // console.log(data.lat,data.lng,lat2,lng2);
-  // let lat2="30.707600"
-  // let lng2="76.715126"
-  // console.log("riders",this.users)
-
-  let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
-  console.log("hiii",this.users)
-  // this.server.emit('get-remaining-distance',{data:remaining_distance/1000,users:
-  // this.users.entries().next().value})
-  this.server.emit('get-remaining-distance',{data:remaining_distance/1000})
+ remainingDistance(@MessageBody() data: {lat: string, lng: string,rider_id:string,customer_id,user_type:string}){
+  let lat2='',lng2=''
+  if(data.user_type=='rider'){
+     lat2=this.users.get(data.customer_id).lat;
+     lng2=this.users.get(data.customer_id).lng;
+     let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
+     this.server.to(this.users.get(data.customer_id).client_id).emit('get-remaining-distance',{data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
+    }  
+  
+  else{
+     lat2=this.users.get(data.rider_id).lat;
+     lng2=this.users.get(data.rider_id).lng;
+     let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
+     this.server.to(this.users.get(data.customer_id).client_id).emit('get-remaining-distance',{data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
+  }
  }  
 
 }

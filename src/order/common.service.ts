@@ -284,7 +284,7 @@ export class CommonService{
       return data?data[0]:null
   
       }
-    /***  Order Cancelled by customer/rider ****/  
+    /***  Order Cancelled by customer/rider/Multiple Riders ****/  
       async cancelOrder(body) {
       try{
         if(body.user_id=='customer'){
