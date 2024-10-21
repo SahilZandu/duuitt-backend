@@ -98,12 +98,12 @@ disconnect(@MessageBody() data: {user_id: string },){
      lat2=this.users.get(data.customer_id).lat;
      lng2=this.users.get(data.customer_id).lng;
      let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
-       
-    //  this.server.to(this.users.get(data.customer_id).client_id).emit('get-remaining-distance',
-    //  {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2},"users":this.users.get(data.customer_id).client_id})
-    this.server.emit('getremainingdistance',
-     {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2,users:
-            Array.from(this.users.values()),"request-data":data},"test":this.users.get("66dadc2a2e84199b33e50381").client_id})
+       console.log(this.users)
+     this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',
+     {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2},"users":this.users.get(data.customer_id).client_id})
+    // this.server.emit('getremainingdistance',
+    //  {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2,users:
+    //         Array.from(this.users.values()),"request-data":data},"test":this.users.get("66dadc2a2e84199b33e50381").client_id})
        
           }  
   
