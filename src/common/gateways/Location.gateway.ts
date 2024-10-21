@@ -101,7 +101,8 @@ disconnect(@MessageBody() data: {user_id: string },){
     //  this.server.to(this.users.get(data.customer_id).client_id).emit('get-remaining-distance',
     //  {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
     this.server.emit('get-remaining-distance',
-     {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
+     {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2,users:
+            Array.from(this.users.values())}})
     }  
   
   else{
