@@ -102,7 +102,7 @@ disconnect(@MessageBody() data: {user_id: string },){
     //  {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
     this.server.emit('get-remaining-distance',
      {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2,users:
-            Array.from(this.users.values())}})
+            Array.from(this.users.values()),"request-data":data}})
     }  
   
   else{
