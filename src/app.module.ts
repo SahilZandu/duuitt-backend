@@ -25,6 +25,8 @@ import { Rider, RiderSchema } from './riders/entities/rider.schema';
 import { VendorModule } from './food/vendor/vendor.module';
 import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
 import { LocationGateway } from './common/gateways/Location.gateway';
+import { FoodItemModule } from './food-item/food-item.module';
+
 @Module({
   imports: [
     ServeStaticModule.forRoot({
@@ -55,6 +57,7 @@ import { LocationGateway } from './common/gateways/Location.gateway';
     OrderModule,
     RidersModule,
     VendorModule,
+    FoodItemModule,
 
   ],
   providers: [
