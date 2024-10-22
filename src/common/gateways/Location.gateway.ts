@@ -11,7 +11,7 @@ import  {getDistance} from "./LocationService";
 @WebSocketGateway({cors: {
   origin: '*', // Update this with your frontend URL
   methods: ['GET', 'POST'],
-},transports: ['websocket'] })
+},transports: ['polling'] })
 
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
