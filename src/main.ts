@@ -4,6 +4,7 @@ import { AppModule } from './app.module';
 import { logger } from './logger.config'; // Import your logger configuration
 import { ValidationPipe } from '@nestjs/common';
 import {GlobalFilter} from "./common/filters/global.filter"
+import { LocationGateway } from './common/gateways/Location.gateway';
 import helmet from 'helmet';
 async function bootstrap() {
   try {
@@ -15,7 +16,7 @@ async function bootstrap() {
     origin: true, // Allows all origins, specify a URL string or array for specific origins
     credentials: true, // Allows cookies to be sent
   });
-  
+ // app.useWebSocketAdapter(new LocationGateway());
     // app.useLogger({
     //   log: (message: string, context: string) => {
     //     logger.info(`[${context}] ${message}`);
