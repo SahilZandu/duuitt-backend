@@ -13,8 +13,7 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
   app.useGlobalFilters(new GlobalFilter());
   app.enableCors({
-    origin: true, // Allows all origins, specify a URL string or array for specific origins
-    credentials: true, // Allows cookies to be sent
+    origin: "*", // Allows all origins, specify a URL string or array for specific origins
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
   });
  // app.useWebSocketAdapter(new LocationGateway());
