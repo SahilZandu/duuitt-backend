@@ -5,11 +5,13 @@ import { logger } from './logger.config'; // Import your logger configuration
 import { ValidationPipe } from '@nestjs/common';
 import {GlobalFilter} from "./common/filters/global.filter"
 import { LocationGateway } from './common/gateways/Location.gateway';
+import { IoAdapter } from '@nestjs/platform-socket.io';
 import helmet from 'helmet';
 async function bootstrap() {
   try {
   const app = await NestFactory.create(AppModule);
   app.use(helmet());
+  app.useWebSocketAdapter(new IoAdapter(app));
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
   app.useGlobalFilters(new GlobalFilter());
   app.enableCors({

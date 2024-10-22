@@ -14,7 +14,7 @@ export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
   @WebSocketServer()
-  server: any;
+  server: Server;
   constructor(@InjectModel('Rider') private readonly riderModel:Model<Rider>,){}
 
 
