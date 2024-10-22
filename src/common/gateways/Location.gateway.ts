@@ -39,7 +39,7 @@ export class LocationGateway
   }
   @SubscribeMessage('update-location')
   async handleUpdateLocation(
-    @MessageBody() data: { lat: string; lng: string; fcmToken: string,user_id:string ,user_type},
+    @MessageBody() data: { lat: string, lng: string; fcmToken: string,user_id:string ,user_type},
     @ConnectedSocket() client: Socket,
   ) {
 
@@ -95,25 +95,15 @@ disconnect(@MessageBody() data: {user_id: string },){
 @SubscribeMessage('remaining-distance')
  remainingDistance(@MessageBody() data: {lat: string, lng: string,rider_id:string,customer_id,user_type:string}){
   let lat2='',lng2=''
-  // console.log(data)
-  // console.log(this.users);
-  // console.log(this.users.get(data.customer_id));
   if(data.user_type=='rider'){
-     console.log("rider side");
      lat2=this.users.get(data.customer_id).lat;
      lng2=this.users.get(data.customer_id).lng;
      let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
      this.server.to(this.users.get(data.rider_id).client_id).emit('getremainingdistance',
      {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
-    // this.server.emit('getremainingdistance',
-    //  {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2,users:
-    //         Array.from(this.users.values()),"request-data":data},"test":this.users.get("66dadc2a2e84199b33e50381").client_id})
           }  
   
   else{
-
-      console.log("customer side ");
-      //  console.log(this.users.get(data.rider_id));
      lat2=this.users.get(data.rider_id).lat;
      lng2=this.users.get(data.rider_id).lng;
      let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
