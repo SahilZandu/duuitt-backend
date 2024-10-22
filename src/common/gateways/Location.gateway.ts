@@ -19,9 +19,10 @@ import  {getDistance} from "./LocationService";
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
-  constructor(@InjectModel('Rider') private readonly riderModel:Model<Rider>,){}
   @WebSocketServer()
   server: Server;
+  constructor(@InjectModel('Rider') private readonly riderModel:Model<Rider>,){}
+
 
   private users = new Map();
   private socket:Socket;
