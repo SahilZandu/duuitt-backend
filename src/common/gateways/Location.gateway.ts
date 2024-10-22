@@ -52,8 +52,8 @@ export class LocationGateway
         user_id:data.user_id,
         type:data.user_type?data.user_type:'unknown'
       });
-      this.server.to(this.users.get(data.user_id).client_id).emit('get-remaining-distance',{data:999,"location":{lat:"30.9661",lng:"76.5231"}})      
-         this.server.emit('get-remaining-distance',{data:0,users:
+
+         this.server.emit('getremainingdistance',{data:0,users:
            Array.from(this.users.values())})
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
