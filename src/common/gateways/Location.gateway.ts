@@ -9,7 +9,7 @@ import  {getDistance} from "./LocationService";
 
 @Injectable()
 @WebSocketGateway({ cors: {
-  origin: '*',  // or your specific frontend URL
+  origin: 'https://duuitt.hashsoft.io',  // or your specific frontend URL
   methods: ['GET', 'POST'],
 },transports:["websocket"]})
 
