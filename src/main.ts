@@ -14,6 +14,7 @@ async function bootstrap() {
   app.useGlobalFilters(new GlobalFilter());
   app.enableCors({
     origin: "*", // Allows all origins, specify a URL string or array for specific origins
+    credentials: true, // Allows cookies to be sent
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
   });
  // app.useWebSocketAdapter(new LocationGateway());
