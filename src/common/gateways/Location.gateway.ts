@@ -8,7 +8,7 @@ import { Rider } from 'src/riders/entities/rider.schema';
 import  {getDistance} from "./LocationService";
 
 @Injectable()
-@WebSocketGateway({cors:true,transports: ['websocket','polling'] })
+@WebSocketGateway({cors:true,transports: ['polling','websocket'] })
 
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
