@@ -14,7 +14,11 @@ async function bootstrap() {
   app.useWebSocketAdapter(new IoAdapter(app));
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
   app.useGlobalFilters(new GlobalFilter());
-  app.enableCors();
+  app.enableCors({
+    origin: '*', // Allow all origins
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+   
+  });
  // app.useWebSocketAdapter(new LocationGateway());
     // app.useLogger({
     //   log: (message: string, context: string) => {
