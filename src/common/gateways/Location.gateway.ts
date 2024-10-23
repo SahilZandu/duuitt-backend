@@ -13,7 +13,7 @@ import  {getDistance} from "./LocationService";
   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
   credentials: true,
  
-}})
+},transports:["websocket"]})
 
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
