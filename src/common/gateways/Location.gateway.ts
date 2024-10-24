@@ -11,14 +11,12 @@ import  {getDistance} from "./LocationService";
 @WebSocketGateway({cors:{
   origin: '*', // Allow all origins
   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
- 
- 
-},transports:["websocket"]})
+},transports:["websocket", "polling"],autoConnect: false,})
 
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
-  @WebSocketServer()
+  @WebSocketServer()io:Server
   server: Server;
   constructor(@InjectModel('Rider') private readonly riderModel:Model<Rider>,){}
 
