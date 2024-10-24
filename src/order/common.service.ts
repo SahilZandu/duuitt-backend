@@ -143,7 +143,7 @@ export class CommonService{
         return await this.Order.aggregate([
           {
            $match:{"customer_id":new mongoose.Types.ObjectId(user_id),
-           $in:{"status":['pending','find-rider','accepted']},"cancelled_by":null}
+           "status":{$in:['pending','find-rider','accepted']},"cancelled_by":null}
           },
            {
            $lookup:{

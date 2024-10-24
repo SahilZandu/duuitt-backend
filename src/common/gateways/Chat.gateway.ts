@@ -15,9 +15,7 @@ export class ChatGateway {
   @SubscribeMessage('join-room')
   async handleJoinRoom(@MessageBody('room') room:any ,@ConnectedSocket() client: Socket,
   ) {
-      console.log("data----",room)
     client.join(room);
-    client.emit('joinedRoom', room);
   }
   @SubscribeMessage('message')
   handleMessage(client: any, payload: any): string {
