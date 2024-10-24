@@ -8,21 +8,19 @@ import { Rider } from 'src/riders/entities/rider.schema';
 import  {getDistance} from "./LocationService";
 
 @Injectable()
-@WebSocketGateway({cors:{
-  origin: '*', // Allow all origins
-  methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-}})
+@WebSocketGateway()
 
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
-  @WebSocketServer()io:Server
+  @WebSocketServer()
   server: Server;
   constructor(@InjectModel('Rider') private readonly riderModel:Model<Rider>,){}
 
 
   private users = new Map();
   private socket:Socket;
+  
   afterInit(server: Server) {
     console.log('WebSocket server initialized00000000');
    

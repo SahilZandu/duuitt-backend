@@ -25,7 +25,8 @@ import { Rider, RiderSchema } from './riders/entities/rider.schema';
 import { VendorModule } from './food/vendor/vendor.module';
 import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
 import { LocationGateway } from './common/gateways/Location.gateway';
-import { FoodItemModule } from './food-item/food-item.module';
+import { FoodItemModule } from './food/food-item/food-item.module';
+import { ChatGateway } from './common/gateways/Chat.gateway';
 
 @Module({
   imports: [
@@ -75,7 +76,8 @@ import { FoodItemModule } from './food-item/food-item.module';
     },
     EmailService,
     JwtService,
-    LocationGateway
+    LocationGateway,
+    ChatGateway
     
   ],
 })
