@@ -19,7 +19,7 @@ export class TestController {
     //     privateKey: "SFv6lk70BOE88wkaou9mN-0L0y_birv-dUu6BOuAL3Q",
     //   }),
     // })
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_PATH);
+   // const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_PATH);
 //const serviceAccount = require(path.join(__dirname, '../serviceAccountKey.json'));
 
 // const firebaseCredentials = FIREBASE_SERVICE_ACCOUNT_PATH;

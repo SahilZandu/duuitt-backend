@@ -15,6 +15,7 @@ const crypto = require('crypto');
 export class ParcelService {
   constructor(
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
+    @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @InjectModel('Order') private readonly Order:Model<Order>,
     private readonly riderService:RidersService,
   ) {}
@@ -433,6 +434,7 @@ async findRiderInRange(findRiderDto){
   this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
     $set:{"payment_mode":findRiderDto.payment_mode}
   })
+//  this.firebaseRider
   return output;
  
 }
