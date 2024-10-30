@@ -1,7 +1,7 @@
 import {ConnectedSocket,WebSocketGateway,WebSocketServer,SubscribeMessage,MessageBody,OnGatewayInit,OnGatewayConnection,
   OnGatewayDisconnect,} from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Injectable } from '@nestjs/common';
+import { Injectable ,Inject} from '@nestjs/common';
 import mongoose, { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { Rider } from 'src/riders/entities/rider.schema';
@@ -15,7 +15,10 @@ export class LocationGateway
 {
   @WebSocketServer()
   server: Server;
-  constructor(@InjectModel('Rider') private readonly riderModel:Model<Rider>,){}
+  constructor(@InjectModel('Rider') private readonly riderModel:Model<Rider>,
+  @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
+  @Inject('FIREBASE_RIDER') private readonly firebaseRider,
+){}
 
 
   private users = new Map();
@@ -42,7 +45,8 @@ export class LocationGateway
         { 
         lat: data.lat,
         lng: data.lng,
-        fcmToken: '',
+        fcm_token: '',
+        tracking_id:[],
         client_id: client.id,
         user_id:data.user_id,
         type:data.user_type?data.user_type:'unknown'
@@ -62,7 +66,17 @@ export class LocationGateway
       .filter(([id, rider]) =>
          {
             if(rider.type=='rider' && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
-               return rider;
+              const message = {
+                notification: {
+                  title: 'Test Notification',
+                  body: 'This is a test notification from the backend!',
+                },
+                token:rider.fcm_token,
+              }; 
+              if(rider.fcm_token){
+               this.firebaseRider.messaging().send(message);
+              }
+              return rider;
             } 
          }
       ).map(([id, rider]) => rider);
