@@ -47,8 +47,13 @@ export class Customer extends Document {
   @Prop({type:String,default:null})
   profile_pic?:string
 
-  createdAt: Date;
+  @Prop({type:String,default:null})
+  device_id?:string
 
+  @Prop({type:String,default:null})
+  fcm_token:string
+
+  createdAt: Date;
   updatedAt: Date;
 }
 

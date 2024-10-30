@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable ,Inject} from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Order } from './schema/order.schema';
 import { InjectModel } from '@nestjs/mongoose';
@@ -14,6 +14,7 @@ const crypto = require('crypto');
 @Injectable()
 export class ParcelService {
   constructor(
+    @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @InjectModel('Order') private readonly Order:Model<Order>,
     private readonly riderService:RidersService,
   ) {}

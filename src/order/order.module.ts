@@ -12,6 +12,7 @@ import {CancelledOrdersSchema} from "./schema/cancelledorders.schema"
 import { RideService } from './ride.service';
 import { CommonService } from './common.service';
 import {RiderSchema} from 'src/riders/entities/rider.schema';
+import {FirebaseModule} from "../firebase/firebase-module.module"
 @Module({
   controllers: [OrderController],
   providers: [ParcelService, AppReviewService, FoodService,RideService,CommonService],
@@ -24,6 +25,18 @@ import {RiderSchema} from 'src/riders/entities/rider.schema';
       {name:"CancelledOrders",schema:CancelledOrdersSchema},
       {name:"Rider",schema:RiderSchema}
     ]),
+    FirebaseModule.forRoot(
+      {
+        project_id: process.env.FIREBASE_RIDER_PROJECT_ID,
+        client_email: process.env.FIREBASE_RIDER_CLIENT_EMAIL,
+        private_key: process.env.FIREBASE_RIDER_PRIVATE_KEY,
+      },
+      {
+        project_id: process.env.FIREBASE_CUSTOMER_PROJECT_ID,
+        client_email: process.env.FIREBASE_CUSTOMER_CLIENT_EMAIL,
+        private_key: process.env.FIREBASE_CUSTOMER_PRIVATE_KEY,
+      },
+    ),
   ],
 })
 export class OrderModule {}

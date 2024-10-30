@@ -27,6 +27,8 @@ import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
 import { LocationGateway } from './common/gateways/Location.gateway';
 import { FoodItemModule } from './food/food-item/food-item.module';
 import { ChatGateway } from './common/gateways/Chat.gateway';
+import { TestModule } from './test/test.module';
+import { FirebaseModule } from './firebase/firebase-module.module';
 
 @Module({
   imports: [
@@ -53,12 +55,27 @@ import { ChatGateway } from './common/gateways/Chat.gateway';
        { name: Rider.name, schema: RiderSchema },
        { name: Vendor.name, schema: VendorSchema },
      ]),
+     
     AuthModule,
     CustomerModule,
     OrderModule,
     RidersModule,
     VendorModule,
     FoodItemModule,
+    TestModule,
+    FirebaseModule.forRoot(
+      {
+        project_id: process.env.FIREBASE_RIDER_PROJECT_ID,
+        client_email: process.env.FIREBASE_RIDER_CLIENT_EMAIL,
+        private_key: process.env.FIREBASE_RIDER_PRIVATE_KEY,
+      },
+      {
+        project_id: process.env.FIREBASE_CUSTOMER_PROJECT_ID,
+        client_email: process.env.FIREBASE_CUSTOMER_CLIENT_EMAIL,
+        private_key: process.env.FIREBASE_CUSTOMER_PRIVATE_KEY,
+      },
+    ),
+  
 
   ],
   providers: [

@@ -23,11 +23,11 @@ import {AuthService} from "../auth/auth.service"
 export class CustomerService {
   
   constructor(
-    
     @InjectModel(Customer.name)
     private readonly customerModel: Model<Customer>,
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
+    
   ) { }
   // creating a customer
   async create(createCustomerDto: CreateCustomerDto, request: any) {
@@ -113,20 +113,13 @@ export class CustomerService {
   }
 
   // updating a customer
-  async update(_id: string, updateCustomerDto: UpdateCustomerDto) {
-    const customer = await this.customerModel
-      .findOneAndUpdate(
-        { _id },
-        { ...updateCustomerDto, updatedAt: new Date() },
-        { new: true },
-      )
-      .exec();
+  async update(updateCustomerDto: UpdateCustomerDto,user_id) {
+    return  await this.customerModel.
+    findOneAndUpdate({"_id":new mongoose.Types.ObjectId(user_id)},
+  {$set:{...updateCustomerDto,updatedAt: new Date()}},{new:true})
+      
 
-    if (!customer) {
-      throw new NotFoundException(`Customer with ID ${_id} not found`);
-    }
 
-    return customer;
   }
 
   // deleting a customer

@@ -125,15 +125,23 @@ export class CustomerController {
 
   }
 
-  @Put('info/:id')
+  @Post('update')
   async update(
-    @Param('id') id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
+    @Req() request:any
   ) {
-    return {
-      statusCode: HttpStatus.OK,
-      data: await this.customerService.update(id, updateCustomerDto),
-    };
+    try{
+      return {
+        statusCode: 200,
+        data: await this.customerService.update(updateCustomerDto,request.user.id),
+        status:"success",
+        message:"Customer updated successfully"
+      };
+    }
+    catch(err){
+      return _500_error
+    }
+
   }
 
   @Delete('info/:id')
@@ -561,5 +569,7 @@ async updateProfileImage(@UploadedFile() file: Express.Multer.File){
   }
 
 }
+
+
   
 }

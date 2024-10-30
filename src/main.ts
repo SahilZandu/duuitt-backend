@@ -10,16 +10,17 @@ import helmet from 'helmet';
 async function bootstrap() {
   try {
   const app = await NestFactory.create(AppModule);
-  app.use(helmet());
-  app.useWebSocketAdapter(new IoAdapter(app));
-  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
-  app.useGlobalFilters(new GlobalFilter());
   app.enableCors({
     origin: '*', // Allow all origins
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
    // credentials: true,
    
   });
+  app.use(helmet());
+  app.useWebSocketAdapter(new IoAdapter(app));
+  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+  app.useGlobalFilters(new GlobalFilter());
+
  // app.useWebSocketAdapter(new LocationGateway());
     // app.useLogger({
     //   log: (message: string, context: string) => {
