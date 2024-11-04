@@ -155,7 +155,7 @@ export class OrderController {
   @UseGuards(RolesGuard)
   async UpdateOrderStatus(@Body() updateParcelOrderDto:RiderAcceptOrderDto,@Req() request:any){
      try{
-         let data= await this.parcelService.UpdateOrderStatus(updateParcelOrderDto,request.user.id); 
+         let data= await this.parcelService.UpdateOrderStatus(updateParcelOrderDto,request.user); 
          return {
             statusCode:200,
             "status":"success",

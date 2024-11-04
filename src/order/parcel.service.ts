@@ -18,7 +18,7 @@ export class ParcelService {
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @InjectModel('Order') private readonly Order:Model<Order>,
-    @InjectModel('Customer') private readonly customerMpdel:Model<Customer>,
+    @InjectModel('Customer') private readonly customerModel:Model<Customer>,
     private readonly riderService:RidersService,
   ) {}
   async create(createParcelDto: any, request: any) {
@@ -368,7 +368,7 @@ export class ParcelService {
       }
     }
     ]);
-    let data2= await this.customerMpdel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})
+    let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})
     var message = {
       notification: {
         title: 'Order accepted',
@@ -376,49 +376,41 @@ export class ParcelService {
       },
       token:data2.fcm_token,
     };
-     console.log(message)
+//     console.log(message)
     await this.firebaseCustomer.messaging().send(message);
     return data?data[0]:u
   }
-  async UpdateOrderStatus(updateParcelOrderDto,rider_id){
+  async UpdateOrderStatus(updateParcelOrderDto,user){
     if(updateParcelOrderDto.status=='rejected'){
       let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
-      {$addToSet: { "rejected_by_riders": rider_id }},{new:true})
+      {$addToSet: { "rejected_by_riders": user.id }},{new:true})
       let riderAvailableDto=new RiderAvailableDto();
       riderAvailableDto.availability_status='available'
-     let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,rider_id);
+     let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
       return rider
       }
-      if(updateParcelOrderDto.status=='picked'){
-        return  await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-        "rider_id":new mongoose.Types.ObjectId(rider_id)
-      },{
-        $set:{ "status":updateParcelOrderDto.status}
-      },
-    {
-      new:true
-    })
-    // var message = {
-    //   notification: {
-    //     title: 'Order accepted',
-    //     body: 'Your order have been accepted',
-    //   },
-     
-    // };
-    // this.firebaseCustomer.messaging().send(message);
-          
-      }
-      else{
-      return  await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-        "rider_id":new mongoose.Types.ObjectId(rider_id)
-      },{
-        $set:{ "status":updateParcelOrderDto.status}
-      },
-    {
-      new:true
-    })
 
-  }
+      if(updateParcelOrderDto.status=='picked'){
+        let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+        "rider_id":new mongoose.Types.ObjectId(user.id)
+      },{
+        $set:{ "status":updateParcelOrderDto.status}
+      },{new:true}) 
+      let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})       
+      var message = {
+        notification: {
+          title: 'Order accepted',
+          body:{...data[0],route:"searchingRide"} ,
+        },
+        token:data2.fcm_token,
+      };
+
+      await this.firebaseCustomer.messaging().send(message);
+      }
+      if(updateParcelOrderDto.status=='cancelled'){
+
+      }
+     
 
    }  
 async getRemainingDistence(lat1,lng1,lat2,lng2){
