@@ -40,7 +40,8 @@ export class TestController {
           title: 'Test Notification',
           body: 'This is a test notification from the backend!',
         },
-        token:"cbuzxxNPKmAPMeSMHzcGZ7:APA91bG7uIKYp-PDK4ST33JO6Ft1OjxbRl6MJjG5YrSxKjz1mPWbtWPbPg11JqEdRRBu_7sM8OaX1HaIqvI1cZkZenmBfkdxlZcUNiTHWv2MMOe0g81Ns08",
+        //token:"cbuzxxNPKmAPMeSMHzcGZ7:APA91bG7uIKYp-PDK4ST33JO6Ft1OjxbRl6MJjG5YrSxKjz1mPWbtWPbPg11JqEdRRBu_7sM8OaX1HaIqvI1cZkZenmBfkdxlZcUNiTHWv2MMOe0g81Ns08",
+         token:'f3ORgaYFQlWJ5N6NTwcLOu:APA91bHqC60c7i0ZsHGfSpJxsxfC3qQo1ODyYUChY4_8Oxqo8RLQ8EhZNFZp7jM8Wu65t-YQ6Ia-li10vtBzOt1UyFVHTgljtZ8cW-UPk9InC7HIowAPP0d2enrs9B2CQtDpfG_zTMyt'
       };
       try{
         let data= await this.firebaseCustomer.messaging().send(message);

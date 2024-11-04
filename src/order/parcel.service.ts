@@ -1,6 +1,7 @@
 import { Injectable ,Inject} from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Order } from './schema/order.schema';
+import {Customer} from "src/customer/schemas/customer.schema"
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import {getDistance} from "src/common/utilities/locationService"
@@ -17,6 +18,7 @@ export class ParcelService {
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @InjectModel('Order') private readonly Order:Model<Order>,
+    @InjectModel('Customer') private readonly customerMpdel:Model<Customer>,
     private readonly riderService:RidersService,
   ) {}
   async create(createParcelDto: any, request: any) {
@@ -366,18 +368,18 @@ export class ParcelService {
       }
     }
     ]);
+
+    
+    let data2= await this.customerMpdel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})
     var message = {
       notification: {
-        title: null,
-        body: null,
+        title: 'Order accepted',
+        body: 'Your order have been accepted',
       },
-      token:null,
+      token:data2.fcm_token,
     };
-    message.notification.title='Order accepted'
-    message.notification.body="Your order have been accepted"
-    message.token=rinfo.fcm_token;
-    this.firebaseCustomer.messaging().send(message);
-
+     console.log(message)
+    await this.firebaseCustomer.messaging().send(message);
     return data?data[0]:u
 
   }
@@ -391,6 +393,22 @@ export class ParcelService {
       return rider
       }
       if(updateParcelOrderDto.status=='picked'){
+        return  await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+        "rider_id":new mongoose.Types.ObjectId(rider_id)
+      },{
+        $set:{ "status":updateParcelOrderDto.status}
+      },
+    {
+      new:true
+    })
+    // var message = {
+    //   notification: {
+    //     title: 'Order accepted',
+    //     body: 'Your order have been accepted',
+    //   },
+     
+    // };
+    // this.firebaseCustomer.messaging().send(message);
           
       }
       else{
