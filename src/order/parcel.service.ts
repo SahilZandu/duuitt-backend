@@ -368,20 +368,17 @@ export class ParcelService {
       }
     }
     ]);
-
-    
     let data2= await this.customerMpdel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})
     var message = {
       notification: {
         title: 'Order accepted',
-        body: 'Your order have been accepted',
+        body:{...data[0],route:"searchingRide"} ,
       },
       token:data2.fcm_token,
     };
      console.log(message)
     await this.firebaseCustomer.messaging().send(message);
     return data?data[0]:u
-
   }
   async UpdateOrderStatus(updateParcelOrderDto,rider_id){
     if(updateParcelOrderDto.status=='rejected'){
