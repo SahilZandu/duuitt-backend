@@ -369,11 +369,13 @@ export class ParcelService {
     }
     ]);
     let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})
+    // console.log({...data[0],route:"searchingRide"})
     var message = {
       notification: {
         title: 'Order accepted',
-        body:{...data[0],route:"searchingRide"} ,
+        body: "Your order is accepted",
       },
+      data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
       token:data2.fcm_token,
     };
 //     console.log(message)
@@ -399,8 +401,8 @@ export class ParcelService {
       let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})       
       var message = {
         notification: {
-          title: 'Order accepted',
-          body:{...data[0],route:"searchingRide"} ,
+          title: 'Order picked',
+          body:"Your order picked by rider" ,
         },
         token:data2.fcm_token,
       };
