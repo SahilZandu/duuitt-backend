@@ -19,14 +19,9 @@ export class LocationGateway
   @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
   @Inject('FIREBASE_RIDER') private readonly firebaseRider,
 ){}
-
-
   private users = new Map();
   private socket:Socket;
-  
   afterInit(server: Server) {
-    console.log('WebSocket server initialized00000000');
-   
   }
  async handleConnection(client: Socket) {
   
@@ -40,7 +35,6 @@ export class LocationGateway
     @MessageBody() data: { lat: string, lng: string; fcmToken: string,user_id:string ,user_type},
     @ConnectedSocket() client: Socket,
   ) {
-
     this.users.set(data.user_id,
         { 
         lat: data.lat,
@@ -49,7 +43,8 @@ export class LocationGateway
         tracking_id:[],
         client_id: client.id,
         user_id:data.user_id,
-        type:data.user_type?data.user_type:'unknown'
+        type:data.user_type?data.user_type:'unknown',
+        status:'available',
       });
 
          this.server.emit('getremainingdistance',{data:0,users:
@@ -65,7 +60,7 @@ export class LocationGateway
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-            if(rider.type=='rider' && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+            if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               const message = {
                 notification: {
                   title: 'Test Notification',
@@ -119,6 +114,52 @@ disconnect(@MessageBody() data: {user_id: string },){
      this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',{data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
   }
  }  
+
+@SubscribeMessage('send-notification')
+async updateOrderStatus(@MessageBody() body:{user_id:string,send_notification_to:string, order_status:string}){
+//'accepted','arrive_to_pick','picked','arrived_to_destination', 'rejected', 'completed',"cancelled"
+var message = {
+  notification: {
+    title: null,
+    body: null,
+  },
+  token:null,
+};
+switch(body.order_status){
+    case 'accepted':
+      this.users.set(body.user_id,{status:"occupied"});
+      message.notification.title='Order accepted'
+      message.notification.body="Your order have been accepted"
+      message.token=this.users.get(body.user_id).fcm_token
+      this.firebaseCustomer.messaging().send(message);
+      break;
+    case 'picked':
+      message.notification.title='Order picked'
+      message.notification.body="Your order have been picked"
+      message.token=this.users.get(body.user_id).fcm_token
+      this.firebaseCustomer.messaging().send(message);
+      break;
+    case 'arrived_to_destination':
+      message.notification.title='Order arrived to destination'
+      message.notification.body="Your order reached at destination"
+      message.token=this.users.get(body.user_id).fcm_token
+      this.firebaseCustomer.messaging().send(message);
+      break;
+
+    case 'cancelled':
+      
+      break;
+    case 'completed':
+      message.notification.title='Order completed'
+      message.notification.body="Your order is completed"
+      message.token=this.users.get(body.user_id).fcm_token
+      this.firebaseCustomer.messaging().send(message);
+      break;       
+
+  } 
+
+}
+
 
 }
 
