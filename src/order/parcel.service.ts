@@ -9,6 +9,7 @@ import { _500_error } from 'src/common/utilities/500';
 import { RidersService } from 'src/riders/riders.service';
 import {RiderAvailableDto} from "src/riders/dto/rider-availability.dto"
 import {generateNumericOtp} from "src/common/utilities/generateOtp"
+import { CommonService } from './common.service';
 const { v4: uuidv4 } = require('uuid');
 const crypto = require('crypto');
 //const { nanoid } = require('nanoid');
@@ -20,6 +21,7 @@ export class ParcelService {
     @InjectModel('Order') private readonly Order:Model<Order>,
     @InjectModel('Customer') private readonly customerModel:Model<Customer>,
     private readonly riderService:RidersService,
+    private readonly  commonService:CommonService
   ) {}
   async create(createParcelDto: any, request: any) {
 
@@ -391,7 +393,6 @@ export class ParcelService {
      let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
       return rider
       }
-
       if(updateParcelOrderDto.status=='picked'){
         let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
         "rider_id":new mongoose.Types.ObjectId(user.id)
@@ -405,11 +406,18 @@ export class ParcelService {
           body:"Your order picked by rider" ,
         },
         token:data2.fcm_token,
+        data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
       };
 
       await this.firebaseCustomer.messaging().send(message);
       }
       if(updateParcelOrderDto.status=='cancelled'){
+           if(user.user_type=='customer'){
+
+           }
+           else{
+
+           }
 
       }
      
