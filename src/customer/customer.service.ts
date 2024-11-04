@@ -117,9 +117,6 @@ export class CustomerService {
     return  await this.customerModel.
     findOneAndUpdate({"_id":new mongoose.Types.ObjectId(user_id)},
   {$set:{...updateCustomerDto,updatedAt: new Date()}},{new:true})
-      
-
-
   }
 
   // deleting a customer

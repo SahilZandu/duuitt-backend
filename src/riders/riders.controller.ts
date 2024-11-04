@@ -194,14 +194,14 @@ getDto(key){
     };
   }
 
-  @Patch('/info/:id')
+  @Post('update')
   async update(
-    @Param('id') id: string,
     @Body() updateRiderDto: UpdateRiderDto,
+    @Req() request:any
   ) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.ridersService.update(id, updateRiderDto),
+      data: await this.ridersService.update( updateRiderDto,request.user.id),
     };
   }
   @Public()

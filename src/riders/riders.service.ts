@@ -186,54 +186,11 @@ export class RidersService {
 
   return user
  }
-  async update(id: string, updateRiderDto: UpdateRiderDto) {
-    const existingRider = await this.riderModel.findById(id).exec();
-
-    if (!existingRider) {
-      throw new NotFoundException(`Rider with ID ${id} not found`);
-    }
-
-    // Handle document timestamps
-    const updateFields = [
-      'vehicleRegistration',
-      'drivingLicense',
-      'aadhaar',
-      'panCard',
-      'registrationCertificate',
-      'vehicleInsurance',
-      'policeClearance',
-    ];
-
-    const updateData = {
-      ...updateRiderDto,
-      updatedAt: new Date(),
-    };
-
-    for (const field of updateFields) {
-      if (updateRiderDto.documents && updateRiderDto.documents[field]) {
-        if (existingRider.documents && existingRider.documents[field]) {
-          updateData.documents = {
-            ...updateData.documents,
-            [field]: {
-              ...updateData.documents[field],
-              updatedAt: new Date(),
-            },
-          };
-        } else {
-          updateData.documents = {
-            ...updateData.documents,
-            [field]: {
-              uploadedAt: new Date(),
-              ...updateData.documents[field],
-            },
-          };
-        }
-      }
-    }
-
-    return this.riderModel
-      .findByIdAndUpdate(id, updateData, { new: true })
-      .exec();
+  async update( updateRiderDto: UpdateRiderDto,user_id) {
+     return await  this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(user_id)},
+     {$set:{...updateRiderDto,updatedAt: new Date()}},{new:true})
+    
+    
   }
 
   async findOneByPhone(phone: number): Promise<Rider | null> {

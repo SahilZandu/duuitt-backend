@@ -76,6 +76,13 @@ export class CreateRiderDto {
   @IsBoolean()
   is_profile_completed?:boolean
 
+  @IsOptional()
+  device_id?:string
+
+  @IsOptional()
+  fcm_token?:string
+
+
 
 
 
