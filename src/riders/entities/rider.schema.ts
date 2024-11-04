@@ -212,6 +212,12 @@ export class Rider extends Document {
  @Prop({type:{},required:false,default:{expiry_date:null,front:null}}) 
  pcc:{expiry_date:string,front:null}
 
+ @Prop({type:String,default:null})
+ device_id?:string
+
+ @Prop({type:String,default:null})
+ fcm_token:string
+
 
 
 }

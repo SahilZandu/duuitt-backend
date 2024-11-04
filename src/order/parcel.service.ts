@@ -281,6 +281,7 @@ export class ParcelService {
     }
      
   }
+ /*****Rider accepted the order **** */ 
   async riderAcceptOrder(riderAcceptOrderDto,rider){
    let rinfo=await this.riderService.getLoggedInRiderInfo(rider.id)
    if(rinfo.availability_status!='available' || rinfo.is_online==false){
@@ -302,7 +303,6 @@ export class ParcelService {
     let riderAvailableDto=new RiderAvailableDto();
     riderAvailableDto.availability_status='occupied'
     let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
-    
     let data= await this.Order.aggregate([
       {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
       }},{
@@ -366,7 +366,18 @@ export class ParcelService {
       }
     }
     ]);
-     
+    var message = {
+      notification: {
+        title: null,
+        body: null,
+      },
+      token:null,
+    };
+    message.notification.title='Order accepted'
+    message.notification.body="Your order have been accepted"
+    message.token=rinfo.fcm_token;
+    this.firebaseCustomer.messaging().send(message);
+
     return data?data[0]:u
 
   }
