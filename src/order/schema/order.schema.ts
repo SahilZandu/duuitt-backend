@@ -43,13 +43,6 @@ export class Order extends Document {
   @Prop({type:Number, required:false})
   distance?:number=null
 
-
-  @Prop({ type: String, enum:['rider','customer',null],default:null})
-  cancelled_by?: string;
-
-  @Prop({ type: String ,default:null})
-  reason_of_cancellation?: string;
-
   @Prop({type:String ,default:"cash",enum:['online','cash']})
   payment_mode?:string
 

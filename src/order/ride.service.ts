@@ -12,10 +12,10 @@ export class RideService{
        async recentOrder(user_id,body){
         if(body.sender=='customer'){
           return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
-          order_type:body.type}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -cancelled_by -reason_of_cancellation').sort({ createdAt: -1 })
+          order_type:body.type}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider ').sort({ createdAt: -1 })
         } 
         if(body.sender=='rider'){
-          return await this.Order.findOne({"rider_id":new mongoose.Types.ObjectId(user_id)}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider -cancelled_by -reason_of_cancellation').sort({ createdAt: -1 })
+          return await this.Order.findOne({"rider_id":new mongoose.Types.ObjectId(user_id)}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider ').sort({ createdAt: -1 })
         }
           return null;
        }

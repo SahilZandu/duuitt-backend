@@ -2,6 +2,7 @@ import { Injectable ,Inject} from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Order } from './schema/order.schema';
 import {Customer} from "src/customer/schemas/customer.schema"
+import {Rider} from "src/riders/entities/rider.schema"
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import {getDistance} from "src/common/utilities/locationService"
@@ -20,6 +21,7 @@ export class ParcelService {
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @InjectModel('Order') private readonly Order:Model<Order>,
     @InjectModel('Customer') private readonly customerModel:Model<Customer>,
+    @InjectModel('Rider') private readonly riderModel:Model<Rider>,
     private readonly riderService:RidersService,
     private readonly  commonService:CommonService
   ) {}
@@ -157,8 +159,6 @@ export class ParcelService {
             status: 1,
             total_amount: 1,
             distance: 1,
-            cancelled_by: 1,
-            reason_of_cancellation: 1,
             rating_to_rider: 1,
             rating_review: 1,
             payment_mode:1,
@@ -181,8 +181,6 @@ export class ParcelService {
             status: 1,
             total_amount: 1,
             distance: 1,
-            cancelled_by: 1,
-            reason_of_cancellation: 1,
             rating_to_rider: 1,
             rating_review: 1,
             payment_mode:1,
@@ -237,8 +235,6 @@ export class ParcelService {
                 status: 1,
                 total_amount: 1,
                 distance: 1,
-                cancelled_by: 1,
-                reason_of_cancellation: 1,
                 rating_to_rider: 1,
                 rating_review: 1,
                 payment_mode:1,
@@ -261,8 +257,6 @@ export class ParcelService {
                 status: 1,
                 total_amount: 1,
                 distance: 1,
-                cancelled_by: 1,
-                reason_of_cancellation: 1,
                 rating_to_rider: 1,
                 rating_review: 1,
                 payment_mode:1,
@@ -408,15 +402,40 @@ export class ParcelService {
         token:data2.fcm_token,
         data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
       };
-
       await this.firebaseCustomer.messaging().send(message);
       }
       if(updateParcelOrderDto.status=='cancelled'){
            if(user.user_type=='customer'){
-
+          let data=await   this.commonService.cancelOrder({"user_type":"customer",'user_id':user.id,
+            order_id:updateParcelOrderDto.parcel_id,
+          })
+          let data2= await this.riderModel.findOne({"_id":new mongoose.Types.ObjectId(user.id)})       
+          var message = {
+            notification: {
+              title: 'Order cancelled',
+              body:"Your order cancelled by user" ,
+            },
+            token:data2.fcm_token,
+            data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+          };
+           await this.firebaseCustomer.messaging().send(message);
+           return data?data[0]:null
            }
            else{
-
+            let data=await this.commonService.cancelOrder({"user_type":"rider",'user_id':user.id,
+              order_id:updateParcelOrderDto.parcel_id,
+            })
+            let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})       
+            var message = {
+              notification: {
+                title: 'Order cancelled',
+                body:"Your order cancelled by rider" ,
+              },
+              token:data2.fcm_token,
+              data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+            };
+             await this.firebaseCustomer.messaging().send(message);
+             return data?data[0]:null
            }
 
       }
@@ -473,12 +492,12 @@ async OrderInProcess(user){
   if(user.user_type=='customer'){
     return await this.Order.find({"customer_id":new mongoose.Types.ObjectId(user.id),
     status: { $nin: ["pending", "completed"] }
-    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -cancelled_by -reason_of_cancellation -rating_to_rider -rating_review' )
+    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp  -reason_of_cancellation -rating_to_rider -rating_review' )
   }
   if(user.user_type=='rider'){
     return await this.Order.find({"rider_id":new mongoose.Types.ObjectId(user.id),
     status: { $nin: ["pending", "completed"] }
-    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp -cancelled_by -reason_of_cancellation -rating_to_rider -rating_review' )
+    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp  -reason_of_cancellation -rating_to_rider -rating_review' )
   }
   return null;
 }

@@ -73,7 +73,7 @@ export class CommonService{
       async pendingOrderOfRiderList(rider_id){
       return await this.Order.aggregate([
        {
-        $match:{"status":"find-rider","cancelled_by":null,"rejected_by_riders": { $nin: [rider_id] }}
+        $match:{"status":"find-rider","rejected_by_riders": { $nin: [rider_id] }}
        },
         {
         $lookup:{
@@ -143,7 +143,7 @@ export class CommonService{
         return await this.Order.aggregate([
           {
            $match:{"customer_id":new mongoose.Types.ObjectId(user_id),
-           "status":{$in:['pending','find-rider','accepted']},"cancelled_by":null}
+           "status":{$in:['pending','find-rider','accepted']}}
           },
            {
            $lookup:{
@@ -287,15 +287,16 @@ export class CommonService{
     /***  Order Cancelled by customer/rider/Multiple Riders ****/  
       async cancelOrder(body) {
       try{
-        if(body.user_id=='customer'){
+        if(body.user_type=='customer'){
           let data=await this.Order.findOneAndUpdate({
             "_id":new mongoose.Types.ObjectId(body.order_id),
             "customer_id":new mongoose.Types.ObjectId(body.user_id),
-            "status":{$ne:"rejected"},
-           },
+           // "status":{$ne:"rejected"},
+              "status":{$ne:"cancelled"} 
+          },
           {$set:{
-              "cancelled_by":"customer",
-              "status":"rejected"
+              "customer_cancel_order":true,
+              "status":"cancelled"
           }},{ new: true});
           
         }
@@ -303,10 +304,9 @@ export class CommonService{
           let data=await this.Order.findOneAndUpdate({
             "_id":new mongoose.Types.ObjectId(body.order_id),
             "rider_id":new mongoose.Types.ObjectId(body.user_id),
-            "status":{$ne:"rejected"},
+            "status":{$ne:"cancelled"},
            },
           {$set:{
-              "cancelled_by":null,
               "rider_id":null,
               "status":"find-rider"
           }},{ new: true});
