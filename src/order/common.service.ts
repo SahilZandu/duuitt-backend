@@ -133,11 +133,7 @@ export class CommonService{
         }
         
        },
-       {
-        $sort: {
-          createdAt: -1 // Sort by createdAt in descending order
-        }
-      }
+      
     
       ])
     
@@ -179,6 +175,9 @@ export class CommonService{
          {
            $sort: { createdAt: -1 } // Sort by createdAt field in descending order
          },
+         {
+          $limit: 1, // Limit to the latest order only
+        },
            {
              $project:{
                "_id":1,
@@ -208,6 +207,7 @@ export class CommonService{
            $sort: {
              createdAt: -1 // Sort by createdAt in descending order
            }
+           
          }
        
          ])
