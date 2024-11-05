@@ -318,7 +318,7 @@ export class CommonService{
               body:"Your order cancelled by user" ,
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(data),route:"searchingRide"},
+            data:{"notification_data":JSON.stringify(data),route:"home"},
           };
           ///console.log(message)
            await this.firebaseRider.messaging().send(message);
@@ -352,7 +352,7 @@ export class CommonService{
               body:"Your order cancelled by user" ,
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(data),route:"searchingRide"},
+            data:{"notification_data":JSON.stringify(data),route:"home"},
           };
           await this.firebaseCustomer.messaging().send(message);
           await new this.cancelledOrders({...body}).save()
