@@ -490,7 +490,6 @@ async acceptedParcelInfo(parcel_id,user){
 /*****Match otp for sender and receiver and update status of order and rider ******** */
 async matchOtp(user_id:any,matchOtpDto:any) {
   if(matchOtpDto.type=='sender_otp'){
-    
   let data=  await this.Order.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
     "rider_id":new mongoose.Types.ObjectId(user_id),  
     "parcel_otp.sender_otp":matchOtpDto.otp,
@@ -499,24 +498,28 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      return "NOT_MATCHED";
   }
   else{
-     await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
      "rider_id":new mongoose.Types.ObjectId(user_id)},
     {
       $set:{"status":"picked", "tracking_id":uuidv4()}
     },{
       new:true
     }).select('-rejected_by_riders -parcel_otp')
-  let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())})       
+      let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())})       
+
+
   var message = {
     notification: {
       title: 'Order picked',
       body:"Your order picked by rider" ,
     },
     token:data2.fcm_token,
-    data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+    data:{"notification_data":JSON.stringify(data),route:"searchingRide"},
   };
   await this.firebaseCustomer.messaging().send(message);
-  }   
+  
+  return data;
+}   
      
   }
   if(matchOtpDto.type=='receiver_otp'){
@@ -549,6 +552,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      data:{"notification_data":JSON.stringify(u),route:"searchingRide"},
    };
     await this.firebaseCustomer.messaging().send(message);
+    return u
 
   }
    

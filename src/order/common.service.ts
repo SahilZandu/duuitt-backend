@@ -77,7 +77,7 @@ export class CommonService{
       async pendingOrderOfRiderList(rider_id){
       return await this.Order.aggregate([
        {
-        $match:{"status":"find-rider","rejected_by_riders": { $nin: [rider_id] }}
+        $match:{"status":{$in:["find-rider"]},"rejected_by_riders": { $nin: [rider_id] }}
        },
         {
         $lookup:{
