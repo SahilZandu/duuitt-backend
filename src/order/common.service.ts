@@ -88,7 +88,9 @@ export class CommonService{
         },
     
        },
-    
+       {
+        $sort: { createdAt: -1 } // Sort by createdAt field in descending order
+      },
        {
         $project:{
           "_id":1,
@@ -105,9 +107,7 @@ export class CommonService{
           customer: { $arrayElemAt: ["$customer", 0] },
         }
       },
-      {
-        $sort: { createdAt: -1 } // Sort by createdAt field in descending order
-      },
+      
         {
           $project:{
             "_id":1,
