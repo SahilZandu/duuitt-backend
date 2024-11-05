@@ -154,6 +154,12 @@ export class CommonService{
            },
        
           },
+          {
+            $sort: { createdAt: -1 } // Sort by createdAt field in descending order
+          },
+          {
+           $limit: 1, // Limit to the latest order only
+         },
        
           {
            $project:{
@@ -172,12 +178,7 @@ export class CommonService{
              customer: { $arrayElemAt: ["$customer", 0] },
            }
          },
-         {
-           $sort: { createdAt: -1 } // Sort by createdAt field in descending order
-         },
-         {
-          $limit: 1, // Limit to the latest order only
-        },
+         
            {
              $project:{
                "_id":1,
