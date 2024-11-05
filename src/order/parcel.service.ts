@@ -346,6 +346,7 @@ export class ParcelService {
         status:1,
         total_amount:1,
         distance:1,
+        parcel_otp:1,
         rider: {
           _id: "$rider._id",   
           name: "$rider.name",
@@ -514,7 +515,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
       body:"Your order picked by rider" ,
     },
     token:data2.fcm_token,
-    data:{"notification_data":JSON.stringify(data),route:"searchingRide"},
+    data:{"notification_data":JSON.stringify(data),route:"picked"},
   };
   await this.firebaseCustomer.messaging().send(message);
   
@@ -549,7 +550,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      },
 
      token:data2.fcm_token,
-     data:{"notification_data":JSON.stringify(u),route:"searchingRide"},
+     data:{"notification_data":JSON.stringify(u),route:"dropped"},
    };
     await this.firebaseCustomer.messaging().send(message);
     return u
