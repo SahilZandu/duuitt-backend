@@ -291,31 +291,38 @@ export class CommonService{
     /***  Order Cancelled by customer/rider/Multiple Riders ****/  
       async cancelOrder(body) {
       try{
+       
         if(body.user_type=='customer'){
+
           let data=await this.Order.findOneAndUpdate({
             "_id":new mongoose.Types.ObjectId(body.order_id),
             "customer_id":new mongoose.Types.ObjectId(body.user_id),
-              "status":{$ne:"cancelled"} 
+//              "status":{$ne:"cancelled"} 
           },
           {$set:{
-              "customer_cancel_order":true,
+              "customer_cancel_order":"true",
               "status":"cancelled"
           }},{ new: true});
-          let data2=await this.riderModel.findByIdAndUpdate({"_id": new mongoose.Types.ObjectId(body.user_id)},
+        //  console.log(data.rider_id)
+//          return data.rider_id
+
+    let data2=await this.riderModel.findOneAndUpdate({"_id":  new mongoose.Types.ObjectId(data.rider_id.toString())},
           {
             $set:{"availability_status":"available"}
           })
+          console.log(data2.fcm_token)
           var message = {
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+            data:{"notification_data":JSON.stringify(data),route:"searchingRide"},
           };
-           await this.firebaseCustomer.messaging().send(message);
+          ///console.log(message)
+           await this.firebaseRider.messaging().send(message);
            await new this.cancelledOrders({...body}).save()
-           return data?data[0]:null
+           return data?data:null
 
 
           
@@ -330,22 +337,22 @@ export class CommonService{
               "rider_id":null,
               "status":"find-rider"
           }},{ new: true});
-          await this.riderModel.findByIdAndUpdate({"_id": new mongoose.Types.ObjectId(body.user_id)},
+          await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId(data.rider_id.toString())},
           {
             $set:{"availability_status":"available"}
           })
-          let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)}) 
+          let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())}) 
           var message = {
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+            data:{"notification_data":JSON.stringify(data),route:"searchingRide"},
           };
-           await this.firebaseCustomer.messaging().send(message);
-           await new this.cancelledOrders({...body}).save()
-           return data?data[0]:null
+         //  await this.firebaseCustomer.messaging().send(message);
+         //  await new this.cancelledOrders({...body}).save()
+           return data?data:null
           //return body
          
         }
@@ -354,6 +361,7 @@ export class CommonService{
 
       }
       catch(e){
+        console.log(e);
         return _500_error;
       }    
       }
