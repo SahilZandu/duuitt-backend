@@ -387,23 +387,7 @@ export class ParcelService {
      let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
       return rider
       }
-      if(updateParcelOrderDto.status=='picked'){
-        let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-        "rider_id":new mongoose.Types.ObjectId(user.id)
-      },{
-        $set:{ "status":updateParcelOrderDto.status}
-      },{new:true}) 
-      let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})       
-      var message = {
-        notification: {
-          title: 'Order picked',
-          body:"Your order picked by rider" ,
-        },
-        token:data2.fcm_token,
-        data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
-      };
-      await this.firebaseCustomer.messaging().send(message);
-      }
+
       if(updateParcelOrderDto.status=='cancelled'){
         let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
            
@@ -444,23 +428,6 @@ export class ParcelService {
            }
 
 
-      }
-      if(updateParcelOrderDto.status=='completed'){
-        let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-          },{
-        $set:{ "status":"completed"}
-      },{new:true}) 
-      let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})       
-      let message = {
-        notification: {
-          title: 'Order completed',
-          body:"Your order is completed" ,
-        },
-
-        token:data2.fcm_token,
-        data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
-      };
-       await this.firebaseCustomer.messaging().send(message);
       }
 
      
@@ -583,7 +550,16 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     },{
       new:true
     }).select('-rejected_by_riders -parcel_otp')
-     return null;
+  let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})       
+  var message = {
+    notification: {
+      title: 'Order picked',
+      body:"Your order picked by rider" ,
+    },
+    token:data2.fcm_token,
+    data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+  };
+  await this.firebaseCustomer.messaging().send(message);
   }   
      
   }
@@ -606,7 +582,18 @@ async matchOtp(user_id:any,matchOtpDto:any) {
    let riderAvailableDto=new RiderAvailableDto();
    riderAvailableDto.availability_status='available'
    let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
-   return rider_data
+   let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(u[0].customer_id)})       
+   let message = {
+     notification: {
+       title: 'Order completed',
+       body:"Your order is completed" ,
+     },
+
+     token:data2.fcm_token,
+     data:{"notification_data":JSON.stringify(u[0]),route:"searchingRide"},
+   };
+    await this.firebaseCustomer.messaging().send(message);
+
   }
    
  }

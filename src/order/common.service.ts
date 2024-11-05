@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable,Inject } from '@nestjs/common';
 import { Order } from './schema/order.schema';
 import { CancelledOrders } from './schema/cancelledorders.schema';
 import { Rider } from 'src/riders/entities/rider.schema';
+import {Customer} from "src/customer/schemas/customer.schema"
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { _500_error } from 'src/common/utilities/500';
@@ -10,7 +11,10 @@ export class CommonService{
     constructor(
         @InjectModel('Order') private readonly Order:Model<Order>,
         @InjectModel('CancelledOrders') private readonly cancelledOrders:Model<CancelledOrders>,
-        @InjectModel('Rider') private readonly riderModel:Model<Rider>
+        @InjectModel('Rider') private readonly riderModel:Model<Rider>,
+        @InjectModel('Customer') private readonly customerModel:Model<Customer>,
+        @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
+        @Inject('FIREBASE_RIDER') private readonly firebaseRider,
       ) {}
       /****Latest Completed Order of** */
        async recentOrder(user_id,body){
@@ -291,13 +295,29 @@ export class CommonService{
           let data=await this.Order.findOneAndUpdate({
             "_id":new mongoose.Types.ObjectId(body.order_id),
             "customer_id":new mongoose.Types.ObjectId(body.user_id),
-           // "status":{$ne:"rejected"},
               "status":{$ne:"cancelled"} 
           },
           {$set:{
               "customer_cancel_order":true,
               "status":"cancelled"
           }},{ new: true});
+          let data2=await this.riderModel.findByIdAndUpdate({"_id": new mongoose.Types.ObjectId(body.user_id)},
+          {
+            $set:{"availability_status":"available"}
+          })
+          var message = {
+            notification: {
+              title: 'Order cancelled',
+              body:"Your order cancelled by user" ,
+            },
+            token:data2.fcm_token,
+            data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+          };
+           await this.firebaseCustomer.messaging().send(message);
+           await new this.cancelledOrders({...body}).save()
+           return data?data[0]:null
+
+
           
         }
         else{
@@ -314,10 +334,23 @@ export class CommonService{
           {
             $set:{"availability_status":"available"}
           })
+          let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)}) 
+          var message = {
+            notification: {
+              title: 'Order cancelled',
+              body:"Your order cancelled by user" ,
+            },
+            token:data2.fcm_token,
+            data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+          };
+           await this.firebaseCustomer.messaging().send(message);
+           await new this.cancelledOrders({...body}).save()
+           return data?data[0]:null
           //return body
          
         }
-        return await new this.cancelledOrders({...body}).save() 
+    
+        return  null
 
       }
       catch(e){
