@@ -350,8 +350,8 @@ export class CommonService{
             token:data2.fcm_token,
             data:{"notification_data":JSON.stringify(data),route:"searchingRide"},
           };
-         //  await this.firebaseCustomer.messaging().send(message);
-         //  await new this.cancelledOrders({...body}).save()
+          await this.firebaseCustomer.messaging().send(message);
+          await new this.cancelledOrders({...body}).save()
            return data?data:null
           //return body
          
