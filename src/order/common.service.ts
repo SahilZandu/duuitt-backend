@@ -297,7 +297,7 @@ export class CommonService{
           let data=await this.Order.findOneAndUpdate({
             "_id":new mongoose.Types.ObjectId(body.order_id),
             "customer_id":new mongoose.Types.ObjectId(body.user_id),
-//              "status":{$ne:"cancelled"} 
+              "status":{$ne:"cancelled"} 
           },
           {$set:{
               "customer_cancel_order":"true",

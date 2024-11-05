@@ -387,51 +387,6 @@ export class ParcelService {
      let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
       return rider
       }
-
-      if(updateParcelOrderDto.status=='cancelled'){
-        let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-           
-      },{
-        $set:{ "status":"cancelled"}
-      },{new:true})        
-           if(user.user_type=='customer'){
-          let data=await   this.commonService.cancelOrder({"user_type":"customer",'user_id':user.id,
-            order_id:updateParcelOrderDto.parcel_id,
-          })
-          let data2= await this.riderModel.findOne({"_id":new mongoose.Types.ObjectId(user.id)})       
-          var message = {
-            notification: {
-              title: 'Order cancelled',
-              body:"Your order cancelled by user" ,
-            },
-            token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
-          };
-           await this.firebaseCustomer.messaging().send(message);
-           return data?data[0]:null
-           }
-           else{
-            let data=await this.commonService.cancelOrder({"user_type":"rider",'user_id':user.id,
-              order_id:updateParcelOrderDto.parcel_id,
-            })
-            let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})       
-            var message = {
-              notification: {
-                title: 'Order cancelled',
-                body:"Your order cancelled by rider" ,
-              },
-              token:data2.fcm_token,
-              data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
-            };
-             await this.firebaseCustomer.messaging().send(message);
-             return data?data[0]:null
-           }
-
-
-      }
-
-     
-
    }  
 async getRemainingDistence(lat1,lng1,lat2,lng2){
 
@@ -532,6 +487,7 @@ async acceptedParcelInfo(parcel_id,user){
 
   ])
 }
+/*****Match otp for sender and receiver and update status of order and rider ******** */
 async matchOtp(user_id:any,matchOtpDto:any) {
   if(matchOtpDto.type=='sender_otp'){
     
@@ -550,7 +506,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     },{
       new:true
     }).select('-rejected_by_riders -parcel_otp')
-  let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})       
+  let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())})       
   var message = {
     notification: {
       title: 'Order picked',
@@ -582,7 +538,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
    let riderAvailableDto=new RiderAvailableDto();
    riderAvailableDto.availability_status='available'
    let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
-   let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(u[0].customer_id)})       
+   let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(u.customer_id.toString())})       
    let message = {
      notification: {
        title: 'Order completed',
@@ -590,7 +546,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      },
 
      token:data2.fcm_token,
-     data:{"notification_data":JSON.stringify(u[0]),route:"searchingRide"},
+     data:{"notification_data":JSON.stringify(u),route:"searchingRide"},
    };
     await this.firebaseCustomer.messaging().send(message);
 
