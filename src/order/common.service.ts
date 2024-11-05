@@ -329,19 +329,22 @@ export class CommonService{
           
         }
         else{
+          //return body
           let data=await this.Order.findOneAndUpdate({
             "_id":new mongoose.Types.ObjectId(body.order_id),
-            "rider_id":new mongoose.Types.ObjectId(body.user_id),
-            "status":{$ne:"cancelled"},
+            //"rider_id":new mongoose.Types.ObjectId(body.user_id),
+            //"status":{$ne:"cancelled"},
            },
           {$set:{
               "rider_id":null,
               "status":"find-rider"
           }},{ new: true});
-          await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId(data.rider_id.toString())},
+          //return data
+          await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId(body.user_id.toString())},
           {
             $set:{"availability_status":"available"}
           })
+          
           let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())}) 
           var message = {
             notification: {
