@@ -405,6 +405,11 @@ export class ParcelService {
       await this.firebaseCustomer.messaging().send(message);
       }
       if(updateParcelOrderDto.status=='cancelled'){
+        let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+           
+      },{
+        $set:{ "status":"cancelled"}
+      },{new:true})        
            if(user.user_type=='customer'){
           let data=await   this.commonService.cancelOrder({"user_type":"customer",'user_id':user.id,
             order_id:updateParcelOrderDto.parcel_id,
@@ -438,7 +443,26 @@ export class ParcelService {
              return data?data[0]:null
            }
 
+
       }
+      if(updateParcelOrderDto.status=='completed'){
+        let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+          },{
+        $set:{ "status":"completed"}
+      },{new:true}) 
+      let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})       
+      let message = {
+        notification: {
+          title: 'Order completed',
+          body:"Your order is completed" ,
+        },
+
+        token:data2.fcm_token,
+        data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+      };
+       await this.firebaseCustomer.messaging().send(message);
+      }
+
      
 
    }  
