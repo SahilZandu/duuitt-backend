@@ -32,14 +32,14 @@ export class LocationGateway
   }
   @SubscribeMessage('update-location')
   async handleUpdateLocation(
-    @MessageBody() data: { lat: string, lng: string; fcmToken: string,user_id:string ,user_type},
+    @MessageBody() data: { lat: string, lng: string; fcm_token: string,user_id:string ,user_type},
     @ConnectedSocket() client: Socket,
   ) {
     this.users.set(data.user_id,
         { 
         lat: data.lat,
         lng: data.lng,
-        fcm_token: '',
+        fcm_token: data.fcm_token,
         tracking_id:[],
         client_id: client.id,
         user_id:data.user_id,
@@ -54,7 +54,7 @@ export class LocationGateway
   }
   @SubscribeMessage('find-nearby-riders')
   async handleFindNearbyRiders(
-    @MessageBody() data: { lat: string; lng: string; user_id: string },
+    @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string },
   ) {
     const { lat, lng, user_id } = data;
     const nearbyRiders = Array.from(this.users.entries())
@@ -63,10 +63,11 @@ export class LocationGateway
             if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               const message = {
                 notification: {
-                  title: 'Test Notification',
-                  body: 'This is a test notification from the backend!',
+                  title: 'New Order Available',
+                  body: 'You have a new order to pick up. Please check the details in your rider dashboard',
                 },
                 token:rider.fcm_token,
+                data:{"notification_data":JSON.stringify(rider),route:"searchingRide"},
               }; 
               if(rider.fcm_token){
                this.firebaseRider.messaging().send(message);
