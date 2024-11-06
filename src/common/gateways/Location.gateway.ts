@@ -39,12 +39,13 @@ export class LocationGateway
         { 
         lat: data.lat,
         lng: data.lng,
-        fcm_token: data.fcm_token,
-        tracking_id:[],
         client_id: client.id,
         user_id:data.user_id,
         type:data.user_type?data.user_type:'unknown',
         status:'available',
+        fcm_token: data.fcm_token,
+        tracking_id:[],
+
       });
 
          this.server.emit('getremainingdistance',{data:0,users:
@@ -56,27 +57,42 @@ export class LocationGateway
   async handleFindNearbyRiders(
     @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string },
   ) {
+     console.log("hell");
     const { lat, lng, user_id } = data;
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
+          
             if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               const message = {
                 notification: {
                   title: 'New Order Available',
                   body: 'You have a new order to pick up. Please check the details in your rider dashboard',
                 },
-                token:rider.fcm_token,
+                token:rider.fcm_token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bHpmaaIgpuaiGCjtcC3nQh2UQmyKcD9mnMFANJodH_jVxdO3GfQtzQ9b8fPfpfszx1Shbb50NDzDkfIS08Gc5d_Adst_WHyS_OftVSTsw7wvpzJQOA",//rider.fcm_token,
                 data:{"notification_data":JSON.stringify(rider),route:"searchingRide"},
               }; 
               if(rider.fcm_token){
-               this.firebaseRider.messaging().send(message);
+                try{
+                  this.firebaseRider.messaging().send(message);
+                }
+                catch(err){
+
+                }
+
               }
               return rider;
             } 
          }
       ).map(([id, rider]) => rider);
+      console.log(this.users.get(user_id).client_id)
+      try{
         this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
+      }
+      catch(err){
+
+      }
+
     }
   private toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);

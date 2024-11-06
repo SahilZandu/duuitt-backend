@@ -33,8 +33,9 @@ import {ConnectedSocket,WebSocketGateway,WebSocketServer,SubscribeMessage,Messag
       // setInterval(()=>{
       //   this.handleUpdateLocation({latitude:1,longitude:2,fcmToken:"hello"},client)
       //         }, 5000);
-      console.log(username,sessionId,client.id);
-      this.riders.set(user_id,{ latitude: "",
+
+      this.riders.set(user_id,
+        { latitude: "",
         longitude: "",
         fcmToken: '',
         client_id: client.id})
