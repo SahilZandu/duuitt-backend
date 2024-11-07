@@ -30,20 +30,30 @@ export class LocationGateway
   }
   @SubscribeMessage('update-location')
   async handleUpdateLocation(
-    @MessageBody() data: { lat: string, lng: string; fcm_token: string,user_id:string ,user_type},
+    @MessageBody() data: { lat: string, lng: string; fcm_token: string,user_id:string ,
+      user_type:string, status:string},
     @ConnectedSocket() client: Socket,
   ) {
-    this.users.set(data.user_id,
-        { 
-        lat: data.lat,
-        lng: data.lng,
-        client_id: client.id,
-        user_id:data.user_id,
-        type:data.user_type?data.user_type:'unknown',
-        status:'available',
-        fcm_token: data.fcm_token,
-        tracking_id:[],
-      });
+      if(this.users.get(data.user_id)){
+         let user=this.users.get(data.user_id)
+          user.lat=data.lat
+          user.lng=data.lng
+          user.status=data.status
+        }
+      else{
+        this.users.set(data.user_id,
+          { 
+          lat: data.lat,
+          lng: data.lng,
+          client_id: client.id,
+          user_id:data.user_id,
+          type:data.user_type?data.user_type:'unknown',
+          status:'available',
+          fcm_token: data.fcm_token,
+          tracking_id:[],
+        });
+      }  
+
 
          this.server.emit('getremainingdistance',{data:0,users:
            Array.from(this.users.values())})
@@ -60,16 +70,14 @@ export class LocationGateway
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-            if(rider.type=='rider' && rider.status=='available'   
-            //this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5
-          ){
+            if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               const message = {
                 notification: {
                   title: 'New Order Available',
                   body: 'You have a new order to pick up. Please check the details in your rider dashboard',
                 },
                 token:rider.fcm_token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bHpmaaIgpuaiGCjtcC3nQh2UQmyKcD9mnMFANJodH_jVxdO3GfQtzQ9b8fPfpfszx1Shbb50NDzDkfIS08Gc5d_Adst_WHyS_OftVSTsw7wvpzJQOA",//rider.fcm_token,
-                data:{"notification_data":JSON.stringify(rider),route:"searchingRide"},
+                data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
               }; 
               if(rider.fcm_token){
                 try{
@@ -181,7 +189,9 @@ async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:
     if(output){
        output.rider_id=body.rider_id
     }
-}   
+}
+//@SubscribeMessage('update-rider-status')   
+   
 
 }
 
