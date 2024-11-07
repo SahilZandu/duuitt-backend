@@ -72,7 +72,7 @@ export class LocationGateway
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-            if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+//            if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               const message = {
                 notification: {
                   title: 'New Order Available',
@@ -110,7 +110,7 @@ export class LocationGateway
               }
               return rider;
             } 
-         }
+         //}
       ).map(([id, rider]) => rider);
       console.log(this.users.get(user_id).client_id)
       try{
