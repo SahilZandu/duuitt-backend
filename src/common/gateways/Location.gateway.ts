@@ -65,7 +65,7 @@ export class LocationGateway
   @SubscribeMessage('find-nearby-riders')
   async handleFindNearbyRiders(
     @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string },
-  ) {
+  ){
     // let user= this.users.get(data.user_id);
     //  user.tracking_id.push({"rider_id":"",order_id:data.order_id})
     const { lat, lng, user_id } = data;
@@ -73,51 +73,52 @@ export class LocationGateway
       .filter(([id, rider]) =>
          {
             if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
-              const message = {
-                notification: {
-                  title: 'New Order Available',
-                  body: 'You have a new order to pick up. Please check the details in your rider dashboard',
-                },
-                token:rider.fcm_token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
-                data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
-              }; 
-              const newData = new this.testModel({
-                feedback:rider.toString()
-             });
-             newData.save();
-
-              if(rider.fcm_token){
-                try{
-
-                  this.firebaseRider.messaging().send(message)
-                  .then((data)=>{
-                    const newData = new this.testModel({
-                      feedback:data
-                   });
-                   newData.save();
-                  }).catch((err)=>{
-                    const newData = new this.testModel({
-                      feedback:err
-                   });
-                   newData.save();
-                  });
-
-                }
-                catch(err){
-                   let data=err.toString();
-                   const newData = new this.testModel({
-                     feedback:err
-                  });
-                  newData.save();
-                }
-
-              }
               return rider;
             } 
          }
       ).map(([id, rider]) => rider);
       try{
         this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
+        nearbyRiders.map((rider)=>{
+          const message = {
+            notification: {
+              title: 'New Order Available',
+              body: 'You have a new order to pick up. Please check the details in your rider dashboard',
+            },
+            token:rider.fcm_token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
+            data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
+          }; 
+          const newData = new this.testModel({
+            feedback:rider.toString()
+         });
+         newData.save();
+          if(rider.fcm_token){
+            try{
+
+              this.firebaseRider.messaging().send(message)
+              .then((data)=>{
+                const newData = new this.testModel({
+                  feedback:data
+               });
+               newData.save();
+              }).catch((err)=>{
+                const newData = new this.testModel({
+                  feedback:err
+               });
+               newData.save();
+              });
+
+            }
+            catch(err){
+               let data=err.toString();
+               const newData = new this.testModel({
+                 feedback:err
+              });
+              newData.save();
+            }
+
+          }
+        })
       }
       catch(err){
 
@@ -141,7 +142,6 @@ disconnect(@MessageBody() data: {user_id: string },){
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }
-
 @SubscribeMessage('remaining-distance')
  remainingDistance(@MessageBody() data: {lat: string, lng: string,rider_id:string,customer_id,user_type:string}){
   let lat2='',lng2=''
