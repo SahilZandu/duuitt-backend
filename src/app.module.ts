@@ -29,6 +29,7 @@ import { FoodItemModule } from './food/food-item/food-item.module';
 import { ChatGateway } from './common/gateways/Chat.gateway';
 import { TestModule } from './test/test.module';
 import { FirebaseModule } from './firebase/firebase-module.module';
+import {Test,TestSchema} from "src/test/entities/test.entity"
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { FirebaseModule } from './firebase/firebase-module.module';
        { name: Customer.name, schema: CustomerSchema },
        { name: Rider.name, schema: RiderSchema },
        { name: Vendor.name, schema: VendorSchema },
+       {name:Test.name,schema:TestSchema}
      ]),
      
     AuthModule,

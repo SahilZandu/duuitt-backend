@@ -6,6 +6,7 @@ import mongoose, { Model } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { Rider } from 'src/riders/entities/rider.schema';
 import  {getDistance} from "./LocationService";
+import { Test } from 'src/test/entities/test.entity';
 
 @Injectable()
 @WebSocketGateway({cors:true})
@@ -18,6 +19,7 @@ export class LocationGateway
   constructor(@InjectModel('Rider') private readonly riderModel:Model<Rider>,
   @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
   @Inject('FIREBASE_RIDER') private readonly firebaseRider,
+  @InjectModel('Test') private readonly testModel:Model<Test>
 ){}
   private users = new Map();
   private socket:Socket;
@@ -64,8 +66,8 @@ export class LocationGateway
   async handleFindNearbyRiders(
     @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string },
   ) {
-    let user= this.users.get(data.user_id);
-     user.tracking_id.push({"rider_id":"",order_id:data.order_id})
+    // let user= this.users.get(data.user_id);
+    //  user.tracking_id.push({"rider_id":"",order_id:data.order_id})
     const { lat, lng, user_id } = data;
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
@@ -76,15 +78,33 @@ export class LocationGateway
                   title: 'New Order Available',
                   body: 'You have a new order to pick up. Please check the details in your rider dashboard',
                 },
-                token:rider.fcm_token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bHpmaaIgpuaiGCjtcC3nQh2UQmyKcD9mnMFANJodH_jVxdO3GfQtzQ9b8fPfpfszx1Shbb50NDzDkfIS08Gc5d_Adst_WHyS_OftVSTsw7wvpzJQOA",//rider.fcm_token,
+                token:"dBq3JpYUKYcJ74uC9TkAdq:APA91bHpmaaIgpuaiGCjtcC3nQh2UQmyKcD9mnMFANJodH_jVxdO3GfQtzQ9b8fPfpfszx1Shbb50NDzDkfIS08Gc5d_Adst_WHyS_OftVSTsw7wvpzJQOA",//rider.fcm_token,
                 data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
               }; 
               if(rider.fcm_token){
                 try{
-                  this.firebaseRider.messaging().send(message);
+                  this.firebaseRider.messaging().send(message)
+                  .then((data)=>{
+                    const newData = new this.testModel({
+                      feedback:data
+                   });
+                   newData.save();
+                  }).catch((err)=>{
+                    const newData = new this.testModel({
+                      feedback:err
+                   });
+                   newData.save();
+                  });
+
                 }
                 catch(err){
-
+                   let data=err.toString();
+                   const newData = new this.testModel({
+                     feedback:err
+                  });
+              
+                  // Save the document to MongoDB
+                  newData.save();
                 }
 
               }
