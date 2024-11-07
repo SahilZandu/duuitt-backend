@@ -81,7 +81,7 @@ export class LocationGateway
                 token:"dBq3JpYUKYcJ74uC9TkAdq:APA91bHpmaaIgpuaiGCjtcC3nQh2UQmyKcD9mnMFANJodH_jVxdO3GfQtzQ9b8fPfpfszx1Shbb50NDzDkfIS08Gc5d_Adst_WHyS_OftVSTsw7wvpzJQOA",//rider.fcm_token,
                 data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
               }; 
-              if(rider.fcm_token){
+           //   if(rider.fcm_token){
                 try{
                   this.firebaseRider.messaging().send(message)
                   .then((data)=>{
@@ -107,7 +107,7 @@ export class LocationGateway
                   newData.save();
                 }
 
-              }
+             // }
               return rider;
             } 
          //}
