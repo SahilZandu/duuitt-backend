@@ -429,7 +429,7 @@ async findRiderInRange(findRiderDto){
     $set:{"payment_mode":findRiderDto.payment_mode}
   })
 //  this.firebaseRider
-  return data;
+  return output;
  
 }
 
