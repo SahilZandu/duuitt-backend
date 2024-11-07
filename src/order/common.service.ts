@@ -364,7 +364,7 @@ export class CommonService{
           };
           ///console.log(message)
            await this.firebaseRider.messaging().send(message);
-           await new this.cancelledOrders({...body}).save()
+          /// await new this.cancelledOrders({...body}).save()
            return data?data:null
 
 
@@ -397,7 +397,7 @@ export class CommonService{
             data:{"notification_data":JSON.stringify(data),route:"home"},
           };
           await this.firebaseCustomer.messaging().send(message);
-          await new this.cancelledOrders({...body}).save()
+         // await new this.cancelledOrders({...body}).save()
            return data?data:null
           //return body
          
