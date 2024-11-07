@@ -36,12 +36,25 @@ export class CommonService{
        }
        },
        {
+        $lookup:{
+        "from":"customers",
+        "localField":"customer_id",
+        "foreignField":"_id",
+        "as":"customer"
+       }
+       },
+       {
         $unwind: {
             path: "$rider",
             preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
         },
-
     },
+    {
+      $unwind: {
+          path: "$customer",
+          preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
+      }
+  },
     {
       $sort: { createdAt: -1 } // Sort by createdAt field in descending order
     },
@@ -61,6 +74,7 @@ export class CommonService{
               order_id:1,
               payment_mode:1,
               tracking_id:1,
+              parcel_otp:1,
               rider: {
                 _id: "$rider._id",   
                 name: "$rider.name",
@@ -68,7 +82,14 @@ export class CommonService{
                 phone:"$rider.phone",
                 current_location:"$rider.current_location",
                 profile_pic:"$rider.profile_pic"  
-            }
+            },
+            customer: {
+              _id: "$customer._id",   
+              name: "$customer.name",
+              email:"$customer.email",
+              phone:"$customer.phone",
+              profile_pic:"$customer.profile_pic"  
+          }
             }
           }
         ])
@@ -155,6 +176,14 @@ export class CommonService{
        
           },
           {
+            $lookup:{
+            "from":"riders",
+            "localField":"rider_id",
+            "foreignField":"_id",
+            "as":"rider"
+           }
+           },
+          {
             $sort: { createdAt: -1 } // Sort by createdAt field in descending order
           },
           {
@@ -174,8 +203,11 @@ export class CommonService{
              distance:1,
              status:1,
              payment_mode:1,
+             parcel_otp:1,
              order_type:1,
              customer: { $arrayElemAt: ["$customer", 0] },
+             rider: { $arrayElemAt: ["$rider", 0] },
+             
            }
          },
          
@@ -193,13 +225,22 @@ export class CommonService{
                status:1,
                payment_mode:1,
                order_type:1,
+               parcel_otp:1,
                customer: {
                  _id: "$customer._id",   
                  name: "$customer.name",
                  email:"$customer.email",
                  phone:"$customer.phone",
                  profile_pic:"$customer.profile_pic"  
-             }
+             },
+             rider: {
+              _id: "$rider._id",   
+              name: "$rider.name",
+              email:"$rider.email",
+              phone:"$rider.phone",
+              current_location:"$rider.current_location",
+              profile_pic:"$rider.profile_pic"  
+          },
              
            }
            
@@ -267,6 +308,7 @@ export class CommonService{
           status:1,
           total_amount:1,
           distance:1,
+          parcel_otp:1,
           rider: {
             _id: "$rider._id",   
             name: "$rider.name",
