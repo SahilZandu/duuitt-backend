@@ -81,8 +81,14 @@ export class LocationGateway
                 token:rider.fcm_token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
                 data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
               }; 
+              const newData = new this.testModel({
+                feedback:rider.toString()
+             });
+             newData.save();
+
               if(rider.fcm_token){
                 try{
+
                   this.firebaseRider.messaging().send(message)
                   .then((data)=>{
                     const newData = new this.testModel({
