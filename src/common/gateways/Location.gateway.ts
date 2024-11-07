@@ -72,16 +72,16 @@ export class LocationGateway
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-//            if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+            if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               const message = {
                 notification: {
                   title: 'New Order Available',
                   body: 'You have a new order to pick up. Please check the details in your rider dashboard',
                 },
-                token:"dBq3JpYUKYcJ74uC9TkAdq:APA91bHpmaaIgpuaiGCjtcC3nQh2UQmyKcD9mnMFANJodH_jVxdO3GfQtzQ9b8fPfpfszx1Shbb50NDzDkfIS08Gc5d_Adst_WHyS_OftVSTsw7wvpzJQOA",//rider.fcm_token,
+                token:rider.fcm_token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
                 data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
               }; 
-           //   if(rider.fcm_token){
+              if(rider.fcm_token){
                 try{
                   this.firebaseRider.messaging().send(message)
                   .then((data)=>{
@@ -102,17 +102,14 @@ export class LocationGateway
                    const newData = new this.testModel({
                      feedback:err
                   });
-              
-                  // Save the document to MongoDB
                   newData.save();
                 }
 
-             // }
+              }
               return rider;
             } 
-         //}
+         }
       ).map(([id, rider]) => rider);
-      console.log(this.users.get(user_id).client_id)
       try{
         this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
       }

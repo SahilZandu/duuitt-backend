@@ -253,7 +253,7 @@ export class OrderController {
   }
   
   @Post('find-rider')
-  async FindRider(@Body() findRiderDto:FindRiderDto,@Req() request:any){
+  async FindRider(@Body() findRiderDto:any,@Req() request:any){
     try{
       let data=await this.parcelService.findRiderInRange(findRiderDto);
        if(!data){
