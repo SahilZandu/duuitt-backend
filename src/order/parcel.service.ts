@@ -407,29 +407,29 @@ async RateToRider(ratingToRiderDto:any,customer_id){
    
 }
 async findRiderInRange(findRiderDto){
-  let riders = await this.riderService.allRidersWithoutPagination();
-  const output = await Promise.all(
-    riders.map(async (data) => {
-      let distance = await this.getRemainingDistence(
-        findRiderDto.geo_location.lat,
-        findRiderDto.geo_location.lng,
-        data?.geo_location?.lat ? data.geo_location.lat:0,
-        data?.geo_location?.lng?data.geo_location.lng:0
-      );
-       distance=Number(distance)
-        let d="";
-        d=(distance/1000).toFixed(2)
-      return {"rider_id":data._id,
-              "distance":d,
-              "geo_location":data.geo_location?data.geo_location:{lat:null,lng:null}
-            }
-    })
-  );
-  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
+//  let riders = await this.riderService.allRidersWithoutPagination();
+  // const output = await Promise.all(
+  //   riders.map(async (data) => {
+  //     let distance = await this.getRemainingDistence(
+  //       findRiderDto.geo_location.lat,
+  //       findRiderDto.geo_location.lng,
+  //       data?.geo_location?.lat ? data.geo_location.lat:0,
+  //       data?.geo_location?.lng?data.geo_location.lng:0
+  //     );
+  //      distance=Number(distance)
+  //       let d="";
+  //       d=(distance/1000).toFixed(2)
+  //     return {"rider_id":data._id,
+  //             "distance":d,
+  //             "geo_location":data.geo_location?data.geo_location:{lat:null,lng:null}
+  //           }
+  //   })
+  // );
+ let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
     $set:{"payment_mode":findRiderDto.payment_mode}
   })
 //  this.firebaseRider
-  return output;
+  return data;
  
 }
 

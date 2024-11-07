@@ -24,9 +24,7 @@ export class LocationGateway
   afterInit(server: Server) {
   }
  async handleConnection(client: Socket) {
-  
-
-}
+  }
   handleDisconnect(client: Socket) {
     console.log("disconnected")
   }
@@ -45,7 +43,6 @@ export class LocationGateway
         status:'available',
         fcm_token: data.fcm_token,
         tracking_id:[],
-
       });
 
          this.server.emit('getremainingdistance',{data:0,users:
@@ -57,13 +54,15 @@ export class LocationGateway
   async handleFindNearbyRiders(
     @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string },
   ) {
-     console.log("hell");
+    let user= this.users.get(data.user_id);
+     user.tracking_id.push({"rider_id":"",order_id:data.order_id})
     const { lat, lng, user_id } = data;
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-          
-            if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+            if(rider.type=='rider' && rider.status=='available'   
+            //this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5
+          ){
               const message = {
                 notification: {
                   title: 'New Order Available',
@@ -92,7 +91,6 @@ export class LocationGateway
       catch(err){
 
       }
-
     }
   private toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);
@@ -176,7 +174,14 @@ switch(body.order_status){
   } 
 
 }
-
+@SubscribeMessage('rider-accept-order')
+async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:string}){
+  let user= this.users.get(body.customer_id);
+  let output = user.trackng_id.find(order => order.order_id === body.order_id);
+    if(output){
+       output.rider_id=body.rider_id
+    }
+}   
 
 }
 
