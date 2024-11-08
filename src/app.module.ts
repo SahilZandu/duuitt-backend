@@ -30,6 +30,7 @@ import { ChatGateway } from './common/gateways/Chat.gateway';
 import { TestModule } from './test/test.module';
 import { FirebaseModule } from './firebase/firebase-module.module';
 import {Test,TestSchema} from "src/test/entities/test.entity"
+import { Chat, ChatSchema } from 'src/order/schema/chat.schema';
 
 @Module({
   imports: [
@@ -55,7 +56,9 @@ import {Test,TestSchema} from "src/test/entities/test.entity"
        { name: Customer.name, schema: CustomerSchema },
        { name: Rider.name, schema: RiderSchema },
        { name: Vendor.name, schema: VendorSchema },
-       {name:Test.name,schema:TestSchema}
+       {name:Test.name,schema:TestSchema},
+       {name:Chat.name,schema:ChatSchema}
+
      ]),
      
     AuthModule,

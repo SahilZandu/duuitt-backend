@@ -1,8 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import mongoose,{ Document } from 'mongoose';
 
-@Schema()
-class Chat extends Document {
+@Schema({collection:"chats"})
+export class Chat extends Document {
 
     @Prop({type:mongoose.Schema.Types.ObjectId})
     order_id:mongoose.Schema.Types.ObjectId
