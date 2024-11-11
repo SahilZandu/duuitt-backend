@@ -83,11 +83,11 @@ export class LocationGateway
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
        const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
        const newData = new this.testModel({
-        feedback:tokens//rider.toString(),
+        feedback:tokens.toString()//rider.toString(),
      });
      newData.save();   
      const newData1 = new this.testModel({
-      feedback:riders//rider.toString(),
+      feedback:riders.toString()//rider.toString(),
    });
    newData1.save();   
        const response = await this.firebaseRider.messaging().sendEachForMulticast({
