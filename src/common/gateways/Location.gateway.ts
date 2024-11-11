@@ -80,9 +80,17 @@ export class LocationGateway
          }
       ).map(([id, rider]) => rider);
       try{
-       await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
+       let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
        const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
-          const response = await this.firebaseRider.messaging().sendEachForMulticast({
+       const newData = new this.testModel({
+        feedback:tokens//rider.toString(),
+     });
+     newData.save();   
+     const newData1 = new this.testModel({
+      feedback:riders//rider.toString(),
+   });
+   newData1.save();   
+       const response = await this.firebaseRider.messaging().sendEachForMulticast({
             notification: {
               title: 'New Order Available',
               body: 'You have a new order to pick up. Please check the details in your rider dashboard',
@@ -148,6 +156,10 @@ export class LocationGateway
       }
       catch(err){
   console.log("hello",err);
+  const newData = new this.testModel({
+    feedback:err//rider.toString()
+ });
+ newData.save();
       }
     }
   private toRadians(degrees: number): number {
