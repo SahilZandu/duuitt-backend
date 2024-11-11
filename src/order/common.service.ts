@@ -360,7 +360,7 @@ export class CommonService{
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
-              "notification_data":JSON.stringify(data)
+              "notification_data":JSON.stringify(ndata)
             },
             token:data2.fcm_token,
             data:{"notification_data":JSON.stringify(ndata)},
@@ -397,10 +397,10 @@ export class CommonService{
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
-              "notification_data":JSON.stringify(data)
+              "notification_data":JSON.stringify(ndata)
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(data),},
+            data:{"notification_data":JSON.stringify(ndata),},
           };
           await this.firebaseCustomer.messaging().send(message);
          // await new this.cancelledOrders({...body}).save()
