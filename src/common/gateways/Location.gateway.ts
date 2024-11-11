@@ -92,6 +92,18 @@ export class LocationGateway
             //data: payload.data, // Optional additional data
           });
 
+  try{
+      const newData = new this.testModel({
+            feedback:response//rider.toString()
+         });
+         newData.save();
+  }
+  catch(err){
+    const newData = new this.testModel({
+      feedback:err//rider.toString()
+   });
+   newData.save();
+  }
       console.log(response);
     //    nearbyRiders.map((rider)=>{
     //       rider.route="homeRefresh"
