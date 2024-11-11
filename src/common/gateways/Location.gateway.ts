@@ -70,69 +70,24 @@ export class LocationGateway
     // let user= this.users.get(data.user_id);
     //  user.tracking_id.push({"rider_id":"",order_id:data.order_id})
     const { lat, lng, user_id } = data;
-    // const message = {
-    //   notification: {
-    //     title: 'New Order Available',
-    //     body: 'You have a new order to pick up. Please check the details in your rider dashboard',
-    //   },
-    //   token:"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
-    //   //data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
-    // }; 
-  //   try{
-  //     // console.log("test--");
-  //   this.firebaseRider.messaging().send(message)
-  //   .then((data)=>{
-  //     const newData = new this.testModel({
-  //       feedback:data
-  //    });
-  //    newData.save();
-  //   }).catch((err)=>{
-  //     const newData = new this.testModel({
-  //       feedback:err
-  //    });
-  //    newData.save();
-  //   });
 
-  // }
-  // catch(err){
-  //    let data=err.toString();
-  //    const newData = new this.testModel({
-  //      feedback:err
-  //   });
-  //   newData.save();
-  // }
     const nearbyRiders = Array.from(this.users.entries())
-
       .filter(([id, rider]) =>
          {
             if(rider.type=='rider' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
-
               return rider;
             } 
          }
       ).map(([id, rider]) => rider);
       try{
-        console.log("nearbyriders---",nearbyRiders)
        await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
-        
        const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
-        console.log("tokens====",tokens);
-      // const message = {
-      //       notification: {
-      //         title: 'New Order Available',
-      //         body: 'You have a new order to pick up. Please check the details in your rider dashboard',
-      //       },
-      //       token:rider.token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
-      //       //data:{"notification_data":JSON.stringify(rider)},
-      //     }; 
-    
           const response = await this.firebaseRider.messaging().sendEachForMulticast({
-            //tokens,
             notification: {
               title: 'New Order Available',
               body: 'You have a new order to pick up. Please check the details in your rider dashboard',
             },
-            data:{},
+            data:{"route":"homeRefresh"},
             tokens,
             //data: payload.data, // Optional additional data
           });
