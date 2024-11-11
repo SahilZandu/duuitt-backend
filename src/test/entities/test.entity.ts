@@ -5,7 +5,7 @@ import { Document } from 'mongoose';
  export class Test extends Document{
   
 
-   @Prop({type:String})
-   feedback:string
+   @Prop()
+   feedback:any
 }
 export const TestSchema = SchemaFactory.createForClass(Test);
