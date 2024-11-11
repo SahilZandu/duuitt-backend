@@ -363,7 +363,7 @@ export class CommonService{
               //"notification_data":JSON.stringify(ndata)
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(ndata)},
+            data:{"notification_data":JSON.stringify(ndata), route:"home"},
           };
           ///console.log(message)
            await this.firebaseRider.messaging().send(message);
@@ -400,7 +400,7 @@ export class CommonService{
               //"notification_data":JSON.stringify(ndata)
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(ndata),},
+            data:{"notification_data":JSON.stringify(ndata),route:"home"},
           };
           await this.firebaseCustomer.messaging().send(message);
          // await new this.cancelledOrders({...body}).save()

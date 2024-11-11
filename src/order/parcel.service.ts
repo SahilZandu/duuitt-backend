@@ -374,7 +374,7 @@ export class ParcelService {
         title: 'Order accepted',
         body: "Your order is accepted",
       },
-      data:{"notification_data":JSON.stringify(ndata)},
+      data:{"notification_data":JSON.stringify(ndata),route:"searchingRide"},
       token:data2.fcm_token,
     };
 //     console.log(message)
@@ -518,7 +518,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
       body:"Your order picked by rider" ,
     },
     token:data2.fcm_token,
-    data:{"notification_data":JSON.stringify(ndata)},
+    data:{"notification_data":JSON.stringify(ndata),route:'picked'},
   };
   await this.firebaseCustomer.messaging().send(message);
   
@@ -553,9 +553,8 @@ async matchOtp(user_id:any,matchOtpDto:any) {
        title: 'Order completed',
        body:"Your order is completed" ,
      },
-
      token:data2.fcm_token,
-     data:{"notification_data":JSON.stringify(ndata)},
+     data:{"notification_data":JSON.stringify(ndata),route:'dropped'},
    };
     await this.firebaseCustomer.messaging().send(message);
     return u
