@@ -356,10 +356,11 @@ export class CommonService{
           console.log(data2.fcm_token)
           let ndata:any=data;
           ndata.route="home"
-          var message = {
+          var message:any = {
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
+              "notification_data":JSON.stringify(data)
             },
             token:data2.fcm_token,
             data:{"notification_data":JSON.stringify(ndata)},
@@ -392,13 +393,14 @@ export class CommonService{
           let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())}) 
           let ndata:any=data
           ndata.route="home"
-          var message = {
+          var message:any = {
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
+              "notification_data":JSON.stringify(data)
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(ndata),},
+            data:{"notification_data":JSON.stringify(data),},
           };
           await this.firebaseCustomer.messaging().send(message);
          // await new this.cancelledOrders({...body}).save()
