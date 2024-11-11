@@ -251,6 +251,19 @@ async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:
        output.rider_id=body.rider_id
     }
 }
+
+@SubscribeMessage('update-fcm-token')
+async updateFcmToken(@MessageBody() data:{user_id:string,fcm_token:string}){
+
+  this.users.set(data.user_id,
+    { 
+    fcm_token: data.fcm_token,
+
+  });
+
+}
+
+
 //@SubscribeMessage('update-rider-status')   
    
 
