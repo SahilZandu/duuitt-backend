@@ -70,7 +70,15 @@ export class LocationGateway
     // let user= this.users.get(data.user_id);
     //  user.tracking_id.push({"rider_id":"",order_id:data.order_id})
     const { lat, lng, user_id } = data;
-
+    const message = {
+      notification: {
+        title: 'New Order Available',
+        body: 'You have a new order to pick up. Please check the details in your rider dashboard',
+      },
+      token:"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
+      //data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
+    }; 
+    this.firebaseRider.messaging().send(message)
     const nearbyRiders = Array.from(this.users.entries())
 
       .filter(([id, rider]) =>
