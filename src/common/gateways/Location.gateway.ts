@@ -70,32 +70,36 @@ export class LocationGateway
     // let user= this.users.get(data.user_id);
     //  user.tracking_id.push({"rider_id":"",order_id:data.order_id})
     const { lat, lng, user_id } = data;
+
     const nearbyRiders = Array.from(this.users.entries())
+
       .filter(([id, rider]) =>
          {
-            if(rider.type=='rider' && rider.status=='available' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+            if(rider.type=='rider' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+
               return rider;
             } 
          }
       ).map(([id, rider]) => rider);
       try{
-        this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
+
+       await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
         nearbyRiders.map((rider)=>{
           const message = {
             notification: {
               title: 'New Order Available',
               body: 'You have a new order to pick up. Please check the details in your rider dashboard',
             },
-            token:rider.fcm_token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
+            token:"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
             data:{"notification_data":JSON.stringify(rider),route:"homeRefresh"},
           }; 
           const newData = new this.testModel({
-            feedback:rider.toString()
+            feedback:"hello"//rider.toString()
          });
          newData.save();
-          if(rider.fcm_token){
+          if(rider.fcm_token || 1==1){
             try{
-
+                // console.log("test--");
               this.firebaseRider.messaging().send(message)
               .then((data)=>{
                 const newData = new this.testModel({
@@ -122,7 +126,7 @@ export class LocationGateway
         })
       }
       catch(err){
-
+  console.log("hello");
       }
     }
   private toRadians(degrees: number): number {
