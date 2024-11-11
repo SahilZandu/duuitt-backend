@@ -367,12 +367,14 @@ export class ParcelService {
     ]);
     let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})
     // console.log({...data[0],route:"searchingRide"})
+    let ndata=data[0];
+    ndata.route="searchingRide"
     var message = {
       notification: {
         title: 'Order accepted',
         body: "Your order is accepted",
       },
-      data:{"notification_data":JSON.stringify(data[0]),route:"searchingRide"},
+      data:{"notification_data":JSON.stringify(ndata)},
       token:data2.fcm_token,
     };
 //     console.log(message)
@@ -508,14 +510,15 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     }).select('-rejected_by_riders -parcel_otp')
       let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())})       
 
-
+   let ndata:any=data
+   ndata.route='picked'
   var message = {
     notification: {
       title: 'Order picked',
       body:"Your order picked by rider" ,
     },
     token:data2.fcm_token,
-    data:{"notification_data":JSON.stringify(data),route:"picked"},
+    data:{"notification_data":JSON.stringify(ndata)},
   };
   await this.firebaseCustomer.messaging().send(message);
   
@@ -543,6 +546,8 @@ async matchOtp(user_id:any,matchOtpDto:any) {
    riderAvailableDto.availability_status='available'
    let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
    let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(u.customer_id.toString())})       
+   let ndata:any=u;
+   ndata.route='dropped'   
    let message = {
      notification: {
        title: 'Order completed',
@@ -550,7 +555,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      },
 
      token:data2.fcm_token,
-     data:{"notification_data":JSON.stringify(u),route:"dropped"},
+     data:{"notification_data":JSON.stringify(ndata)},
    };
     await this.firebaseCustomer.messaging().send(message);
     return u

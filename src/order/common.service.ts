@@ -354,13 +354,15 @@ export class CommonService{
             $set:{"availability_status":"available"}
           })
           console.log(data2.fcm_token)
+          let ndata:any=data;
+          ndata.route="home"
           var message = {
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(data),route:"home"},
+            data:{"notification_data":JSON.stringify(ndata)},
           };
           ///console.log(message)
            await this.firebaseRider.messaging().send(message);
@@ -388,13 +390,15 @@ export class CommonService{
           })
           
           let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())}) 
+          let ndata:any=data
+          ndata.route="home"
           var message = {
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
             },
             token:data2.fcm_token,
-            data:{"notification_data":JSON.stringify(data),route:"home"},
+            data:{"notification_data":JSON.stringify(ndata),},
           };
           await this.firebaseCustomer.messaging().send(message);
          // await new this.cancelledOrders({...body}).save()
