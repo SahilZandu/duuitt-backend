@@ -360,7 +360,7 @@ export class CommonService{
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
-              "notification_data":JSON.stringify(ndata)
+              //"notification_data":JSON.stringify(ndata)
             },
             token:data2.fcm_token,
             data:{"notification_data":JSON.stringify(ndata)},
@@ -397,7 +397,7 @@ export class CommonService{
             notification: {
               title: 'Order cancelled',
               body:"Your order cancelled by user" ,
-              "notification_data":JSON.stringify(ndata)
+              //"notification_data":JSON.stringify(ndata)
             },
             token:data2.fcm_token,
             data:{"notification_data":JSON.stringify(ndata),},
