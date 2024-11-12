@@ -265,7 +265,7 @@ async updateFcmToken(@MessageBody() data:{user_id:string,fcm_token:string,user_t
   this.users.set(data.user_id,
     { 
     fcm_token: data.fcm_token,
-    user_type:data.user_type
+    type:data.user_type
 
   });
 
