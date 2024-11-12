@@ -39,7 +39,8 @@ export class LocationGateway
       if(this.users.get(data.user_id)){
          let user=this.users.get(data.user_id)
           user.lat=data.lat
-          user.lng=data.lng
+          user.lng=data.lng,
+          user.client_id=client.id
           //user.status=data.status
         }
       else{
