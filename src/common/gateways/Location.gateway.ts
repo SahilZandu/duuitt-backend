@@ -196,15 +196,16 @@ disconnect(@MessageBody() data: {user_id: string },){
      lat2=this.users.get(data.customer_id).lat;
      lng2=this.users.get(data.customer_id).lng;
      let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
-     this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',
+     this.server.to(this.users.get(data.rider_id).client_id).emit('getremainingdistance',
      {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
           }  
-  
   else{
      lat2=this.users.get(data.rider_id).lat;
      lng2=this.users.get(data.rider_id).lng;
+    //  console.log(data,lat2,lng2);
      let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
-     this.server.to(this.users.get(data.rider_id).client_id).emit('getremainingdistance',{data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
+     console.log("remaining-diatance-----",remaining_distance,this.users.get(data.customer_id));
+     this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',{data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
   }
  }  
 
