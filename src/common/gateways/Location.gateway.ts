@@ -88,17 +88,18 @@ export class LocationGateway
               return rider;
             } 
          }
-      ).map(([id, rider]) => {
-          
-          return {
-              geo_location:{lat:rider.lat,lng:rider.lng},
-              rider_id:rider.iser_id
-            }
-      });
+      ).map(([id, rider]) => rider);
       try{
         this.server.emit('testevent',{data:0,users:{"all_users":
           Array.from(this.users.values())}})
-       let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
+          const transformedData = nearbyRiders.map(item => ({
+            geo_location: {
+              lat: item.lat,
+              lng: item.lng
+            },
+            rider_id: item.user_id
+          }));
+       let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
        const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
     //    const newData = new this.testModel({
     //     feedback:tokens//rider.toString(),
