@@ -81,14 +81,17 @@ export class CommonService{
                 email:"$rider.email",
                 phone:"$rider.phone",
                 current_location:"$rider.current_location",
-                profile_pic:"$rider.profile_pic"  
+                profile_pic:"$rider.profile_pic",
+                geo_location:"$rider.geo_location"  
             },
             customer: {
               _id: "$customer._id",   
               name: "$customer.name",
               email:"$customer.email",
               phone:"$customer.phone",
-              profile_pic:"$customer.profile_pic"  
+              profile_pic:"$customer.profile_pic",
+              geo_location:"$customer.geo_location" 
+                
           }
             }
           }
