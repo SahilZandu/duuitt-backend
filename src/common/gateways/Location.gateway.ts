@@ -40,7 +40,7 @@ export class LocationGateway
          let user=this.users.get(data.user_id)
           user.lat=data.lat
           user.lng=data.lng
-          user.status=data.status
+          //user.status=data.status
         }
       else{
         this.users.set(data.user_id,
@@ -55,22 +55,26 @@ export class LocationGateway
           tracking_id:[],
         });
       }  
-
-
          this.server.emit('testevent',{data:0,users:
            Array.from(this.users.values())})
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
       
     }
+
+    @SubscribeMessage('update-user-type')
+    async updateUserType(@MessageBody() data: { lat: string; lng: string; user_id: string,user_type }){
+      
+       let udata= this.users.get(data.user_id);
+         udata.user_type=data.user_type 
+      }
+
+
   @SubscribeMessage('find-nearby-riders')
   async handleFindNearbyRiders(
     @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string },
   ){
-    // let user= this.users.get(data.user_id);
-    //  user.tracking_id.push({"rider_id":"",order_id:data.order_id})
     const { lat, lng, user_id } = data;
-
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
@@ -82,14 +86,14 @@ export class LocationGateway
       try{
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
        const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
-       const newData = new this.testModel({
-        feedback:tokens//rider.toString(),
-     });
-     newData.save();   
-     const newData1 = new this.testModel({
-      feedback:riders//rider.toString(),
-   });
-   newData1.save();   
+  //      const newData = new this.testModel({
+  //       feedback:tokens//rider.toString(),
+  //    });
+  //    newData.save();   
+  //    const newData1 = new this.testModel({
+  //     feedback:riders//rider.toString(),
+  //  });
+  //  newData1.save();   
        const response = await this.firebaseRider.messaging().sendEachForMulticast({
             notification: {
               title: 'New Order Available',
@@ -99,6 +103,7 @@ export class LocationGateway
             tokens,
             //data: payload.data, // Optional additional data
           });
+      console.log(response);     
 
   try{
       const newData = new this.testModel({
@@ -168,6 +173,8 @@ export class LocationGateway
 @SubscribeMessage('remove-user')
 disconnect(@MessageBody() data: {user_id: string },){
   this.users.delete(data.user_id)
+  this.server.emit('testevent',{data:0,users:
+    Array.from(this.users.values())})
 }
   private haversineDistance(lat1: string, lon1: string, lat2: string, lon2: string): number {
     const R = 6371; // Radius of the Earth in km
@@ -262,6 +269,7 @@ async updateFcmToken(@MessageBody() data:{user_id:string,fcm_token:string}){
   });
 
 }
+
 
 
 //@SubscribeMessage('update-rider-status')   

@@ -28,6 +28,15 @@ export class FirebaseModule {
       //     }),
       //   },'admin_rider');
       // },
+      // useFactory: () => {
+      //   return admin_rider.initializeApp({
+      //     credential: admin_rider.credential.cert({
+      //       projectId: "duuittriderapp",//riderConfig.project_id,
+      //       clientEmail:"firebase-adminsdk-z86q1@duuittriderapp.iam.gserviceaccount.com",//riderConfig.client_email,
+      //       privateKey:"-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDolbmeNBpzryA4\nUtwKRUU1sh+WYNaKnNrOHRmTh5cNntrdk4SjAmETzEWG1Xeru2VYFUb5JlzlLheV\nz4oFuCWQufyJTZw3UXslxfh17/ggv1IwEqxWjecWMtvrdaVhmZRg5e0hbW6VQCi+\nBpXTvtoP/zB1WIKKeSNUVYBhqJ71PBAA1FOwNLt3DN9H3R5c2sWaCT0mExcbae55\nAklLG8IIADPGs09clqYD1rFZjEVDmsGwYL6xiLg/gnJ8rUPPsimqz3UKGJKgD2+a\nCgtNu/5iWcsow0YF+9bOoo1xNQbsRvFns9lgfb1BdMhtkv2T2GTJR8V0Q8RwJWfl\ncnT+HNJ/AgMBAAECggEAHEBHjiRlDCU7BCxoZuT4HagXtyPnG2onF78oIqfnHLPt\ngNmQ1F4PHaED1vdp9FWsXzEicFQNF5dsLPnLGZu/EF/PAXyIW53NmA5+ehDeclfa\n61TxUwgkiClAVk7xejP19nknPxa0RnPHHyHcpB48DZJhN/e6z4gcVvuVvwcE2+Om\n+X4UcUlefw68MUtCZPW+tQKqXvUCBxJ+KG8pRg0jqIsL1P3QxeukfbL7sUzahsmJ\n8/OsjmdxeUS9fJXh0FTAvY+Meawv3UDIOQy7Zf7e+nTuBhiZJyFqbDqHyudxIHOL\njrPwh+lCAMELpZC6YbOyZWsgOea9HnxGfiCBVq6F6QKBgQD9gUQK+OiQ1ml9jYNl\npueZYBsvxx6aw4VHdSxnTa0X2MycPEWtpAIESWaygpu6W/ONw8Boi5oDWRax+s9K\nntr6BBArT1mp/g6F/i9ywcIifVSSOabbXyRLDOpQ8+lgwOwrCWy72xGBOFliurcY\n3PNTN5pxgrXVnmjuIxvcBKGG9wKBgQDq37+wLNPuiomljMRWgcBv2RZ6yYh7HmSC\nIZaST0uWwS4ENDzrMj1voUYpDhMJ2N/DLQlJVJQq4kP6vINJ82ILo7cJwi9uXfeJ\n/XUOYqSv8GhWHgbYnIAvU+YgTesG7Cg0dLVplN2lLadnWe2IwjZQjF7CZFzHDDhq\nkTc+bOuGuQKBgEp0HLfcQvHHB1SIq36/dmXlhBaUNLjfk9VY5KGyfpPyaKW6Tfyh\nnrYDmNX05iflubJ5O5l45tL052V+dENGRKoJZ3ZQ59S1eS6BaQ4bOhlHFf+cTxU+\n7DneoTMFcBWqk7JQIk9KF+oL0rTcgcobmptmSUXtTdpfnBHU3enQsmAhAoGBAJcF\n4B/L80oC0pcceHKXY8GHeSjixVtFI6N5LXROgHAjLw+M907UMyTAMnjbj+pZBShe\noQYB2HPqoYNsC49Va8nILz2bGxyAV1bnHoltbC+lCbG2BPjrSJEmBWboMyN0XjW8\nhZmqGwrG3ElcTZwOJRaN67BbEDz84pnDXh5JsvghAoGBAJEUaVCM/oUpgszWm4k5\ne/OmXNrYeQV7tw63QTowLwy8Myz1YFFSfmoRxZiazo7znTe34eYUGWijAztyc8Tm\nItbB7EwFGPlUcBaRULLdxX3REHL+l1mDkyU3sc1RHZl387TEbHxf2scF2gFQlzsT\nRgq5fzg2npmarVMUJRR9K+XG\n-----END PRIVATE KEY-----\n".replace(/\\n/g, '\n'),
+      //     }),
+      //   },'admin_rider');
+      // },
     };
 
     const customerProvider = {
