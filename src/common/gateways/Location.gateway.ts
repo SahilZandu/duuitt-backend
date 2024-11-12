@@ -88,12 +88,12 @@ export class LocationGateway
           Array.from(this.users.values())}})
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
        const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
-       const newData = new this.testModel({
-        feedback:tokens//rider.toString(),
-     });
-     newData.save();   
+    //    const newData = new this.testModel({
+    //     feedback:tokens//rider.toString(),
+    //  });
+    //  newData.save();   
      const newData1 = new this.testModel({
-      feedback:riders//rider.toString(),
+      feedback:"finf nearby rider "//riders//rider.toString(),
    });
    newData1.save();   
        const response = await this.firebaseRider.messaging().sendEachForMulticast({
@@ -109,7 +109,7 @@ export class LocationGateway
 
   try{
       const newData = new this.testModel({
-            feedback:response//rider.toString()
+            feedback:"after hitting the notification"//rider.toString()
          });
          newData.save();
   }
