@@ -82,7 +82,7 @@ export class CommonService{
                 phone:"$rider.phone",
                 current_location:"$rider.current_location",
                 profile_pic:"$rider.profile_pic",
-                geo_location:"$rider.geo_location"  
+                geo_location:"$rider.current_location"  
             },
             customer: {
               _id: "$customer._id",   

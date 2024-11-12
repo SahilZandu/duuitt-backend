@@ -354,7 +354,7 @@ export class ParcelService {
           phone:"$rider.phone",
           availability_status:"$rider.availability_status",
           profile_pic:"$rider.profile_pic",
-          geo_location:"$rider.geo_location" 
+          geo_location:"$rider.current_location" 
       },
       customer: {
         _id: "$customer._id",   
@@ -420,6 +420,8 @@ async findRiderInRange(findRiderDto){
         data?.geo_location?.lat ? data.geo_location.lat:0,
         data?.geo_location?.lng?data.geo_location.lng:0
       );
+
+      
        distance=Number(distance)
         let d="";
         d=(distance/1000).toFixed(2)
@@ -437,7 +439,20 @@ async findRiderInRange(findRiderDto){
  
 }
 
-
+haversineDistance(lat1: string, lon1: string, lat2: string, lon2: string): number {
+  const R = 6371; // Radius of the Earth in km
+  const dLat = this.toRadians(Number(lat2) - Number(lat1));
+  const dLon = this.toRadians(Number(lon2) - Number(lon1));
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(this.toRadians(Number(lat1))) * Math.cos(this.toRadians(Number(lat2))) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c; // Distance in km
+}
+toRadians(degrees: number): number {
+  return degrees * (Math.PI / 180);
+}
 async OrderInProcess(user){
  
   if(user.user_type=='customer'){
