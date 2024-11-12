@@ -428,7 +428,7 @@ async findRiderInRange(findRiderDto){
        if(dst<=5 && dst!=null){
         return {"rider_id":data._id,
 
-        "geo_location":data.geo_location?data.geo_location:{lat:null,lng:null}
+        "geo_location":data.current_location?data.current_location:{lat:null,lng:null}
       }
        }
       
