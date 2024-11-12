@@ -202,7 +202,9 @@ disconnect(@MessageBody() data: {user_id: string },){
       const newData = new this.testModel({
         feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
      });
-     newData.save();      
+     newData.save();     
+     this.server.emit('testevent',{data:0,users:
+      Array.from(this.users.values())}) 
     }  
    else{
       lat2=this.users.get(data.rider_id).lat;
@@ -220,13 +222,16 @@ disconnect(@MessageBody() data: {user_id: string },){
         feedback:"output for customer-----"+d//rider.toString(),
      });
      newData1.save();
+     this.server.emit('testevent',{data:0,users:
+      Array.from(this.users.values())})
       }
   }
   catch(err){
     const newData = new this.testModel({
       feedback:err//rider.toString(),
    });
-   newData.save();   
+   newData.save();  
+   this.server.emit('testevent',{data:0,users:err}) 
 
   }
 
