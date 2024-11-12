@@ -40,7 +40,8 @@ export class LocationGateway
          let user=this.users.get(data.user_id)
           user.lat=data.lat
           user.lng=data.lng,
-          user.client_id=client.id
+          user.client_id=client.id,
+          user.user_id=data.user_id
           //user.status=data.status
         }
       else{
@@ -87,7 +88,13 @@ export class LocationGateway
               return rider;
             } 
          }
-      ).map(([id, rider]) => rider);
+      ).map(([id, rider]) => {
+          
+          return {
+              geo_location:{lat:rider.lat,lng:rider.lng},
+              rider_id:rider.iser_id
+            }
+      });
       try{
         this.server.emit('testevent',{data:0,users:{"all_users":
           Array.from(this.users.values())}})
