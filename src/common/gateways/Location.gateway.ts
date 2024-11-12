@@ -206,6 +206,10 @@ disconnect(@MessageBody() data: {user_id: string },){
      //  console.log(data,lat2,lng2);
       let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
       console.log("remaining-diatance-----",remaining_distance,this.users.get(data.customer_id));
+      const newData = new this.testModel({
+        feedback:remaining_distance//rider.toString(),
+     });
+     newData.save();
       this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',{
        data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
    }
