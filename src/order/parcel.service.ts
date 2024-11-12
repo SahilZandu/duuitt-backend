@@ -422,10 +422,10 @@ async findRiderInRange(findRiderDto){
       //   data?.geo_location?.lng?data.geo_location.lng:0
       // );
      let dst= this.haversineDistance(findRiderDto.geo_location.lat,findRiderDto.geo_location.lng,
-        data?.geo_location?.lat ? data.geo_location.lat:"0",
-        data?.geo_location?.lng?data.geo_location.lng:"0"
+        data?.current_location?.lat ? data.current_location.lat:"0",
+        data?.current_location?.lng?data.current_location.lng:"0"
       );
-       if(dst<=5){
+       if(dst<=5 && dst!=null){
         return {"rider_id":data._id,
 
         "geo_location":data.geo_location?data.geo_location:{lat:null,lng:null}
