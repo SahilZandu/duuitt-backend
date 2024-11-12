@@ -214,9 +214,13 @@ disconnect(@MessageBody() data: {user_id: string },){
         feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
      });
      newData.save();
-      this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',{
+      let d=this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',{
        data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
-   }
+       const newData1 = new this.testModel({
+        feedback:"output for customer-----"+d//rider.toString(),
+     });
+     newData1.save();
+      }
   }
   catch(err){
     const newData = new this.testModel({
