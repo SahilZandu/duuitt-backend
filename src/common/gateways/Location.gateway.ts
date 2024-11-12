@@ -31,7 +31,7 @@ export class LocationGateway
     console.log("disconnected")
   }
   @SubscribeMessage('update-location')
-  async handleUpdateLocation(
+   handleUpdateLocation(
     @MessageBody() data: { lat: string, lng: string; fcm_token: string,user_id:string ,
       user_type:string, status:string},
     @ConnectedSocket() client: Socket,
@@ -78,12 +78,14 @@ export class LocationGateway
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-            if(rider.type=='rider'){
+            if(rider.type=='rider' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               return rider;
             } 
          }
       ).map(([id, rider]) => rider);
       try{
+        this.server.emit('testevent',{data:0,users:{"all_users":
+          Array.from(this.users.values())}})
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: nearbyRiders });
        const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
        const newData = new this.testModel({
@@ -260,13 +262,11 @@ async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:
 }
 
 @SubscribeMessage('update-fcm-token')
-async updateFcmToken(@MessageBody() data:{user_id:string,fcm_token:string,user_type:string}){
-
+ updateFcmToken(@MessageBody() data:{user_id:string,fcm_token:string,user_type:string}){
   this.users.set(data.user_id,
     { 
     fcm_token: data.fcm_token,
     type:data.user_type
-
   });
 
 }
