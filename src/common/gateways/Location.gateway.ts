@@ -78,7 +78,7 @@ export class LocationGateway
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-            if(rider.type=='rider' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+            if(rider.type=='rider'){
               return rider;
             } 
          }
