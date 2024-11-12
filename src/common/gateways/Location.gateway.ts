@@ -199,7 +199,11 @@ disconnect(@MessageBody() data: {user_id: string },){
       let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
       this.server.to(this.users.get(data.rider_id).client_id).emit('getremainingdistance',
       {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
-           }  
+      const newData = new this.testModel({
+        feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
+     });
+     newData.save();      
+    }  
    else{
       lat2=this.users.get(data.rider_id).lat;
       lng2=this.users.get(data.rider_id).lng;
@@ -207,7 +211,7 @@ disconnect(@MessageBody() data: {user_id: string },){
       let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
       console.log("remaining-diatance-----",remaining_distance,this.users.get(data.customer_id));
       const newData = new this.testModel({
-        feedback:remaining_distance//rider.toString(),
+        feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
      });
      newData.save();
       this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',{
