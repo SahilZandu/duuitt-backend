@@ -260,11 +260,12 @@ async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:
 }
 
 @SubscribeMessage('update-fcm-token')
-async updateFcmToken(@MessageBody() data:{user_id:string,fcm_token:string}){
+async updateFcmToken(@MessageBody() data:{user_id:string,fcm_token:string,user_type:string}){
 
   this.users.set(data.user_id,
     { 
     fcm_token: data.fcm_token,
+    user_type:data.user_type
 
   });
 
