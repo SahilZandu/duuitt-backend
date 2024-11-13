@@ -187,6 +187,11 @@ export class OrderController {
        obj.statusCode=400
        return obj
       } 
+      if(data=='ALREADY_ACCEPTED'){
+        obj.message="Order already accepted by another rider"
+        obj.statusCode=400
+        return obj
+      }
       obj.data=data
       return obj
     }

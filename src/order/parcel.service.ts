@@ -297,7 +297,9 @@ export class ParcelService {
     {
       new:true
     });
-
+    if(!u){
+       return 'ALREADY_ACCEPTED'
+    }
     let riderAvailableDto=new RiderAvailableDto();
     riderAvailableDto.availability_status='occupied'
     let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
@@ -385,7 +387,6 @@ export class ParcelService {
   }
   /*****Update Order Status by Rider and Customer********** */
   async UpdateOrderStatus(updateParcelOrderDto,user){
-     console.log("user",user,updateParcelOrderDto)
     if(updateParcelOrderDto.status=='rejected'){
       let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
       {$addToSet: { "rejected_by_riders": user.id }},{new:true})
@@ -395,11 +396,19 @@ export class ParcelService {
       return rider
       }
       if(user.user_type=='customer' && updateParcelOrderDto.status=='deleted'){
-        console.log("hello");
         let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
         status:{$in:["pending","find-rider"]}  
         },
         {"status":"deleted"},{new:true})
+        // var message:any = {
+        //   notification: {
+        //     title: 'Order cancelled',
+        //     body:"Your order cancelled by user" ,
+        //     //"notification_data":JSON.stringify(ndata)
+        //   },
+        //   token:data2.fcm_token,
+        //   data:{ route:"home"},
+        // };
         return data
       }
    }  
