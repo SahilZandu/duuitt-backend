@@ -383,7 +383,9 @@ export class ParcelService {
     await this.firebaseCustomer.messaging().send(message);
     return data?data[0]:u
   }
+  /*****Update Order Status by Rider and Customer********** */
   async UpdateOrderStatus(updateParcelOrderDto,user){
+     console.log("user",user,updateParcelOrderDto)
     if(updateParcelOrderDto.status=='rejected'){
       let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
       {$addToSet: { "rejected_by_riders": user.id }},{new:true})
@@ -391,6 +393,14 @@ export class ParcelService {
       riderAvailableDto.availability_status='available'
      let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
       return rider
+      }
+      if(user.user_type=='customer' && updateParcelOrderDto.status=='deleted'){
+        console.log("hello");
+        let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+        status:{$in:["pending","find-rider"]}  
+        },
+        {"status":"deleted"},{new:true})
+        return data
       }
    }  
 async getRemainingDistence(lat1,lng1,lat2,lng2){

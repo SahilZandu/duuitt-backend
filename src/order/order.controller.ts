@@ -151,15 +151,16 @@ export class OrderController {
      }
   }
   @Post('/update-order-status/')
-  @Roles(Role.RIDER)
-  @UseGuards(RolesGuard)
+  // @Roles(Role.RIDER)
+  // @Roles(Role.CUSTOMER)
+  // @UseGuards(RolesGuard)
   async UpdateOrderStatus(@Body() updateParcelOrderDto:RiderAcceptOrderDto,@Req() request:any){
      try{
          let data= await this.parcelService.UpdateOrderStatus(updateParcelOrderDto,request.user); 
          return {
-            statusCode:200,
+            statusCode:data?200:400,
             "status":"success",
-            message:"Parcel order's status updated",
+            message:data?"Parcel order's status updated":"Order status not updated",
             data:data
          }
         }
@@ -441,6 +442,7 @@ export class OrderController {
         return _500_error
       }
     }
+  /******Update Parcel price  by user *** */  
   @Post('/update-parcel-price')
   async updateParcelPrice(@Body() body:any, @Req() req:any){
     try{
@@ -480,6 +482,7 @@ export class OrderController {
       return _500_error
     }
   }
+  /****Order cancelled by riders**** */
   @Post('cancelled-by-riders')
   async OrderCancelledByRiders(@Req() request:any,@Body() cancelOrderDto: CancelOrderDto){
     try{
