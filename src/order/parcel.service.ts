@@ -395,6 +395,13 @@ export class ParcelService {
      let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
       return rider
       }
+      if(user.user_type=='customer' && updateParcelOrderDto.status=='pending'){
+        let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+        status:{$in:["find-rider"]}  
+        },
+        {"status":"pending"},{new:true})
+        return data
+      }
       if(user.user_type=='customer' && updateParcelOrderDto.status=='deleted'){
         let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
         status:{$in:["pending","find-rider"]}  
