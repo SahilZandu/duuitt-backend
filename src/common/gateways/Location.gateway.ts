@@ -57,12 +57,12 @@ export class LocationGateway
           tracking_id:[],
         });
       }  
-         this.server.emit('testevent',{data:0,users:
-           Array.from(this.users.values())})
-           const newData = new this.testModel({
-            feedback:Array.from(this.users.values())//rider.toString(),
-         });
-         newData.save();    
+        //  this.server.emit('testevent',{data:0,users:
+        //    Array.from(this.users.values())})
+        //    const newData = new this.testModel({
+        //     feedback:Array.from(this.users.values())//rider.toString(),
+        //  });
+        //  newData.save();    
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
       
@@ -105,10 +105,10 @@ export class LocationGateway
     //     feedback:tokens//rider.toString(),
     //  });
     //  newData.save();   
-     const newData1 = new this.testModel({
-      feedback:"finf nearby rider "//riders//rider.toString(),
-   });
-   newData1.save();   
+  //    const newData1 = new this.testModel({
+  //     feedback:"finf nearby rider "//riders//rider.toString(),
+  //  });
+  //  newData1.save();   
        const response = await this.firebaseRider.messaging().sendEachForMulticast({
             notification: {
               title: 'New Order Available',
@@ -118,21 +118,21 @@ export class LocationGateway
             tokens,
             //data: payload.data, // Optional additional data
           });
-      console.log(response);     
+      // console.log(response);     
 
   try{
-      const newData = new this.testModel({
-            feedback:"after hitting the notification"//rider.toString()
-         });
-         newData.save();
+      // const newData = new this.testModel({
+      //       feedback:"after hitting the notification"//rider.toString()
+      //    });
+      //    newData.save();
   }
   catch(err){
-    const newData = new this.testModel({
-      feedback:err//rider.toString()
-   });
-   newData.save();
+  //   const newData = new this.testModel({
+  //     feedback:err//rider.toString()
+  //  });
+  //  newData.save();
   }
-      console.log(response);
+      // console.log(response);
     //    nearbyRiders.map((rider)=>{
     //       rider.route="homeRefresh"
     //       const message = {
@@ -175,11 +175,11 @@ export class LocationGateway
     //     })
       }
       catch(err){
-  console.log("hello",err);
-  const newData = new this.testModel({
-    feedback:err//rider.toString()
- });
- newData.save();
+  // console.log("hello",err);
+//   const newData = new this.testModel({
+//     feedback:err//rider.toString()
+//  });
+//  newData.save();
       }
     }
   private toRadians(degrees: number): number {
@@ -212,39 +212,39 @@ disconnect(@MessageBody() data: {user_id: string },){
       let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
       this.server.to(this.users.get(data.rider_id).client_id).emit('getremainingdistance',
       {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
-      const newData = new this.testModel({
-        feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
-     });
-     newData.save();     
-     this.server.emit('testevent',{data:0,users:
-      Array.from(this.users.values())}) 
+    //   const newData = new this.testModel({
+    //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
+    //  });
+    //  newData.save();     
+    //  this.server.emit('testevent',{data:0,users:
+    //   Array.from(this.users.values())}) 
     }  
    else{
       lat2=this.users.get(data.rider_id).lat;
       lng2=this.users.get(data.rider_id).lng;
      //  console.log(data,lat2,lng2);
       let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
-      console.log("remaining-diatance-----",remaining_distance,this.users.get(data.customer_id));
-      const newData = new this.testModel({
-        feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
-     });
-     newData.save();
+    //   console.log("remaining-diatance-----",remaining_distance,this.users.get(data.customer_id));
+    //   const newData = new this.testModel({
+    //     feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
+    //  });
+    //  newData.save();
       let d=this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',{
        data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
-       const newData1 = new this.testModel({
-        feedback:"output for customer-----"+d//rider.toString(),
-     });
-     newData1.save();
-     this.server.emit('testevent',{data:0,users:
-      Array.from(this.users.values())})
+    //    const newData1 = new this.testModel({
+    //     feedback:"output for customer-----"+d//rider.toString(),
+    //  });
+    //  newData1.save();
+    //  this.server.emit('testevent',{data:0,users:
+    //   Array.from(this.users.values())})
       }
   }
   catch(err){
-    const newData = new this.testModel({
-      feedback:err//rider.toString(),
-   });
-   newData.save();  
-   this.server.emit('testevent',{data:0,users:err}) 
+  //   const newData = new this.testModel({
+  //     feedback:err//rider.toString(),
+  //  });
+  //  newData.save();  
+  //  this.server.emit('testevent',{data:0,users:err}) 
 
   }
 
