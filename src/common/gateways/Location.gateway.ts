@@ -87,10 +87,10 @@ export class LocationGateway
           rider.tracking_id = rider.tracking_id.filter(id => id !== data.order_id);
         }
       });
-          const newData = new this.testModel({
-            feedback:{"after removing order in case of refesh":Array.from(this.users.values())}//rider.toString()
-         });
-         newData.save();           
+      let d= new this.testModel({
+         feedback:{"after removing tracking id --":Array.from(this.users.entries())}
+      })
+      d.save()
       }
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
@@ -108,10 +108,6 @@ export class LocationGateway
             },
             rider_id: item.user_id
           }));
-          const newData1 = new this.testModel({
-            feedback:{"nearby riders":nearbyRiders}//rider.toString()
-         });
-         newData1.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
        let d = nearbyRiders.map((item)=>{
           if(!item.tracking_id.includes(data.order_id)){
@@ -119,91 +115,10 @@ export class LocationGateway
             return item;
           }
         })
-        const newData = new this.testModel({
-          feedback:{"notifications send to these riders":d}//rider.toString()
-       });
-       newData.save();
         this.sendNotificationsToRiders(d);
-       //       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
-    //    const newData = new this.testModel({
-    //     feedback:tokens//rider.toString(),
-    //  });
-    //  newData.save();   
-  //    const newData1 = new this.testModel({
-  //     feedback:"finf nearby rider "//riders//rider.toString(),
-  //  });
-  //  newData1.save();   
-      //  const response = await this.firebaseRider.messaging().sendEachForMulticast({
-      //       notification: {
-      //         title: 'New Order Available',
-      //         body: 'You have a new order to pick up. Please check the details in your rider dashboard',
-      //       },
-      //       data:{"route":"homeRefresh"},
-      //       tokens,
-      //       //data: payload.data, // Optional additional data
-      //     });
-      // console.log(response);     
 
-  try{
-      // const newData = new this.testModel({
-      //       feedback:"after hitting the notification"//rider.toString()
-      //    });
-      //    newData.save();
-  }
-  catch(err){
-  //   const newData = new this.testModel({
-  //     feedback:err//rider.toString()
-  //  });
-  //  newData.save();
-  }
-      // console.log(response);
-    //    nearbyRiders.map((rider)=>{
-    //       rider.route="homeRefresh"
-    //       const message = {
-    //         notification: {
-    //           title: 'New Order Available',
-    //           body: 'You have a new order to pick up. Please check the details in your rider dashboard',
-    //         },
-    //         token:rider.token,//"dBq3JpYUKYcJ74uC9TkAdq:APA91bGx9BR4iIFtaLY4_o4FCd7DFdT5NiHmwAlUexiitRahI2nx_tiKA47DbhS83wXRPLcSXdHlgFO9mq9E2kHTPZkbAASWMM1YInYSTeh0Si09LT1dJdg",
-    //         data:{"notification_data":JSON.stringify(rider)},
-    //       }; 
-    //     //   const newData = new this.testModel({
-    //     //     feedback:"hello"//rider.toString()
-    //     //  });
-    //      //newData.save();
-    //       if(rider.fcm_token || 1==1){
-    // //   try{
-    // //   this.firebaseRider.messaging().send(message)
-    // //   .then((data)=>{
-    // //     const newData = new this.testModel({
-    // //       feedback:data
-    // //   });
-    // //   newData.save();
-    // //   }).catch((err)=>{
-    // //     const newData = new this.testModel({
-    // //       feedback:err
-    // //   });
-    // //   newData.save();
-    // //   });
-    // // }
-    // // catch(err){
-    // //   let data=err.toString();
-    // //   const newData = new this.testModel({
-    // //     feedback:err
-    // //   });
-    // //   newData.save();
-    // // }
-            
-
-    //       }
-    //     })
       }
       catch(err){
-  // console.log("hello",err);
-//   const newData = new this.testModel({
-//     feedback:err//rider.toString()
-//  });
-//  newData.save();
       }
     }
    private async  sendNotificationsToRiders(riders: Array<any>) {
@@ -220,17 +135,8 @@ export class LocationGateway
           };
           try {
             let d = await this.firebaseRider.messaging().send(message);
-    const newData = new this.testModel({
-      feedback:d//rider.toString()
-   });
-   newData.save();
-  
+   
           } catch (err) {
-            let d = await this.firebaseRider.messaging().send(message);
-    const newData = new this.testModel({
-      feedback:err//rider.toString()
-   });
-   newData.save();
           }
         }
       });
