@@ -82,11 +82,11 @@ export class LocationGateway
   ){
     const { lat, lng, user_id } = data;
     if(data.refresh=='refresh'){
-       let user=this.users.get(data.user_id)
-           let index=user.tracking_id.indexOf(data.order_id)
-           if (index !== -1) {
-            user.tracking_id.splice(index, 1);  // Remove 1 item at that index
-          }
+      this.users.forEach((rider, user_id) => {
+        if (rider.tracking_id.includes(data.order_id)) {
+          rider.tracking_id = rider.tracking_id.filter(id => id !== data.order_id);
+        }
+      });
           const newData = new this.testModel({
             feedback:{"after removing order in case of refesh":Array.from(this.users.values())}//rider.toString()
          });
