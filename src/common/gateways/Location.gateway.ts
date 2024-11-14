@@ -95,7 +95,7 @@ export class LocationGateway
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-            if(rider.type=='rider' &&  this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+            if(rider.type=='rider' && rider.status=='available' && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               return rider;
             } 
          }
@@ -373,14 +373,20 @@ async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:
   });
 
 }
+@SubscribeMessage('update-rider-status')   
+updateRiderStatus(@MessageBody() data:{user_id:string,status:string}){
+  let user=this.users.get(data.user_id)
+  if(data.status=='available'){
+    if(user.tracking_id.length==0){
+        user.status='available'
+    }
+  }
+  else{
+     user.status='occupied'
+  }
+}
 
 
-
-
-
-
-//@SubscribeMessage('update-rider-status')   
-   
 
 }
 
