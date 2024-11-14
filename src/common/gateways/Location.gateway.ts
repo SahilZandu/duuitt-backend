@@ -111,8 +111,12 @@ export class LocationGateway
               token:item.fcm_token,
               data:{"route":"homeRefresh"},
             };
-              this.firebaseRider.messaging().send(message);
-              item.tracking_id.push(data.order_id);
+            let d=  this.firebaseRider.messaging().send(message);
+               const newData = new this.testModel({
+            feedback:d
+         });
+         newData.save();  
+            item.tracking_id.push(data.order_id);
           }
 
         })
