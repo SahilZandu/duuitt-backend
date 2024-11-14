@@ -87,10 +87,10 @@ export class LocationGateway
           rider.tracking_id = rider.tracking_id.filter(id => id !== data.order_id);
         }
       });
-          const newData = new this.testModel({
-            feedback:{"after removing order in case of refesh":Array.from(this.users.values())}//rider.toString()
-         });
-         newData.save();           
+        //   const newData = new this.testModel({
+        //     feedback:{"after removing order in case of refesh":Array.from(this.users.values())}//rider.toString()
+        //  });
+        //  newData.save();           
       }
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
@@ -108,10 +108,10 @@ export class LocationGateway
             },
             rider_id: item.user_id
           }));
-          const newData1 = new this.testModel({
-            feedback:{"nearby riders":nearbyRiders}//rider.toString()
-         });
-         newData1.save();
+        //   const newData1 = new this.testModel({
+        //     feedback:{"nearby riders":nearbyRiders}//rider.toString()
+        //  });
+        //  newData1.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
        let d = nearbyRiders.map((item)=>{
           if(!item.tracking_id.includes(data.order_id)){
@@ -119,10 +119,10 @@ export class LocationGateway
             return item;
           }
         })
-        const newData = new this.testModel({
-          feedback:{"notifications send to these riders":d}//rider.toString()
-       });
-       newData.save();
+      //   const newData = new this.testModel({
+      //     feedback:{"notifications send to these riders":d}//rider.toString()
+      //  });
+      //  newData.save();
         this.sendNotificationsToRiders(d);
        //       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
     //    const newData = new this.testModel({
@@ -220,17 +220,17 @@ export class LocationGateway
           };
           try {
             let d = await this.firebaseRider.messaging().send(message);
-    const newData = new this.testModel({
-      feedback:d//rider.toString()
-   });
-   newData.save();
+  //   const newData = new this.testModel({
+  //     feedback:d//rider.toString()
+  //  });
+  //  newData.save();
   
           } catch (err) {
-            let d = await this.firebaseRider.messaging().send(message);
-    const newData = new this.testModel({
-      feedback:err//rider.toString()
-   });
-   newData.save();
+  //           let d = await this.firebaseRider.messaging().send(message);
+  //   const newData = new this.testModel({
+  //     feedback:err//rider.toString()
+  //  });
+  //  newData.save();
           }
         }
       });
