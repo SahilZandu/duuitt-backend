@@ -118,9 +118,7 @@ export class LocationGateway
             item.tracking_id.push(data.order_id);
             return item;
           }
-          
         })
- 
         const newData = new this.testModel({
           feedback:{"notifications send to these riders":d}//rider.toString()
        });
@@ -210,33 +208,32 @@ export class LocationGateway
     }
    private async  sendNotificationsToRiders(riders: Array<any>) {
       const notificationPromises = riders.map(async (item) => {
-        var message: any = {
-          notification: {
-              title: 'New Order Available',
-              body: 'You have a new order to pick up. Please check the details in your rider dashboard',
-
-          },
-          token: item.fcm_token,
-          data: { "route": "homeRefresh" },
-        };
-    
-        try {
-          let d = await this.firebaseRider.messaging().send(message);
-  const newData = new this.testModel({
-    feedback:d//rider.toString()
- });
- newData.save();
-
-        } catch (err) {
-          let d = await this.firebaseRider.messaging().send(message);
-  const newData = new this.testModel({
-    feedback:err//rider.toString()
- });
- newData.save();
+        if(item){
+          var message: any = {
+            notification: {
+                title: 'New Order Available',
+                body: 'You have a new order to pick up. Please check the details in your rider dashboard',
+  
+            },
+            token: item.fcm_token,
+            data: { "route": "homeRefresh" },
+          };
+          try {
+            let d = await this.firebaseRider.messaging().send(message);
+    const newData = new this.testModel({
+      feedback:d//rider.toString()
+   });
+   newData.save();
+  
+          } catch (err) {
+            let d = await this.firebaseRider.messaging().send(message);
+    const newData = new this.testModel({
+      feedback:err//rider.toString()
+   });
+   newData.save();
+          }
         }
       });
-    
-      // Wait for all notifications to be sent
       await Promise.all(notificationPromises);
     }
     
