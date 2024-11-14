@@ -90,8 +90,8 @@ export class LocationGateway
          }
       ).map(([id, rider]) => rider);
       try{
-        this.server.emit('testevent',{data:0,users:{"all_users":
-          Array.from(this.users.values())}})
+        // this.server.emit('testevent',{data:0,users:{"all_users":
+        //   Array.from(this.users.values())}})
           const transformedData = nearbyRiders.map(item => ({
             geo_location: {
               lat: item.lat,
@@ -100,7 +100,23 @@ export class LocationGateway
             rider_id: item.user_id
           }));
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
-       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
+        nearbyRiders.map((item)=>{
+          if(!item.tracking_id.includes(data.order_id)){
+            var message:any = {
+              notification: {
+                title: 'Order cancelled',
+                body:"Your order cancelled by user" ,
+                //"notification_data":JSON.stringify(ndata)
+              },
+              token:item.fcm_token,
+              data:{"route":"homeRefresh"},
+            };
+              this.firebaseRider.messaging().send(message);
+              item.tracking_id.push(data.order_id);
+          }
+
+        })
+       //       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
     //    const newData = new this.testModel({
     //     feedback:tokens//rider.toString(),
     //  });
@@ -109,15 +125,15 @@ export class LocationGateway
   //     feedback:"finf nearby rider "//riders//rider.toString(),
   //  });
   //  newData1.save();   
-       const response = await this.firebaseRider.messaging().sendEachForMulticast({
-            notification: {
-              title: 'New Order Available',
-              body: 'You have a new order to pick up. Please check the details in your rider dashboard',
-            },
-            data:{"route":"homeRefresh"},
-            tokens,
-            //data: payload.data, // Optional additional data
-          });
+      //  const response = await this.firebaseRider.messaging().sendEachForMulticast({
+      //       notification: {
+      //         title: 'New Order Available',
+      //         body: 'You have a new order to pick up. Please check the details in your rider dashboard',
+      //       },
+      //       data:{"route":"homeRefresh"},
+      //       tokens,
+      //       //data: payload.data, // Optional additional data
+      //     });
       // console.log(response);     
 
   try{
@@ -312,6 +328,9 @@ async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:
   });
 
 }
+
+
+
 
 
 
