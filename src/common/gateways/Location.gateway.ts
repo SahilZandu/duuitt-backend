@@ -81,6 +81,8 @@ export class LocationGateway
     @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string },
   ){
     const { lat, lng, user_id } = data;
+    this.server.emit('testevent',{data:0,users:{"users":
+          Array.from(this.users.values())}})
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
