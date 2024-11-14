@@ -151,9 +151,9 @@ export class OrderController {
      }
   }
   @Post('/update-order-status/')
-  @Roles(Role.RIDER)
-  @Roles(Role.CUSTOMER)
-  @UseGuards(RolesGuard)
+  // @Roles(Role.RIDER)
+  // @Roles(Role.CUSTOMER)
+  // @UseGuards(RolesGuard)
   async UpdateOrderStatus(@Body() updateParcelOrderDto:RiderAcceptOrderDto,@Req() request:any){
      try{
          let data= await this.parcelService.UpdateOrderStatus(updateParcelOrderDto,request.user); 
