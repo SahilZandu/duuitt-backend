@@ -81,8 +81,6 @@ export class LocationGateway
     @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string },
   ){
     const { lat, lng, user_id } = data;
-    this.server.emit('testevent',{data:0,users:{"users":
-          Array.from(this.users.values())}})
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
@@ -92,8 +90,6 @@ export class LocationGateway
          }
       ).map(([id, rider]) => rider);
       try{
-        this.server.emit('testevent',{data:0,users:{"all_users":
-          Array.from(this.users.values())}})
           const transformedData = nearbyRiders.map(item => ({
             geo_location: {
               lat: item.lat,
@@ -109,8 +105,9 @@ export class LocationGateway
        let d = nearbyRiders.map((item)=>{
           if(!item.tracking_id.includes(data.order_id)){
             item.tracking_id.push(data.order_id);
+            return item;
           }
-          return item;
+          
         })
  
         const newData = new this.testModel({
