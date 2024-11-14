@@ -98,7 +98,7 @@ export class LocationGateway
             rider_id: item.user_id
           }));
           const newData1 = new this.testModel({
-            feedback:nearbyRiders//rider.toString()
+            feedback:{"nearby riders":nearbyRiders}//rider.toString()
          });
          newData1.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
@@ -111,7 +111,7 @@ export class LocationGateway
         })
  
         const newData = new this.testModel({
-          feedback:d//rider.toString()
+          feedback:{"notifications send to these riders":d}//rider.toString()
        });
        newData.save();
         this.sendNotificationsToRiders(d);
