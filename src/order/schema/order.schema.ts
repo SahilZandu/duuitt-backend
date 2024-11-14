@@ -14,13 +14,13 @@ export class Order extends Document {
   @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Customer', required: true })
   customer_id: mongoose.Schema.Types.ObjectId;
 
-  @Prop({ type:{}, required: true })
+  @Prop({ type:{}})
   sender_address:{"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number,
   geo_location:{lat:string,lng:string}
   };
 
 
-  @Prop({ type: {}, required: true })
+  @Prop({ type: {} })
   receiver_address: {"primary_address":string,"custom_address":string,landmark:string,name:string,phone:number,
   geo_location:{lat:string,lng:string}
   };;

@@ -14,16 +14,16 @@ class AddressDto{
    @IsNotEmpty()
    address:string
 
-   @IsNotEmpty()
+   @IsOptional()
    address_detail:string;
    
    @IsOptional()
     landmark?:string
 
-   @IsNotEmpty()
+   @IsOptional()
    name?:string;
 
-   @IsNotEmpty()
+   @IsOptional()
    phone:number
 
   @IsObject()
