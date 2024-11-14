@@ -100,26 +100,18 @@ export class LocationGateway
             rider_id: item.user_id
           }));
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
-        nearbyRiders.map((item)=>{
+       let d = nearbyRiders.map((item)=>{
           if(!item.tracking_id.includes(data.order_id)){
-            var message:any = {
-              notification: {
-                title: 'Order cancelled',
-                body:"Your order cancelled by user" ,
-                //"notification_data":JSON.stringify(ndata)
-              },
-              token:item.fcm_token,
-              data:{"route":"homeRefresh"},
-            };
-            let d=  this.firebaseRider.messaging().send(message);
-               const newData = new this.testModel({
-            feedback:d
-         });
-         newData.save();  
             item.tracking_id.push(data.order_id);
           }
-
+          return item;
         })
+ 
+        const newData = new this.testModel({
+          feedback:d//rider.toString()
+       });
+       newData.save();
+        this.sendNotificationsToRiders(d);
        //       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
     //    const newData = new this.testModel({
     //     feedback:tokens//rider.toString(),
@@ -202,6 +194,44 @@ export class LocationGateway
 //  newData.save();
       }
     }
+   private async  sendNotificationsToRiders(riders: Array<any>) {
+      const notificationPromises = riders.map(async (item) => {
+        var message: any = {
+          notification: {
+              title: 'New Order Available',
+              body: 'You have a new order to pick up. Please check the details in your rider dashboard',
+
+          },
+          token: item.fcm_token,
+          data: { "route": "homeRefresh" },
+        };
+    
+        try {
+          let d = await this.firebaseRider.messaging().send(message);
+  const newData = new this.testModel({
+    feedback:d//rider.toString()
+ });
+ newData.save();
+
+        } catch (err) {
+          let d = await this.firebaseRider.messaging().send(message);
+  const newData = new this.testModel({
+    feedback:err//rider.toString()
+ });
+ newData.save();
+        }
+      });
+    
+      // Wait for all notifications to be sent
+      await Promise.all(notificationPromises);
+    }
+    
+  
+
+
+
+
+    
   private toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);
   }
