@@ -86,7 +86,11 @@ export class LocationGateway
            let index=user.tracking_id.indexOf(data.order_id)
            if (index !== -1) {
             user.tracking_id.splice(index, 1);  // Remove 1 item at that index
-          }           
+          }
+          const newData = new this.testModel({
+            feedback:{"after removing order in case of refesh":Array.from(this.users.values())}//rider.toString()
+         });
+         newData.save();           
       }
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
