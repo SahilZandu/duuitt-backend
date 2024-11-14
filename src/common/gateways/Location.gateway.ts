@@ -92,13 +92,13 @@ export class LocationGateway
       try{
         this.server.emit('testevent',{data:0,users:{"all_users":
           Array.from(this.users.values())}})
-          // const transformedData = nearbyRiders.map(item => ({
-          //   geo_location: {
-          //     lat: item.lat,
-          //     lng: item.lng
-          //   },
-          //   rider_id: item.user_id
-          // }));
+          const transformedData = nearbyRiders.map(item => ({
+            geo_location: {
+              lat: item.lat,
+              lng: item.lng
+            },
+            rider_id: item.user_id
+          }));
           const newData1 = new this.testModel({
             feedback:nearbyRiders//rider.toString()
          });
