@@ -78,9 +78,16 @@ export class LocationGateway
 
   @SubscribeMessage('find-nearby-riders')
   async handleFindNearbyRiders(
-    @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string },
+    @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string,refresh:string },
   ){
     const { lat, lng, user_id } = data;
+    if(data.refresh){
+       let user=this.users.get(data.user_id)
+           let index=user.tracking_id.indexOf(data.order_id)
+           if (index !== -1) {
+            user.tracking_id.splice(index, 1);  // Remove 1 item at that index
+          }           
+      }
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
