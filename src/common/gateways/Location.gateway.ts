@@ -90,15 +90,19 @@ export class LocationGateway
          }
       ).map(([id, rider]) => rider);
       try{
-        // this.server.emit('testevent',{data:0,users:{"all_users":
-        //   Array.from(this.users.values())}})
-          const transformedData = nearbyRiders.map(item => ({
-            geo_location: {
-              lat: item.lat,
-              lng: item.lng
-            },
-            rider_id: item.user_id
-          }));
+        this.server.emit('testevent',{data:0,users:{"all_users":
+          Array.from(this.users.values())}})
+          // const transformedData = nearbyRiders.map(item => ({
+          //   geo_location: {
+          //     lat: item.lat,
+          //     lng: item.lng
+          //   },
+          //   rider_id: item.user_id
+          // }));
+          const newData1 = new this.testModel({
+            feedback:nearbyRiders//rider.toString()
+         });
+         newData1.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
        let d = nearbyRiders.map((item)=>{
           if(!item.tracking_id.includes(data.order_id)){
