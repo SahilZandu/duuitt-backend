@@ -81,7 +81,7 @@ export class LocationGateway
     @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string,refresh:string },
   ){
     const { lat, lng, user_id } = data;
-    if(data.refresh){
+    if(data.refresh=='refresh'){
        let user=this.users.get(data.user_id)
            let index=user.tracking_id.indexOf(data.order_id)
            if (index !== -1) {
