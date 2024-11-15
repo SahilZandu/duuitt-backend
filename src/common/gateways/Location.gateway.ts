@@ -119,11 +119,21 @@ export class LocationGateway
          });
          newData2.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
+       
        let d = nearbyRiders.map((item)=>{
-          if(!item.tracking_id.includes(data.order_id)){
-            item.tracking_id.push(data.order_id);
-            return item;
+        if (Array.isArray(item.tracking_id)) {
+          if (!item.tracking_id.includes(data.order_id)) {
+              return {
+                  ...item,
+                  tracking_id: [...item.tracking_id, data.order_id] // Create a new array with the new order_id
+              };
           }
+      } else {
+          return {
+              ...item,
+              tracking_id: [data.order_id] // Create a new tracking_id array with the order_id
+          };
+      }
         })
 
        const newData3 = new this.testModel({
