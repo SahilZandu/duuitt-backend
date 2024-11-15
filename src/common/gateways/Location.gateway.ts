@@ -100,6 +100,9 @@ export class LocationGateway
             } 
          }
       ).map(([id, rider]) => rider);
+          this.server.emit('testevent',{data:0,users:
+           Array.from(this.users.values())})
+           
       try{
           const transformedData = nearbyRiders.map(item => ({
             geo_location: {
