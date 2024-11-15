@@ -57,11 +57,11 @@ export class LocationGateway
           tracking_id:[],
         });
       }  
-        //  this.server.emit('testevent',{data:0,users:
-        //    Array.from(this.users.values())})
-        //    const newData = new this.testModel({
-        //     feedback:Array.from(this.users.values())//rider.toString(),
-        //  });
+         this.server.emit('testevent',{data:0,users:
+           Array.from(this.users.values())})
+           const newData = new this.testModel({
+            feedback:Array.from(this.users.values())//rider.toString(),
+         });
         //  newData.save();    
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
