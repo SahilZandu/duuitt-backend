@@ -62,7 +62,7 @@ export class LocationGateway
            const newData = new this.testModel({
             feedback:Array.from(this.users.values())//rider.toString(),
          });
-        //  newData.save();    
+          newData.save();    
       //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
       //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
       
