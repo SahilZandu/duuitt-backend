@@ -108,21 +108,25 @@ export class LocationGateway
             },
             rider_id: item.user_id
           }));
-        //   const newData1 = new this.testModel({
-        //     feedback:{"nearby riders":nearbyRiders}//rider.toString()
-        //  });
-        //  newData1.save();
+          const newData1 = new this.testModel({
+            feedback:{"nearby riders":nearbyRiders}//rider.toString()
+         });
+         newData1.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
+       const newData2 = new this.testModel({
+        feedback:{"nearby riders":nearbyRiders}//rider.toString()
+     });
+     newData2.save();
        let d = nearbyRiders.map((item)=>{
           if(!item.tracking_id.includes(data.order_id)){
             item.tracking_id.push(data.order_id);
             return item;
           }
         })
-      //   const newData = new this.testModel({
-      //     feedback:{"notifications send to these riders":d}//rider.toString()
-      //  });
-      //  newData.save();
+        const newData3 = new this.testModel({
+          feedback:{"notifications send to these riders":d}//rider.toString()
+       });
+       newData3.save();
         this.sendNotificationsToRiders(d);
        //       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
     //    const newData = new this.testModel({
@@ -220,10 +224,10 @@ export class LocationGateway
           };
           try {
             let d = await this.firebaseRider.messaging().send(message);
-  //   const newData = new this.testModel({
-  //     feedback:d//rider.toString()
-  //  });
-  //  newData.save();
+    const newData = new this.testModel({
+      feedback:d//rider.toString()
+   });
+   newData.save();
   
           } catch (err) {
   //           let d = await this.firebaseRider.messaging().send(message);
