@@ -118,26 +118,19 @@ export class LocationGateway
             }//rider.toString()
          });
          newData2.save();
-//       let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
-    //    const newData2 = new this.testModel({
-    //     feedback:{"nearby riders":nearbyRiders,
-    //              "emit-to":this.users.get(user_id).client_id,
-    //              "transformed-data":transformedData
-    //     }//rider.toString()
-    //  });
-    //  newData2.save();
-      //  let d = nearbyRiders.map((item)=>{
-      //     if(!item.tracking_id.includes(data.order_id)){
-      //       item.tracking_id.push(data.order_id);
-      //       return item;
-      //     }
-      //   })
+       let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
+       let d = nearbyRiders.map((item)=>{
+          if(!item.tracking_id.includes(data.order_id)){
+            item.tracking_id.push(data.order_id);
+            return item;
+          }
+        })
 
        const newData3 = new this.testModel({
-        feedback:{"notifications send to these riders":nearbyRiders}//rider.toString()
+        feedback:{"notifications send to these riders":d}//rider.toString()
      });
        newData3.save();
-        this.sendNotificationsToRiders(nearbyRiders);
+        this.sendNotificationsToRiders(d);
        //       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
     //    const newData = new this.testModel({
     //     feedback:tokens//rider.toString(),
@@ -158,18 +151,7 @@ export class LocationGateway
       //     });
       // console.log(response);     
 
-  try{
-      // const newData = new this.testModel({
-      //       feedback:"after hitting the notification"//rider.toString()
-      //    });
-      //    newData.save();
-  }
-  catch(err){
-  //   const newData = new this.testModel({
-  //     feedback:err//rider.toString()
-  //  });
-  //  newData.save();
-  }
+ 
       // console.log(response);
     //    nearbyRiders.map((rider)=>{
     //       rider.route="homeRefresh"
