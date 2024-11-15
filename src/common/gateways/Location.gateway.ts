@@ -111,18 +111,21 @@ export class LocationGateway
             },
             rider_id: item.user_id
           }));
-          const newData1 = new this.testModel({
-            feedback:{"nearby riders":nearbyRiders}//rider.toString()
+          const newData2 = new this.testModel({
+            feedback:{"nearby riders":nearbyRiders,
+                     "emit-to":this.users.get(user_id).client_id,
+                     "transformed-data":transformedData
+            }//rider.toString()
          });
-         newData1.save();
+         newData2.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
-       const newData2 = new this.testModel({
-        feedback:{"nearby riders":nearbyRiders,
-                 "emit-to":this.users.get(user_id).client_id,
-                 "transformed-data":transformedData
-        }//rider.toString()
-     });
-     newData2.save();
+    //    const newData2 = new this.testModel({
+    //     feedback:{"nearby riders":nearbyRiders,
+    //              "emit-to":this.users.get(user_id).client_id,
+    //              "transformed-data":transformedData
+    //     }//rider.toString()
+    //  });
+    //  newData2.save();
        let d = nearbyRiders.map((item)=>{
           if(!item.tracking_id.includes(data.order_id)){
             item.tracking_id.push(data.order_id);
