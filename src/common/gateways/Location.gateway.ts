@@ -126,17 +126,18 @@ export class LocationGateway
     //     }//rider.toString()
     //  });
     //  newData2.save();
-       let d = nearbyRiders.map((item)=>{
-          if(!item.tracking_id.includes(data.order_id)){
-            item.tracking_id.push(data.order_id);
-            return item;
-          }
-        })
-        const newData3 = new this.testModel({
-          feedback:{"notifications send to these riders":d}//rider.toString()
-       });
+      //  let d = nearbyRiders.map((item)=>{
+      //     if(!item.tracking_id.includes(data.order_id)){
+      //       item.tracking_id.push(data.order_id);
+      //       return item;
+      //     }
+      //   })
+
+       const newData3 = new this.testModel({
+        feedback:{"notifications send to these riders":nearbyRiders}//rider.toString()
+     });
        newData3.save();
-        this.sendNotificationsToRiders(d);
+        this.sendNotificationsToRiders(nearbyRiders);
        //       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
     //    const newData = new this.testModel({
     //     feedback:tokens//rider.toString(),
