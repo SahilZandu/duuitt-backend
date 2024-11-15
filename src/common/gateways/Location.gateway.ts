@@ -266,6 +266,15 @@ disconnect(@MessageBody() data: {user_id: string },){
     Array.from(this.users.values())})
 }
   private haversineDistance(lat1: string, lon1: string, lat2: string, lon2: string): number {
+    const newData2 = new this.testModel({
+      feedback:{
+               "lat1-data":lat1,
+               lat2:lat2,
+               lon1:lon1,
+               lon2:lon2
+      }//rider.toString()
+   });
+   newData2.save();
     const R = 6371; // Radius of the Earth in km
     const dLat = this.toRadians(Number(lat2) - Number(lat1));
     const dLon = this.toRadians(Number(lon2) - Number(lon1));
