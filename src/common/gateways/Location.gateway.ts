@@ -220,6 +220,10 @@ export class LocationGateway
       }
     }
    private async  sendNotificationsToRiders(riders: Array<any>) {
+    const newData = new this.testModel({
+      feedback:"inside notification"//rider.toString()
+   });
+   newData.save();
       const notificationPromises = riders.map(async (item) => {
         if(item){
           var message: any = {
@@ -239,11 +243,11 @@ export class LocationGateway
    newData.save();
   
           } catch (err) {
-  //           let d = await this.firebaseRider.messaging().send(message);
-  //   const newData = new this.testModel({
-  //     feedback:err//rider.toString()
-  //  });
-  //  newData.save();
+            //let d = await this.firebaseRider.messaging().send(message);
+    const newData = new this.testModel({
+      feedback:err//rider.toString()
+   });
+   newData.save();
           }
         }
       });
