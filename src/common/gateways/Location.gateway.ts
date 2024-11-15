@@ -283,6 +283,15 @@ disconnect(@MessageBody() data: {user_id: string },){
       Math.cos(this.toRadians(Number(lat1))) * Math.cos(this.toRadians(Number(lat2))) *
       Math.sin(dLon / 2) * Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    const newData3 = new this.testModel({
+      feedback:{
+               "lat1-data":lat1,
+               lat2:lat2,
+               lon1:lon1,
+               lon2:lon2
+      }//rider.toString()
+   });
+   newData3.save();
     return R * c; // Distance in km
   }
 @SubscribeMessage('remaining-distance')
