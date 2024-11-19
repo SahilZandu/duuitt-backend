@@ -10,3 +10,4 @@ export class Category  extends Document{
  active:boolean
 
 }
+export const CategorySchema = SchemaFactory.createForClass(Category);
