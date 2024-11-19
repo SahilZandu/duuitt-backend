@@ -121,23 +121,17 @@ export class LocationGateway
          newData2.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
        
-       let d = nearbyRiders.map((item)=>{
-         if(item.tracking_id.include(data.order_id)){
-             return null
-         }
-      else {
-          return {
-              ...item,
-              tracking_id: [data.order_id] // Create a new tracking_id array with the order_id
-          };
-      }
-        })
+       nearbyRiders.forEach((item) => {
+        if (!item.tracking_id.includes(data.order_id)) {
+            item.tracking_id.push(data.order_id);
+        }
+    });
 
        const newData3 = new this.testModel({
-        feedback:{"notifications send to these riders":d}//rider.toString()
+        feedback:{"notifications send to these riders":nearbyRiders}//rider.toString()
      });
        newData3.save();
-        this.sendNotificationsToRiders(d);
+        this.sendNotificationsToRiders(nearbyRiders);
        //       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
     //    const newData = new this.testModel({
     //     feedback:tokens//rider.toString(),
