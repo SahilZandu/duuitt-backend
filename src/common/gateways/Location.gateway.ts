@@ -122,17 +122,9 @@ export class LocationGateway
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
        
        let d = nearbyRiders.map((item)=>{
-         if(!item.tracking_id.include(data.order_id)){
-             return item
+         if(item.tracking_id.include(data.order_id)){
+             return null
          }
-        if (Array.isArray(item.tracking_id)) {
-          if (!item.tracking_id.includes(data.order_id)) {
-              return {
-                  ...item,
-                  tracking_id: [...item.tracking_id, data.order_id] // Create a new array with the new order_id
-              };
-          }
-      } 
       else {
           return {
               ...item,
