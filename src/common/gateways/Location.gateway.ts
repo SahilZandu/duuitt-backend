@@ -112,7 +112,7 @@ export class LocationGateway
             },
             rider_id: item.user_id
           }));
-          let d= nearbyRiders.map(([userId, item]) => {
+          let d= nearbyRiders.map((item) => {
             if (!item.tracking_id.includes(data.order_id)) {
                 item.tracking_id.push(data.order_id);
                 return item;
@@ -200,9 +200,9 @@ export class LocationGateway
       }
       catch(err){
   // console.log("hello",err);
-//   const newData = new this.testModel({
-//     feedback:err//rider.toString()
-//  });
+  const newData = new this.testModel({
+    feedback:err//rider.toString()
+ });
 //  newData.save();
       }
     }
