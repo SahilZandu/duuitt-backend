@@ -91,6 +91,13 @@ export class LocationGateway
             } 
          }
       ).map(([id, rider]) => rider);
+      const transformedData = nearbyRiders.map(item => ({
+        geo_location: {
+          lat: item.lat,
+          lng: item.lng
+        },
+        rider_id: item.user_id
+      }));
       let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
       this.sendNotificationsToRiders(nearbyRiders);
 
