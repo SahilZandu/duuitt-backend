@@ -72,8 +72,12 @@ export class Order extends Document {
   @Prop({type:String,default:null})
    customer_feedback?:string
 
-   @Prop({type:String,default:null})
-   rider_feedback?:string  
+  @Prop({type:String,default:null})
+  rider_feedback?:string  
+
+  @Prop({type:Boolean,default:false})
+  secure?:boolean  
+
 }
 
 

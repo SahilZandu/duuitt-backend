@@ -1,4 +1,4 @@
-import { IsEmail, IsEnum, IsNotEmpty } from "class-validator";
+import {IsEnum, IsNotEmpty ,IsOptional} from "class-validator";
 export class MatchOtpDto{
 
     @IsNotEmpty()
@@ -9,6 +9,9 @@ export class MatchOtpDto{
 
     @IsNotEmpty()
     otp:number
+
+    @IsOptional()
+    secure:boolean
     
 
 }
