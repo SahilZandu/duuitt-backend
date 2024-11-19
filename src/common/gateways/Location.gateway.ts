@@ -42,8 +42,8 @@ export class LocationGateway
           user.lng=data.lng,
           user.client_id=client.id,
           user.user_id=data.user_id
-          user.tracking_id=user.tracking_id?user.tracking_id:[]
-          //user.status=data.status
+          //user.tracking_id=user.tracking_id?user.tracking_id:[]
+          user.status=data.status
         }
       else{
         this.users.set(data.user_id,
@@ -125,20 +125,20 @@ export class LocationGateway
          if(!item.tracking_id.include(data.order_id)){
              return item
          }
-      //   if (Array.isArray(item.tracking_id)) {
-      //     if (!item.tracking_id.includes(data.order_id)) {
-      //         return {
-      //             ...item,
-      //             tracking_id: [...item.tracking_id, data.order_id] // Create a new array with the new order_id
-      //         };
-      //     }
-      // } 
-      // else {
-      //     return {
-      //         ...item,
-      //         tracking_id: [data.order_id] // Create a new tracking_id array with the order_id
-      //     };
-      // }
+        if (Array.isArray(item.tracking_id)) {
+          if (!item.tracking_id.includes(data.order_id)) {
+              return {
+                  ...item,
+                  tracking_id: [...item.tracking_id, data.order_id] // Create a new array with the new order_id
+              };
+          }
+      } 
+      else {
+          return {
+              ...item,
+              tracking_id: [data.order_id] // Create a new tracking_id array with the order_id
+          };
+      }
         })
 
        const newData3 = new this.testModel({
@@ -417,7 +417,12 @@ updateRiderStatus(@MessageBody() data:{user_id:string,status:string}){
   }
 }
 
-
+@SubscribeMessage('remove-tracking-id')
+removeTrackingId(@MessageBody() data:{user_id:string,order_id:string}){
+  let user=this.users.get(data.user_id)
+  user.tracking_id = user.tracking_id.filter(id => id !== 1);
+  this.users.set(data.user_id, user);
+}
 
 }
 
