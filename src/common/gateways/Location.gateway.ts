@@ -424,6 +424,13 @@ removeTrackingId(@MessageBody() data:{user_id:string,order_id:string}){
   this.users.set(data.user_id, user);
 }
 
+@SubscribeMessage('remove-all-users')
+removeAllUsers(){
+  this.users.clear();
+  this.server.emit('testevent',{data:0,users:
+    Array.from(this.users.values())})
+}
+
 }
 
 
