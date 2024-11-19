@@ -43,7 +43,7 @@ export class LocationGateway
           user.client_id=client.id,
           user.user_id=data.user_id
           //user.tracking_id=user.tracking_id?user.tracking_id:[]
-          user.status=data.status
+          //user.status=data.status
         }
       else{
         this.users.set(data.user_id,
@@ -96,7 +96,7 @@ export class LocationGateway
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-            if(rider.type=='rider' && rider.status=='available'  && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+            if(rider.type=='rider'   && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               return rider;
             } 
          }
