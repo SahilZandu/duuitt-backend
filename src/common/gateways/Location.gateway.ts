@@ -83,16 +83,18 @@ export class LocationGateway
   ){
     const { lat, lng, user_id } = data;
     if(data.refresh=='refresh'){
-      this.users.forEach((rider, user_id) => {
-        if (rider.tracking_id.includes(data.order_id)) {
-          rider.tracking_id = rider.tracking_id.filter(id => id !== data.order_id);
-        }
-      });
-        //   const newData = new this.testModel({
-        //     feedback:{"after removing order in case of refesh":Array.from(this.users.values())}//rider.toString()
-        //  });
-        //  newData.save();           
-      }
+      const nearbyRiders = Array.from(this.users.entries())
+      .filter(([id, rider]) =>
+         {
+            if(rider.type=='rider' && rider.status=='available'  && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+              return rider;
+            } 
+         }
+      ).map(([id, rider]) => rider);
+      let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
+      this.sendNotificationsToRiders(nearbyRiders);
+
+    }
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
@@ -132,8 +134,6 @@ export class LocationGateway
          });
          newData2.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
-       
- 
         this.sendNotificationsToRiders(d);
        //       const tokens = nearbyRiders.map(item => item.fcm_token).filter(token => token !== undefined);
     //    const newData = new this.testModel({
