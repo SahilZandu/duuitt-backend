@@ -31,6 +31,7 @@ import { TestModule } from './test/test.module';
 import { FirebaseModule } from './firebase/firebase-module.module';
 import {Test,TestSchema} from "src/test/entities/test.entity"
 import { Chat, ChatSchema } from 'src/order/schema/chat.schema';
+import { CategoryModule } from './food/category/category.module';
 
 @Module({
   imports: [
@@ -80,6 +81,7 @@ import { Chat, ChatSchema } from 'src/order/schema/chat.schema';
         private_key: process.env.FIREBASE_CUSTOMER_PRIVATE_KEY,
       },
     ),
+    CategoryModule,
   
 
   ],

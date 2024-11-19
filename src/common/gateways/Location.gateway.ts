@@ -42,6 +42,7 @@ export class LocationGateway
           user.lng=data.lng,
           user.client_id=client.id,
           user.user_id=data.user_id
+          user.tracking_id=user.tracking_id?user.tracking_id:[]
           //user.status=data.status
         }
       else{
@@ -95,7 +96,7 @@ export class LocationGateway
     const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
-            if(rider.type=='rider'  && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
+            if(rider.type=='rider' && rider.status=='available'  && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
               return rider;
             } 
          }
@@ -121,19 +122,23 @@ export class LocationGateway
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
        
        let d = nearbyRiders.map((item)=>{
-        if (Array.isArray(item.tracking_id)) {
-          if (!item.tracking_id.includes(data.order_id)) {
-              return {
-                  ...item,
-                  tracking_id: [...item.tracking_id, data.order_id] // Create a new array with the new order_id
-              };
-          }
-      } else {
-          return {
-              ...item,
-              tracking_id: [data.order_id] // Create a new tracking_id array with the order_id
-          };
-      }
+         if(!item.tracking_id.include(data.order_id)){
+             return item
+         }
+      //   if (Array.isArray(item.tracking_id)) {
+      //     if (!item.tracking_id.includes(data.order_id)) {
+      //         return {
+      //             ...item,
+      //             tracking_id: [...item.tracking_id, data.order_id] // Create a new array with the new order_id
+      //         };
+      //     }
+      // } 
+      // else {
+      //     return {
+      //         ...item,
+      //         tracking_id: [data.order_id] // Create a new tracking_id array with the order_id
+      //     };
+      // }
         })
 
        const newData3 = new this.testModel({
