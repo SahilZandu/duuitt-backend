@@ -82,7 +82,7 @@ export class CommonService{
                 phone:"$rider.phone",
                 current_location:"$rider.current_location",
                 profile_pic:"$rider.profile_pic",
-                geo_location:"$rider.current_location"  
+                 
             },
             customer: {
               _id: "$customer._id",   
@@ -90,7 +90,7 @@ export class CommonService{
               email:"$customer.email",
               phone:"$customer.phone",
               profile_pic:"$customer.profile_pic",
-              geo_location:"$customer.geo_location" 
+              current_location:"$rider.current_location",
                 
           }
             }
@@ -234,7 +234,8 @@ export class CommonService{
                  name: "$customer.name",
                  email:"$customer.email",
                  phone:"$customer.phone",
-                 profile_pic:"$customer.profile_pic"  
+                 profile_pic:"$customer.profile_pic",
+                 current_location:"$customer.current_location",  
              },
              rider: {
               _id: "$rider._id",   
