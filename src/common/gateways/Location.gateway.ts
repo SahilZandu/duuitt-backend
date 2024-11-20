@@ -58,10 +58,10 @@ export class LocationGateway
       }  
          this.server.emit('testevent',{data:0,users:
            Array.from(this.users.values())})
-           const newData = new this.testModel({
-            feedback:Array.from(this.users.values())//rider.toString(),
-         });
-          newData.save();    
+        //    const newData = new this.testModel({
+        //     feedback:Array.from(this.users.values())//rider.toString(),
+        //  });
+        //   newData.save();    
     }
     @SubscribeMessage('update-user-type')
     async updateUserType(@MessageBody() data: { lat: string; lng: string; user_id: string,user_type }){
@@ -127,13 +127,13 @@ export class LocationGateway
             feedback:{"notifications send to these riders":d}//rider.toString()
          });
            newData3.save();
-          const newData2 = new this.testModel({
-            feedback:{"nearby riders":nearbyRiders,
-                     "emit-to":this.users.get(user_id).client_id,
-                     "transformed-data":transformedData
-            }//rider.toString()
-         });
-         newData2.save();
+        //   const newData2 = new this.testModel({
+        //     feedback:{"nearby riders":nearbyRiders,
+        //              "emit-to":this.users.get(user_id).client_id,
+        //              "transformed-data":transformedData
+        //     }//rider.toString()
+        //  });
+        //  newData2.save();
        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
         this.sendNotificationsToRiders(d);
       }
