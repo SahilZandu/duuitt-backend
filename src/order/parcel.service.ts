@@ -631,7 +631,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
    let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
     return rider_data 
   }
-
+ 
    
  }
   return "WRONG";
