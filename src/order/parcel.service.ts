@@ -421,14 +421,14 @@ export class ParcelService {
         let customer=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id)})
         var message:any = {
           notification: {
-            title: 'Order reached',
-            body:"Your order reached to destination" ,
+            title: 'Order delivered',
+            body:"Your order is delivered" ,
           },
           token:customer.fcm_token,
           data:{ route:"home"},
         };
-        await this.firebaseCustomer.messaging().send(message);
-        return data
+      let test=  await this.firebaseCustomer.messaging().send(message);
+        return test
       }
    }  
 async getRemainingDistence(lat1,lng1,lat2,lng2){

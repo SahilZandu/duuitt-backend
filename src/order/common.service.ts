@@ -354,6 +354,7 @@ export class CommonService{
               "customer_cancel_order":"true",
               "status":"cancelled"
           }},{ new: true});
+          //this.location.server.emit('message', message);
         //  console.log(data.rider_id)
 //          return data.rider_id
 
