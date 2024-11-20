@@ -410,11 +410,12 @@ export class ParcelService {
         {"status":"deleted"},{new:true})
         return data
       }
-      if(user.type=='customer' && updateParcelOrderDto.status=='arrived_to_destination'){
-        let customer=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(user.id)})
-        let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+      if(user.type=='rider' && updateParcelOrderDto.status=='arrived_to_destination'){
+
+        let data:any= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
         },
         {"status":"arrived_to_destination"},{new:true})
+        let customer=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id)})
         var message:any = {
           notification: {
             title: 'Order reached',
