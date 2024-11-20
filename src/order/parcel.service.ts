@@ -411,7 +411,7 @@ export class ParcelService {
         {"status":"deleted"},{new:true})
         return data
       }
-      if(user.type=='rider' && updateParcelOrderDto.status=='completed'){
+      if(user.user_type=='rider' && updateParcelOrderDto.status=='completed'){
 
         let data:any= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)},
         {"status":"arrived_to_destination"},{new:true})

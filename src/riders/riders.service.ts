@@ -16,7 +16,7 @@ import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
 import {AuthService} from "../auth/auth.service"
 import { _500_error } from 'src/common/utilities/500';
-import { LocationGateway } from 'src/common/utilities/locationGateway';
+
 @Injectable()
 export class RidersService {
   constructor(
@@ -24,7 +24,6 @@ export class RidersService {
     
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
-   // private readonly locationGateway:LocationGateway
   
   ) {}
 

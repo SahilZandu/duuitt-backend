@@ -6,6 +6,7 @@ import {Customer} from "src/customer/schemas/customer.schema"
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { _500_error } from 'src/common/utilities/500';
+import { LocationGateway } from 'src/common/utilities/locationGateway';
 @Injectable()
 export class CommonService{
     constructor(
@@ -15,6 +16,7 @@ export class CommonService{
         @InjectModel('Customer') private readonly customerModel:Model<Customer>,
         @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
         @Inject('FIREBASE_RIDER') private readonly firebaseRider,
+         private readonly location:LocationGateway
       ) {}
       /****Latest Completed Order of** */
        async recentOrder(user_id,body){
@@ -343,7 +345,6 @@ export class CommonService{
       try{
        
         if(body.user_type=='customer'){
-
           let data=await this.Order.findOneAndUpdate({
             "_id":new mongoose.Types.ObjectId(body.order_id),
             "customer_id":new mongoose.Types.ObjectId(body.user_id),
@@ -360,7 +361,7 @@ export class CommonService{
           {
             $set:{"availability_status":"available"}
           })
-          console.log(data2.fcm_token)
+          //this.server.to(roomId).emit('message', message);
           let ndata:any=data;
           ndata.route="home"
           var message:any = {

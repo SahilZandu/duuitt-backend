@@ -13,9 +13,10 @@ import { RideService } from './ride.service';
 import { CommonService } from './common.service';
 import {RiderSchema} from 'src/riders/entities/rider.schema';
 import {FirebaseModule} from "../firebase/firebase-module.module"
+import { LocationGateway } from 'src/common/utilities/locationGateway';
 @Module({
   controllers: [OrderController],
-  providers: [ParcelService, AppReviewService, FoodService,RideService,CommonService],
+  providers: [ParcelService, AppReviewService, FoodService,RideService,CommonService,LocationGateway],
   imports: [
     RidersModule,
     MongooseModule.forFeature([

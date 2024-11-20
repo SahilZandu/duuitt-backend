@@ -354,8 +354,8 @@ updateRiderStatus(@MessageBody() data:{user_id:string,status:string}){
 @SubscribeMessage('remove-tracking-id')
 removeTrackingId(@MessageBody() data:{user_id:string,order_id:string}){
   let user=this.users.get(data.user_id)
-  user.tracking_id = user.tracking_id.filter(id => id !== 1);
-  this.users.set(data.user_id, user);
+  user.tracking_id = user.tracking_id.filter(id => id !== data.order_id);
+  
 }
 
 @SubscribeMessage('remove-all-users')
