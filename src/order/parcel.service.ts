@@ -412,12 +412,12 @@ export class ParcelService {
         return data
       }
       if(user.user_type=='rider' && updateParcelOrderDto.status=='completed'){
-
-        let data:any= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)},
-        {"status":"arrived_to_destination"},{new:true})
         let riderAvailableDto=new RiderAvailableDto();
         riderAvailableDto.availability_status='available'
         let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
+
+        let data:any= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)},
+        {"status":"completed"},{new:true})
         let customer=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id)})
         var message:any = {
           notification: {
