@@ -498,10 +498,25 @@ export class OrderController {
         statusCode: 200,
         data: data,
         status: 'success',
-        code: 200,
         message: 'Order cancelled successfully',
       };
       }
+    catch(err){
+      return _500_error
+    }
+  }
+  @Post('order-reached-at-receiver')
+  async orderReachedAtReceiver(@Req() request:any, @Body() body:any){
+    try{
+      
+       return {
+         statusCode:200,
+         data:"",
+         message:"success",
+         status:"success"
+
+       }
+    }
     catch(err){
       return _500_error
     }

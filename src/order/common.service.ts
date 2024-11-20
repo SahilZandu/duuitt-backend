@@ -75,6 +75,7 @@ export class CommonService{
               payment_mode:1,
               tracking_id:1,
               parcel_otp:1,
+              secure:1,
               rider: {
                 _id: "$rider._id",   
                 name: "$rider.name",
@@ -128,6 +129,7 @@ export class CommonService{
           status:1,
           payment_mode:1,
           order_type:1,
+          secure:1,
           customer: { $arrayElemAt: ["$customer", 0] },
         }
       },
@@ -208,6 +210,7 @@ export class CommonService{
              payment_mode:1,
              parcel_otp:1,
              order_type:1,
+             secure:1,
              customer: { $arrayElemAt: ["$customer", 0] },
              rider: { $arrayElemAt: ["$rider", 0] },
              
@@ -433,6 +436,7 @@ export class CommonService{
 
 
       }
+
     
 }
     

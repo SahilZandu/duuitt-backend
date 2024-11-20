@@ -408,15 +408,22 @@ export class ParcelService {
         status:{$in:["pending","find-rider"]}  
         },
         {"status":"deleted"},{new:true})
-        // var message:any = {
-        //   notification: {
-        //     title: 'Order cancelled',
-        //     body:"Your order cancelled by user" ,
-        //     //"notification_data":JSON.stringify(ndata)
-        //   },
-        //   token:data2.fcm_token,
-        //   data:{ route:"home"},
-        // };
+        return data
+      }
+      if(user.type=='customer' && updateParcelOrderDto.status=='arrived_to_destination'){
+        let customer=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(user.id)})
+        let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+        },
+        {"status":"arrived_to_destination"},{new:true})
+        var message:any = {
+          notification: {
+            title: 'Order reached',
+            body:"Your order reached to destination" ,
+          },
+          token:customer.fcm_token,
+          data:{ route:"home"},
+        };
+        await this.firebaseCustomer.messaging().send(message);
         return data
       }
    }  

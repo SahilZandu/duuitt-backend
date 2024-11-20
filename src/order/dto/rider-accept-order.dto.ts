@@ -20,4 +20,6 @@ parcel_id:string
 @ValidateNested()
 parcel_otp?:ParcelOtps
 
+
+
 }
