@@ -575,9 +575,9 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     token:data2.fcm_token,
     data:{"notification_data":JSON.stringify(ndata),route:'picked'},
   };
- let test= await this.firebaseCustomer.messaging().send(message);
+  await this.firebaseCustomer.messaging().send(message);
   
-  return test;
+  return data;
 }   
      
   }
@@ -613,8 +613,8 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      token:data2.fcm_token,
      data:{"notification_data":JSON.stringify(ndata),route:'dropped'},
    };
-   let test= await this.firebaseCustomer.messaging().send(message);
-    return test
+    await this.firebaseCustomer.messaging().send(message);
+    return u
 
   }
    }
@@ -631,7 +631,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
    let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
     return rider_data 
   }
- 
+
    
  }
   return "WRONG";

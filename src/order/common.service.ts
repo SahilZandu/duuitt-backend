@@ -354,7 +354,9 @@ export class CommonService{
               "customer_cancel_order":"true",
               "status":"cancelled"
           }},{ new: true});
-          //this.location.server.emit('message', message);
+        this.location.server.emit('remove-tracking-id', {"user_id":data.rider_id,
+        order_id:data._id
+        });
         //  console.log(data.rider_id)
 //          return data.rider_id
 
@@ -411,6 +413,9 @@ export class CommonService{
             token:data2.fcm_token,
             data:{"notification_data":JSON.stringify(ndata),route:"home"},
           };
+          this.location.server.emit('remove-tracking-id', {"user_id":data.rider_id,
+          order_id:data._id
+          });
           await this.firebaseCustomer.messaging().send(message);
          // await new this.cancelledOrders({...body}).save()
            return data?data:null
