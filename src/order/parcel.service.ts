@@ -79,6 +79,7 @@ export class ParcelService {
             distance:1,
             order_id:1,
             payment_mode:1,
+            secure:1,
             customer: {
               _id: "$customer._id",   
               name: "$customer.name",
