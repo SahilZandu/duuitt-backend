@@ -11,6 +11,7 @@ import { RidersService } from 'src/riders/riders.service';
 import {RiderAvailableDto} from "src/riders/dto/rider-availability.dto"
 import {generateNumericOtp} from "src/common/utilities/generateOtp"
 import { CommonService } from './common.service';
+import { LocationGateway } from 'src/common/utilities/locationGateway';
 const { v4: uuidv4 } = require('uuid');
 const crypto = require('crypto');
 //const { nanoid } = require('nanoid');
@@ -23,7 +24,8 @@ export class ParcelService {
     @InjectModel('Customer') private readonly customerModel:Model<Customer>,
     @InjectModel('Rider') private readonly riderModel:Model<Rider>,
     private readonly riderService:RidersService,
-    private readonly  commonService:CommonService
+    private readonly  commonService:CommonService,
+    private readonly location:LocationGateway
   ) {}
   async create(createParcelDto: any, request: any) {
 
@@ -301,6 +303,9 @@ export class ParcelService {
     if(!u){
        return 'ALREADY_ACCEPTED'
     }
+    this.location.server.emit('remove-tracking-id', {"user_id":u.rider_id,
+    order_id:u._id
+    });
     let riderAvailableDto=new RiderAvailableDto();
     riderAvailableDto.availability_status='occupied'
     let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
@@ -373,6 +378,7 @@ export class ParcelService {
     ]);
     let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})
     // console.log({...data[0],route:"searchingRide"})
+    
     let ndata=data[0];
     ndata.route="searchingRide"
     var message = {
@@ -392,6 +398,9 @@ export class ParcelService {
     if(updateParcelOrderDto.status=='rejected'){
       let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
       {$addToSet: { "rejected_by_riders": user.id }},{new:true})
+      this.location.server.emit('remove-tracking-id', {"user_id":data.rider_id,
+    order_id:data._id
+    });
       let riderAvailableDto=new RiderAvailableDto();
       riderAvailableDto.availability_status='available'
      let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
@@ -418,6 +427,9 @@ export class ParcelService {
 
         let data:any= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)},
         {"status":"completed"},{new:true})
+        this.location.server.emit('remove-tracking-id', {"user_id":data.rider_id,
+    order_id:data._id
+    });
         let customer=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id)})
         var message:any = {
           notification: {

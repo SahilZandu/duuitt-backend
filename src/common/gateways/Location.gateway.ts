@@ -342,6 +342,9 @@ updateRiderStatus(@MessageBody() data:{user_id:string,status:string}){
 
 @SubscribeMessage('remove-tracking-id')
 removeTrackingId(@MessageBody() data:{user_id:string,order_id:string}){
+  const newData3 = new this.testModel({
+    feedback:{"Remove tracking id ":data}//rider.toString()
+ });
   let user=this.users.get(data.user_id)
   user.tracking_id = user.tracking_id.filter(id => id !== data.order_id);
   
