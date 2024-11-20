@@ -350,6 +350,7 @@ export class ParcelService {
         total_amount:1,
         distance:1,
         parcel_otp:1,
+        secure:1,
         rider: {
           _id: "$rider._id",   
           name: "$rider.name",
@@ -365,7 +366,7 @@ export class ParcelService {
         email:"$customer.email",
         phone:"$customer.phone",
         profile_pic:"$customer.profile_pic",
-        geo_location:"$customer.geo_location"  
+        geo_location:"$customer.current_location"  
     }
       }
     }
@@ -412,8 +413,7 @@ export class ParcelService {
       }
       if(user.type=='rider' && updateParcelOrderDto.status=='arrived_to_destination'){
 
-        let data:any= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-        },
+        let data:any= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)},
         {"status":"arrived_to_destination"},{new:true})
         let customer=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id)})
         var message:any = {
