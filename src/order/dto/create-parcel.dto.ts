@@ -128,4 +128,7 @@ rejected_by_riders?: string[];
 @ValidateNested()
 parcel_otp:ParcelOtps
 
+@IsOptional()
+secure:boolean
+
 }
