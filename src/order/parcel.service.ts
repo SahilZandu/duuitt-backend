@@ -427,14 +427,8 @@ export class ParcelService {
           token:customer.fcm_token,
           data:{ route:"home"},
         };
-        try{
-          let test=  await this.firebaseCustomer.messaging().send(message);
-          return test
-        }
-        catch(error){
-         return error
-        }
-
+        await this.firebaseCustomer.messaging().send(message);
+        return data
       }
    }  
 async getRemainingDistence(lat1,lng1,lat2,lng2){
@@ -581,9 +575,9 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     token:data2.fcm_token,
     data:{"notification_data":JSON.stringify(ndata),route:'picked'},
   };
-  await this.firebaseCustomer.messaging().send(message);
+ let test= await this.firebaseCustomer.messaging().send(message);
   
-  return data;
+  return test;
 }   
      
   }
@@ -619,8 +613,8 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      token:data2.fcm_token,
      data:{"notification_data":JSON.stringify(ndata),route:'dropped'},
    };
-    await this.firebaseCustomer.messaging().send(message);
-    return u
+   let test= await this.firebaseCustomer.messaging().send(message);
+    return test
 
   }
    }
