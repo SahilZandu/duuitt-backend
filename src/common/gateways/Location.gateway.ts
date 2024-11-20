@@ -42,8 +42,6 @@ export class LocationGateway
           user.lng=data.lng,
           user.client_id=client.id,
           user.user_id=data.user_id
-          //user.tracking_id=user.tracking_id?user.tracking_id:[]
-          //user.status=data.status
         }
       else{
         this.users.set(data.user_id,
@@ -64,11 +62,7 @@ export class LocationGateway
             feedback:Array.from(this.users.values())//rider.toString(),
          });
           newData.save();    
-      //  await this.riderModel.findOneAndUpdate({"_id": new mongoose.Types.ObjectId("66e4098886dc0a26001a75f8")},
-      //   {$set:{"current_location":{"lat":"2222","lng":"3333"}}},{new:true});
-      
     }
-
     @SubscribeMessage('update-user-type')
     async updateUserType(@MessageBody() data: { lat: string; lng: string; user_id: string,user_type }){
       
@@ -186,11 +180,6 @@ export class LocationGateway
       await Promise.all(notificationPromises);
     }
     
-  
-
-
-
-
     
   private toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);

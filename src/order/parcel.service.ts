@@ -427,8 +427,14 @@ export class ParcelService {
           token:customer.fcm_token,
           data:{ route:"home"},
         };
-      let test=  await this.firebaseCustomer.messaging().send(message);
-        return test
+        try{
+          let test=  await this.firebaseCustomer.messaging().send(message);
+          return test
+        }
+        catch(error){
+         return error
+        }
+
       }
    }  
 async getRemainingDistence(lat1,lng1,lat2,lng2){
