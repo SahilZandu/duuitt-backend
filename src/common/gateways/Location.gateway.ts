@@ -7,10 +7,12 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Rider } from 'src/riders/entities/rider.schema';
 import  {getDistance} from "./LocationService";
 import { Test } from 'src/test/entities/test.entity';
-
+import { JwtService } from '@nestjs/jwt';
+import { UnauthorizedException,UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 @Injectable()
 @WebSocketGateway({cors:true})
-
+@UseGuards(AuthGuard('jwt'))
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
@@ -19,13 +21,21 @@ export class LocationGateway
   constructor(@InjectModel('Rider') private readonly riderModel:Model<Rider>,
   @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
   @Inject('FIREBASE_RIDER') private readonly firebaseRider,
-  @InjectModel('Test') private readonly testModel:Model<Test>
+  @InjectModel('Test') private readonly testModel:Model<Test>,
+  private readonly jwtService: JwtService
+
 ){}
   private users = new Map();
   private socket:Socket;
   afterInit(server: Server) {
   }
  async handleConnection(client: Socket) {
+  const token = client.handshake.headers['authorization']?.split(' ')[1]; // Bearer <token>
+    console.log("token=====",token);
+       if (!token) {
+        client.disconnect();
+         
+       }
   }
   handleDisconnect(client: Socket) {
     console.log("disconnected")
