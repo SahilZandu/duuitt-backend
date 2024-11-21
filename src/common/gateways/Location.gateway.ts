@@ -33,24 +33,42 @@ export class LocationGateway
   }
  async handleConnection(client: Socket) {
   const token = client.handshake.auth.token//headers['authorization']?.split(' ')[1]; // Bearer <token>
-       if (!token) {
+      
+     const newData = new this.testModel({
+            feedback:{"token":token}//rider.toString(),
+         });
+          newData.save();    
+  if (!token) {
         client.disconnect();
        }
        else{
         let dtoken=decryptToken(token);
+        const newData = new this.testModel({
+          feedback:{"decrypted token":dtoken}//rider.toString(),
+       });
+        newData.save();  
         try{
          let payload= await this.jwtService.decode(dtoken);
+         const newData = new this.testModel({
+          feedback:{"payload":payload}//rider.toString(),
+       });
+        newData.save();  
           if(!payload.email || !payload.user_type ){
+            const newData = new this.testModel({
+              feedback:{"wrong payload":"wrong payload"}//rider.toString(),
+           });
+            newData.save(); 
              client.disconnect()
           }
         }
         catch(err){
+          const newData = new this.testModel({
+            feedback:{"err":err}//rider.toString(),
+         });
+          newData.save(); 
           client.disconnect()
 
         }
-
-        //console.log(payload);
-        //return payload; // Return the payload if valid
        }
   }
   handleDisconnect(client: Socket) {
@@ -149,10 +167,10 @@ export class LocationGateway
             return null;
         }).filter(item => item !== null);
     
-           const newData3 = new this.testModel({
-            feedback:{"notifications send to these riders":d}//rider.toString()
-         });
-           newData3.save();
+        //    const newData3 = new this.testModel({
+        //     feedback:{"notifications send to these riders":d}//rider.toString()
+        //  });
+        //    newData3.save();
         //   const newData2 = new this.testModel({
         //     feedback:{"nearby riders":nearbyRiders,
         //              "emit-to":this.users.get(user_id).client_id,
@@ -165,17 +183,17 @@ export class LocationGateway
       }
       catch(err){
   // console.log("hello",err);
-  const newData = new this.testModel({
-    feedback:err//rider.toString()
- });
+//   const newData = new this.testModel({
+//     feedback:err//rider.toString()
+//  });
 //  newData.save();
       }
     }
    private async  sendNotificationsToRiders(riders: Array<any>) {
-    const newData = new this.testModel({
-      feedback:"inside notification"//rider.toString()
-   });
-   newData.save();
+  //   const newData = new this.testModel({
+  //     feedback:"inside notification"//rider.toString()
+  //  });
+  //  newData.save();
       const notificationPromises = riders.map(async (item) => {
         if(item){
           var message: any = {
@@ -189,17 +207,17 @@ export class LocationGateway
           };
           try {
             let d = await this.firebaseRider.messaging().send(message);
-    const newData = new this.testModel({
-      feedback:d//rider.toString()
-   });
-   newData.save();
+  //   const newData = new this.testModel({
+  //     feedback:d//rider.toString()
+  //  });
+  //  newData.save();
   
           } catch (err) {
             //let d = await this.firebaseRider.messaging().send(message);
-    const newData = new this.testModel({
-      feedback:err//rider.toString()
-   });
-   newData.save();
+  //   const newData = new this.testModel({
+  //     feedback:err//rider.toString()
+  //  });
+  //  newData.save();
           }
         }
       });
@@ -217,15 +235,15 @@ disconnect(@MessageBody() data: {user_id: string },){
     Array.from(this.users.values())})
 }
   private haversineDistance(lat1: string, lon1: string, lat2: string, lon2: string): number {
-    const newData2 = new this.testModel({
-      feedback:{
-               "lat1-data":lat1,
-               lat2:lat2,
-               lon1:lon1,
-               lon2:lon2
-      }//rider.toString()
-   });
-   newData2.save();
+  //   const newData2 = new this.testModel({
+  //     feedback:{
+  //              "lat1-data":lat1,
+  //              lat2:lat2,
+  //              lon1:lon1,
+  //              lon2:lon2
+  //     }//rider.toString()
+  //  });
+  //  newData2.save();
     const R = 6371; // Radius of the Earth in km
     const dLat = this.toRadians(Number(lat2) - Number(lat1));
     const dLon = this.toRadians(Number(lon2) - Number(lon1));
@@ -234,13 +252,13 @@ disconnect(@MessageBody() data: {user_id: string },){
       Math.cos(this.toRadians(Number(lat1))) * Math.cos(this.toRadians(Number(lat2))) *
       Math.sin(dLon / 2) * Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const newData3 = new this.testModel({
-      feedback:{
-               "distance":R * c,
+  //   const newData3 = new this.testModel({
+  //     feedback:{
+  //              "distance":R * c,
               
-      }//rider.toString()
-   });
-   newData3.save();
+  //     }//rider.toString()
+  //  });
+  //  newData3.save();
     return R * c; // Distance in km
   }
 @SubscribeMessage('remaining-distance')
