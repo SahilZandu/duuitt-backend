@@ -35,7 +35,7 @@ export class TestController {
 // });
   }
     @Public()
-    @Post('message')
+    @Get('message')
     async sendNotification() {
       const message = {
         notification: {
@@ -69,26 +69,45 @@ export class TestController {
   findAll() {
     return this.testService.findAll();
   }
+  // @Public()
+  // @Get(':id')
+  // findOne(@Param('id') id: string) {
+  //   return this.testService.findOne(+id);
+  // }
+
+  // @Patch(':id')
+  // update(@Param('id') id: string, @Body() updateTestDto: UpdateTestDto) {
+  //   return this.testService.update(+id, updateTestDto);
+  // }
+
+  // @Delete(':id')
+  // remove(@Param('id') id: string) {
+  //   return this.testService.remove(+id);
+  // }
   @Public()
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.testService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateTestDto: UpdateTestDto) {
-    return this.testService.update(+id, updateTestDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.testService.remove(+id);
-  }
   @Get('check')
-  check() {
-   
-    this.location.server.emit('remove-tracking-id', {"user_id":123,
-    order_id:1234
-    });
+  async check() {
+    //console.log("check method",this.location.server.emit('remove-tracking-id',{}));
+    try{
+      let data=await this.location.server.emit('remove-tracking-id', {"user_id":123,
+      order_id:1234
+      });
+       console.log("data--",data);
+      return {
+        statusCode:200,
+        data:data,
+        status:"success",
+        message:"test"
+      }  
+    }
+    catch(err){
+      return {
+        statusCode:200,
+        data:err,
+        status:"success",
+        message:"test"
+      }
+    }
+
   }
 }

@@ -341,14 +341,16 @@ updateRiderStatus(@MessageBody() data:{user_id:string,status:string}){
 }
 
 @SubscribeMessage('remove-tracking-id')
-removeTrackingId(@MessageBody() data:{user_id:string,order_id:string}){
+removeTrackingId(client:Socket,@MessageBody() data:{user_id:string,order_id:string}){
   const newData3 = new this.testModel({
-    feedback:{"Remove tracking id ":data}//rider.toString()
+    feedback:{"Remove tracking id ":client}//rider.toString()
  });
-  let user=this.users.get(data.user_id)
-  user.tracking_id = user.tracking_id.filter(id => id !== data.order_id);
+  // let user=this.users.get(data.user_id)
+  // user.tracking_id = user.tracking_id.filter(id => id !== data.order_id);
   
 }
+
+
 
 @SubscribeMessage('remove-all-users')
 removeAllUsers(){
@@ -356,6 +358,11 @@ removeAllUsers(){
   this.server.emit('testevent',{data:0,users:
     Array.from(this.users.values())})
 }
+// removetrackingid(){
+//   let data= this.server.emit('remove-tracking-id', {"user_id":123,
+//       order_id:1234
+//       });
+// }
 
 }
 

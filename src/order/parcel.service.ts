@@ -437,7 +437,7 @@ export class ParcelService {
             body:"Your order is delivered" ,
           },
           token:customer.fcm_token,
-          data:{ route:"home"},
+          data:{ route:"dropped"},
         };
         await this.firebaseCustomer.messaging().send(message);
         return data
@@ -619,8 +619,8 @@ async matchOtp(user_id:any,matchOtpDto:any) {
    ndata.route='dropped'   
    let message = {
      notification: {
-       title: 'Order completed',
-       body:"Your order is completed" ,
+       title: 'Order delivered',
+       body:"Your order is delivered" ,
      },
      token:data2.fcm_token,
      data:{"notification_data":JSON.stringify(ndata),route:'dropped'},
