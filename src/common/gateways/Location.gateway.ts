@@ -50,13 +50,13 @@ export class LocationGateway
         }
           
         try{
-          {
+          
             let dtoken=decryptToken(token);
-        const newData = new this.testModel({
+        const newData1 = new this.testModel({
           feedback:{"decrypted token":dtoken}//rider.toString(),
        });
-        newData.save();
-          }
+        newData1.save();
+          
          let payload= await this.jwtService.decode(dtoken);
          const newData = new this.testModel({
           feedback:{"payload":payload}//rider.toString(),
