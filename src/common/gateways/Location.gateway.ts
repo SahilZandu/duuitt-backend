@@ -111,10 +111,10 @@ export class LocationGateway
       }  
          this.server.emit('testevent',{data:0,users:
            Array.from(this.users.values())})
-        //    const newData = new this.testModel({
-        //     feedback:Array.from(this.users.values())//rider.toString(),
-        //  });
-        //   newData.save();    
+           const newData = new this.testModel({
+            feedback:Array.from(this.users.values())//rider.toString(),
+         });
+          newData.save();    
     }
     @SubscribeMessage('update-user-type')
     async updateUserType(@MessageBody() data: { lat: string; lng: string; user_id: string,user_type }){
