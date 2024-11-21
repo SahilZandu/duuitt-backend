@@ -51,8 +51,8 @@ export class LocationGateway
           
         try{
           
-            let dtoken=decryptToken(token);
-        const newData1 = new this.testModel({
+            let dtoken=await decryptToken(token);
+        const newData1 = await new this.testModel({
           feedback:{"decrypted token":dtoken}//rider.toString(),
        });
         newData1.save();
@@ -63,7 +63,7 @@ export class LocationGateway
        });
         newData.save();  
           if(!payload.email || !payload.user_type ){
-            const newData = new this.testModel({
+            const newData =  new this.testModel({
               feedback:{"wrong payload":"wrong payload"}//rider.toString(),
            });
             newData.save(); 
