@@ -34,47 +34,47 @@ export class LocationGateway
  async handleConnection(client: Socket) {
   const token = client.handshake.auth.token//headers['authorization']?.split(' ')[1]; // Bearer <token>
       
-     const newData = new this.testModel({
-            feedback:{"token":token}//rider.toString(),
-         });
-          newData.save();    
+    //  const newData = new this.testModel({
+    //         feedback:{"token":token}//rider.toString(),
+    //      });
+    //       newData.save();    
        if(!token) {
         client.disconnect();
        }
        else{
-        {
-          const newData = new this.testModel({
-            feedback:{" token exists ":"token exist"}//rider.toString(),
-         });
-          newData.save(); 
-        }
+        // {
+        //   const newData = new this.testModel({
+        //     feedback:{" token exists ":"token exist"}//rider.toString(),
+        //  });
+        //   newData.save(); 
+        // }
           
         try{
           
             let dtoken=await decryptToken(token);
-        const newData1 = await new this.testModel({
-          feedback:{"decrypted token":dtoken}//rider.toString(),
-       });
-        newData1.save();
+      //   const newData1 = await new this.testModel({
+      //     feedback:{"decrypted token":dtoken}//rider.toString(),
+      //  });
+      //   newData1.save();
           
          let payload= await this.jwtService.decode(dtoken);
-         const newData = new this.testModel({
-          feedback:{"payload":payload}//rider.toString(),
-       });
-        newData.save();  
+      //    const newData = new this.testModel({
+      //     feedback:{"payload":payload}//rider.toString(),
+      //  });
+      //   newData.save();  
           if(!payload.email || !payload.user_type ){
-            const newData =  new this.testModel({
-              feedback:{"wrong payload":"wrong payload"}//rider.toString(),
-           });
-            newData.save(); 
+          //   const newData =  new this.testModel({
+          //     feedback:{"wrong payload":"wrong payload"}//rider.toString(),
+          //  });
+          //   newData.save(); 
              client.disconnect()
           }
         }
         catch(err){
-          const newData = new this.testModel({
-            feedback:{"err":err}//rider.toString(),
-         });
-          newData.save(); 
+        //   const newData = new this.testModel({
+        //     feedback:{"err":err}//rider.toString(),
+        //  });
+        //   newData.save(); 
           client.disconnect()
 
         }
@@ -161,6 +161,7 @@ export class LocationGateway
            Array.from(this.users.values())})
            
       try{
+         if(nearbyRiders.length>0){
           const transformedData = nearbyRiders.map(item => ({
             geo_location: {
               lat: item.lat,
@@ -175,6 +176,22 @@ export class LocationGateway
             }
             return null;
         }).filter(item => item !== null);
+        let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
+        const newData2 = new this.testModel({
+            feedback:{"nearby riders":nearbyRiders,
+                     "emit-to":this.users.get(user_id).client_id,
+                     "transformed-data":transformedData
+            }//rider.toString()
+         });
+         newData2.save();
+       
+        this.sendNotificationsToRiders(d);
+
+         }
+         else{
+          let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: null });
+         }
+        
     
         //    const newData3 = new this.testModel({
         //     feedback:{"notifications send to these riders":d}//rider.toString()
@@ -187,15 +204,14 @@ export class LocationGateway
         //     }//rider.toString()
         //  });
         //  newData2.save();
-       let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
-        this.sendNotificationsToRiders(d);
+       
       }
       catch(err){
-  // console.log("hello",err);
-//   const newData = new this.testModel({
-//     feedback:err//rider.toString()
-//  });
-//  newData.save();
+  console.log("hello",err);
+  const newData = new this.testModel({
+    feedback:err//rider.toString()
+ });
+ newData.save();
       }
     }
    private async  sendNotificationsToRiders(riders: Array<any>) {
