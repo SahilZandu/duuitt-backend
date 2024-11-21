@@ -5,12 +5,14 @@ import { UpdateTestDto } from './dto/update-test.dto';
 import * as admin from 'firebase-admin';
 import { Public } from 'src/common/decorators/public.decorator';
 import {FIREBASE_SERVICE_ACCOUNT_PATH,firebaseConfig} from "../common/utilities/firebase"
+import { LocationGateway } from 'src/common/utilities/locationGateway';
 @Controller('test')
 export class TestController {
   constructor(
     
     private readonly testService: TestService,
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
+    private readonly location:LocationGateway
   ) {
     // admin.initializeApp({
     //   credential: admin.credential.cert({
@@ -81,5 +83,12 @@ export class TestController {
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.testService.remove(+id);
+  }
+  @Get('check')
+  check() {
+   
+    this.location.server.emit('remove-tracking-id', {"user_id":123,
+    order_id:1234
+    });
   }
 }
