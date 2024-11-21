@@ -190,7 +190,10 @@ export class LocationGateway
          }
          else{
           let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: null });
-         }
+           const newData3 = new this.testModel({
+            feedback:{"nearby ":nearbyRiders}//rider.toString()
+         }); 
+        }
         
     
         //    const newData3 = new this.testModel({
@@ -260,15 +263,15 @@ disconnect(@MessageBody() data: {user_id: string },){
     Array.from(this.users.values())})
 }
   private haversineDistance(lat1: string, lon1: string, lat2: string, lon2: string): number {
-  //   const newData2 = new this.testModel({
-  //     feedback:{
-  //              "lat1-data":lat1,
-  //              lat2:lat2,
-  //              lon1:lon1,
-  //              lon2:lon2
-  //     }//rider.toString()
-  //  });
-  //  newData2.save();
+    const newData2 = new this.testModel({
+      feedback:{
+               "lat1-data":lat1,
+               lat2:lat2,
+               lon1:lon1,
+               lon2:lon2
+      }//rider.toString()
+   });
+   newData2.save();
     const R = 6371; // Radius of the Earth in km
     const dLat = this.toRadians(Number(lat2) - Number(lat1));
     const dLon = this.toRadians(Number(lon2) - Number(lon1));
@@ -277,13 +280,13 @@ disconnect(@MessageBody() data: {user_id: string },){
       Math.cos(this.toRadians(Number(lat1))) * Math.cos(this.toRadians(Number(lat2))) *
       Math.sin(dLon / 2) * Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  //   const newData3 = new this.testModel({
-  //     feedback:{
-  //              "distance":R * c,
+    const newData3 = new this.testModel({
+      feedback:{
+               "distance":R * c,
               
-  //     }//rider.toString()
-  //  });
-  //  newData3.save();
+      }//rider.toString()
+   });
+   newData3.save();
     return R * c; // Distance in km
   }
 @SubscribeMessage('remaining-distance')
@@ -296,38 +299,38 @@ disconnect(@MessageBody() data: {user_id: string },){
       let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
       this.server.to(this.users.get(data.rider_id).client_id).emit('getremainingdistance',
       {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
-    //   const newData = new this.testModel({
-    //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
-    //  });
-    //  newData.save();     
-    //  this.server.emit('testevent',{data:0,users:
-    //   Array.from(this.users.values())}) 
+      const newData = new this.testModel({
+        feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
+     });
+     newData.save();     
+     this.server.emit('testevent',{data:0,users:
+      Array.from(this.users.values())}) 
     }  
    else{
       lat2=this.users.get(data.rider_id).lat;
       lng2=this.users.get(data.rider_id).lng;
      //  console.log(data,lat2,lng2);
       let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
-    //   console.log("remaining-diatance-----",remaining_distance,this.users.get(data.customer_id));
-    //   const newData = new this.testModel({
-    //     feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
-    //  });
-    //  newData.save();
+      console.log("remaining-diatance-----",remaining_distance,this.users.get(data.customer_id));
+      const newData = new this.testModel({
+        feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
+     });
+     newData.save();
       let d=this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',{
        data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
-    //    const newData1 = new this.testModel({
-    //     feedback:"output for customer-----"+d//rider.toString(),
-    //  });
-    //  newData1.save();
-    //  this.server.emit('testevent',{data:0,users:
-    //   Array.from(this.users.values())})
+       const newData1 = new this.testModel({
+        feedback:"output for customer-----"+d//rider.toString(),
+     });
+     newData1.save();
+     this.server.emit('testevent',{data:0,users:
+      Array.from(this.users.values())})
       }
   }
   catch(err){
-  //   const newData = new this.testModel({
-  //     feedback:err//rider.toString(),
-  //  });
-  //  newData.save();  
+    const newData = new this.testModel({
+      feedback:err//rider.toString(),
+   });
+   newData.save();  
   //  this.server.emit('testevent',{data:0,users:err}) 
 
   }
