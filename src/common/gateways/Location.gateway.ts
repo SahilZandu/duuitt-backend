@@ -39,7 +39,7 @@ export class LocationGateway
     //      });
     //       newData.save();    
        if(!token) {
-        client.disconnect();
+       // client.disconnect();
        }
        else{
         // {
