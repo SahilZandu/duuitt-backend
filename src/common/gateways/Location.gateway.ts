@@ -38,10 +38,16 @@ export class LocationGateway
             feedback:{"token":token}//rider.toString(),
          });
           newData.save();    
-  if (!token) {
+       if(!token) {
         client.disconnect();
        }
        else{
+        {
+          const newData = new this.testModel({
+            feedback:{" token exists ":"token exist"}//rider.toString(),
+         });
+          newData.save(); 
+        }
         let dtoken=decryptToken(token);
         const newData = new this.testModel({
           feedback:{"decrypted token":dtoken}//rider.toString(),
