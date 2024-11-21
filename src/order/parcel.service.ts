@@ -595,7 +595,7 @@ async matchOtp(user_id:any,matchOtpDto:any) {
   }
   if(matchOtpDto.type=='receiver_otp' ){
     
-   if(matchOtpDto.secure){
+   
     let out= await this.Order.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
     "rider_id":new mongoose.Types.ObjectId(user_id),
     "parcel_otp.receiver_otp":matchOtpDto.otp,
@@ -629,20 +629,20 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     return u
 
   }
-   }
-   else{
-    let u= await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-    "rider_id":new mongoose.Types.ObjectId(user_id)},
-   {
-     $set:{"status":"delivered"}
-   },{
-    new:true
-   }).select('-rejected_by_riders -parcel_otp')
-   let riderAvailableDto=new RiderAvailableDto();
-   riderAvailableDto.availability_status='available'
-   let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
-    return rider_data 
-  }
+   
+  //  else{
+  //   let u= await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  //   "rider_id":new mongoose.Types.ObjectId(user_id)},
+  //  {
+  //    $set:{"status":"delivered"}
+  //  },{
+  //   new:true
+  //  }).select('-rejected_by_riders -parcel_otp')
+  //  let riderAvailableDto=new RiderAvailableDto();
+  //  riderAvailableDto.availability_status='available'
+  //  let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
+  //   return rider_data 
+  // }
 
    
  }
