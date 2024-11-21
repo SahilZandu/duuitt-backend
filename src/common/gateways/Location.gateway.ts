@@ -10,6 +10,8 @@ import { Test } from 'src/test/entities/test.entity';
 import { JwtService } from '@nestjs/jwt';
 import { UnauthorizedException,UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { decryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
+import { env } from 'process';
 @Injectable()
 @WebSocketGateway({cors:true})
 @UseGuards(AuthGuard('jwt'))
@@ -30,11 +32,25 @@ export class LocationGateway
   afterInit(server: Server) {
   }
  async handleConnection(client: Socket) {
-  const token = client.handshake.headers['authorization']?.split(' ')[1]; // Bearer <token>
-    console.log("token=====",token);
+  const token = client.handshake.auth.token//headers['authorization']?.split(' ')[1]; // Bearer <token>
        if (!token) {
         client.disconnect();
-         
+       }
+       else{
+        let dtoken=decryptToken(token);
+        try{
+         let payload= await this.jwtService.decode(dtoken);
+          if(!payload.email || !payload.user_type ){
+             client.disconnect()
+          }
+        }
+        catch(err){
+          client.disconnect()
+
+        }
+
+        //console.log(payload);
+        //return payload; // Return the payload if valid
        }
   }
   handleDisconnect(client: Socket) {

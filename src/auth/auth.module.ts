@@ -16,6 +16,7 @@ import { EmailService } from 'src/common/utilities/send_emails';
 import { JwtService } from '@nestjs/jwt';
 import { VendorService } from 'src/food/vendor/vendor.service';
 import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
+import { env } from 'process';
 
 @Module({
   imports: [
@@ -27,7 +28,7 @@ import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
     PassportModule,
     JwtModule.registerAsync({
       useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
+        secret: process.env.JWT_SECRET?process.env.JWT_SECRET:configService.get<string>('JWT_SECRET'),
         signOptions: { expiresIn: configService.get<string>('JWT_EXPIRATION') },
       }),
       inject: [ConfigService],
