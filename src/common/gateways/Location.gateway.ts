@@ -67,7 +67,7 @@ export class LocationGateway
               feedback:{"wrong payload":"wrong payload"}//rider.toString(),
            });
             newData.save(); 
-             client.disconnect()
+            // client.disconnect()
           }
         }
         catch(err){
@@ -75,7 +75,7 @@ export class LocationGateway
             feedback:{"err":err}//rider.toString(),
          });
           newData.save(); 
-          client.disconnect()
+          //client.disconnect()
 
         }
        }
