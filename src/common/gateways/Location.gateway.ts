@@ -395,7 +395,6 @@ async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:
        output.rider_id=body.rider_id
     }
 }
-
 @SubscribeMessage('update-fcm-token')
  updateFcmToken(@MessageBody() data:{user_id:string,fcm_token:string,user_type:string}){
   this.users.set(data.user_id,
@@ -403,7 +402,6 @@ async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:
     fcm_token: data.fcm_token,
     type:data.user_type
   });
-
 }
 @SubscribeMessage('update-rider-status')   
 updateRiderStatus(@MessageBody() data:{user_id:string,status:string}){
@@ -417,7 +415,6 @@ updateRiderStatus(@MessageBody() data:{user_id:string,status:string}){
      user.status='occupied'
   }
 }
-
 @SubscribeMessage('remove-tracking-id')
 removeTrackingId(client:Socket,@MessageBody() data:{user_id:string,order_id:string}){
   const newData3 = new this.testModel({
@@ -427,9 +424,6 @@ removeTrackingId(client:Socket,@MessageBody() data:{user_id:string,order_id:stri
   // user.tracking_id = user.tracking_id.filter(id => id !== data.order_id);
   
 }
-
-
-
 @SubscribeMessage('remove-all-users')
 removeAllUsers(){
   this.users.clear();
