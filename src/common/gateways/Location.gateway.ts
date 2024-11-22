@@ -34,45 +34,45 @@ export class LocationGateway
   const token = client.handshake.auth.token;
       
        if(!token) {
-        const newData = new this.testModel({
-            feedback:{" token does not  exists ":"token does not  exist"}//rider.toString(),
-         });
-          newData.save(); 
+        // const newData = new this.testModel({
+        //     feedback:{" token does not  exists ":"token does not  exist"}//rider.toString(),
+        //  });
+        //   newData.save(); 
         client.disconnect();
        }
        else{
         {
-          const newData = new this.testModel({
-            feedback:{" token exists ":"token exist"}//rider.toString(),
-         });
-          newData.save(); 
+        //   const newData = new this.testModel({
+        //     feedback:{" token exists ":"token exist"}//rider.toString(),
+        //  });
+        //   newData.save(); 
         }
         try{
           
             let dtoken=await decryptToken(token);
-        const newData1 = await new this.testModel({
-          feedback:{"decrypted token":dtoken}//rider.toString(),
-       });
-        newData1.save();
+      //   const newData1 = await new this.testModel({
+      //     feedback:{"decrypted token":dtoken}//rider.toString(),
+      //  });
+      //   newData1.save();
          let payload= await this.jwtService.decode(dtoken);
-         const newData = new this.testModel({
-          feedback:{"payload":payload}//rider.toString(),
-       });
-        newData.save();  
+      //    const newData = new this.testModel({
+      //     feedback:{"payload":payload}//rider.toString(),
+      //  });
+      //   newData.save();  
           if(!payload.email || !payload.user_type ){
-            const newData =  new this.testModel({
-              feedback:{"wrong payload":payload}//rider.toString(),
-           });
-            newData.save(); 
-            // client.disconnect()
+          //   const newData =  new this.testModel({
+          //     feedback:{"wrong payload":payload}//rider.toString(),
+          //  });
+          //   newData.save(); 
+             client.disconnect()
           }
         }
         catch(err){
-          const newData = new this.testModel({
-            feedback:{"err":err}//rider.toString(),
-         });
-          newData.save(); 
-          //client.disconnect()
+        //   const newData = new this.testModel({
+        //     feedback:{"err":err}//rider.toString(),
+        //  });
+        //   newData.save(); 
+          client.disconnect()
 
         }
        }
@@ -109,10 +109,10 @@ export class LocationGateway
       try{
         this.server.emit('testevent',{data:0,users:
           Array.from(this.users.values())})
-          const newData = new this.testModel({
-           feedback:Array.from(this.users.values())//rider.toString(),
-        });
-         newData.save();    
+        //   const newData = new this.testModel({
+        //    feedback:Array.from(this.users.values())//rider.toString(),
+        // });
+        //  newData.save();    
       }
       catch(err){
         const newData = new this.testModel({
@@ -183,22 +183,22 @@ export class LocationGateway
 
           });
         let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
-        const newData2 = new this.testModel({
-            feedback:{"nearby riders":nearbyRiders,
-                     "emit-to":this.users.get(user_id).client_id,
-                     "transformed-data":transformedData
-            }//rider.toString()
-         });
-         newData2.save();
+        // const newData2 = new this.testModel({
+        //     feedback:{"nearby riders":nearbyRiders,
+        //              "emit-to":this.users.get(user_id).client_id,
+        //              "transformed-data":transformedData
+        //     }//rider.toString()
+        //  });
+        //  newData2.save();
        
         this.sendNotificationsToRiders(send_notification_to);
 
          }
          else{
           let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: null });
-           const newData3 = new this.testModel({
-            feedback:{"nearby ":nearbyRiders}//rider.toString()
-         }); 
+        //    const newData3 = new this.testModel({
+        //     feedback:{"nearby ":nearbyRiders}//rider.toString()
+        //  }); 
         }
         
     
@@ -216,7 +216,7 @@ export class LocationGateway
        
       }
       catch(err){
-  console.log("hello",err);
+  // console.log("hello",err);
   const newData = new this.testModel({
     feedback:err//rider.toString()
  });
@@ -224,10 +224,10 @@ export class LocationGateway
       }
     }
    private async  sendNotificationsToRiders(riders: Array<any>) {
-    const newData = new this.testModel({
-      feedback:{"inside notification":riders}//rider.toString()
-   });
-   newData.save();
+  //   const newData = new this.testModel({
+  //     feedback:{"inside notification":riders}//rider.toString()
+  //  });
+  //  newData.save();
       const notificationPromises = riders.map(async (item) => {
         if(item){
           var message: any = {
@@ -269,15 +269,15 @@ disconnect(@MessageBody() data: {user_id: string },){
     Array.from(this.users.values())})
 }
   private haversineDistance(lat1: string, lon1: string, lat2: string, lon2: string): number {
-    const newData2 = new this.testModel({
-      feedback:{
-               "lat1-data":lat1,
-               lat2:lat2,
-               lon1:lon1,
-               lon2:lon2
-      }//rider.toString()
-   });
-   newData2.save();
+  //   const newData2 = new this.testModel({
+  //     feedback:{
+  //              "lat1-data":lat1,
+  //              lat2:lat2,
+  //              lon1:lon1,
+  //              lon2:lon2
+  //     }//rider.toString()
+  //  });
+  //  newData2.save();
     const R = 6371; // Radius of the Earth in km
     const dLat = this.toRadians(Number(lat2) - Number(lat1));
     const dLon = this.toRadians(Number(lon2) - Number(lon1));
@@ -286,13 +286,13 @@ disconnect(@MessageBody() data: {user_id: string },){
       Math.cos(this.toRadians(Number(lat1))) * Math.cos(this.toRadians(Number(lat2))) *
       Math.sin(dLon / 2) * Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const newData3 = new this.testModel({
-      feedback:{
-               "distance":R * c,
+  //   const newData3 = new this.testModel({
+  //     feedback:{
+  //              "distance":R * c,
               
-      }//rider.toString()
-   });
-   newData3.save();
+  //     }//rider.toString()
+  //  });
+  //  newData3.save();
     return R * c; // Distance in km
   }
 @SubscribeMessage('remaining-distance')
@@ -305,10 +305,10 @@ disconnect(@MessageBody() data: {user_id: string },){
       let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
       this.server.to(this.users.get(data.rider_id).client_id).emit('getremainingdistance',
       {data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
-      const newData = new this.testModel({
-        feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
-     });
-     newData.save();     
+    //   const newData = new this.testModel({
+    //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
+    //  });
+    //  newData.save();     
      this.server.emit('testevent',{data:0,users:
       Array.from(this.users.values())}) 
     }  
@@ -318,16 +318,16 @@ disconnect(@MessageBody() data: {user_id: string },){
      //  console.log(data,lat2,lng2);
       let remaining_distance=getDistance(data.lat,data.lng,lat2,lng2);
       console.log("remaining-diatance-----",remaining_distance,this.users.get(data.customer_id));
-      const newData = new this.testModel({
-        feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
-     });
-     newData.save();
+    //   const newData = new this.testModel({
+    //     feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
+    //  });
+    //  newData.save();
       let d=this.server.to(this.users.get(data.customer_id).client_id).emit('getremainingdistance',{
        data:remaining_distance/1000,"location":{lat:lat2,lng:lng2}})
-       const newData1 = new this.testModel({
-        feedback:"output for customer-----"+d//rider.toString(),
-     });
-     newData1.save();
+    //    const newData1 = new this.testModel({
+    //     feedback:"output for customer-----"+d//rider.toString(),
+    //  });
+    //  newData1.save();
      this.server.emit('testevent',{data:0,users:
       Array.from(this.users.values())})
       }
@@ -417,11 +417,11 @@ updateRiderStatus(@MessageBody() data:{user_id:string,status:string}){
 }
 @SubscribeMessage('remove-tracking-id')
 removeTrackingId(client:Socket,@MessageBody() data:{user_id:string,order_id:string}){
-  const newData3 = new this.testModel({
-    feedback:{"Remove tracking id ":client}//rider.toString()
- });
-  // let user=this.users.get(data.user_id)
-  // user.tracking_id = user.tracking_id.filter(id => id !== data.order_id);
+//   const newData3 = new this.testModel({
+//     feedback:{"Remove tracking id ":client}//rider.toString()
+//  });
+  let user=this.users.get(data.user_id)
+  user.tracking_id = user.tracking_id.filter(id => id !== data.order_id);
   
 }
 @SubscribeMessage('remove-all-users')
