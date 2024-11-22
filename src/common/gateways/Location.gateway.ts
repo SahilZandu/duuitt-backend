@@ -31,6 +31,51 @@ export class LocationGateway
   afterInit(server: Server) {
   }
  async handleConnection(client: Socket) {
+  const token = client.handshake.auth.token;
+      
+       if(!token) {
+        const newData = new this.testModel({
+            feedback:{" token does not  exists ":"token does not  exist"}//rider.toString(),
+         });
+          newData.save(); 
+        client.disconnect();
+       }
+       else{
+        {
+          const newData = new this.testModel({
+            feedback:{" token exists ":"token exist"}//rider.toString(),
+         });
+          newData.save(); 
+        }
+        try{
+          
+            let dtoken=await decryptToken(token);
+        const newData1 = await new this.testModel({
+          feedback:{"decrypted token":dtoken}//rider.toString(),
+       });
+        newData1.save();
+         let payload= await this.jwtService.decode(dtoken);
+         const newData = new this.testModel({
+          feedback:{"payload":payload}//rider.toString(),
+       });
+        newData.save();  
+          if(!payload.email || !payload.user_type ){
+            const newData =  new this.testModel({
+              feedback:{"wrong payload":payload}//rider.toString(),
+           });
+            newData.save(); 
+            // client.disconnect()
+          }
+        }
+        catch(err){
+          const newData = new this.testModel({
+            feedback:{"err":err}//rider.toString(),
+         });
+          newData.save(); 
+          //client.disconnect()
+
+        }
+       }
   }
   handleDisconnect(client: Socket) {
     console.log("disconnected")
