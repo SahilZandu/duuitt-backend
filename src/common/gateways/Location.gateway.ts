@@ -123,20 +123,20 @@ export class LocationGateway
            
       try{
          if(nearbyRiders.length>0){
-          const transformedData = nearbyRiders.map(item => ({
-            geo_location: {
-              lat: item.lat,
-              lng: item.lng
-            },
-            rider_id: item.user_id
-          }));
-          let d= nearbyRiders.map((item) => {
+          let send_notification_to=[];
+          const transformedData = nearbyRiders.map((item) => {
             if (!item.tracking_id?.includes(data.order_id)) {
-                item.tracking_id.push(data.order_id);
-                return item;
-            }
-            return null;
-        }).filter(item => item !== null);
+              send_notification_to.push(data.order_id)
+          }
+            return ({
+              geo_location: {
+                lat: item.lat,
+                lng: item.lng
+              },
+              rider_id: item.user_id
+            }) 
+
+          });
         let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
         const newData2 = new this.testModel({
             feedback:{"nearby riders":nearbyRiders,
@@ -146,7 +146,7 @@ export class LocationGateway
          });
          newData2.save();
        
-        this.sendNotificationsToRiders(d);
+        this.sendNotificationsToRiders(send_notification_to);
 
          }
          else{
@@ -179,10 +179,10 @@ export class LocationGateway
       }
     }
    private async  sendNotificationsToRiders(riders: Array<any>) {
-  //   const newData = new this.testModel({
-  //     feedback:"inside notification"//rider.toString()
-  //  });
-  //  newData.save();
+    const newData = new this.testModel({
+      feedback:{"inside notification":riders}//rider.toString()
+   });
+   newData.save();
       const notificationPromises = riders.map(async (item) => {
         if(item){
           var message: any = {
