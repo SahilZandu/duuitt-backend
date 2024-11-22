@@ -14,7 +14,6 @@ import { decryptToken } from 'src/common/utilities/encrypting_&_decrypting_token
 import { env } from 'process';
 @Injectable()
 @WebSocketGateway({cors:true})
-@UseGuards(AuthGuard('jwt'))
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
@@ -32,53 +31,6 @@ export class LocationGateway
   afterInit(server: Server) {
   }
  async handleConnection(client: Socket) {
-  const token = client.handshake.auth.token//headers['authorization']?.split(' ')[1]; // Bearer <token>
-      
-    //  const newData = new this.testModel({
-    //         feedback:{"token":token}//rider.toString(),
-    //      });
-    //       newData.save();    
-       if(!token) {
-       // client.disconnect();
-       }
-       else{
-        // {
-        //   const newData = new this.testModel({
-        //     feedback:{" token exists ":"token exist"}//rider.toString(),
-        //  });
-        //   newData.save(); 
-        // }
-          
-        try{
-          
-            let dtoken=await decryptToken(token);
-      //   const newData1 = await new this.testModel({
-      //     feedback:{"decrypted token":dtoken}//rider.toString(),
-      //  });
-      //   newData1.save();
-          
-         let payload= await this.jwtService.decode(dtoken);
-         const newData = new this.testModel({
-          feedback:{"payload":payload}//rider.toString(),
-       });
-        newData.save();  
-          if(!payload.email || !payload.user_type ){
-            const newData =  new this.testModel({
-              feedback:{"wrong payload":"wrong payload"}//rider.toString(),
-           });
-            newData.save(); 
-            // client.disconnect()
-          }
-        }
-        catch(err){
-          const newData = new this.testModel({
-            feedback:{"err":err}//rider.toString(),
-         });
-          newData.save(); 
-          //client.disconnect()
-
-        }
-       }
   }
   handleDisconnect(client: Socket) {
     console.log("disconnected")
@@ -109,12 +61,21 @@ export class LocationGateway
           tracking_id:[],
         });
       }  
-         this.server.emit('testevent',{data:0,users:
-           Array.from(this.users.values())})
-           const newData = new this.testModel({
-            feedback:Array.from(this.users.values())//rider.toString(),
-         });
-          newData.save();    
+      try{
+        this.server.emit('testevent',{data:0,users:
+          Array.from(this.users.values())})
+          const newData = new this.testModel({
+           feedback:Array.from(this.users.values())//rider.toString(),
+        });
+         newData.save();    
+      }
+      catch(err){
+        const newData = new this.testModel({
+          feedback:{"update location issue":err}//rider.toString(),
+       });
+        newData.save();  
+      }
+
     }
     @SubscribeMessage('update-user-type')
     async updateUserType(@MessageBody() data: { lat: string; lng: string; user_id: string,user_type }){

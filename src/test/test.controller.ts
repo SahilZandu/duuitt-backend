@@ -5,14 +5,14 @@ import { UpdateTestDto } from './dto/update-test.dto';
 import * as admin from 'firebase-admin';
 import { Public } from 'src/common/decorators/public.decorator';
 import {FIREBASE_SERVICE_ACCOUNT_PATH,firebaseConfig} from "../common/utilities/firebase"
-import { LocationGateway } from 'src/common/utilities/locationGateway';
+
 @Controller('test')
 export class TestController {
   constructor(
     
     private readonly testService: TestService,
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
-    private readonly location:LocationGateway
+  
   ) {
     // admin.initializeApp({
     //   credential: admin.credential.cert({
@@ -89,13 +89,13 @@ export class TestController {
   async check() {
     //console.log("check method",this.location.server.emit('remove-tracking-id',{}));
     try{
-      let data=await this.location.server.emit('remove-tracking-id', {"user_id":123,
-      order_id:1234
-      });
-       console.log("data--",data);
+      // let data=await this.location.server.emit('remove-tracking-id', {"user_id":123,
+      // order_id:1234
+      // });
+      //  console.log("data--",data);
       return {
         statusCode:200,
-        data:data,
+        data:"data",
         status:"success",
         message:"test"
       }  

@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TestService } from './test.service';
 import { TestController } from './test.controller';
 import {FirebaseModule} from "../firebase/firebase-module.module"
-import { LocationGateway } from 'src/common/utilities/locationGateway';
+
 
 @Module({
   imports: [
@@ -20,7 +20,7 @@ import { LocationGateway } from 'src/common/utilities/locationGateway';
     ),
   ],
   controllers: [TestController],
-  providers: [TestService,LocationGateway],
+  providers: [TestService],
 })
 export class TestModule {
   constructor() {

@@ -16,11 +16,11 @@ async function bootstrap() {
    // credentials: true,
    
   });
-  app.useGlobalFilters(new GlobalFilter());
+
   app.use(helmet());
   app.useWebSocketAdapter(new IoAdapter(app));
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
-  
+  app.useGlobalFilters(new GlobalFilter());  
 
  // app.useWebSocketAdapter(new LocationGateway());
     // app.useLogger({
