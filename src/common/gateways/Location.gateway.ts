@@ -131,7 +131,7 @@ export class LocationGateway
             rider_id: item.user_id
           }));
           let d= nearbyRiders.map((item) => {
-            if (!item.tracking_id.includes(data.order_id)) {
+            if (!item.tracking_id?.includes(data.order_id)) {
                 item.tracking_id.push(data.order_id);
                 return item;
             }
