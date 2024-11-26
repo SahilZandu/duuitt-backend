@@ -16,7 +16,7 @@ export class CustomerProfileDto{
     phone:number    
     
     
-    @Validate(GlobalValidation,['IsDateString'],{message:"Date of birth should be in YYYY-mm-dd hh:ii:ss format"})
+    @Validate(GlobalValidation,['IsDateString'],{message:"Date of birth should be in YYYY-mm-dd format"})
     date_of_birth:string
 
     @IsEnum(['male','female','others'],{message:"Gender should be in male, female or others"})

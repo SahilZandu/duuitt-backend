@@ -32,6 +32,7 @@ import { FirebaseModule } from './firebase/firebase-module.module';
 import {Test,TestSchema} from "src/test/entities/test.entity"
 import { Chat, ChatSchema } from 'src/order/schema/chat.schema';
 import { CategoryModule } from './food/category/category.module';
+import { RestaurantModule } from './food/restaurant/restaurant.module';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { CategoryModule } from './food/category/category.module';
       },
     ),
     CategoryModule,
+    RestaurantModule,
   
 
   ],

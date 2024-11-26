@@ -508,6 +508,7 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() customerPr
      return obj
   }
   catch(error){
+    console.log(error)
     return _500_error
   }
 
