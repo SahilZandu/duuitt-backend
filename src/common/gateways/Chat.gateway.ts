@@ -30,13 +30,14 @@ export class ChatGateway {
     console.log(`Client connected: ${client.id}`);
   } 
   @SubscribeMessage('join-room')
-  handleJoinChat(@ConnectedSocket() client: Socket ,@MessageBody() data:{order_id:string,customer_id:string,rider_id:string,user_type:string}): void {
+  async handleJoinChat(@ConnectedSocket() client: Socket ,@MessageBody() data:{order_id:string,customer_id:string,rider_id:string,user_type:string}) {
     client.join(data.order_id);
+    let chat=await this.chatModel.find({"_id":new mongoose.Types.ObjectId(data.order_id)})
     this.server.to(data.order_id).emit('roomJoined', {
                 message: `Client     ${client.id}    has joined the room ${data.order_id}`,
                 roomName: data.order_id,
+                chat:chat
               }); 
-
   }
   @SubscribeMessage('sendMessage')
   handleSendMessage(@ConnectedSocket() client: Socket, @MessageBody() data: { order_id: string; message: string ,from:string,to_id:string}) {
@@ -46,7 +47,7 @@ export class ChatGateway {
       data: data.message,
       from: client.id,
     });
-     console.log(output);
+
     if(output){
        try{
         let chat= new this.chatModel({

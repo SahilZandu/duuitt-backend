@@ -3,7 +3,7 @@ import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
 import { Restaurant } from './entities/restaurant.entity';
 import { InjectModel } from '@nestjs/mongoose';
-import {Model} from "mongoose"
+import mongoose,{Model} from "mongoose"
 @Injectable()
 export class RestaurantService {
 
@@ -16,6 +16,13 @@ export class RestaurantService {
     return createdRestaurant.save();
   }
 
+  async updateRestaurantOnlineStatus(vendor_id,body){
+     return await this.restaurantModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(body.restaurant_id),
+      vendor_id:new mongoose.Types.ObjectId(vendor_id)
+     },{
+        $new:{is_online:body.is_online}
+     })
+  }
   findAll() {
     return `This action returns all restaurant`;
   }

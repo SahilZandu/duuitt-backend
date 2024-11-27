@@ -5,6 +5,9 @@ import { IsNotEmpty,Validate} from "class-validator";
 @Schema({"collection":"restaurants",timestamps:true})
  export class Restaurant extends Document {
 
+    @Prop({ type: mongoose.Schema.Types.ObjectId })
+    vendor_id?: mongoose.Schema.Types.ObjectId;
+    
     @Prop({type:String})
     name:string  
 

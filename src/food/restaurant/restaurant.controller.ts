@@ -26,10 +26,27 @@ export class RestaurantController {
   }
 
   @Post('update-online-status')
-  updateOnline(@Req() request:any,@Body() body:any){
+ async  updateOnline(@Req() request:any,@Body() body:any){
+  
+    if(typeof body.is_online=='boolean'){
+       try{
+         let data = await this.restaurantService.updateRestaurantOnlineStatus(request.vendor_id,body)
+       }
+       catch(err){
+        return _500_error
+       }
+    }
+    else{
+       return {
+          statusCode:400,
+          message:"Restaurant online status is required",
+          data:null,
+          status:"success"
+       }
+    }
 
   }
-
+  
   @Get()
   findAll() {
     return this.restaurantService.findAll();
