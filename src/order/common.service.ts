@@ -23,6 +23,7 @@ export class CommonService{
          return await this.Order.findOne({"customer_id":new mongoose.Types.ObjectId(user_id),
          order_type:body.type,"status":"completed"}).select('-customer_feedback -rider_feedback -parcel_otp -rejected_by_riders -rating_to_rider  -reason_of_cancellation').sort({ createdAt: -1 })
        }
+       /******* API NOT IN USE* ***** */
        async recentOrder(user_id,body){
           if(body.sender=='customer'){
             if(body.type=='parcel'){
@@ -190,59 +191,41 @@ export class CommonService{
     
       }
       /******Incomplete orders for customer****** */
-      async pendingOrderOfCustomrList(user_id){
-        return await this.Order.aggregate([
-          {
-           $match:{"customer_id":new mongoose.Types.ObjectId(user_id),
-           "status":{$in:['pending','find-rider','accepted']}}
-          },
-           {
-           $lookup:{
-             from:"customers",
-             localField:"customer_id",
-             foreignField:"_id",
-             as:"customer"
-           },
-       
-          },
-          {
-            $lookup:{
-            "from":"riders",
-            "localField":"rider_id",
-            "foreignField":"_id",
-            "as":"rider"
-           }
-           },
-          {
-            $sort: { createdAt: -1 } // Sort by createdAt field in descending order
-          },
-          {
-           $limit: 1, // Limit to the latest order only
-         },
-       
-          {
-           $project:{
-             "_id":1,
-             "weight":1,
-             "type":1,
-             quanity:1,
-             sender_address:1,
-             receiver_address:1,
-             billing_detail:1,
-             total_amount:1,
-             distance:1,
-             status:1,
-             payment_mode:1,
-             parcel_otp:1,
-             order_type:1,
-             secure:1,
-             customer: { $arrayElemAt: ["$customer", 0] },
-             rider: { $arrayElemAt: ["$rider", 0] },
+      async pendingOrderOfCustomrList(user_id,body){
+        if(body.type=='parcel'){
+          return await this.Order.aggregate([
+            {
+             $match:{"customer_id":new mongoose.Types.ObjectId(user_id),
+             "status":{$in:['pending','find-rider','accepted']},
+             order_type:"parcel",
              
-           }
-         },
+            }
+            },
+             {
+             $lookup:{
+               from:"customers",
+               localField:"customer_id",
+               foreignField:"_id",
+               as:"customer"
+             },
          
-           {
+            },
+            {
+              $lookup:{
+              "from":"riders",
+              "localField":"rider_id",
+              "foreignField":"_id",
+              "as":"rider"
+             }
+             },
+            {
+              $sort: { createdAt: -1 } // Sort by createdAt field in descending order
+            },
+            {
+             $limit: 1, // Limit to the latest order only
+           },
+         
+            {
              $project:{
                "_id":1,
                "weight":1,
@@ -255,36 +238,159 @@ export class CommonService{
                distance:1,
                status:1,
                payment_mode:1,
-               order_type:1,
                parcel_otp:1,
-               customer: {
-                 _id: "$customer._id",   
-                 name: "$customer.name",
-                 email:"$customer.email",
-                 phone:"$customer.phone",
-                 profile_pic:"$customer.profile_pic",
-                 current_location:"$customer.current_location",  
-             },
-             rider: {
-              _id: "$rider._id",   
-              name: "$rider.name",
-              email:"$rider.email",
-              phone:"$rider.phone",
-              current_location:"$rider.current_location",
-              profile_pic:"$rider.profile_pic"  
-          },
+               order_type:1,
+               secure:1,
+               customer: { $arrayElemAt: ["$customer", 0] },
+               rider: { $arrayElemAt: ["$rider", 0] },
+               
+             }
+           },
+           
+             {
+               $project:{
+                 "_id":1,
+                 "weight":1,
+                 "type":1,
+                 quanity:1,
+                 sender_address:1,
+                 receiver_address:1,
+                 billing_detail:1,
+                 total_amount:1,
+                 distance:1,
+                 status:1,
+                 payment_mode:1,
+                 order_type:1,
+                 parcel_otp:1,
+                 customer: {
+                   _id: "$customer._id",   
+                   name: "$customer.name",
+                   email:"$customer.email",
+                   phone:"$customer.phone",
+                   profile_pic:"$customer.profile_pic",
+                   current_location:"$customer.current_location",  
+               },
+               rider: {
+                _id: "$rider._id",   
+                name: "$rider.name",
+                email:"$rider.email",
+                phone:"$rider.phone",
+                current_location:"$rider.current_location",
+                profile_pic:"$rider.profile_pic"  
+            },
+               
+             }
+             
+            },
+            {
+             $sort: {
+               createdAt: -1 // Sort by createdAt in descending order
+             }
              
            }
+         
+           ])
+        }
+        if(body.type=='ride'){
+          return await this.Order.aggregate([
+            {
+             $match:{"customer_id":new mongoose.Types.ObjectId(user_id),
+             "status":{$in:['pending' , 'find-rider' ,'accepted','arrive_to_pick','picked']},
+             order_type:"ride",
+             
+            }
+            },
+             {
+             $lookup:{
+               from:"customers",
+               localField:"customer_id",
+               foreignField:"_id",
+               as:"customer"
+             },
+         
+            },
+            {
+              $lookup:{
+              "from":"riders",
+              "localField":"rider_id",
+              "foreignField":"_id",
+              "as":"rider"
+             }
+             },
+            {
+              $sort: { createdAt: -1 } // Sort by createdAt field in descending order
+            },
+            {
+             $limit: 1, // Limit to the latest order only
+           },
+         
+            {
+             $project:{
+               "_id":1,
+               "weight":1,
+               "type":1,
+               quanity:1,
+               sender_address:1,
+               receiver_address:1,
+               billing_detail:1,
+               total_amount:1,
+               distance:1,
+               status:1,
+               payment_mode:1,
+               parcel_otp:1,
+               order_type:1,
+               secure:1,
+               customer: { $arrayElemAt: ["$customer", 0] },
+               rider: { $arrayElemAt: ["$rider", 0] },
+               
+             }
+           },
            
-          },
-          {
-           $sort: {
-             createdAt: -1 // Sort by createdAt in descending order
+             {
+               $project:{
+                 "_id":1,
+                 "weight":1,
+                 "type":1,
+                 quanity:1,
+                 sender_address:1,
+                 receiver_address:1,
+                 billing_detail:1,
+                 total_amount:1,
+                 distance:1,
+                 status:1,
+                 payment_mode:1,
+                 order_type:1,
+                 parcel_otp:1,
+                 customer: {
+                   _id: "$customer._id",   
+                   name: "$customer.name",
+                   email:"$customer.email",
+                   phone:"$customer.phone",
+                   profile_pic:"$customer.profile_pic",
+                   current_location:"$customer.current_location",  
+               },
+               rider: {
+                _id: "$rider._id",   
+                name: "$rider.name",
+                email:"$rider.email",
+                phone:"$rider.phone",
+                current_location:"$rider.current_location",
+                profile_pic:"$rider.profile_pic"  
+            },
+               
+             }
+             
+            },
+            {
+             $sort: {
+               createdAt: -1 // Sort by createdAt in descending order
+             }
+             
            }
-           
-         }
+         
+           ])
+        }
        
-         ])
       }
       async recentPendingOrderOfRider(user_id){
       let data= await this.Order.aggregate([

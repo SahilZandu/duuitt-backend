@@ -302,9 +302,9 @@ export class OrderController {
      }
   }
   @Get('pending-for-customer')
-  async PendingOrderOfCustomers(@Req() request:any){
+  async PendingOrderOfCustomers(@Req() request:any,@Body() body:any){
     try{
-      let data=await this.commonService.pendingOrderOfCustomrList(request.user.id)
+      let data=await this.commonService.pendingOrderOfCustomrList(request.user.id,body)
        return {
         statusCode:200,
         data:data,
