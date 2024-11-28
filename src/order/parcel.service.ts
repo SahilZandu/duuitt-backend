@@ -437,7 +437,7 @@ export class ParcelService {
             body:"Your order is delivered" ,
           },
           token:customer.fcm_token,
-          data:{ route:"dropped"},
+          data:{"notification_data":JSON.stringify(data),route:'dropped'},
         };
         await this.firebaseCustomer.messaging().send(message);
         return data

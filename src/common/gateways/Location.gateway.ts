@@ -38,7 +38,7 @@ export class LocationGateway
         //     feedback:{" token does not  exists ":"token does not  exist"}//rider.toString(),
         //  });
         //   newData.save(); 
-        client.disconnect();
+      //  client.disconnect();
        }
        else{
         {
@@ -64,7 +64,7 @@ export class LocationGateway
           //     feedback:{"wrong payload":payload}//rider.toString(),
           //  });
           //   newData.save(); 
-             client.disconnect()
+            // client.disconnect()
           }
         }
         catch(err){
