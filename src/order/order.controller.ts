@@ -418,7 +418,7 @@ export class OrderController {
   @Post('/recent-order')
   async recentRide(@Req() request:any,@Body() body:any){
      try{
-        let data =await this.rideService.recentOrder(request.user.id,body)
+        let data =await this.commonService.recentOrder(request.user.id,body)
          return {
           "statusCode":200,
           data:data,
