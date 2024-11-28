@@ -431,21 +431,6 @@ export class OrderController {
      }
   }
 
-  @Post('/recent-pending-order-for-rides')
-  async recentPendingOrderForRides(@Req() request:any){
-    try{
-      let data=await this.commonService.recentPendingOrderForRides(request.user.id)
-      return {
-         statusCode:200,
-         data:data,
-         status:"success",
-         message:"Recent pending order fetched successfully"
-      }
-    }
-    catch(error){
-      return _500_error
-    }
-  }
 
   /****** pending order for rider********/ 
   @Post('/recent-pending-order')
