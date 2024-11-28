@@ -363,7 +363,8 @@ export class ParcelService {
           phone:"$rider.phone",
           availability_status:"$rider.availability_status",
           profile_pic:"$rider.profile_pic",
-          geo_location:"$rider.current_location" 
+          geo_location:"$rider.current_location",
+          vehicle_info:"$rider.vehicle_info" 
       },
       customer: {
         _id: "$customer._id",   
