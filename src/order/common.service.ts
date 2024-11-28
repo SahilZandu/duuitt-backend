@@ -340,6 +340,86 @@ export class CommonService{
       return data?data[0]:null
   
       }
+      /***
+       * This function is for ride booking app
+       * it work for rider
+       * 
+       * * */
+      async recentPendingOrderForRides(user_id){
+        let data= await this.Order.aggregate([
+          {
+            $match:{"rider_id":new mongoose.Types.ObjectId(user_id),"status":{$in:['pending' , 'find-rider' ,'accepted','arrive_to_pick','picked']}}
+          },
+          {
+            $sort: { createdAt: -1 } // Sort orders by createdAt in descending order
+          },
+          {
+            $limit: 1 // Limit to only the latest order
+          },
+          {
+            $lookup:{
+              "from":"riders",
+              "localField":"rider_id",
+              "foreignField":"_id",
+              "as":"rider"
+            }
+          },
+          {
+            $lookup:{
+              "from":"customers",
+              "localField":"customer_id",
+              "foreignField":"_id",
+              "as":"customer"
+            }
+          },
+          {
+            $unwind: {
+                path: "$rider",
+                preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
+            }
+        },
+        {
+          $unwind: {
+              path: "$customer",
+              preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
+          }
+      },
+        {
+          $project:{
+            "_id":1,
+            customer_id:1,
+            rider_id:1,
+            sender_address:1,
+            receiver_address:1,
+            billing_detail:1,
+            weight:1,
+            type:1,
+            order_type:1,
+            payment_mode:1,
+            status:1,
+            total_amount:1,
+            distance:1,
+            parcel_otp:1,
+            rider: {
+              _id: "$rider._id",   
+              name: "$rider.name",
+              email:"$rider.email",
+              phone:"$rider.phone",
+              availability_status:"$rider.availability_status",
+              profile_pic:"$rider.profile_pic"  
+          },
+          customer: {
+            _id: "$customer._id",   
+            name: "$customer.name",
+            email:"$customer.email",
+            phone:"$customer.phone",
+            profile_pic:"$customer.profile_pic"  
+        }
+          }
+        }
+        ]);
+        return data?data[0]:null
+        }
     /***  Order Cancelled by customer/rider/Multiple Riders ****/  
       async cancelOrder(body) {
       try{
