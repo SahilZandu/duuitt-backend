@@ -109,10 +109,10 @@ export class LocationGateway
       try{
         this.server.emit('testevent',{data:0,users:
           Array.from(this.users.values())})
-        //   const newData = new this.testModel({
-        //    feedback:Array.from(this.users.values())//rider.toString(),
-        // });
-        //  newData.save();    
+          const newData = new this.testModel({
+           feedback:{"new user joined":Array.from(this.users.values())}//rider.toString(),
+        });
+         newData.save();    
       }
       catch(err){
         const newData = new this.testModel({
@@ -183,13 +183,13 @@ export class LocationGateway
 
           });
         let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
-        // const newData2 = new this.testModel({
-        //     feedback:{"nearby riders":nearbyRiders,
-        //              "emit-to":this.users.get(user_id).client_id,
-        //              "transformed-data":transformedData
-        //     }//rider.toString()
-        //  });
-        //  newData2.save();
+        const newData2 = new this.testModel({
+            feedback:{"nearby riders":nearbyRiders,
+                     "emit-to":this.users.get(user_id).client_id,
+                     "transformed-data":transformedData
+            }//rider.toString()
+         });
+         newData2.save();
        
         this.sendNotificationsToRiders(send_notification_to);
 
@@ -199,13 +199,14 @@ export class LocationGateway
         //    const newData3 = new this.testModel({
         //     feedback:{"nearby ":nearbyRiders}//rider.toString()
         //  }); 
+        const newData3 = new this.testModel({
+          feedback:{"notifications not  send to these riders no nearby rider":0}//rider.toString()
+       });
+       newData3.save();
         }
         
     
-        //    const newData3 = new this.testModel({
-        //     feedback:{"notifications send to these riders":d}//rider.toString()
-        //  });
-        //    newData3.save();
+
         //   const newData2 = new this.testModel({
         //     feedback:{"nearby riders":nearbyRiders,
         //              "emit-to":this.users.get(user_id).client_id,
