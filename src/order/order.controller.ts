@@ -301,7 +301,7 @@ export class OrderController {
        return _500_error;
      }
   }
-  @Get('pending-for-customer')
+  @Post('pending-for-customer')
   async PendingOrderOfCustomers(@Req() request:any,@Body() body:any){
     try{
       let data=await this.commonService.pendingOrderOfCustomrList(request.user.id,body)
@@ -414,7 +414,7 @@ export class OrderController {
       return _500_error
     }
   }
-  /**** recent order of customer */
+  /**** recent order of customer NOT IN USE */
   @Post('/recent-order')
   async recentRide(@Req() request:any,@Body() body:any){
      try{
