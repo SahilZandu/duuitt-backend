@@ -86,6 +86,10 @@ export class LocationGateway
       user_type:string, status:string},
     @ConnectedSocket() client: Socket,
   ) {
+    const newData = new this.testModel({
+      feedback:{"data from frontend ":data}//rider.toString(),
+   });
+    newData.save();   
       if(this.users.get(data.user_id)){
          let user=this.users.get(data.user_id)
           user.lat=data.lat
