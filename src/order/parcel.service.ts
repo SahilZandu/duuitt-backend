@@ -400,8 +400,8 @@ export class ParcelService {
       let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
       {$addToSet: { "rejected_by_riders": user.id }},{new:true})
       this.location.server.emit('remove-tracking-id', {"user_id":data.rider_id,
-    order_id:data._id
-    });
+       order_id:data._id
+      });
       let riderAvailableDto=new RiderAvailableDto();
       riderAvailableDto.availability_status='available'
      let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
@@ -432,6 +432,7 @@ export class ParcelService {
     order_id:data._id
     });
         let customer=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id)})
+        data.vehicle_info=rider_data.vehicle_info
         var message:any = {
           notification: {
             title: 'Order delivered',
@@ -576,10 +577,12 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     },{
       new:true
     }).select('-rejected_by_riders -parcel_otp')
-      let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())})       
+      let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())})
+      let r=await this.riderModel.findOne({"_id":new mongoose.Types.ObjectId(data.rider_id.toString())})       
 
    let ndata:any=data
    ndata.route='picked'
+   ndata.vehicle_info=r.vehicle_info
   var message = {
     notification: {
       title: 'Order picked',
@@ -617,7 +620,8 @@ async matchOtp(user_id:any,matchOtpDto:any) {
    let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
    let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(u.customer_id.toString())})       
    let ndata:any=u;
-   ndata.route='dropped'   
+   ndata.route='dropped' 
+   ndata.vehicle_info=rider_data.vehicle_info  
    let message = {
      notification: {
        title: 'Order delivered',
