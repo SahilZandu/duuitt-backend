@@ -96,6 +96,10 @@ export class LocationGateway
           user.lng=data.lng,
           user.client_id=client.id,
           user.user_id=data.user_id
+          const newData = new this.testModel({
+           feedback:{"user updated ":user}//rider.toString(),
+        });
+         newData.save();  
         }
       else{
         this.users.set(data.user_id,
@@ -109,14 +113,15 @@ export class LocationGateway
           fcm_token: data.fcm_token,
           tracking_id:[],
         });
+        const newData = new this.testModel({
+           feedback:{"new user joined":Array.from(this.users.values())}//rider.toString(),
+        });
+         newData.save();  
       }  
       try{
         this.server.emit('testevent',{data:0,users:
           Array.from(this.users.values())})
-          const newData = new this.testModel({
-           feedback:{"new user joined":Array.from(this.users.values())}//rider.toString(),
-        });
-         newData.save();    
+            
       }
       catch(err){
         const newData = new this.testModel({
