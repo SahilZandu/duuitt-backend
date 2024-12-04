@@ -81,7 +81,7 @@ export class LocationGateway
     console.log("disconnected")
   }
   @SubscribeMessage('update-location')
-   handleUpdateLocation(
+  async  handleUpdateLocation(
     @MessageBody() data: { lat: string, lng: string; fcm_token: string,user_id:string ,
       user_type:string, status:string},
     @ConnectedSocket() client: Socket,
@@ -96,7 +96,7 @@ export class LocationGateway
         "data-user":data.user_id
       }}//rider.toString(),
    });
-    newData1.save();
+    await newData1.save();
         
       if(this.users.get(data.user_id)){
          let user=this.users.get(data.user_id)
@@ -107,7 +107,7 @@ export class LocationGateway
           const newData = new this.testModel({
            feedback:{"user updated ":user}//rider.toString(),
         });
-         newData.save();  
+         await newData.save();  
         }
       else{
         this.users.set(data.user_id,
@@ -124,7 +124,7 @@ export class LocationGateway
         const newData = new this.testModel({
            feedback:{"new user joined":Array.from(this.users.values())}//rider.toString(),
         });
-         newData.save();  
+        await  newData.save();  
       }  
       try{
        
@@ -136,7 +136,7 @@ export class LocationGateway
         const newData = new this.testModel({
           feedback:{"update location issue":err}//rider.toString(),
        });
-        newData.save();  
+        await newData.save();  
       }
 
     }
@@ -170,7 +170,7 @@ export class LocationGateway
         rider_id: item.user_id
       }));
       let riders=await  this.server.to(this.users.get(user_id).client_id).emit('near-by-riders', {  data: transformedData });
-      this.sendNotificationsToRiders(nearbyRiders);
+     await  this.sendNotificationsToRiders(nearbyRiders);
 
     }
     else{
@@ -209,9 +209,9 @@ export class LocationGateway
                      "send_notification_to":send_notification_to
             }//rider.toString()
          });
-         newData2.save();
+        await  newData2.save();
        
-        this.sendNotificationsToRiders(send_notification_to);
+       await  this.sendNotificationsToRiders(send_notification_to);
 
          }
          else{
@@ -222,7 +222,7 @@ export class LocationGateway
         const newData3 = new this.testModel({
           feedback:{"notifications not  send to these riders no nearby rider":0}//rider.toString()
        });
-       newData3.save();
+       await newData3.save();
         }
         
     
@@ -241,7 +241,7 @@ export class LocationGateway
   const newData = new this.testModel({
     feedback:err//rider.toString()
  });
- newData.save();
+ await newData.save();
       }
     }
   
