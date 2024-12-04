@@ -90,6 +90,7 @@ export class LocationGateway
       feedback:{"data from frontend ":data}//rider.toString(),
    });
     newData.save();   
+        
       if(this.users.get(data.user_id)){
          let user=this.users.get(data.user_id)
           user.lat=data.lat
@@ -119,6 +120,13 @@ export class LocationGateway
          newData.save();  
       }  
       try{
+        const newData1 = new this.testModel({
+      feedback:{"another dedug after adding data ":{
+        "get user":this.users.get(data.user_id),
+        "data-user":data.user_id
+      }}//rider.toString(),
+   });
+    newData1.save();
         this.server.emit('testevent',{data:0,users:
           Array.from(this.users.values())})
             
