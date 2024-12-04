@@ -89,14 +89,14 @@ export class LocationGateway
     const newData = new this.testModel({
       feedback:{"data from frontend ":data}//rider.toString(),
    });
-    newData.save();   
-     const newData1 = new this.testModel({
-      feedback:{"another dedug after adding data ":{
-        "get user":this.users.get(data.user_id),
-        "data-user":data.user_id
-      }}//rider.toString(),
-   });
-    await newData1.save();
+    await newData.save();   
+  //    const newData1 = new this.testModel({
+  //     feedback:{"another dedug after adding data ":{
+  //       "get user":this.users.get(data.user_id),
+  //       "data-user":data.user_id
+  //     }}//rider.toString(),
+  //  });
+//    await newData1.save();
         
       if(this.users.get(data.user_id)){
          let user=this.users.get(data.user_id)
@@ -104,6 +104,9 @@ export class LocationGateway
           user.lng=data.lng,
           user.client_id=client.id,
           user.user_id=data.user_id
+          if(!user.tracking_id){
+             user.tracking_id=[];
+          }
           const newData = new this.testModel({
            feedback:{"user updated ":user}//rider.toString(),
         });
@@ -416,7 +419,7 @@ switch(body.order_status){
 }
 @SubscribeMessage('rider-accept-order')
 async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:string}){
-  let user= this.users.get(body.customer_id);
+  let user= this.users.get(body.rider_id);
   let output = user.trackng_id.find(order => order.order_id === body.order_id);
     if(output){
        output.rider_id=body.rider_id
