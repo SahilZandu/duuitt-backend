@@ -190,7 +190,8 @@ export class LocationGateway
         const newData2 = new this.testModel({
             feedback:{"nearby riders":nearbyRiders,
                      "emit-to":this.users.get(user_id).client_id,
-                     "transformed-data":transformedData
+                     "transformed-data":transformedData,
+                     "send_notification_to":send_notification_to
             }//rider.toString()
          });
          newData2.save();
@@ -235,6 +236,10 @@ export class LocationGateway
   //  newData.save();
       const notificationPromises = riders.map(async (item) => {
         if(item){
+            const newData = new this.testModel({
+      feedback:"if-item"//rider.toString()
+   });
+   newData.save();
           var message: any = {
             notification: {
                 title: 'New Order Available',
