@@ -156,6 +156,11 @@ export class LocationGateway
     @MessageBody() data: { lat: string; lng: string; user_id: string,order_id:string,refresh:string },
   ){
     const { lat, lng, user_id } = data;
+    const newData = new this.testModel({
+      feedback:"inside find-by-riders"//rider.toString()
+   });
+   await newData.save();
+
     if(data.refresh=='refresh'){
       const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
@@ -255,13 +260,13 @@ export class LocationGateway
     const newData = new this.testModel({
       feedback:{"inside notification":riders}//rider.toString()
    });
-   newData.save();
+   await newData.save();
       const notificationPromises = riders.map(async (item) => {
         if(item){
             const newData = new this.testModel({
       feedback:"if-item=="+item
    });
-   newData.save();
+ await   newData.save();
           var message: any = {
             notification: {
                 title: 'New Order Available',
