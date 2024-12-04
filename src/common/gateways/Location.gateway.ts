@@ -194,7 +194,9 @@ export class LocationGateway
           const transformedData = nearbyRiders.map((item) => {
             if (!item.tracking_id?.includes(data.order_id)) {
               send_notification_to.push(item)
-          }
+              let u=this.users.get(item.user_id);
+              u.tracking_id.push(data.order_id)
+            }
             return ({
               geo_location: {
                 lat: item.lat,
@@ -419,7 +421,7 @@ switch(body.order_status){
 }
 @SubscribeMessage('rider-accept-order')
 async addOrder(@MessageBody() body:{rider_id:string,customer_id:string,order_id:string}){
-  let user= this.users.get(body.rider_id);
+  let user= this.users.get(body.customer_id);
   let output = user.trackng_id.find(order => order.order_id === body.order_id);
     if(output){
        output.rider_id=body.rider_id
