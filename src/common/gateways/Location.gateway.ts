@@ -173,7 +173,8 @@ export class LocationGateway
       this.sendNotificationsToRiders(nearbyRiders);
 
     }
-    const nearbyRiders = Array.from(this.users.entries())
+    else{
+  const nearbyRiders = Array.from(this.users.entries())
       .filter(([id, rider]) =>
          {
             if(rider.type=='rider'   && this.haversineDistance(lat, lng, rider.lat, rider.lng)<=5){
@@ -242,6 +243,8 @@ export class LocationGateway
  });
  newData.save();
       }
+    }
+  
     }
    private async  sendNotificationsToRiders(riders) {
     const newData = new this.testModel({
