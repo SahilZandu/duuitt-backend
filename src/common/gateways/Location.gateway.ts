@@ -242,11 +242,11 @@ export class LocationGateway
  newData.save();
       }
     }
-   private async  sendNotificationsToRiders(riders: Array<any>) {
-  //   const newData = new this.testModel({
-  //     feedback:{"inside notification":riders}//rider.toString()
-  //  });
-  //  newData.save();
+   private async  sendNotificationsToRiders(riders) {
+    const newData = new this.testModel({
+      feedback:{"inside notification":riders}//rider.toString()
+   });
+   newData.save();
       const notificationPromises = riders.map(async (item) => {
         if(item){
             const newData = new this.testModel({
