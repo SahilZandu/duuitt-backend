@@ -189,7 +189,7 @@ export class LocationGateway
           let send_notification_to=[];
           const transformedData = nearbyRiders.map((item) => {
             if (!item.tracking_id?.includes(data.order_id)) {
-              send_notification_to.push(data.order_id)
+              send_notification_to.push(item)
           }
             return ({
               geo_location: {
@@ -251,7 +251,7 @@ export class LocationGateway
       const notificationPromises = riders.map(async (item) => {
         if(item){
             const newData = new this.testModel({
-      feedback:"if-item"//rider.toString()
+      feedback:"if-item=="+item
    });
    newData.save();
           var message: any = {
