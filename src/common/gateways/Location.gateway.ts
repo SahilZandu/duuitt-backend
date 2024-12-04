@@ -246,17 +246,17 @@ export class LocationGateway
           };
           try {
             let d = await this.firebaseRider.messaging().send(message);
-  //   const newData = new this.testModel({
-  //     feedback:d//rider.toString()
-  //  });
-  //  newData.save();
+    const newData = new this.testModel({
+      feedback:d//rider.toString()
+   });
+   newData.save();
   
           } catch (err) {
-            //let d = await this.firebaseRider.messaging().send(message);
-  //   const newData = new this.testModel({
-  //     feedback:err//rider.toString()
-  //  });
-  //  newData.save();
+            let d = await this.firebaseRider.messaging().send(message);
+    const newData = new this.testModel({
+      feedback:err//rider.toString()
+   });
+   newData.save();
           }
         }
       });
