@@ -9,7 +9,7 @@ import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
 import { VendorProfileDto } from './dto/vendor-profile.dto';
-@Controller('vendors')
+@Controller('vendor')
 export class VendorController {
   constructor(private readonly vendorService: VendorService) {}
   @Public()

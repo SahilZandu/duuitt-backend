@@ -8,11 +8,7 @@ import { Rider } from 'src/riders/entities/rider.schema';
 import  {getDistance} from "./LocationService";
 import { Test } from 'src/test/entities/test.entity';
 import { JwtService } from '@nestjs/jwt';
-import { UnauthorizedException,UseGuards } from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
-import { decryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
-import { env } from 'process';
-@Injectable()
+import { decryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';@Injectable()
 @WebSocketGateway({cors:true})
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
@@ -275,7 +271,24 @@ export class LocationGateway
             },
             token: item.fcm_token,
             data: { "route": "homeRefresh" },
-          };
+            'android' : {
+              'priority' : 'high',
+            },
+          'apns' : { // iOS-specific configuration
+              'headers' : {
+                  'apns-priority' : '10',
+              },
+              'payload' : {
+                  'aps' : {
+                      'alert' : {
+                          'title' : 'New Order Available',
+                          'body' : 'You have a new order to pick up. Please check the details in your rider dashboard',
+                      },
+                      'content-available' : 1, // Required for background notifications
+                    },
+                  },
+          }
+        }
           try {
             let d = await this.firebaseRider.messaging().send(message);
     const newData = new this.testModel({

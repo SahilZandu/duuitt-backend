@@ -33,6 +33,8 @@ import {Test,TestSchema} from "src/test/entities/test.entity"
 import { Chat, ChatSchema } from 'src/order/schema/chat.schema';
 import { CategoryModule } from './food/category/category.module';
 import { RestaurantModule } from './food/restaurant/restaurant.module';
+import { MenuGroupModule } from './food/menu-group/menu-group.module';
+import { MenuItemsModule } from './food/menu-items/menu-items.module';
 
 @Module({
   imports: [
@@ -84,6 +86,8 @@ import { RestaurantModule } from './food/restaurant/restaurant.module';
     ),
     CategoryModule,
     RestaurantModule,
+    MenuGroupModule,
+    MenuItemsModule,
   
 
   ],
