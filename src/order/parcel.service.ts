@@ -389,6 +389,23 @@ export class ParcelService {
       },
       data:{"notification_data":JSON.stringify(ndata),route:"searchingRide"},
       token:data2.fcm_token,
+      'android' : {
+        'priority' : 'high',
+      },
+    'apns' : { 
+        'headers' : {
+            'apns-priority' : '10',
+        },
+        'payload' : {
+            'aps' : {
+                'alert' : {
+                    'title' : 'Order accepted',
+                    'body' : 'Your order is accepted',
+                },
+                'content-available' : 1, 
+              },
+            },
+    }
     };
 //     console.log(message)
     await this.firebaseCustomer.messaging().send(message);
@@ -440,6 +457,23 @@ export class ParcelService {
           },
           token:customer.fcm_token,
           data:{"notification_data":JSON.stringify(data),route:'dropped'},
+          'android' : {
+            'priority' : 'high',
+          },
+        'apns' : { 
+            'headers' : {
+                'apns-priority' : '10',
+            },
+            'payload' : {
+                'aps' : {
+                    'alert' : {
+                        'title' : 'Order delivered',
+                        'body' : 'Your order is delivered',
+                    },
+                    'content-available' : 1, 
+                  },
+                },
+        }
         };
         await this.firebaseCustomer.messaging().send(message);
         return data
@@ -482,7 +516,7 @@ async findRiderInRange(findRiderDto){
         return data
     }
   })
-   console.log("filteredResult---",filteredResult)
+  //  console.log("filteredResult---",filteredResult)
  let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
     $set:{"payment_mode":findRiderDto.payment_mode}
   })
@@ -590,6 +624,23 @@ async matchOtp(user_id:any,matchOtpDto:any) {
     },
     token:data2.fcm_token,
     data:{"notification_data":JSON.stringify(ndata),route:'picked'},
+    'android' : {
+      'priority' : 'high',
+    },
+  'apns' : { 
+      'headers' : {
+          'apns-priority' : '10',
+      },
+      'payload' : {
+          'aps' : {
+              'alert' : {
+                  'title' : 'Order picked',
+                  'body' : 'Your order picked by rider',
+              },
+              'content-available' : 1, 
+            },
+          },
+  }
   };
   await this.firebaseCustomer.messaging().send(message);
   
@@ -629,6 +680,23 @@ async matchOtp(user_id:any,matchOtpDto:any) {
      },
      token:data2.fcm_token,
      data:{"notification_data":JSON.stringify(ndata),route:'dropped'},
+     'android' : {
+      'priority' : 'high',
+    },
+  'apns' : { 
+      'headers' : {
+          'apns-priority' : '10',
+      },
+      'payload' : {
+          'aps' : {
+              'alert' : {
+                  'title' : 'Order delivered',
+                  'body' : 'Your order is delivered',
+              },
+              'content-available' : 1, 
+            },
+          },
+  }
    };
     await this.firebaseCustomer.messaging().send(message);
     return u

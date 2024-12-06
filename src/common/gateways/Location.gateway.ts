@@ -274,7 +274,7 @@ export class LocationGateway
             'android' : {
               'priority' : 'high',
             },
-          'apns' : { // iOS-specific configuration
+          'apns' : { 
               'headers' : {
                   'apns-priority' : '10',
               },
@@ -284,7 +284,7 @@ export class LocationGateway
                           'title' : 'New Order Available',
                           'body' : 'You have a new order to pick up. Please check the details in your rider dashboard',
                       },
-                      'content-available' : 1, // Required for background notifications
+                      'content-available' : 1, 
                     },
                   },
           }

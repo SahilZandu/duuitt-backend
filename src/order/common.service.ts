@@ -508,6 +508,23 @@ export class CommonService{
             },
             token:data2.fcm_token,
             data:{"notification_data":JSON.stringify(ndata), route:"home"},
+            'android' : {
+              'priority' : 'high',
+            },
+          'apns' : { 
+              'headers' : {
+                  'apns-priority' : '10',
+              },
+              'payload' : {
+                  'aps' : {
+                      'alert' : {
+                          'title' : 'Order cancelled',
+                          'body' : 'Your order cancelled by user',
+                      },
+                      'content-available' : 1, 
+                    },
+                  },
+          }
           };
           ///console.log(message)
            await this.firebaseRider.messaging().send(message);
@@ -545,6 +562,23 @@ export class CommonService{
             },
             token:data2.fcm_token,
             data:{"notification_data":JSON.stringify(ndata),route:"home"},
+            'android' : {
+              'priority' : 'high',
+            },
+          'apns' : { 
+              'headers' : {
+                  'apns-priority' : '10',
+              },
+              'payload' : {
+                  'aps' : {
+                      'alert' : {
+                          'title' : 'Order cancelled',
+                          'body' : 'Your order cancelled by user',
+                      },
+                      'content-available' : 1, 
+                    },
+                  },
+          }
           };
           this.location.server.emit('remove-tracking-id', {"user_id":data.rider_id,
           order_id:data._id
