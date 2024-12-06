@@ -498,6 +498,9 @@ async RateToRider(ratingToRiderDto:any,customer_id){
 }
 async findRiderInRange(findRiderDto){
  let riders = await this.riderService.allRidersWithoutPagination();
+ let order=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
+  $set:{"payment_mode":findRiderDto.payment_mode}
+})
   const output = await Promise.all(
     riders.map(async (data) => {
      let dst= this.haversineDistance(findRiderDto.geo_location.lat,findRiderDto.geo_location.lng,
@@ -506,7 +509,8 @@ async findRiderInRange(findRiderDto){
       );
        if(dst<=5 && dst!=null){
         return {"rider_id":data._id,
-        "geo_location":data.current_location?data.current_location:{lat:null,lng:null}
+        "geo_location":data.current_location?data.current_location:{lat:null,lng:null},
+        total_amount:order.total_amount
       }
        }
     })
@@ -517,9 +521,7 @@ async findRiderInRange(findRiderDto){
     }
   })
   //  console.log("filteredResult---",filteredResult)
- let data=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
-    $set:{"payment_mode":findRiderDto.payment_mode}
-  })
+ 
 //  this.firebaseRider
   return filteredResult;
  
