@@ -497,12 +497,15 @@ async RateToRider(ratingToRiderDto:any,customer_id){
    
 }
 async findRiderInRange(findRiderDto){
+  console.log(findRiderDto);
  let riders = await this.riderService.allRidersWithoutPagination();
  let order=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
-  $set:{"payment_mode":findRiderDto.payment_mode,
+  $set:{
+        "payment_mode":findRiderDto.payment_mode,
         "total_amount":findRiderDto.total_amount
-  }
-})
+  },
+  
+},  { new: true },  )
   const output = await Promise.all(
     riders.map(async (data) => {
      let dst= this.haversineDistance(findRiderDto.geo_location.lat,findRiderDto.geo_location.lng,
@@ -517,8 +520,10 @@ async findRiderInRange(findRiderDto){
        }
     })
   );
+
   const filteredResult = output.filter((data)=>{
     if(data){
+      // console.log(data);
         return data
     }
   })
