@@ -499,7 +499,9 @@ async RateToRider(ratingToRiderDto:any,customer_id){
 async findRiderInRange(findRiderDto){
  let riders = await this.riderService.allRidersWithoutPagination();
  let order=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
-  $set:{"payment_mode":findRiderDto.payment_mode}
+  $set:{"payment_mode":findRiderDto.payment_mode,
+        "total_amount":findRiderDto.total_amount
+  }
 })
   const output = await Promise.all(
     riders.map(async (data) => {

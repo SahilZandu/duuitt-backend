@@ -19,6 +19,10 @@ export class FindRiderDto{
 payment_mode: string;
 
 @IsNotEmpty()
+total_amount: number;
+
+
+@IsNotEmpty()
 parcel_id:string
 
 
