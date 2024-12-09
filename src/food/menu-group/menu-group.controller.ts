@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
 import { MenuGroupService } from './menu-group.service';
 import { CreateMenuGroupDto } from './dto/create-menu-group.dto';
 import { UpdateMenuGroupDto } from './dto/update-menu-group.dto';
@@ -9,9 +9,9 @@ export class MenuGroupController {
   constructor(private readonly menuGroupService: MenuGroupService) {}
 
   @Post()
-  async create(@Body() createMenuGroupDto: CreateMenuGroupDto) {
+  async create(@Body() createMenuGroupDto: CreateMenuGroupDto, @Req() req:any) {
      try{
-      let data=  await this.menuGroupService.create(createMenuGroupDto);
+      let data=  await this.menuGroupService.create(createMenuGroupDto,req.user.restaurant_id);
        return {
           statusCode:200,
           data:data,
@@ -24,24 +24,55 @@ export class MenuGroupController {
      }
 
   }
-
   @Get()
   findAll() {
     return this.menuGroupService.findAll();
   }
-
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.menuGroupService.findOne(+id);
-  }
+  async findOne(@Param('id') id: string,@Req() req:any) {
+    try{
+      let data = await this.menuGroupService.findOne(+id,req.user.restaurant_id);
+       return{
+          statusCode:200,
+          status:"success",
+          data:data,
+          message:"Menu group fetched successfully"
+       }
+    }
+    catch(err){
+     return _500_error;
+    }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateMenuGroupDto: UpdateMenuGroupDto) {
-    return this.menuGroupService.update(+id, updateMenuGroupDto);
   }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.menuGroupService.remove(+id);
+  @Post()
+  async update( @Body() updateMenuGroupDto: UpdateMenuGroupDto,@Req() req:any) {
+    try{
+      let data= await this.menuGroupService.update( updateMenuGroupDto,req.user.restaurant_id);
+      return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Menu group updated successfully"
+      }
+    }
+    catch(err){
+     return _500_error
+    }
+  }
+  @Post('/delete')
+  async remove(@Body() body:{menu_group_id:string},@Req() req:any) {
+    try{
+      let data= await this.menuGroupService.remove(body.menu_group_id,req.user.restaurant_id);
+      return {
+          statusCode:200,
+          status:"success",
+          data:data,
+          messsage:"Menu group deleted successfully"
+      }
+    }
+    catch(err){
+     return _500_error
+    }
+    
   }
 }

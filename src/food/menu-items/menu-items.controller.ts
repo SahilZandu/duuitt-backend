@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
 import { MenuItemsService } from './menu-items.service';
 import { CreateMenuItemDto } from './dto/create-menu-item.dto';
 import { UpdateMenuItemDto } from './dto/update-menu-item.dto';
@@ -9,9 +9,9 @@ export class MenuItemsController {
   constructor(private readonly menuItemsService: MenuItemsService) {}
 
   @Post()
-  async create(@Body() createMenuItemDto: CreateMenuItemDto) {
+  async create(@Body() createMenuItemDto: CreateMenuItemDto,@Req() req:any) {
      try{
-      let data = await  this.menuItemsService.create(createMenuItemDto);       
+      let data = await  this.menuItemsService.create(createMenuItemDto,req.user.restaurant_id);       
        return {
           statusCode:200,
           data:data,
@@ -35,12 +35,36 @@ export class MenuItemsController {
   }
 
   @Post('update')
-  update( @Body() updateMenuItemDto: any) {
-    return this.menuItemsService.update(updateMenuItemDto);
+ async  update( @Body() updateMenuItemDto: any,@Req() req:any) {
+    try{
+      let data= await this.menuItemsService.update(updateMenuItemDto,req.user.restaurant_id);
+      return {
+          statusCode:200,
+          status:"success",
+          data:data,
+          message:"Menu item updated successfully"
+      }
+    }
+    catch(err){
+      return _500_error;
+    }
+    
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.menuItemsService.remove(+id);
+  @Post('/delete')
+  async remove(@Body() body:{menu_item_id:string},@Req() req:any) {
+    try{
+      let data= await this.menuItemsService.remove(body.menu_item_id,req.user.restaurant_id);
+      return {
+          statusCode:200,
+          status:"success",
+          data:data,
+          messsage:"Menu item deleted successfully"
+      }
+    }
+    catch(err){
+     return _500_error
+    }
+    
   }
 }

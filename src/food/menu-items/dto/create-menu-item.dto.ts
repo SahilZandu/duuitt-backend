@@ -1,7 +1,7 @@
-import { IsNotEmpty } from "class-validator";
+import { IsNotEmpty ,IsOptional} from "class-validator";
 export class CreateMenuItemDto {
 
-     @IsNotEmpty({message:"Restaurant id required"})
+     @IsOptional()
      restaurant_id:any
 
      @IsNotEmpty({message:"Menu group id is required"})

@@ -127,12 +127,14 @@ export class AuthService {
        }
        else if(req.body.type === 'vendor'){
         const rider =  req.user._doc ?req.user._doc: req.user;
+        console.log("vendor---",req);
         const payload = {
           email: rider.email,
           phone: rider.phone,
           sub: rider._id.toString(),
           id:rider._id.toString(),
-          user_type: req.body.type
+          user_type: req.body.type,
+          restaurant_id:req.body.restaurant_id
         };
         let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
         token = encryptToken(token);

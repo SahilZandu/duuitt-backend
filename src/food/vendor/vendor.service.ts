@@ -6,6 +6,7 @@ import { Vendor } from './entities/vendor.schema';
 import mongoose,{ Model } from 'mongoose';
 import { EmailService } from 'src/common/utilities/send_emails';
 import {AuthService} from "../../auth/auth.service"
+import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
 @Injectable()
 export class VendorService {
@@ -14,6 +15,8 @@ export class VendorService {
     private readonly vendorModel: Model<Vendor>,
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
+    @InjectModel(Restaurant.name)
+    private readonly restaurantModel:Model<Restaurant>
   ) { }
   async create(createVendorDto: CreateVendorDto) {
     let existingVendor: Vendor | null;
@@ -27,8 +30,9 @@ export class VendorService {
       existingVendor = await this.vendorModel.findOne({email: createVendorDto.email,is_deleted: false,}).exec();
     } 
     if (!existingVendor) {
+      let p=createVendorDto.password?createVendorDto.password:"password"
       const newvendor =  new this.vendorModel({...createVendorDto,
-        password: await encryptPassword(createVendorDto.password),
+        password: await encryptPassword(p),
         no_of_tries:0,
         is_deleted: false,createdAt: new Date()});      
         await newvendor.save();
@@ -117,13 +121,20 @@ export class VendorService {
       let req={user:vendor,"body":{"type":"vendor"}}
       request.user=vendor;
       request.body.type="vendor"
-
+      const restaurant=await this.restaurantModel.findOne({"vendor_id":new mongoose.Types.ObjectId(vendor._id.toString())})
+      if(restaurant){
+        request.body.restaurant_id=restaurant._id
+      }
+      else{
+        request.body.restaurant_id=null
+      }
+    
      let user= await this.authService.login(request)
-      console.log("user---",user);
+      
      user.access_token=request.user.token
        return user;
     }
-    console.log("test");
+   
     return "faliure";
     //let token=await this.authService.login(request);
     //return { _id: vendor._id, phone: vendor.phone, email: vendor.email, access_token:token };

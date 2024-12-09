@@ -1,6 +1,7 @@
 import {UseInterceptors, Controller, Get, Post, Body, Patch, Param, Delete ,Req,BadRequestException,  UploadedFile} from '@nestjs/common';
 import { VendorService } from './vendor.service';
 import { CreateVendorDto } from './dto/create-vendor.dto';
+import { CreateTeamDto } from './dto/craete-team.dto';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { _500_error } from 'src/common/utilities/500';
 import { Public } from 'src/common/decorators/public.decorator';
@@ -9,9 +10,12 @@ import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
 import { VendorProfileDto } from './dto/vendor-profile.dto';
+import { TeamService } from './team.service';
 @Controller('vendor')
 export class VendorController {
-  constructor(private readonly vendorService: VendorService) {}
+  constructor(private readonly vendorService: VendorService,
+    private readonly teamService:TeamService
+  ) {}
   @Public()
   @Post()
   async create(@Body() createVendorDto: CreateVendorDto) {
@@ -24,7 +28,7 @@ export class VendorController {
           message:"Email/phone is required"
         }
      }
-     
+
       let data= await this.vendorService.create(createVendorDto);
       if(data=="NO_PASSWORD"){
         return {
@@ -294,5 +298,16 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.vendorService.remove(+id);
+  }
+  @Post('add-team-member') 
+  async addTeamMember(@Req() req:any,createTeamDto:CreateVendorDto){
+    this.teamService.addTeamMember(createTeamDto,req.user);
+     console.log(req);
+    return {
+       statusCode:200,
+       data:null,
+       status:"success",
+       message:"hello"
+    }
   }
 }

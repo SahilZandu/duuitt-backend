@@ -10,17 +10,22 @@ import { AuthService } from 'src/auth/auth.service';
 import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
 import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
 import { JwtService } from '@nestjs/jwt';
+import { TeamService } from './team.service';
+import { TeamSchema ,Team} from './entities/team.schema';
+import { Restaurant,RestaurantSchema } from '../restaurant/entities/restaurant.entity';
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
       { name: Vendor.name, schema: VendorSchema },
+      {name:Team.name,schema:TeamSchema},
+      {name:Restaurant.name,schema:RestaurantSchema}
 
   ]),
   AuthModule
 ],
   controllers: [VendorController],
-  providers: [VendorService,EmailService,AuthService,JwtService],
+  providers: [VendorService,EmailService,AuthService,JwtService, TeamService],
 })
 export class VendorModule {}

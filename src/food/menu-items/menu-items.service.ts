@@ -10,8 +10,8 @@ export class MenuItemsService {
   constructor(@InjectModel('MenuItem') private readonly menuItemModel:Model<MenuItem>){
 
   }
-  async create(createMenuItemDto: CreateMenuItemDto) {
-    createMenuItemDto.restaurant_id=new mongoose.Types.ObjectId(createMenuItemDto.restaurant_id);
+  async create(createMenuItemDto: CreateMenuItemDto,restaurant_id) {
+    createMenuItemDto.restaurant_id=new mongoose.Types.ObjectId(restaurant_id);
     createMenuItemDto.food_item_id=new mongoose.Types.ObjectId(createMenuItemDto.food_item_id);
     createMenuItemDto.menu_group_id=new mongoose.Types.ObjectId(createMenuItemDto.menu_group_id);
     let data=new this.menuItemModel({...createMenuItemDto})
@@ -26,10 +26,10 @@ export class MenuItemsService {
     return `This action returns a #${id} menuItem`;
   }
 
-  async update(data) {
+  async update(data,restaurant_id) {
     return  await  this.menuItemModel.findOneAndUpdate({
         "_id": new mongoose.Types.ObjectId(data.menu_item_id),
-        "restaurant_id":data.restaurant_id   
+        "restaurant_id":restaurant_id   
       },{
         },{
           $set:{
@@ -40,7 +40,10 @@ export class MenuItemsService {
         })
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} menuItem`;
+  async remove(id,restaurant_id) {
+    return this.menuItemModel.findOneAndDelete({
+      "_id":new mongoose.Types.ObjectId(id),
+      "restaurant_id":new mongoose.Types.ObjectId(restaurant_id)
+    }).exec();
   }
 }

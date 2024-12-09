@@ -8,23 +8,23 @@ import { IsNotEmpty,Validate} from "class-validator";
     @Prop({ type: mongoose.Schema.Types.ObjectId })
     vendor_id?: mongoose.Schema.Types.ObjectId;
     
-    @Prop({type:String})
+    @Prop({type:String,required:true})
     name:string  
 
     @IsNotEmpty()
-    @Prop({type:String})
+    @Prop({type:String,required:true})
     about:string
 
     @IsNotEmpty()
-    @Prop({type:String})
+    @Prop({type:String,required:true})
     address:string
 
     @IsNotEmpty()
-    @Prop({type:Number})
+    @Prop({type:Number,required:true})
     phone:number
 
     @IsNotEmpty()
-    @Prop({type:String})
+    @Prop({type:String,required:true})
     email:string
 
     @IsNotEmpty()
@@ -32,7 +32,7 @@ import { IsNotEmpty,Validate} from "class-validator";
     date_of_founding:string
 
     @IsNotEmpty()
-    @Prop({type:String,enum:['veg','non-veg']})
+    @Prop({type:String,required:true,enum:['veg','non-veg']})
     veg_non_veg:string
 
     @IsNotEmpty()
