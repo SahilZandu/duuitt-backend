@@ -19,7 +19,7 @@ async function bootstrap() {
 
   app.use(helmet());
   app.useWebSocketAdapter(new IoAdapter(app));
-  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true ,forbidNonWhitelisted: true,}));
   app.useGlobalFilters(new GlobalFilter());  
 
  // app.useWebSocketAdapter(new LocationGateway());

@@ -2,6 +2,7 @@ import {UseInterceptors, Controller, Get, Post, Body, Patch, Param, Delete ,Req,
 import { VendorService } from './vendor.service';
 import { CreateVendorDto } from './dto/create-vendor.dto';
 import { CreateTeamDto } from './dto/craete-team.dto';
+import { UpdateTeamDto } from './dto/update-team.dto';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { _500_error } from 'src/common/utilities/500';
 import { Public } from 'src/common/decorators/public.decorator';
@@ -297,13 +298,40 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
   }
   @Post('add-team-member') 
   async addTeamMember(@Req() req:any,createTeamDto:CreateVendorDto){
-    this.teamService.addTeamMember(createTeamDto,req.user);
-     console.log(req);
-    return {
-       statusCode:200,
-       data:null,
-       status:"success",
-       message:"hello"
+    try{
+      let data=await this.teamService.addTeamMember(createTeamDto, req.user.id);
+       if(data=='ALREADY_EXIST'){
+        return {
+          statusCode:400,
+          data:null,
+          status:"success",
+          message:"Team member already exist"
+       }
+       }
+       else{
+        return {
+          statusCode:200,
+          data:data,
+          status:"success",
+          message:"hello"
+       }
+       }
+
     }
+    catch(err){
+      return _500_error
+    }
+
   }
+  @Post('update-team-member')
+   async updateTeamMember(updateTeamDto:UpdateTeamDto,@Req() req:any){
+    try{
+     let data = await this.teamService.updateTeamMember(updateTeamDto,req.user.id);
+    
+    }
+    catch(err){
+     return _500_error
+    }
+
+   }
 }

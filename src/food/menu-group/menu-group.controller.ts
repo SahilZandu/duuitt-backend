@@ -53,15 +53,17 @@ export class MenuGroupController {
     }
 
   }
-  @Post()
-  async update( @Body() updateMenuGroupDto: UpdateMenuGroupDto,@Req() req:any) {
+  @Post('update')
+  async update( @Body() updateMenuGroupDto: UpdateMenuGroupDto) {
     try{
-      let data= await this.menuGroupService.update( updateMenuGroupDto,req.user.restaurant_id);
-      return {
-         statusCode:200,
+       
+     let data= await this.menuGroupService.update( updateMenuGroupDto);
+     
+     return {
+         statusCode:data?200:400,
          status:"success",
-         data:data,
-         message:"Menu group updated successfully"
+         data:data?data:null,
+         message:data?"Menu updated successfully":"Menu not found"
       }
     }
     catch(err){

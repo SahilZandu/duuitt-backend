@@ -1,20 +1,10 @@
 import {
-    IsString,
-    IsOptional,
-    IsPhoneNumber,
-    IsDate,
-    IsEmail,
-    IsNumber,
-    Length,
-    IsObject,
+  
     IsNotEmpty
   } from 'class-validator';
   
 export class CreateMenuGroupDto {
 
-    @IsOptional()
-    menu_group_id:any
-     
     @IsNotEmpty({ message: 'Restaurant id is required' })
     restaurant_id:any
 

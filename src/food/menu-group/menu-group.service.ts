@@ -12,7 +12,7 @@ export class MenuGroupService {
   async create(createMenuGroupDto: CreateMenuGroupDto) {
     createMenuGroupDto.restaurant_id=new mongoose.Types.ObjectId(createMenuGroupDto.restaurant_id);
     //let data=new this.menugroupModel({...createMenuGroupDto});
-     console.log(createMenuGroupDto);   
+       
      let data= await this.menugroupModel.findOneAndUpdate({
            name:createMenuGroupDto.name
         },{...createMenuGroupDto},{
@@ -38,13 +38,13 @@ export class MenuGroupService {
      })
   }
 
-  async update( updateMenuGroupDto,restaurant_id) {
+  async update( updateMenuGroupDto:UpdateMenuGroupDto) {
     return await this.menugroupModel.findOneAndUpdate(
-      {"_id":new mongoose.Types.ObjectId(updateMenuGroupDto.menu_group_id),
-        "_restaurant_id":new mongoose.Types.ObjectId(restaurant_id)
+      {"_id":new mongoose.Types.ObjectId(updateMenuGroupDto.menu_id),
+      "restaurant_id":new mongoose.Types.ObjectId(updateMenuGroupDto.restaurant_id)
       },
       {$set:{...updateMenuGroupDto}},
-      {$new:true}
+      {new:true}
       )
   }
 

@@ -10,7 +10,13 @@ import {
   } from 'class-validator';
   
 export class CreateTeamDto {
-    @IsNotEmpty()
+
+  @IsNotEmpty()
+   vendor_id:any
+  @IsNotEmpty()
+  restaurant_id:any
+   
+  @IsNotEmpty()
     first_name:string;
 
     @IsNotEmpty()

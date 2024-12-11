@@ -1,13 +1,10 @@
 import {
   IsString,
   IsOptional,
-  IsPhoneNumber,
   IsDate,
   IsEmail,
   IsNumber,
   Length,
-  IsObject,
-  IsNotEmpty
 } from 'class-validator';
 
 export class CreateCustomerDto {
