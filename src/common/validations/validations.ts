@@ -7,7 +7,7 @@ import {
 export class GlobalValidation implements ValidatorConstraintInterface {
   validate(text: string, args: ValidationArguments) {
     const regex = /^\d{4}-\d{2}-\d{2}$/;
-    const timeString=/^\d{2}-\d{2}$/;
+    const timeString=/^\d{2}:\d{2}$/;
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     switch (args.constraints[0]) {
       case 'IsEmpty':

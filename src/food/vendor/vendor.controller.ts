@@ -209,12 +209,8 @@ export class VendorController {
       }
     }
     catch(error){
-        return {
-            statusCode:500,
-            data:null,
-            status:"faliure",
-            message:"Something went wrong"
-        }
+      console.log(error);
+     return _500_error
 
   }
 }

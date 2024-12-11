@@ -88,7 +88,7 @@ export class VendorService {
       vendor = await this.findOneByEmail(email);
     } 
      if(!vendor){
-        return "NOT_EXIST";
+        return "NOT_EXIST";``
      }
     if(vendor.otp==otp && Date.now() > vendor.otp_expires_at.getTime()) {
       vendor.otp = null;
@@ -122,8 +122,9 @@ export class VendorService {
       request.user=vendor;
       request.body.type="vendor"
       const restaurant=await this.restaurantModel.findOne({"vendor_id":new mongoose.Types.ObjectId(vendor._id.toString())})
+       //console.log("restaurant",restaurant);
       if(restaurant){
-        request.body.restaurant_id=restaurant._id
+        request.body.restaurant_id=restaurant._id.toString()
       }
       else{
         request.body.restaurant_id=null
@@ -158,10 +159,7 @@ export class VendorService {
   }
   async updatePassword(newPassword,confirmPassword,email,otp,request){
     request.body.api_type="update_password";
-    let data =await this.verifyOtp(request,null,email,otp)
-     if(data!="OTP_VERIFIED"){
-        return data;
-     }
+
     let customer=await this.findOneByEmail(email);
      if(!customer){
        return "NOT_EXIST";

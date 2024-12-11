@@ -25,5 +25,5 @@ export class CreateMenuGroupDto {
     position:number
 
     @IsNotEmpty({message:"Status is required"})
-    status:string
+    status:boolean
 }

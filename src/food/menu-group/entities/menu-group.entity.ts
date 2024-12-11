@@ -13,8 +13,8 @@ export class MenuGroup {
   @Prop({type:Number})
   position:number
 
-  @Prop({type:String,enum:['active','inactive']})
-  status:string
+  @Prop({type:Boolean})
+  status:boolean
   
   @Prop({ type: Date, default: Date.now })
   createdAt: Date;

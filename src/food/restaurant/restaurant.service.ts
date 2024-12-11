@@ -10,17 +10,20 @@ export class RestaurantService {
     constructor(@InjectModel('Restaurant') private readonly restaurantModel:Model<Restaurant>){
 
     }
-  async create(createRestaurantDto: CreateRestaurantDto) {
-
+  async create(createRestaurantDto: CreateRestaurantDto,user_id) {
+    createRestaurantDto.vendor_id=new mongoose.Types.ObjectId(user_id)
     const createdRestaurant = new this.restaurantModel(createRestaurantDto);
     return createdRestaurant.save();
   }
 
   async updateRestaurantOnlineStatus(vendor_id,body){
+
      return await this.restaurantModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(body.restaurant_id),
       vendor_id:new mongoose.Types.ObjectId(vendor_id)
      },{
-        $new:{is_online:body.is_online}
+        $set:{is_online:body.is_online}
+     },{
+      $new:true
      })
   }
   findAll() {

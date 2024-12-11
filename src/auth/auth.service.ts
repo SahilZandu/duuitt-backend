@@ -127,7 +127,7 @@ export class AuthService {
        }
        else if(req.body.type === 'vendor'){
         const rider =  req.user._doc ?req.user._doc: req.user;
-        console.log("vendor---",req);
+        console.log("vendor---",req.body);
         const payload = {
           email: rider.email,
           phone: rider.phone,

@@ -9,10 +9,10 @@ export class RestaurantController {
   constructor(private readonly restaurantService: RestaurantService) {}
 
   @Post()
-  async create(@Body() createRestaurantDto: CreateRestaurantDto) {
+  async create(@Body() createRestaurantDto: CreateRestaurantDto,@Req() req:any) {
 
      try{
-      let data= await this.restaurantService.create(createRestaurantDto);
+      let data= await this.restaurantService.create(createRestaurantDto,req.user.id);
       return {
           statusCode:200,
           data:data,
@@ -21,17 +21,32 @@ export class RestaurantController {
       }
      }
      catch(err){
+      console.log(err);
       return _500_error
      }
   }
 
   @Post('update-online-status')
  async  updateOnline(@Req() request:any,@Body() body:any){
-  
+ 
+  if(!body.restaurant_id){
+      return {
+        statusCode:400,
+        message:"Restaurant id is required",
+        data:null,
+        status:"success"
+     }
+    }
     if(typeof body.is_online=='boolean'){
        try{
-         let data = await this.restaurantService.updateRestaurantOnlineStatus(request.vendor_id,body)
-       }
+         let data = await this.restaurantService.updateRestaurantOnlineStatus(request.user.id,body)
+         return {
+          statusCode:200,
+          "status":"success",
+          data:data,
+          message:"Restarant online status updated"
+         }
+        }
        catch(err){
         return _500_error
        }

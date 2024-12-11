@@ -9,11 +9,22 @@ export class MenuGroupService {
    constructor(@InjectModel('MenuGroup') private readonly menugroupModel:Model<MenuGroup>){
 
    }
-  async create(createMenuGroupDto: CreateMenuGroupDto,restaurant_id) {
-    createMenuGroupDto.restaurant_id=new mongoose.Types.ObjectId(restaurant_id);
-    let data=new this.menugroupModel({...createMenuGroupDto});
-     return await data.save()
-    return 'This action adds a new menuGroup';
+  async create(createMenuGroupDto: CreateMenuGroupDto) {
+    createMenuGroupDto.restaurant_id=new mongoose.Types.ObjectId(createMenuGroupDto.restaurant_id);
+    //let data=new this.menugroupModel({...createMenuGroupDto});
+     console.log(createMenuGroupDto);   
+     let data= await this.menugroupModel.findOneAndUpdate({
+           name:createMenuGroupDto.name
+        },{...createMenuGroupDto},{
+          new:true,upsert:true
+        })
+        if (data && data.isNew) {
+          return data
+      } else {
+          return 'ALREADY_EXIST'
+      }
+     //return await data.save()
+     //return 'This action adds a new menuGroup';
   }
 
   findAll() {

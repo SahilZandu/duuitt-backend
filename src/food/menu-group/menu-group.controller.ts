@@ -11,8 +11,16 @@ export class MenuGroupController {
   @Post()
   async create(@Body() createMenuGroupDto: CreateMenuGroupDto, @Req() req:any) {
      try{
-      let data=  await this.menuGroupService.create(createMenuGroupDto,req.user.restaurant_id);
-       return {
+      let data=  await this.menuGroupService.create(createMenuGroupDto);
+      if(data=='ALREADY_EXIST'){
+        return {
+          statusCode:400,
+          data:null,
+          message:"Menu already exist",
+          status:"success"
+       }  
+      } 
+      return {
           statusCode:200,
           data:data,
           message:"Menu created successfully",
@@ -20,6 +28,7 @@ export class MenuGroupController {
        } 
     }
      catch(err){
+      console.log(err)
        return _500_error
      }
 
@@ -60,9 +69,9 @@ export class MenuGroupController {
     }
   }
   @Post('/delete')
-  async remove(@Body() body:{menu_group_id:string},@Req() req:any) {
+  async remove(@Body() body:{menu_group_id:string,restaurant_id:any},@Req() req:any) {
     try{
-      let data= await this.menuGroupService.remove(body.menu_group_id,req.user.restaurant_id);
+      let data= await this.menuGroupService.remove(body.menu_group_id,body.restaurant_id);
       return {
           statusCode:200,
           status:"success",
