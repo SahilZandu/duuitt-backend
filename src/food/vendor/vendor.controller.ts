@@ -12,11 +12,33 @@ import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
 import { VendorProfileDto } from './dto/vendor-profile.dto';
 import { TeamService } from './team.service';
+import { KycService } from './kycservice.service';
+import {BankDetailDto} from "./dto/bank-detail.dto"
+import {FssaiDetailDto} from "./dto/fssai-detail.dto"
+import {GstnDetailDto} from "./dto/gstn-detail.dto"
+import {PanDetailDto} from "./dto/pan-detail.dto"
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+
 @Controller('vendor')
 export class VendorController {
   constructor(private readonly vendorService: VendorService,
-    private readonly teamService:TeamService
+    private readonly teamService:TeamService,
+    private readonly kycService:KycService
   ) {}
+  getDto(key){
+    switch(key){
+      case 'fssai_detail':
+       return FssaiDetailDto
+      case 'bank_detail':
+       return BankDetailDto
+      case 'gstn_detail':
+      return GstnDetailDto
+      case 'pan_detail':
+      return PanDetailDto
+        return null
+    }
+  }   
   @Public()
   @Post()
   async create(@Body() createVendorDto: CreateVendorDto) {
@@ -295,6 +317,167 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.vendorService.remove(+id);
+  }
+  @Post('update-fssai-detail')
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: diskStorage({
+        destination: (request:any, file, callback) => {
+          const { key, ...data } = request.body;
+          var uploadPath = '';
+          switch(key){
+           case 'fssai_update':
+            uploadPath = `./public/uploads/vendor/${request.user.id}/documents/fssai/`
+            break;
+           case 'bank_update':
+            uploadPath = `./public/uploads/vendor/${request.user.id}/documents/bank/`
+           break;
+            case 'gstn_update':
+            uploadPath = `./public/uploads/vendor/${request.user.id}/documents/gstn/` 
+            break;
+           case 'pan_update':
+            uploadPath = `./public/uploads/vendor/${request.user.id}/documents/pan/`
+            break;
+            default:
+            uploadPath = `./public/uploads/vendor/documents/${request.user.id}/`;
+          }
+         
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
+           
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
+  )
+  async updateFssaiDetail(@UploadedFile() file: Express.Multer.File,
+    @Body() body:any, @Req() req:any)
+  {
+    
+    const { key, ...data } = body;
+    if(!key){
+      return {
+        statusCode:400,
+        data:null,
+        message:"Kyc document type is required",
+        status:"success"
+     }
+    }
+    if(key=='gstn_update' && !file){
+      return {
+        statusCode:400,
+        data:null,
+        message:"Gstn document not found",
+        status:"success"
+     }
+    
+    }
+    if(key=='pan_update' && !file){
+      return {
+        statusCode:400,
+        data:null,
+        message:"Pan document not found",
+        status:"success"
+     }
+    }
+    if(key=='fssai_update' && !file){
+      return {
+        statusCode:400,
+        data:null,
+        message:"Fssai document not found",
+        status:"success"
+     }
+    }
+
+    try{
+      const { key, ...data } = body;
+    if(!key){
+      return {
+        statusCode:400,
+        data:null,
+        message:"Kyc document type is required",
+        status:"success"
+     }
+    }
+    if(key=='gstn_detail' && !file){
+      return {
+        statusCode:400,
+        data:null,
+        message:"Gstn document not found",
+        status:"success"
+     }
+    }
+    if(key=='pan_detail' && !file){
+      return {
+        statusCode:400,
+        data:null,
+        message:"Pan document not found",
+        status:"success"
+     }
+    }
+    if(key=='fssai_detail' && !file){
+      return {
+        statusCode:400,
+        data:null,
+        message:"Fssai document not found",
+        status:"success"
+     }
+    }
+      let dto:any=this.getDto(key)
+      if(!dto){
+        return {
+          statusCode:400,
+          data:null,
+          message:"Please send correct key",
+          status:"success"
+        }
+       }
+      let oWithKey:any='';
+      oWithKey= { [key]: data[key]  };
+      const dtoInstance= plainToInstance(dto, oWithKey);
+      const errors = await validate(dtoInstance);
+      if(errors && errors.length>0){
+         const firstConstraintKey =errors[0]&& errors[0].constraints?errors[0].constraints:''; 
+          let key=Object.keys(firstConstraintKey)[0];
+         return {
+          statusCode:400,
+          data: null,
+          message: firstConstraintKey[key]?firstConstraintKey[key]:"Error" ,
+          status:"success"
+        }
+      }
+
+     let data2=await this.kycService.updateKycDocumentDetail(dtoInstance,req.user.id,key);             
+      return {
+        statusCode:200,
+        data:data2,
+        status:"success",
+        message:"KYC detail updated"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
+
+
   }
   @Post('add-team-member') 
   async addTeamMember(@Req() req:any,createTeamDto:CreateVendorDto){

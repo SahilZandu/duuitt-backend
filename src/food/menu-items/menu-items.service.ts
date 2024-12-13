@@ -10,8 +10,8 @@ export class MenuItemsService {
   constructor(@InjectModel('MenuItem') private readonly menuItemModel:Model<MenuItem>){
 
   }
-  async create(createMenuItemDto: CreateMenuItemDto,restaurant_id) {
-    createMenuItemDto.restaurant_id=new mongoose.Types.ObjectId(restaurant_id);
+  async create(createMenuItemDto: CreateMenuItemDto) {
+    createMenuItemDto.restaurant_id=new mongoose.Types.ObjectId(createMenuItemDto.restaurant_id);
     createMenuItemDto.food_item_id=new mongoose.Types.ObjectId(createMenuItemDto.food_item_id);
     createMenuItemDto.menu_group_id=new mongoose.Types.ObjectId(createMenuItemDto.menu_group_id);
     let data=new this.menuItemModel({...createMenuItemDto})

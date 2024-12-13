@@ -1,16 +1,5 @@
 
-import {
-    IsString,
-    IsOptional,
-    IsPhoneNumber,
-    IsDate,
-    IsEmail,
-    IsNumber,
-    Length,
-    IsObject,
-    IsNotEmpty
-  } from 'class-validator';
-  
+import {IsString,IsOptional,IsDate,IsEmail,IsNumber,Length,} from 'class-validator';
 export class CreateVendorDto {
     @IsNumber()
     @IsOptional()

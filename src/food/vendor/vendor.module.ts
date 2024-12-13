@@ -13,6 +13,7 @@ import { JwtService } from '@nestjs/jwt';
 import { TeamService } from './team.service';
 import { TeamSchema ,Team} from './entities/team.schema';
 import { Restaurant,RestaurantSchema } from '../restaurant/entities/restaurant.entity';
+import { KycService } from './kycservice.service';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -26,6 +27,6 @@ import { Restaurant,RestaurantSchema } from '../restaurant/entities/restaurant.e
   AuthModule
 ],
   controllers: [VendorController],
-  providers: [VendorService,EmailService,AuthService,JwtService, TeamService],
+  providers: [VendorService,EmailService,AuthService,JwtService, TeamService, KycService],
 })
 export class VendorModule {}

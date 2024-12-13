@@ -11,7 +11,7 @@ export class MenuItemsController {
   @Post()
   async create(@Body() createMenuItemDto: CreateMenuItemDto,@Req() req:any) {
      try{
-      let data = await  this.menuItemsService.create(createMenuItemDto,req.user.restaurant_id);       
+      let data = await  this.menuItemsService.create(createMenuItemDto);       
        return {
           statusCode:200,
           data:data,

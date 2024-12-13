@@ -46,6 +46,26 @@ export class Vendor  extends Document{
     @Prop({type:String,default:null})
     profile_pic?:string
   
+    @Prop({type:{bank_name:String,account_number:String,ifsc_code:String, completed:Boolean},
+            default:{bank_name:"",account_number:"",ifsc_code:"", completed:false},_id: false
+    })
+    bank_detail?:{bank_name:string,account_number:string,ifsc_code:string,completed:boolean}
+
+    @Prop({type:{account_number:String,expiration_date:Date,image:String,completed:Boolean},
+          default:{account_number:"",expiration_date:"",image:"",completed:false},_id: false})
+    fssai_detail?:{account_number:string,expiration_date:Date,image:string,completed:Boolean}
+    
+    @Prop({type:{gstn_number:String,expiration_date:Date,image:String,completed:Boolean},
+      default:{gstn_number:"",expiration_date:"",image:"",completed:false},_id:false})
+    gstn_detail?:{gstn_number:"",expiration_date:Date,image:string,completed:boolean}
+      
+    @Prop({type:{pan_number:String,image:String,completed:Boolean},
+      default:{pan_number:"",image:"",completed:false},_id: false})
+    pan_detail?:{pan_number:string,image:string,completed:boolean}  
+
+    @Prop({type:Boolean, default:false})
+    is_kyc_completed:boolean
+
     createdAt: Date;
   
     updatedAt: Date;
