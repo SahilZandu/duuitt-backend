@@ -35,6 +35,7 @@ import { CategoryModule } from './food/category/category.module';
 import { RestaurantModule } from './food/restaurant/restaurant.module';
 import { MenuGroupModule } from './food/menu-group/menu-group.module';
 import { MenuItemsModule } from './food/menu-items/menu-items.module';
+import { VendorRequestsModule } from './food/vendor-requests/vendorrequests.module';
 
 @Module({
   imports: [
@@ -88,6 +89,7 @@ import { MenuItemsModule } from './food/menu-items/menu-items.module';
     RestaurantModule,
     MenuGroupModule,
     MenuItemsModule,
+    VendorRequestsModule,
   
 
   ],

@@ -1,0 +1,27 @@
+
+import {Prop, SchemaFactory, Schema} from "@nestjs/mongoose"
+import mongoose,{ Document } from "mongoose";
+@Schema({"collection":"requests", timestamps:true})
+export class VendorRequest extends Document {
+
+
+ @Prop({type:mongoose.Types.ObjectId})
+ reference_id:mongoose.Types.ObjectId
+
+ @Prop({type:mongoose.Types.ObjectId})
+ vendor_id:mongoose.Types.ObjectId
+
+ @Prop({type:mongoose.Types.ObjectId})
+ restaurant_id:mongoose.Types.ObjectId
+
+@Prop({type:String, enum:['profile_update','bank_update','gstn_update',
+ 'menu_item_update','food_item_update'] })
+type:String       
+ @Prop({type:String, enum:['pending','approved','declined']})
+status:string
+
+
+
+
+    
+}

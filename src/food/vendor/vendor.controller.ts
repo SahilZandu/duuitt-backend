@@ -517,4 +517,27 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
     }
 
    }
+   @Post('send-otp')
+   async sendOpt(@Body() body:{email:string,phone:number}){
+     try{
+       if(!body.email && !body.phone){
+          return {
+             statusCode:400,
+             status:"success",
+             message:"Email/phone is required",
+             data:null
+          }
+       }
+        let data=await this.vendorService.sendOtp(body.phone,body.email)
+        return {
+           statusCode:200,
+           data:data,
+           message:"Otp sent succesfully",
+           status:"success"
+        }
+      }
+     catch(err){
+       return _500_error
+     }
+   }
 }
