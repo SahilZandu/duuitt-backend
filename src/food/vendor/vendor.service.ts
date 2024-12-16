@@ -178,8 +178,8 @@ export class VendorService {
       }
      }
   }
-  findAll() {
-    return `This action returns all vendor`;
+  async findAll() {
+    return  await this.vendorModel.find();
   }
   findOne(id: number) {
     return `This action returns a #${id} vendor`;

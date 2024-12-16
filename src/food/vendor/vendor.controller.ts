@@ -302,9 +302,16 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
 
 }
   @Get()
-  findAll() {
-    return this.vendorService.findAll();
-  }
+  async findAll() {
+
+  let data =await this.vendorService.findAll();
+  return {
+      statusCode:200,
+      status:"success",
+      data:data,
+      message:"Vendors list fetched successfully"
+  }  
+}
 
   @Get(':id')
   findOne(@Param('id') id: string) {
