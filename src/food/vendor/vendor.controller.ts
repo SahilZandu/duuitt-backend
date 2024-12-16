@@ -517,6 +517,7 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
     }
 
    }
+   @Public()
    @Post('send-otp')
    async sendOpt(@Body() body:{email:string,phone:number}){
      try{
