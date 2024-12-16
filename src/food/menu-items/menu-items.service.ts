@@ -18,18 +18,21 @@ export class MenuItemsService {
     return await data.save()
   }
 
-  findAll() {
-    return `This action returns all menuItems`;
+  async findAll(vendor_id) {
+     return await this.menuItemModel.find({
+      "vendor_id":new mongoose.Types.ObjectId(vendor_id)
+     }).exec()
   }
 
   findOne(id: number) {
     return `This action returns a #${id} menuItem`;
   }
 
-  async update(data,restaurant_id) {
+  async update(data,vendor_id) {
     return  await  this.menuItemModel.findOneAndUpdate({
         "_id": new mongoose.Types.ObjectId(data.menu_item_id),
-        "restaurant_id":restaurant_id   
+        "restaurant_id":new mongoose.Types.ObjectId(data.restaurant_id),
+        "vendor_id":new mongoose.Types.ObjectId(vendor_id)   
       },{
         },{
           $set:{

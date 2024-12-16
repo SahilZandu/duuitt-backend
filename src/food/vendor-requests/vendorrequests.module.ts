@@ -1,9 +1,15 @@
 import { Module } from '@nestjs/common';
-import { RequestsService } from './vendor-requests.service';
+import { VendorRequestService } from './vendor-requests.service';
 import { RequestsController } from './vendor-requests.controller';
-
+import { MongooseModule } from '@nestjs/mongoose';
+import { VendorRequest,VendorRequestSchema } from './entities/vendorrequest.entity';
 @Module({
+  imports: [
+    MongooseModule.forFeature([
+      {name:VendorRequest.name,schema:VendorRequestSchema}
+
+  ])],
   controllers: [RequestsController],
-  providers: [RequestsService],
+  providers: [VendorRequestService],
 })
 export class VendorRequestsModule {}

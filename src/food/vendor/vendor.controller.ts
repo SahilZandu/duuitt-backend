@@ -269,11 +269,13 @@ export class VendorController {
     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
   }),
 )
+
+
 async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProfileDto:VendorProfileDto,@Req() request:any){
   try{
-   
     vendorProfileDto.profile_pic= file?file.path:null;
-    let data=await this.vendorService.updateProfile(vendorProfileDto,request.user.id)
+
+    let data=await this.vendorService.updateProfile(vendorProfileDto,request.user.id,request.user.type)
     let obj= {
       statusCode:400,
       message:"",

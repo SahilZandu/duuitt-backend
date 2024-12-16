@@ -9,7 +9,9 @@ export class MenuGroupService {
    constructor(@InjectModel('MenuGroup') private readonly menugroupModel:Model<MenuGroup>){
 
    }
-  async create(createMenuGroupDto: CreateMenuGroupDto) {
+  async create(createMenuGroupDto: CreateMenuGroupDto,user_id) {
+
+    createMenuGroupDto.vendor_id=new mongoose.Types.ObjectId(user_id)
     createMenuGroupDto.restaurant_id=new mongoose.Types.ObjectId(createMenuGroupDto.restaurant_id);
     //let data=new this.menugroupModel({...createMenuGroupDto});
        
@@ -27,8 +29,10 @@ export class MenuGroupService {
      //return 'This action adds a new menuGroup';
   }
 
-  findAll() {
-    return `This action returns all menuGroup`;
+  async findAll(user_id) {
+     return  await this.menugroupModel.find({
+      "_id":new mongoose.Types.ObjectId(user_id)
+     }).exec()
   }
 
   async findOne(id,restaurant_id) {
@@ -38,20 +42,22 @@ export class MenuGroupService {
      })
   }
 
-  async update( updateMenuGroupDto:UpdateMenuGroupDto) {
+  async update( updateMenuGroupDto:UpdateMenuGroupDto,user_id) {
     return await this.menugroupModel.findOneAndUpdate(
       {"_id":new mongoose.Types.ObjectId(updateMenuGroupDto.menu_id),
-      "restaurant_id":new mongoose.Types.ObjectId(updateMenuGroupDto.restaurant_id)
+      "restaurant_id":new mongoose.Types.ObjectId(updateMenuGroupDto.restaurant_id),
+      "vendor_id":new mongoose.Types.ObjectId(user_id)
       },
       {$set:{...updateMenuGroupDto}},
       {new:true}
       )
   }
 
-  async remove(id,restaurant_id) {
+  async remove(id,restaurant_id,user_id) {
     return this.menugroupModel.findOneAndDelete({
       "_id":new mongoose.Types.ObjectId(id),
-      "restaurant_id":new mongoose.Types.ObjectId(restaurant_id)
+      "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
+      "vendor_id":new mongoose.Types.ObjectId(user_id)
     }).exec();
   }
 }

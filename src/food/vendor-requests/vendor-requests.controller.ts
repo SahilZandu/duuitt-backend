@@ -1,34 +1,42 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { RequestsService } from './vendor-requests.service';
+import { Controller, Get, Post, Body, Patch, Param, Delete,Req } from '@nestjs/common';
+import { VendorRequestService } from './vendor-requests.service';
 import { CreateVendorRequestDto } from './dto/create-vendor-request.dto';
 import { UpdateVendorRequestDto } from './dto/update-vendor-request.dto';
+import { _500_error } from 'src/common/utilities/500';
 
 @Controller('requests')
 export class RequestsController {
-  constructor(private readonly requestsService: RequestsService) {}
+  constructor(private readonly vendorrequestService: VendorRequestService) {}
 
   @Post()
-  create(@Body() createRequestDto: CreateVendorRequestDto) {
-    return this.requestsService.create(createRequestDto);
+  async create(@Body() createRequestDto: CreateVendorRequestDto,@Req() req:any) {
+    try{
+       let data =await this.vendorrequestService.create(createRequestDto,req.user_id);
+        
+      }
+    catch(err){
+       return _500_error
+    }
+
   }
 
   @Get()
   findAll() {
-    return this.requestsService.findAll();
+    return this.vendorrequestService.findAll();
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.requestsService.findOne(+id);
+    return this.vendorrequestService.findOne(+id);
   }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateRequestDto: UpdateVendorRequestDto) {
-    return this.requestsService.update(+id, updateRequestDto);
+    return this.vendorrequestService.update(+id, updateRequestDto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.requestsService.remove(+id);
+    return this.vendorrequestService.remove(+id);
   }
 }

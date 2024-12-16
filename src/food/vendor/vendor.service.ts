@@ -190,12 +190,15 @@ export class VendorService {
   remove(id: number) {
     return `This action removes a #${id} vendor`;
   }
-  async updateProfile(customerProfileDto,customer_id){
+  async updateProfile(customerProfileDto,customer_id,user_type){
+    
     let user= await this.vendorModel.findOne({$and: [
      { email: { $ne: null } },          // Exclude null
      { email: { $ne: '' } },            // Exclude empty string
      { email: customerProfileDto.email }    // Match the given email
- ],"_id":{$ne:customer_id}});
+ ],
+// "_id":{$ne:customer_id}
+});
      if(user){
        return 'EMAIL_EXIST';
      } 
@@ -203,11 +206,13 @@ export class VendorService {
      { phone: { $ne: null } },         // Exclude null
      { phone: { $ne: '' } },           // Exclude empty string
      { phone: customerProfileDto.phone },  // Match the given phone
- ],"_id":{$ne:customer_id}});
+ ],
+// "_id":{$ne:customer_id}
+});
     if(user){
      return 'PHONE_EXIST';
   } 
    return await this.vendorModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-   {$set:customerProfileDto},{new:true});
+   {$set:customerProfileDto},{new:true,upsert:true});
    }
 }

@@ -19,9 +19,5 @@ export class VendorRequest extends Document {
 type:String       
  @Prop({type:String, enum:['pending','approved','declined']})
 status:string
-
-
-
-
-    
 }
+export const VendorRequestSchema = SchemaFactory.createForClass(VendorRequest);

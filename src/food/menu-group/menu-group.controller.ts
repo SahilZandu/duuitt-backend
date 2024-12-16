@@ -11,7 +11,7 @@ export class MenuGroupController {
   @Post()
   async create(@Body() createMenuGroupDto: CreateMenuGroupDto, @Req() req:any) {
      try{
-      let data=  await this.menuGroupService.create(createMenuGroupDto);
+      let data=  await this.menuGroupService.create(createMenuGroupDto,req.user.id);
       if(data=='ALREADY_EXIST'){
         return {
           statusCode:400,
@@ -33,9 +33,21 @@ export class MenuGroupController {
      }
 
   }
-  @Get()
-  findAll() {
-    return this.menuGroupService.findAll();
+  @Get('all')
+  async findAll(@Req() req:any) {
+     try{
+      let data= await this.menuGroupService.findAll(req.user.id);       
+      return {
+          statusCode:200,
+          status:"success",
+          data:data,
+          message:"All Categories fetched"
+      } 
+    }
+     catch(err){
+      return _500_error
+     }
+
   }
   @Get(':id')
   async findOne(@Param('id') id: string,@Req() req:any) {
@@ -54,10 +66,10 @@ export class MenuGroupController {
 
   }
   @Post('update')
-  async update( @Body() updateMenuGroupDto: UpdateMenuGroupDto) {
+  async update( @Body() updateMenuGroupDto: UpdateMenuGroupDto,@Req() req:any) {
     try{
        
-     let data= await this.menuGroupService.update( updateMenuGroupDto);
+     let data= await this.menuGroupService.update( updateMenuGroupDto,req.user.id);
      
      return {
          statusCode:data?200:400,
@@ -71,9 +83,9 @@ export class MenuGroupController {
     }
   }
   @Post('/delete')
-  async remove(@Body() body:{menu_group_id:string,restaurant_id:any},@Req() req:any) {
+  async remove(@Body() body:{menu_id:string,restaurant_id:any},@Req() req:any) {
     try{
-      let data= await this.menuGroupService.remove(body.menu_group_id,body.restaurant_id);
+      let data= await this.menuGroupService.remove(body.menu_id,body.restaurant_id,req.user.id);
       return {
           statusCode:200,
           status:"success",

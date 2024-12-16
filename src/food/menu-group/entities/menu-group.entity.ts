@@ -5,6 +5,9 @@ import {Prop,Schema,SchemaFactory} from "@nestjs/mongoose"
 export class MenuGroup {
 
   @Prop({type:mongoose.Schema.Types.ObjectId})
+  vendor_id:mongoose.Schema.Types.ObjectId
+
+  @Prop({type:mongoose.Schema.Types.ObjectId})
   restaurant_id:mongoose.Schema.Types.ObjectId
 
   @Prop({type:String})

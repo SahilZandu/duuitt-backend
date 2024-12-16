@@ -8,6 +8,8 @@ export class UpdateMenuGroupDto {
    @IsNotEmpty({message:"Menu id is required"})
    menu_id:any
 
+
+
    @IsNotEmpty({ message: 'Restaurant id is required' })
    restaurant_id:any
 
