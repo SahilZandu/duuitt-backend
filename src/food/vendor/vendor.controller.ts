@@ -274,8 +274,8 @@ export class VendorController {
 async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProfileDto:VendorProfileDto,@Req() request:any){
   try{
     vendorProfileDto.profile_pic= file?file.path:null;
-
-    let data=await this.vendorService.updateProfile(vendorProfileDto,request.user.id,request.user.type)
+  console.log(request.user.user_type);
+    let data=await this.vendorService.updateProfile(vendorProfileDto,request.user.id,request.user.user_type)
     let obj= {
       statusCode:400,
       message:"",
@@ -297,9 +297,35 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
      return obj
   }
   catch(error){
+    console.log(error);
     return _500_error
   }
 
+}
+@Post('add-profile')
+async addProfile(@Body() vendorProfileDto:VendorProfileDto){
+    try{
+      let data =await this.vendorService.addProfile(vendorProfileDto,);
+      if(data=='ALREADY_EXIST'){
+      return {
+         statusCode:400,
+         data:null,
+         status:"success",
+         message:"Email/Phone already exist"
+      }
+
+      }
+      return {
+         statusCode:200,
+         data:data,
+         message:"Vendor created successfully",
+         status:"success"
+      }
+    }
+    catch(err){
+      console.log(err);
+     return _500_error 
+    }
 }
   @Get()
   async findAll() {

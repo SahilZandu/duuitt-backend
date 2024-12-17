@@ -65,7 +65,10 @@ export class Vendor  extends Document{
 
     @Prop({type:Boolean, default:false})
     is_kyc_completed:boolean
-
+   
+    @Prop({type:Boolean,default:true})
+    is_active:boolean
+    
     createdAt: Date;
   
     updatedAt: Date;

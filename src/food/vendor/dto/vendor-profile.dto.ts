@@ -3,7 +3,7 @@ import { Validate,IsOptional,Length,ValidateIf,IsEnum,IsNumberString} from "clas
 import { Transform } from 'class-transformer';
 export class VendorProfileDto{
 
-    @Validate(GlobalValidation,['IsEmpty'],{message:"Customer name is required"})
+    @Validate(GlobalValidation,['IsEmpty'],{message:"Vendor name is required"})
     name:string
 
 
@@ -24,6 +24,12 @@ export class VendorProfileDto{
 
     @IsOptional()
     profile_pic?:string
+
+    @IsOptional()
+    is_active:boolean
+
+    @IsOptional()
+    restaurant_name:string
 
 
 }
