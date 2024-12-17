@@ -18,7 +18,6 @@ export class FoodItemService {
 
       })
       if(data){
-        
         return "ALREADY_EXIST";
       }
      let food= new this.fooditemModel({...createFoodItemDto})

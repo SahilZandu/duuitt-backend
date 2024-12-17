@@ -53,6 +53,10 @@ export class CreateFoodItemDto {
   @IsNumber()
   @IsNotEmpty()  // Ensures price is not empty
   selling_price: number;
+
+  @IsBoolean()
+  @IsNotEmpty()
+  recomended:boolean
   
 
   

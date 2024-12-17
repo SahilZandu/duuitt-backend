@@ -38,5 +38,8 @@ selling_price:number
 @Prop({type:String})
 description:string
 
+@Prop({type:Boolean, default:false})
+recomended:boolean
+
 }
 export const FoodItemSchema=SchemaFactory.createForClass(FoodItem)
