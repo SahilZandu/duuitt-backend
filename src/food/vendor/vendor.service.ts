@@ -191,34 +191,43 @@ export class VendorService {
    return await this.vendorModel.deleteOne({"_id":new mongoose.Types.ObjectId(vendor_id)}).exec();
   }
   async updateProfile(customerProfileDto,customer_id,user_type){
-    
     if(user_type=='admin'){
-
+      let data=this.vendorModel.findOne({$or:[{email:new mongoose.Types.ObjectId(customerProfileDto.email),
+        phone:new mongoose.Types.ObjectId(customerProfileDto.email)
+      }]})
+      if(data){
+         return "ALREADY_EXIST";
+      }
+      else{
+        return await   this.vendorModel.findOneAndUpdate({email:customerProfileDto.email,
+         phone:customerProfileDto.phone
+        },{...customerProfileDto},{new:true,upsert:true});
+       } 
     }
     else{
-      
-    }
-    let user= await this.vendorModel.findOne({$and: [
-     { email: { $ne: null } },          // Exclude null
-     { email: { $ne: '' } },            // Exclude empty string
-     { email: customerProfileDto.email }    // Match the given email
- ],
-// "_id":{$ne:customer_id}
-});
-     if(user){
-       return 'EMAIL_EXIST';
+      let user= await this.vendorModel.findOne({$and: [
+        { email: { $ne: null } },          // Exclude null
+        { email: { $ne: '' } },            // Exclude empty string
+        { email: customerProfileDto.email }    // Match the given email
+    ],
+    "_id":{$ne:customer_id}
+   });
+        if(user){
+          return 'EMAIL_EXIST';
+        } 
+       user=await this.vendorModel.findOne({$and: [
+        { phone: { $ne: null } },         // Exclude null
+        { phone: { $ne: '' } },           // Exclude empty string
+        { phone: customerProfileDto.phone },  // Match the given phone
+    ],
+    "_id":{$ne:customer_id}
+   });
+       if(user){
+        return 'PHONE_EXIST';
      } 
-    user=await this.vendorModel.findOne({$and: [
-     { phone: { $ne: null } },         // Exclude null
-     { phone: { $ne: '' } },           // Exclude empty string
-     { phone: customerProfileDto.phone },  // Match the given phone
- ],
-// "_id":{$ne:customer_id}
-});
-    if(user){
-     return 'PHONE_EXIST';
-  } 
-   return await this.vendorModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-   {$set:customerProfileDto},{new:true,upsert:true});
+      return await this.vendorModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
+      {$set:customerProfileDto},{new:true});      
+    }
+
    }
 }
