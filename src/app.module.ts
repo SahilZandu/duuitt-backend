@@ -36,6 +36,8 @@ import { RestaurantModule } from './food/restaurant/restaurant.module';
 import { MenuGroupModule } from './food/menu-group/menu-group.module';
 import { MenuItemsModule } from './food/menu-items/menu-items.module';
 import { VendorRequestsModule } from './food/vendor-requests/vendorrequests.module';
+import { AdminModule } from './admin/admin.module';
+import {AdminSchema,Admin} from "./admin/entities/admin.entity"
 
 @Module({
   imports: [
@@ -61,6 +63,7 @@ import { VendorRequestsModule } from './food/vendor-requests/vendorrequests.modu
        { name: Customer.name, schema: CustomerSchema },
        { name: Rider.name, schema: RiderSchema },
        { name: Vendor.name, schema: VendorSchema },
+       {name:Admin.name,schema:AdminSchema},
        {name:Test.name,schema:TestSchema},
        {name:Chat.name,schema:ChatSchema}
 
@@ -90,6 +93,7 @@ import { VendorRequestsModule } from './food/vendor-requests/vendorrequests.modu
     MenuGroupModule,
     MenuItemsModule,
     VendorRequestsModule,
+    AdminModule,
   
 
   ],

@@ -8,7 +8,7 @@ import { Customer } from 'src/customer/schemas/customer.schema';
 import { Rider } from 'src/riders/entities/rider.schema';
 import { encryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
 import {Vendor} from "src/food/vendor/entities/vendor.schema"
-
+import {Admin} from "src/admin/entities/admin.entity"
 
 @Injectable()
 export class AuthService {
@@ -20,6 +20,8 @@ export class AuthService {
     private readonly riderModel: Model<Rider>,
     @InjectModel(Vendor.name)
     private readonly vendorModel: Model<Vendor>,
+    @InjectModel(Admin.name)
+    private readonly adminModel:Model<Admin>
    
   ) {}
   async validateCustomerByPhone(type: string, phone: number): Promise<any> {
@@ -127,7 +129,6 @@ export class AuthService {
        }
        else if(req.body.type === 'vendor'){
         const rider =  req.user._doc ?req.user._doc: req.user;
-        console.log("vendor---",req.body);
         const payload = {
           email: rider.email,
           phone: rider.phone,
@@ -148,6 +149,27 @@ export class AuthService {
         req.user_type=payload.user_type
         return  rider
        }
+      else if(req.body.type=='admin'){
+        const admin =  req.user._doc ?req.user._doc: req.user;
+        const payload = {
+          email: admin.email,
+          phone: admin.phone,
+          sub: admin._id.toString(),
+          id:admin._id.toString(),
+          user_type: req.body.type,
+        };
+        let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
+        token = encryptToken(token);
+       let up= await this.adminModel.updateOne(
+          {
+             'email': admin.email,
+          },
+          { lastLogin: new Date(), geo_location:req.body.geo_location },
+        );
+        req.user.token = token;
+        req.user_type=payload.user_type
+        return  admin
+      } 
     }
     catch(error){
       console.log("myerror ",error);

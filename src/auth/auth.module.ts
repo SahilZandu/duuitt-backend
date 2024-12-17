@@ -17,6 +17,7 @@ import { JwtService } from '@nestjs/jwt';
 import { VendorService } from 'src/food/vendor/vendor.service';
 import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
 import { env } from 'process';
+import { AdminSchema ,Admin} from 'src/admin/entities/admin.entity';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { env } from 'process';
       { name: Customer.name, schema: CustomerSchema },
      { name: Rider.name, schema: RiderSchema },
      { name: Vendor.name, schema: VendorSchema },
+     {name:Admin.name,schema:AdminSchema}
     ]),
     PassportModule,
     JwtModule.registerAsync({

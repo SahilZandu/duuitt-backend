@@ -187,11 +187,17 @@ export class VendorService {
   update(id: number, updateVendorDto: UpdateVendorDto) {
     return `This action updates a #${id} vendor`;
   }
-  remove(id: number) {
-    return `This action removes a #${id} vendor`;
+  async remove(vendor_id) {
+   return await this.vendorModel.deleteOne({"_id":new mongoose.Types.ObjectId(vendor_id)}).exec();
   }
   async updateProfile(customerProfileDto,customer_id,user_type){
     
+    if(user_type=='admin'){
+
+    }
+    else{
+      
+    }
     let user= await this.vendorModel.findOne({$and: [
      { email: { $ne: null } },          // Exclude null
      { email: { $ne: '' } },            // Exclude empty string

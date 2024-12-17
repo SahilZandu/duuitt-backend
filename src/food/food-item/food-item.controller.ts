@@ -3,6 +3,7 @@ import { FoodItemService } from './food-item.service';
 import { CreateFoodItemDto } from './dto/create-food-item.dto';
 import { UpdateFoodItemDto } from './dto/update-food-item.dto';
 import { Public } from 'src/common/decorators/public.decorator';
+import { _500_error } from 'src/common/utilities/500';
 
 @Controller('food-item')
 export class FoodItemController {
@@ -10,9 +11,32 @@ export class FoodItemController {
 
   
   @Post()
-  create(@Body() createFoodItemDto: CreateFoodItemDto) {
+  async create(@Body() createFoodItemDto: CreateFoodItemDto) {
     
-    // return this.foodItemService.create(createFoodItemDto);
+    try{
+      let data =await this.foodItemService.create(createFoodItemDto);
+      if(data=='ALREADY_EXIST'){
+        return {
+          statusCode:400,
+          status:"success",
+          data:null,
+          message:"Dish already exist"
+        }
+      }
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Dish created successfully"
+      }
+
+    }
+    catch(err){
+  
+     return _500_error
+    }
+
+  
   }
   @Public()
   @Get()

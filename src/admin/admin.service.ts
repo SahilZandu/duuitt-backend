@@ -1,0 +1,53 @@
+import { Injectable } from '@nestjs/common';
+import { CreateAdminDto } from './dto/create-admin.dto';
+import { UpdateAdminDto } from './dto/update-admin.dto';
+import {Admin} from "./entities/admin.entity"
+
+import mongoose,{ Model } from 'mongoose';
+import { InjectModel } from '@nestjs/mongoose';
+import {AuthService} from "../auth/auth.service"
+import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
+@Injectable()
+export class AdminService {
+  constructor(@InjectModel(Admin.name) private readonly  adminModel:Model<Admin>,
+  private readonly authService: AuthService,
+){}
+  async create(createAdminDto: CreateAdminDto,request) {
+  
+let admin =  await this.adminModel.findOne({"email":createAdminDto.email})  
+    if(admin){
+      return "ALREADY_EXIST";
+    }
+    else{
+      let enc=await encryptPassword(createAdminDto.password);
+     
+       let admin=new this.adminModel({email:createAdminDto.email,password:enc})
+       admin =await admin.save();
+       request.user=admin;
+       request.body.type="admin"
+      let user= await this.authService.login(request)
+      user.access_token=request.user.token
+        return user;
+      }
+
+
+   
+
+  }
+
+  findAll() {
+    return `This action returns all admin`;
+  }
+
+  findOne(id: number) {
+    return `This action returns a #${id} admin`;
+  }
+
+  update(id: number, updateAdminDto: UpdateAdminDto) {
+    return `This action updates a #${id} admin`;
+  }
+
+  remove(id: number) {
+    return `This action removes a #${id} admin`;
+  }
+}

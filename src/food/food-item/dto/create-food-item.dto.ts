@@ -1,1 +1,60 @@
-export class CreateFoodItemDto {}
+import { IsString, IsEnum, IsNumber, IsArray,IsBoolean, ArrayNotEmpty, IsOptional,IsNotEmpty } from 'class-validator';
+export enum VegNonVeg {
+    Veg = 'veg',
+    NonVeg = 'non-veg',
+  }
+  
+  // Enum for status
+  export enum Status {
+    Active = 'active',
+    Inactive = 'inactive',
+  }
+export class CreateFoodItemDto {
+
+
+
+  @IsNotEmpty()  // Ensures name is not empty
+  name: string;
+
+   // Ensures it's a valid Mongo ObjectId
+  @IsNotEmpty()  // Ensures restaurant_id is not empty
+  restaurant_id:any;
+
+
+  @IsOptional()  // Ensures category is not empty
+  category: string;
+
+
+  @IsNotEmpty()  // Ensures dish is not empty
+  dish: string;
+
+  @IsOptional()  // Ensures cusine is not empty
+  cusine: string;
+
+  @IsEnum(VegNonVeg)
+  @IsNotEmpty()  // Ensures vegNonveg is not empty
+  veg_nonveg: VegNonVeg;
+
+  @IsNotEmpty()  // Ensures tag is not empty
+  tag: string;
+
+  @IsEnum(Status)
+  @IsNotEmpty()  // Ensures status is not empty
+  status: Status;
+
+  @IsBoolean()
+  @IsNotEmpty()  // Ensures available is not empty
+  available: boolean;
+
+  @IsNumber()
+  @IsNotEmpty()  // Ensures default_price is not empty
+  default_price: number;
+
+  @IsNumber()
+  @IsNotEmpty()  // Ensures price is not empty
+  selling_price: number;
+  
+
+  
+  
+}

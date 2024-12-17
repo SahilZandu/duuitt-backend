@@ -323,9 +323,20 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
     return this.vendorService.update(+id, updateVendorDto);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.vendorService.remove(+id);
+  @Post('delete')
+  async remove(@Req() req:any  ) {
+    try{
+      let data =await  this.vendorService.remove(req.user.id);
+      return {
+          statusCode:200,
+          status:"success",
+          data:data,
+          message:"Vendor deleted successfully"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
   }
   @Post('update-fssai-detail')
   @UseInterceptors(

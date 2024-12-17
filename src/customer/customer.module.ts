@@ -14,7 +14,7 @@ import { JwtStrategy } from '../auth//strategies/jwt.strategy';
 import {AuthService} from "../auth/auth.service"
 import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
 import { VendorService } from 'src/food/vendor/vendor.service';
-
+import { AdminSchema,Admin } from 'src/admin/entities/admin.entity';
 
 @Module({
   imports: [
@@ -22,6 +22,7 @@ import { VendorService } from 'src/food/vendor/vendor.service';
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
       { name: Vendor.name, schema: VendorSchema },
+      {name:Admin.name,schema:AdminSchema}
     ]),
     AuthModule,
   ],

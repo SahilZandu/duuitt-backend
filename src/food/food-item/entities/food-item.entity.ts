@@ -2,26 +2,26 @@ import mongoose,{ Document } from "mongoose";
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 @Schema({collection:"fooditems",timestamps:true})
 export class FoodItem  extends Document{
-@Prop('name')
+@Prop({type:String})
 name:string
 
 @Prop({type:mongoose.Schema.Types.ObjectId})
 restaurant_id:mongoose.Schema.Types.ObjectId
 
-@Prop({type:[String]})
-category:[string]
+@Prop({type:String})
+category:string
 
 @Prop({type:String})
-dish:string
+dish_type:string
 
-@Prop({type:[String]})
-cusine:[string]
+@Prop({type:String})
+cusine:string
 
 @Prop({type:String,enum:["veg",'non-veg']})
-vegNonveg: string;
+veg_nonveg: string;
 
-@Prop({type:[String]})
-tag:[string]
+@Prop({type:String})
+tag:string
 
 @Prop({type:String,enum:["active","inactive"]})
 status:string
@@ -33,6 +33,10 @@ available:boolean
 default_price:number
 
 @Prop({type:Number})
-price:number
+selling_price:number
+
+@Prop({type:String})
+description:string
 
 }
+export const FoodItemSchema=SchemaFactory.createForClass(FoodItem)

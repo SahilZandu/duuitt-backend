@@ -14,12 +14,14 @@ import { TeamService } from './team.service';
 import { TeamSchema ,Team} from './entities/team.schema';
 import { Restaurant,RestaurantSchema } from '../restaurant/entities/restaurant.entity';
 import { KycService } from './kycservice.service';
+import { AdminSchema,Admin } from 'src/admin/entities/admin.entity';
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
       { name: Vendor.name, schema: VendorSchema },
+      {name:Admin.name,schema:AdminSchema},
       {name:Team.name,schema:TeamSchema},
       {name:Restaurant.name,schema:RestaurantSchema}
 
@@ -27,6 +29,6 @@ import { KycService } from './kycservice.service';
   AuthModule
 ],
   controllers: [VendorController],
-  providers: [VendorService,EmailService,AuthService,JwtService, TeamService, KycService],
+  providers: [VendorService,EmailService, TeamService, KycService],
 })
 export class VendorModule {}
