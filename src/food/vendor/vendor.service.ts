@@ -185,6 +185,9 @@ export class VendorService {
   async findOne(vendor_id) {
     
    return  await this.vendorModel.aggregate([
+    {
+      $match: { "_id": new mongoose.Types.ObjectId(vendor_id) } // Match by order _id
+    },
       {$lookup:{
         "from":"restaurants",
         "localField":"_id",
