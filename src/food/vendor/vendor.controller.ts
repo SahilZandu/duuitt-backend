@@ -303,9 +303,9 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
 
 }
 @Post('add-profile')
-async addProfile(@Body() vendorProfileDto:VendorProfileDto){
+async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
     try{
-      let data =await this.vendorService.addProfile(vendorProfileDto,);
+      let data =await this.vendorService.addProfile(vendorProfileDto);
       if(data=='ALREADY_EXIST'){
       return {
          statusCode:400,
@@ -323,11 +323,11 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto){
       }
     }
     catch(err){
-      console.log(err);
+      //console.log(err);
      return _500_error 
     }
 }
-  @Get()
+  @Get('/all')
   async findAll() {
 
   let data =await this.vendorService.findAll();

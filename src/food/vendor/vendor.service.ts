@@ -8,7 +8,8 @@ import { EmailService } from 'src/common/utilities/send_emails';
 import {AuthService} from "../../auth/auth.service"
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
-
+import { DefaultRestaurantDto } from '../restaurant/dto/default-restaurant.dto';
+import { instanceToPlain } from 'class-transformer';
 @Injectable()
 export class VendorService {
   constructor(
@@ -179,7 +180,14 @@ export class VendorService {
      }
   }
   async findAll() {
-    return  await this.vendorModel.find();
+   return await this.vendorModel.aggregate([
+    {$lookup:{
+      "from":"restaurants",
+      localField:"_id",
+      foreignField:"vendor_id",
+      as:"restaurant"
+    }}
+   ])
   }
   findOne(id: number) {
     return `This action returns a #${id} vendor`;
@@ -224,13 +232,12 @@ export class VendorService {
    }
 
   async addProfile(vendorProfileDto){
-     console.log(vendorProfileDto);
     let data=await this.vendorModel.findOne({$or:[
       {email:vendorProfileDto.email},
       {phone:vendorProfileDto.phone}
     ]}).exec()
-  
     if(data){
+       
       let d= await   this.vendorModel.findOneAndUpdate({ $and:[
         {email:vendorProfileDto.email,
         phone:vendorProfileDto.phone
@@ -250,9 +257,16 @@ export class VendorService {
       }
     }
     else{
-
-      let data1= await new this.vendorModel({...vendorProfileDto});
-       return await data1.save() 
+      let data1=  new this.vendorModel({...vendorProfileDto});
+        data1=await data1.save();
+      let restaurant=new DefaultRestaurantDto();
+      let plain =instanceToPlain(restaurant)
+      plain.name=vendorProfileDto.restaurant_name;
+      plain.vendor_id=new mongoose.Types.ObjectId(data1._id.toString())
+      let res= new this.restaurantModel(plain); 
+      await res.save();
+      return data1;
     } 
-  } 
+  }
+
 }
