@@ -388,9 +388,9 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
      }
   }
   @Post('delete')
-  async remove(@Req() req:any  ) {
+  async remove(@Body() body:{vendor_id:any}  ) {
     try{
-      let data =await  this.vendorService.remove(req.user.id);
+      let data =await  this.vendorService.remove(body.vendor_id);
       return {
           statusCode:200,
           status:"success",

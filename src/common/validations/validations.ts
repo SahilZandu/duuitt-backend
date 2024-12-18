@@ -15,7 +15,6 @@ export class GlobalValidation implements ValidatorConstraintInterface {
       case 'IsString':
         return typeof text !== 'string' ? false : true;
       case 'IsNumber':
-        
         return typeof text !== 'number' ? false : true;
       case 'IsDateString':
         return !regex.test(text) ? false : true;
@@ -26,7 +25,7 @@ export class GlobalValidation implements ValidatorConstraintInterface {
       case 'EmailorPhone':
         const object = args.object as any;
         const { email, phone } = object;
-         console.log("email || phone====",email || phone);
+         
         return email || phone;
       default:
         return true;
