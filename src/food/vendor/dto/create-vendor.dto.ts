@@ -12,6 +12,7 @@ export class CreateVendorDto {
     @IsOptional()
     @IsEmail()
     email?: string;
+    
   
     @IsOptional()
     @IsString()

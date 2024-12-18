@@ -43,14 +43,15 @@ export class VendorController {
   @Post()
   async create(@Body() createVendorDto: CreateVendorDto) {
     try{
-      if(!createVendorDto.email && !createVendorDto.phone){
+      if(!createVendorDto.email && !createVendorDto.phone && !createVendorDto.password ){
         return {
           statusCode:400,
           data:null,
           status:"success",
-          message:"Email/phone is required"
+          message:"Email/phone/password is required"
         }
      }
+
 
       let data= await this.vendorService.create(createVendorDto);
       if(data=="NO_PASSWORD"){
@@ -356,6 +357,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
   @Post('update-status')
   async updateStatus(@Body() body:{vendor_id:any,status:boolean}){
      try{
+      console.log("helloooooooo");
        if(!body.vendor_id || !body.status){
           return {
              

@@ -24,12 +24,12 @@ export class VendorService {
     let existingVendor: Vendor | null;
      
     if (createVendorDto.phone) {
-      existingVendor = await this.vendorModel.findOne({phone: createVendorDto.phone,is_deleted: false,}).exec();
+      existingVendor = await this.vendorModel.findOne({phone: createVendorDto.phone,is_active: true,}).exec();
     } else if (createVendorDto.email) {
       if (!createVendorDto.password) {
           return "NO_PASSWORD";
       }
-      existingVendor = await this.vendorModel.findOne({email: createVendorDto.email,is_deleted: false,}).exec();
+      existingVendor = await this.vendorModel.findOne({email: createVendorDto.email,is_active: true,}).exec();
     } 
     if (!existingVendor) {
          return "NOT_FOUND"
