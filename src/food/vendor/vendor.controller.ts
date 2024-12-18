@@ -352,11 +352,35 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
     return this.vendorService.findOne(+id);
   }
 
-  @Patch(':id')
+  @Post(':id')
   update(@Param('id') id: string, @Body() updateVendorDto: UpdateVendorDto) {
     return this.vendorService.update(+id, updateVendorDto);
   }
-
+  @Post('update-status')
+  async updateStatus(@Body() body:{vendor_id:any,status:boolean}){
+     try{
+       if(!body.vendor_id || !body.status){
+          return {
+             
+                statusCode:400,
+                status:"success",
+                data:null,
+                message:"vendor id and status is required"
+             
+          }
+       }
+        let data =await this.vendorService.updateStatus(body);
+        return {
+           statusCode:200,
+           data:data,
+           status:"success",
+           message:"Status updated successfully"
+        }
+      }
+     catch(err){
+      return _500_error
+     }
+  }
   @Post('delete')
   async remove(@Req() req:any  ) {
     try{

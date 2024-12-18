@@ -254,5 +254,12 @@ export class VendorService {
       return data1;
     } 
   }
+  async updateStatus(body){
+    return await this.vendorModel.findOneAndUpdate({
+      "_id":new mongoose.Types.ObjectId(body.vendor_id)
+    },{
+      status:body.status
+    },{new:true})
+  }
 
 }
