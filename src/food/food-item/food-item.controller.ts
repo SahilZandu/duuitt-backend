@@ -48,6 +48,7 @@ export class FoodItemController {
   
   async create(@UploadedFile() file: Express.Multer.File,@Body() createFoodItemDto: CreateFoodItemDto) {
     try{
+        console.log(createFoodItemDto);
       createFoodItemDto.image= file?file.path:null;
       // if(!file || !file.path){
       //    return {

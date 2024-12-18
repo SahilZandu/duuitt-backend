@@ -1,4 +1,5 @@
 import { IsString, IsEnum, IsNumber, IsArray,IsBoolean, ArrayNotEmpty, IsOptional,IsNotEmpty } from 'class-validator';
+import { Transform } from 'class-transformer';
 export enum VegNonVeg {
     Veg = 'veg',
     NonVeg = 'non-veg',
@@ -45,6 +46,7 @@ export class CreateFoodItemDto {
   status: Status;
 
   @IsBoolean()
+  @Transform(({ value }) => value === 'true')
   @IsNotEmpty()  // Ensures available is not empty
   available: boolean;
 
@@ -61,6 +63,7 @@ export class CreateFoodItemDto {
 
   @IsBoolean()
   @IsNotEmpty()
+  @Transform(({ value }) => value === 'true')
   recomended:boolean
   
 
