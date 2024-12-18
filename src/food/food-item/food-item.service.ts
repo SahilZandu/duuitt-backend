@@ -22,12 +22,17 @@ export class FoodItemService {
     return  await food.save();
     }
 
-  findAll() {
-    return `This action returns all foodItem`;
+  async findAll(restaurant_id) {
+    return await this.fooditemModel.find({
+      "restaurant_id":new mongoose.Types.ObjectId(restaurant_id)
+    }).exec();
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} foodItem`;
+  async findOne(restaurant_id,food_item_id) {
+    return  await this.fooditemModel.findOne({
+      "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
+      "_id":new mongoose.Types.ObjectId(food_item_id)
+     }).exec();
   }
 
   update(id: number, updateFoodItemDto: UpdateFoodItemDto) {

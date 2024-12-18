@@ -81,21 +81,40 @@ export class FoodItemController {
 
   
   }
-  @Public()
+
   @Get()
-  findAll() {
-    return {
-      statusCode:200,
-      data:null,
-      status:"success",
-      "message":"yes"
-    }
-    return this.foodItemService.findAll();
+  async findAll(@Body() body:{restaurant_id:any}) {
+     try{
+      let data =await this.foodItemService.findAll(body.restaurant_id);
+      return {
+        statusCode:200,
+        data:data,
+        status:"success",
+        "message":"Food item list fected successfully"
+      }
+     }
+     catch(err){
+       return _500_error
+     }
+
+
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.foodItemService.findOne(+id);
+  @Post('get')
+  async findOne(@Body() body:{restaurant_id:any,food_item_id:any}) {
+    try{
+       let data =await this.foodItemService.findOne(body.restaurant_id,body.food_item_id);
+       return {
+        statusCode:200,
+        data:data,
+        status:"success",
+        messasge:"Record fetched successfully"
+       }
+    }
+    catch(err){
+     return _500_error
+    }
+
   }
 
   @Patch(':id')

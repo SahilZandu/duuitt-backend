@@ -345,15 +345,23 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
   }  
 }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.vendorService.findOne(+id);
+  @Post('/get')
+  async findOne(@Body() body:{vendor_id:any}) {
+    try{
+      let data =await this.vendorService.findOne(body.vendor_id);
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Record fetched successfully"
+      }
+    }
+    catch(err){
+     return _500_error
+    }
   }
 
-  // @Post(':id')
-  // update(@Param('id') id: string, @Body() updateVendorDto: UpdateVendorDto) {
-  //   return this.vendorService.update(+id, updateVendorDto);
-  // }
+  
   @Post('update-status')
   async updateStatus(@Body() body:{vendor_id:any,status:boolean}){
      try{
@@ -394,7 +402,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       return _500_error
     }
   }
-  @Post('update-fssai-detail')
+  @Post('update-kyc-detail')
   @UseInterceptors(
     FileInterceptor('image', {
       storage: diskStorage({

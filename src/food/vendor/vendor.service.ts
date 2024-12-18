@@ -182,8 +182,10 @@ export class VendorService {
     }}
    ])
   }
-  findOne(id: number) {
-    return `This action returns a #${id} vendor`;
+  async findOne(vendor_id) {
+   return  await this.vendorModel.findOne({
+      "_id":new mongoose.Types.ObjectId(vendor_id)
+    }).exec();
   }
   update(id: number, updateVendorDto: UpdateVendorDto) {
     return `This action updates a #${id} vendor`;
