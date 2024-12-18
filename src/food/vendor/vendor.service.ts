@@ -258,7 +258,7 @@ export class VendorService {
     return await this.vendorModel.findOneAndUpdate({
       "_id":new mongoose.Types.ObjectId(body.vendor_id)
     },{
-      status:body.status
+      is_active:body.status
     },{new:true})
   }
 
