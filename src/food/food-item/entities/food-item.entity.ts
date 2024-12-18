@@ -9,6 +9,9 @@ name:string
 restaurant_id:mongoose.Schema.Types.ObjectId
 
 @Prop({type:String})
+image?:string
+
+@Prop({type:String})
 category:string
 
 @Prop({type:String})
