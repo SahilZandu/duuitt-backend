@@ -51,15 +51,17 @@ export class CreateFoodItemDto {
   @IsNotEmpty()  // Ensures available is not empty
   available: boolean;
 
-  @Validate(GlobalValidation,['IsNumber'],{"message":"Default price should be number"})
-  @IsNotEmpty()  // Ensures default_price is not empty
+  @IsNotEmpty() 
+//  @Validate(GlobalValidation,['IsNumber'],{"message":"Default price should be number"})
+  // Ensures default_price is not empty
   default_price: number;
 
   @IsNotEmpty()
   description:string
 
-  @Validate(GlobalValidation,['IsNumber'],{"message":"Selling price should be number"})
-  @IsNotEmpty()  // Ensures price is not empty
+  @IsNotEmpty() 
+  //@Validate(GlobalValidation,['IsNumber'],{"message":"Selling price should be number"})
+  // Ensures price is not empty
   selling_price: number;
 
   @IsBoolean()
