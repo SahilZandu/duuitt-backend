@@ -1,5 +1,6 @@
-import { IsString, IsEnum, IsNumber, IsArray,IsBoolean, ArrayNotEmpty, IsOptional,IsNotEmpty } from 'class-validator';
+import {  IsEnum, IsNumber, Validate,IsBoolean, IsOptional,IsNotEmpty } from 'class-validator';
 import { Transform } from 'class-transformer';
+import {GlobalValidation} from "src/common/validations/validations"
 export enum VegNonVeg {
     Veg = 'veg',
     NonVeg = 'non-veg',
@@ -50,14 +51,14 @@ export class CreateFoodItemDto {
   @IsNotEmpty()  // Ensures available is not empty
   available: boolean;
 
-  @IsNumber()
+  @Validate(GlobalValidation,['IsNumber'],{"message":"Default price should be number"})
   @IsNotEmpty()  // Ensures default_price is not empty
   default_price: number;
 
   @IsNotEmpty()
   description:string
 
-  @IsNumber()
+  @Validate(GlobalValidation,['IsNumber'],{"message":"Selling price should be number"})
   @IsNotEmpty()  // Ensures price is not empty
   selling_price: number;
 

@@ -8,11 +8,10 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
+
 @Controller('food-item')
 export class FoodItemController {
   constructor(private readonly foodItemService: FoodItemService) {}
-
-  
   @Post()
   @UseInterceptors(
     FileInterceptor('image', {
@@ -45,7 +44,6 @@ export class FoodItemController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  
   async create(@UploadedFile() file: Express.Multer.File,@Body() createFoodItemDto: CreateFoodItemDto) {
     try{
         console.log(createFoodItemDto);
@@ -73,16 +71,11 @@ export class FoodItemController {
         data:data,
         message:"Dish created successfully"
       }
-
     }
     catch(err){
-  
      return _500_error
     }
-
-  
   }
-
   @Post('/all')
   async findAll(@Body() body:{restaurant_id:any}) {
      try{
@@ -100,7 +93,6 @@ export class FoodItemController {
 
 
   }
-
   @Post('get')
   async findOne(@Body() body:{restaurant_id:any,food_item_id:any}) {
     try{
@@ -117,12 +109,10 @@ export class FoodItemController {
     }
 
   }
-
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateFoodItemDto: UpdateFoodItemDto) {
     return this.foodItemService.update(+id, updateFoodItemDto);
   }
-
   @Post('/delete')
   async remove(@Body() body:{restaurant_id:any,food_item_id:any}) {
      try{
