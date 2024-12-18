@@ -83,7 +83,7 @@ export class FoodItemController {
   
   }
 
-  @Get()
+  @Post('/get')
   async findAll(@Body() body:{restaurant_id:any}) {
      try{
       let data =await this.foodItemService.findAll(body.restaurant_id);
