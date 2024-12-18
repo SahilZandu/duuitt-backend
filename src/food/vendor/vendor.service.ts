@@ -183,9 +183,15 @@ export class VendorService {
    ])
   }
   async findOne(vendor_id) {
-   return  await this.vendorModel.findOne({
-      "_id":new mongoose.Types.ObjectId(vendor_id)
-    }).exec();
+    
+   return  await this.vendorModel.aggregate([
+      {$lookup:{
+        "from":"restaurants",
+        "localField":"_id",
+        "foreignField":"vendor_id",
+        "as":"restaurants"
+      }}
+    ])
   }
   update(id: number, updateVendorDto: UpdateVendorDto) {
     return `This action updates a #${id} vendor`;
