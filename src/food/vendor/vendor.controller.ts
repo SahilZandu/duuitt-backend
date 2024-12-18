@@ -365,7 +365,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
   @Post('update-status')
   async updateStatus(@Body() body:{vendor_id:any,status:boolean}){
      try{
-       if(!body.vendor_id || !body.status){
+       if(!body.vendor_id && (body.status==undefined || body.status==null )){
           return {
              
                 statusCode:400,
