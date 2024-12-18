@@ -31,5 +31,9 @@ export class VendorProfileDto{
     @IsOptional()
     restaurant_name:string
 
+    @IsOptional()
+    password:string
+
+
 
 }
