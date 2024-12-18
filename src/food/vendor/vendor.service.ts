@@ -243,7 +243,15 @@ export class VendorService {
       }
     }
     else{
-      vendorProfileDto.password=vendorProfileDto?vendorProfileDto:'password'
+      let pas:any="";
+      if(vendorProfileDto.password){
+        pas=await encryptPassword(vendorProfileDto.password)
+      }
+      else{
+        pas=await encryptPassword("password")
+      }
+      vendorProfileDto.password=pas
+
       let data1=  new this.vendorModel({...vendorProfileDto});
         data1=await data1.save();
       let restaurant=new DefaultRestaurantDto();

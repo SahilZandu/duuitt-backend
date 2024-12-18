@@ -329,7 +329,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       }
     }
     catch(err){
-      //console.log(err);
+      console.log(err);
      return _500_error 
     }
 }
