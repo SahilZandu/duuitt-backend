@@ -52,6 +52,9 @@ export class CreateFoodItemDto {
   @IsNotEmpty()  // Ensures default_price is not empty
   default_price: number;
 
+  @IsNotEmpty()
+  description:string
+
   @IsNumber()
   @IsNotEmpty()  // Ensures price is not empty
   selling_price: number;
