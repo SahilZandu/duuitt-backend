@@ -350,14 +350,13 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
     return this.vendorService.findOne(+id);
   }
 
-  @Post(':id')
-  update(@Param('id') id: string, @Body() updateVendorDto: UpdateVendorDto) {
-    return this.vendorService.update(+id, updateVendorDto);
-  }
+  // @Post(':id')
+  // update(@Param('id') id: string, @Body() updateVendorDto: UpdateVendorDto) {
+  //   return this.vendorService.update(+id, updateVendorDto);
+  // }
   @Post('update-status')
   async updateStatus(@Body() body:{vendor_id:any,status:boolean}){
      try{
-      console.log("helloooooooo");
        if(!body.vendor_id || !body.status){
           return {
              

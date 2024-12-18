@@ -49,14 +49,14 @@ export class FoodItemController {
   async create(@UploadedFile() file: Express.Multer.File,@Body() createFoodItemDto: CreateFoodItemDto) {
     try{
       createFoodItemDto.image= file?file.path:null;
-      if(!file || !file.path){
-         return {
-          statusCode:400,
-          status:"success",
-          data:null,
-          message:"Food item image is required"
-         }
-      }
+      // if(!file || !file.path){
+      //    return {
+      //     statusCode:400,
+      //     status:"success",
+      //     data:null,
+      //     message:"Food item image is required"
+      //    }
+      // }
       let data =await this.foodItemService.create(createFoodItemDto);
       if(data=='ALREADY_EXIST'){
         return {
