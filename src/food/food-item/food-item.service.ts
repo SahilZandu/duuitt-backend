@@ -34,7 +34,11 @@ export class FoodItemService {
     return `This action updates a #${id} foodItem`;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} foodItem`;
+  async remove(body) {
+    
+    return await this.fooditemModel.findOneAndDelete({
+      "_id":new mongoose.Types.ObjectId(body.food_item_id),
+      "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id)
+    })
   }
 }

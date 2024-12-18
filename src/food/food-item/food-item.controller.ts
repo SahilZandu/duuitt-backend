@@ -103,8 +103,29 @@ export class FoodItemController {
     return this.foodItemService.update(+id, updateFoodItemDto);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.foodItemService.remove(+id);
+  @Post('/delete')
+  async remove(@Body() body:{restaurant_id:any,food_item_id:any}) {
+     try{
+        if(!body.restaurant_id || !body.food_item_id){
+          return {
+             statusCode:400,
+             data:null,
+             status:"success",
+             message:"Restaurant id and food item id is required"
+          }
+        }  
+      let data =await this.foodItemService.remove(body);
+      return {
+         statusCode:200,
+         data:null,
+         status:"success",
+         message:"Dish deleted succesfully"
+      }
+     
+      }
+     catch(err){
+      return _500_error
+     }
+
   }
 }
