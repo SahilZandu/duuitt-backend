@@ -61,6 +61,14 @@ export class VendorController {
           message:"Password is required"
         }
        }
+       if(data=='NOT_FOUND'){
+        return {
+          statusCode:400,
+          data:null,
+          status:"success",
+          message:"Record not found"
+        }
+       }
         return {
           staausCode:200,
           data:data,

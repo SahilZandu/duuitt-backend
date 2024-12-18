@@ -32,16 +32,9 @@ export class VendorService {
       existingVendor = await this.vendorModel.findOne({email: createVendorDto.email,is_deleted: false,}).exec();
     } 
     if (!existingVendor) {
-      let p=createVendorDto.password?createVendorDto.password:"password"
-      const newvendor =  new this.vendorModel({...createVendorDto,
-        password: await encryptPassword(p),
-        no_of_tries:0,
-        is_deleted: false,createdAt: new Date()});      
-        await newvendor.save();
-      const { _id, email, last_login, phone } = newvendor;
-      const otp = await this.sendOtp(phone,email)
-      return  otp ;
-    } else {
+         return "NOT_FOUND"
+    } 
+    else {
       const {  email, phone } = createVendorDto;
       const otp = await this.sendOtp( phone,email)
       return  otp ;
@@ -199,12 +192,6 @@ export class VendorService {
    return await this.vendorModel.deleteOne({"_id":new mongoose.Types.ObjectId(vendor_id)}).exec();
   }
   async updateProfile(vendorProfileDto,customer_id,user_type){
-    
-    if(user_type=='admin'){
-  
-     
-    }
-    else{
       let user= await this.vendorModel.findOne({$and: [
         { email: { $ne: null } },          // Exclude null
         { email: { $ne: '' } },            // Exclude empty string
@@ -227,7 +214,7 @@ export class VendorService {
      } 
       return await this.vendorModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
       {$set:vendorProfileDto},{new:true});      
-    }
+    
 
    }
 
@@ -237,7 +224,6 @@ export class VendorService {
       {phone:vendorProfileDto.phone}
     ]}).exec()
     if(data){
-       
       let d= await   this.vendorModel.findOneAndUpdate({ $and:[
         {email:vendorProfileDto.email,
         phone:vendorProfileDto.phone
