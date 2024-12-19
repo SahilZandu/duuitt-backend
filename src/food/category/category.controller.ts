@@ -4,6 +4,7 @@ import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { _500_error } from 'src/common/utilities/500';
 import { Public } from 'src/common/decorators/public.decorator';
+import mongoose from 'mongoose';
 
 @Controller('food-item/category')
 export class CategoryController {
@@ -12,6 +13,8 @@ export class CategoryController {
   @Public()
   async create(@Body() createCategoryDto: CreateCategoryDto) {
     try{
+      
+      createCategoryDto.restaurant_id=new mongoose.Types.ObjectId(createCategoryDto.restaurant_id)
       let data= await  this.categoryService.create(createCategoryDto);
       if(data=='ALREADY_EXIST'){
          return {
