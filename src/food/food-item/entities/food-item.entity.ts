@@ -20,7 +20,7 @@ dish_type:string
 @Prop({type:String})
 cusine:string
 
-@Prop({type:String,enum:["veg",'non-veg']})
+@Prop({type:String,enum:["veg",'non-veg','egg']})
 veg_nonveg: string;
 
 @Prop({type:String})

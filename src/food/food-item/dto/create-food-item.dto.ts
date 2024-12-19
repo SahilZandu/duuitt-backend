@@ -4,6 +4,7 @@ import {GlobalValidation} from "src/common/validations/validations"
 export enum VegNonVeg {
     Veg = 'veg',
     NonVeg = 'non-veg',
+    Egg='egg'
   }
   
   // Enum for status
