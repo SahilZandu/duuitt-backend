@@ -5,7 +5,7 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 import { _500_error } from 'src/common/utilities/500';
 import { Public } from 'src/common/decorators/public.decorator';
 
-@Controller('category')
+@Controller('food-item/category')
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
   @Post()
@@ -13,6 +13,14 @@ export class CategoryController {
   async create(@Body() createCategoryDto: CreateCategoryDto) {
     try{
       let data= await  this.categoryService.create(createCategoryDto);
+      if(data=='ALREADY_EXIST'){
+         return {
+           statusCode:400,
+           status:"success",
+           data:null,
+           message:"Category already exist"
+         }
+      }
        return {
           statusCode:200,
           status:"success",

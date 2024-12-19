@@ -15,6 +15,7 @@ import { TeamSchema ,Team} from './entities/team.schema';
 import { Restaurant,RestaurantSchema } from '../restaurant/entities/restaurant.entity';
 import { KycService } from './kycservice.service';
 import { AdminSchema,Admin } from 'src/admin/entities/admin.entity';
+import { VendorRequest,VendorRequestSchema } from '../vendor-requests/entities/vendorrequest.entity';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -23,8 +24,8 @@ import { AdminSchema,Admin } from 'src/admin/entities/admin.entity';
       { name: Vendor.name, schema: VendorSchema },
       {name:Admin.name,schema:AdminSchema},
       {name:Team.name,schema:TeamSchema},
-      {name:Restaurant.name,schema:RestaurantSchema}
-
+      {name:Restaurant.name,schema:RestaurantSchema},
+      {name:VendorRequest.name,schema:VendorRequestSchema}
   ]),
   AuthModule
 ],

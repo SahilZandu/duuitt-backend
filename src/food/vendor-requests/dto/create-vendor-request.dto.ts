@@ -6,7 +6,6 @@ export class CreateVendorRequestDto {
   @IsNotEmpty()
   reference_id: any;
 
-
   @IsOptional()
   vendor_id?:any;
 
@@ -14,12 +13,12 @@ export class CreateVendorRequestDto {
   @IsNotEmpty()
   restaurant_id: any;
 
-  @IsEnum(['profile_update', 'bank_update', 'gstn_update', 'menu_item_update', 'food_item_update'])
+  @IsEnum(['profile_update','fssai_detail', 'bank_detail','gstn_detail','pan_detail'])
   @IsNotEmpty()
   type: string;
 
   @IsEnum(['pending', 'approved', 'declined'])
   @IsNotEmpty()
-  status: string
+  status: string='pending'
 
 }

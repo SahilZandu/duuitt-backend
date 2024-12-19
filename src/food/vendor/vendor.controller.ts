@@ -452,10 +452,9 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async updateFssaiDetail(@UploadedFile() file: Express.Multer.File,
+  async updateKycDetail(@UploadedFile() file: Express.Multer.File,
     @Body() body:any, @Req() req:any)
   {
-    
     const { key, ...data } = body;
     if(!key){
       return {
@@ -548,7 +547,6 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
           status:"success"
         }
       }
-
      let data2=await this.kycService.updateKycDocumentDetail(dtoInstance,req.user.id,key);             
       return {
         statusCode:200,

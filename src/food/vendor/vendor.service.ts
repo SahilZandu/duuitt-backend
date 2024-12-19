@@ -10,6 +10,7 @@ import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
 import { DefaultRestaurantDto } from '../restaurant/dto/default-restaurant.dto';
 import { instanceToPlain } from 'class-transformer';
+
 @Injectable()
 export class VendorService {
   constructor(
@@ -18,7 +19,8 @@ export class VendorService {
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     @InjectModel(Restaurant.name)
-    private readonly restaurantModel:Model<Restaurant>
+    private readonly restaurantModel:Model<Restaurant>,
+
   ) { }
   async create(createVendorDto: CreateVendorDto) {
     let existingVendor: Vendor | null;

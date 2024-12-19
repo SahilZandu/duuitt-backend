@@ -9,8 +9,18 @@ export class CategoryService {
    constructor(@InjectModel('Category') private readonly categoryModel:Model<Category>){
 
    }
-
  async create(createCategoryDto: CreateCategoryDto) {
+    let data=await this.categoryModel.findOne({
+       $expr:{
+        $eq: [
+          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+          createCategoryDto.name.replace(/\s+/g, '')
+        ]
+       }
+    }).exec()
+    if(data){
+      return "ALREADY_EXIST"
+    }
     let category=  new this.categoryModel({...createCategoryDto})
     category=await category.save();
     return category
