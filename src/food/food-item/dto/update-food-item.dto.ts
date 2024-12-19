@@ -33,7 +33,7 @@ export class UpdateFoodItemDto {
   image?:string
 
   @IsNotEmpty()  // Ensures dish is not empty
-  dish: string;
+  dish_key_id: string;
 
   @IsOptional()  // Ensures cusine is not empty
   cusine: string;
