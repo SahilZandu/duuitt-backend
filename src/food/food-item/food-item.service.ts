@@ -58,7 +58,7 @@ export class FoodItemService {
       },
       { $eq: ["$restaurant_id", new mongoose.Types.ObjectId(updateFoodItemDto.restaurant_id)] },
       { $ne: ["$veg_nonveg", updateFoodItemDto.veg_nonveg] },
-      { $ne: ["$_id", new mongoose.Types.ObjectId(updateFoodItemDto.food_item_id)] }
+      { $eq: ["$_id", new mongoose.Types.ObjectId(updateFoodItemDto.food_item_id)] }
     ]
   }
 });
