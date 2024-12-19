@@ -10,16 +10,24 @@ export class KycService {
   @InjectModel(VendorRequest.name)
   private readonly vendorRequestModel:Model<VendorRequest>
 ){}
-    async updateKycDocumentDetail(updateKycDto,user_id,key){
+    async updateKycDocumentDetail(updateKycDto,user_id,key,restaurant_id){
       updateKycDto[key].completed=false
-      return  await this.vendorModel.findOneAndUpdate({
+    let data=  await this.vendorModel.findOneAndUpdate({
         "_id":new mongoose.Types.ObjectId(user_id)
       },{
          ...updateKycDto
       },{
         new:true
       })
-
+      let d=new this.vendorRequestModel({
+        "reference_id":new mongoose.Types.ObjectId(data._id.toString()),
+        "vendor_id":new mongoose.Types.ObjectId(user_id),
+        "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
+        "type":key,
+        "status":"pending"
+      })
+      await d.save();
+      return data
     }
 
 }

@@ -110,7 +110,38 @@ export class FoodItemController {
 
   }
   @Post('/update')
-  async update(updateFoodItemDto: UpdateFoodItemDto){
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: diskStorage({
+        destination: (req:any, file, callback) => {
+          const uploadPath = './public/uploads/vendor/'+req.user.id+'/food-item';
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
+           
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
+  )
+  async update(@Body() updateFoodItemDto: UpdateFoodItemDto){
     try{
       let data =await this.foodItemService.update(updateFoodItemDto);
       if(data=='ALREADY_EXIST'){
@@ -124,11 +155,12 @@ export class FoodItemController {
       return {
          statusCode:200,
          status:"success",
-         data:null,
+         data:data,
          message:""
        }
     }
     catch(err){
+      console.log(err);
       return _500_error
     }
   }

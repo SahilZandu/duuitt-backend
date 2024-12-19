@@ -453,9 +453,17 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
     }),
   )
   async updateKycDetail(@UploadedFile() file: Express.Multer.File,
-    @Body() body:any, @Req() req:any)
+  @Body() body:any, @Req() req:any)
   {
-    const { key, ...data } = body;
+    const { restaurant_id,key, ...data } = body;
+    if(!restaurant_id){
+      return {
+        statusCode:400,
+        data:null,
+        message:"Restaurant id is required",
+        status:"success"
+     }
+    }
     if(!key){
       return {
         statusCode:400,
@@ -547,7 +555,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
           status:"success"
         }
       }
-     let data2=await this.kycService.updateKycDocumentDetail(dtoInstance,req.user.id,key);             
+     let data2=await this.kycService.updateKycDocumentDetail(dtoInstance,req.user.id,key,restaurant_id);             
       return {
         statusCode:200,
         data:data2,
