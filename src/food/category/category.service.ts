@@ -26,19 +26,29 @@ export class CategoryService {
     return category
   }
 
-  findAll() {
-    return `This action returns all category`;
+  async findAll(body) {
+    return await this.categoryModel.find({
+      "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
+      
+    }).exec()
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} category`;
+  async findOne(body) {
+    return await this.categoryModel.findOne({
+      "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
+      "category_id":new mongoose.Types.ObjectId(body.category_id)
+    }).exec()
   }
 
   update(id: number, updateCategoryDto: UpdateCategoryDto) {
     return `This action updates a #${id} category`;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} category`;
+  async remove(body) {
+    
+    return await this.categoryModel.deleteOne({
+      "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
+      "category_id":new mongoose.Types.ObjectId(body.category_id)
+    }).exec()
   }
 }

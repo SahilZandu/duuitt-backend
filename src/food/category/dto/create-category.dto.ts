@@ -3,10 +3,6 @@ import {
   } from 'class-validator';
   import { Transform } from 'class-transformer';
 export class CreateCategoryDto {
-
-
-
-  
       @IsNotEmpty({ message: 'Restaurant id is required' })
       restaurant_id:any
   

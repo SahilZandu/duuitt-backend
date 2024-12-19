@@ -31,26 +31,69 @@ export class CategoryController {
     catch(err){
      return _500_error
     }
+  }
+
+  @Post('/all')
+  async findAll(@Body() body:{restaurant_id:any}) {
+    try{
+      let data =await this.categoryService.findAll(body);
+       return {
+         statusCode:200,
+         data:data,
+         status:"success",
+         message:"Record fetched successfully"
+       } 
+    }
+     catch(err){
+       return _500_error
+     }
+  }
+
+  @Post('get')
+  async findOne(@Body() body:{restaurant_id:any,catgory_id:any}) {
+     try{
+      let data =await this.categoryService.findOne(body);
+       return {
+         statusCode:200,
+         data:data,
+         status:"success",
+         message:"Record fetched successfully"
+       } 
+    }
+     catch(err){
+       return _500_error
+     }
 
   }
 
-  @Get()
-  findAll() {
-    return this.categoryService.findAll();
-  }
-
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.categoryService.findOne(+id);
-  }
-
-  @Patch(':id')
+  @Post('update')
   update(@Param('id') id: string, @Body() updateCategoryDto: UpdateCategoryDto) {
     return this.categoryService.update(+id, updateCategoryDto);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.categoryService.remove(+id);
+  @Post('delete')
+  async remove(@Body() body:{restaurant_id:any,catgory_id:any}) {
+     try{
+      let data =await  this.categoryService.remove(body);
+      if(data){
+        return {
+          statusCode:200,
+          status:"success",
+          data:null,
+          message:"Record deleted successfully"
+       } 
+      }
+      return {
+        statusCode:400,
+        status:"success",
+        data:null,
+        message:"Record not found"
+     } 
+
+    }
+     catch(err){
+      return _500_error
+     }
+
   }
 }
