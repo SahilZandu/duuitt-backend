@@ -109,9 +109,20 @@ export class FoodItemController {
     }
 
   }
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateFoodItemDto: UpdateFoodItemDto) {
-    return this.foodItemService.update(+id, updateFoodItemDto);
+  @Post('/update')
+  async update(updateFoodItemDto: UpdateFoodItemDto){
+    try{
+      this.foodItemService.update(updateFoodItemDto);
+       return {
+         statusCode:200,
+         status:"success",
+         data:null,
+         message:""
+       }
+    }
+    catch(err){
+      return _500_error
+    }
   }
   @Post('/delete')
   async remove(@Body() body:{restaurant_id:any,food_item_id:any}) {

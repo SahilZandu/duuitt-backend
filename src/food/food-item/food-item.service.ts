@@ -45,8 +45,38 @@ export class FoodItemService {
      }).exec();
   }
 
-  update(id: number, updateFoodItemDto: UpdateFoodItemDto) {
-    return `This action updates a #${id} foodItem`;
+  async update( updateFoodItemDto: UpdateFoodItemDto) {
+   
+
+const existingFoodItem = await this.fooditemModel.findOne({
+  $expr: {
+    $and: [
+      { 
+        $eq: [
+          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+          updateFoodItemDto.name.replace(/\s+/g, '')
+        ]
+      },
+      { $eq: ["$restaurant_id", new mongoose.Types.ObjectId(updateFoodItemDto.restaurant_id)] },
+      { $eq: ["$veg_nonveg", updateFoodItemDto.veg_nonveg] },
+      { $ne: ["$food_item_id", new mongoose.Types.ObjectId(updateFoodItemDto.food_item_id)] }
+    ]
+  }
+});
+if (existingFoodItem) {
+  return "ALREADY_EXIST";
+}
+    return await this.fooditemModel.findOneAndUpdate({
+      "restaurant_id":new mongoose.Types.ObjectId(updateFoodItemDto.restaurant_id),
+      "food_item_id":new mongoose.Types.ObjectId(updateFoodItemDto.food_item_id)
+    },{
+      ...updateFoodItemDto
+    },{
+      new:true
+    }
+  );
+  
+    
   }
 
   async remove(body) {
