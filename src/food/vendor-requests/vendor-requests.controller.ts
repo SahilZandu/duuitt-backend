@@ -21,8 +21,20 @@ export class RequestsController {
   }
 
   @Get()
-  findAll() {
-    return this.vendorrequestService.findAll();
+  async findAll() {
+    try{
+      let data= this.vendorrequestService.findAll();
+      return  {
+         statusCode:200,
+         data:data,
+         status:"success",
+         message:"Records fetched successfully"
+      }
+    }
+    catch(err){
+     return _500_error
+    }
+
   }
 
   @Get(':id')

@@ -46,7 +46,7 @@ export class FoodItemService {
   }
 
   async update( updateFoodItemDto: UpdateFoodItemDto) {
-    console.log(updateFoodItemDto);
+
     const existingFoodItem = await this.fooditemModel.findOne({
      $expr: {
         $and: [

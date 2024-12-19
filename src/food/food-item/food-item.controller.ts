@@ -46,7 +46,6 @@ export class FoodItemController {
   )
   async create(@UploadedFile() file: Express.Multer.File,@Body() createFoodItemDto: CreateFoodItemDto) {
     try{
-        console.log(createFoodItemDto);
       createFoodItemDto.image= file?file.path:null;
       // if(!file || !file.path){
       //    return {
@@ -141,8 +140,9 @@ export class FoodItemController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async update(@Body() updateFoodItemDto: UpdateFoodItemDto){
+  async update(@UploadedFile() file: Express.Multer.File,@Body() updateFoodItemDto: UpdateFoodItemDto){
     try{
+      updateFoodItemDto.image= file?file.path:null;
       let data =await this.foodItemService.update(updateFoodItemDto);
       if(data=='ALREADY_EXIST'){
          return {
