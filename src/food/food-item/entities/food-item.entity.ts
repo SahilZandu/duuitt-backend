@@ -11,11 +11,9 @@ restaurant_id:mongoose.Schema.Types.ObjectId
 @Prop({type:String})
 image?:string
 
-@Prop({type:String})
-category:string
 
 @Prop({type:String})
-dish_type:string
+dish_type_id:string
 
 @Prop({type:String})
 cusine:string

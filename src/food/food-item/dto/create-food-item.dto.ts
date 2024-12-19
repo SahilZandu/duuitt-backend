@@ -25,7 +25,7 @@ export class CreateFoodItemDto {
 
 
   @IsOptional()  // Ensures category is not empty
-  category: string;
+  dish_type_id: string;
 
   @IsOptional()
   image?:string
