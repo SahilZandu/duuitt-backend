@@ -119,4 +119,20 @@ export class CategoryController {
      }
 
   }
+
+  @Post('update-status')
+  async updateStatus(@Body() body:{restaurant_id:any,category_id:any,status:boolean}){
+   try{
+       let data= await this.categoryService.updateStatus(body);
+        return {
+           statusCode:200,
+           status:"success",
+           data:data,
+           message:"Category status updated successfully"
+        }
+   }
+   catch(err){
+
+   }
+  }
 }

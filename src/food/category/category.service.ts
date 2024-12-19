@@ -36,7 +36,7 @@ export class CategoryService {
   async findOne(body) {
     return await this.categoryModel.findOne({
       "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
-      "category_id":new mongoose.Types.ObjectId(body.category_id)
+      "_id":new mongoose.Types.ObjectId(body.category_id)
     }).exec()
   }
 
@@ -54,18 +54,25 @@ export class CategoryService {
    }
    return await this.categoryModel.findOneAndUpdate({
     "restaurant_id":new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id),
-    "category_id":new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id)
+    "_id":new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id)
    },{
     ...updateCategoryDto
    },{new:true});
 
   }
-
   async remove(body) {
-    
     return await this.categoryModel.deleteOne({
       "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
-      "category_id":new mongoose.Types.ObjectId(body.category_id)
+      "_id":new mongoose.Types.ObjectId(body.category_id)
     }).exec()
+  }
+  async updateStatus(body){
+
+   return  await this.categoryModel.findOneAndUpdate({
+       "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
+       "_id": new mongoose.Types.ObjectId(body.category_id)     
+     },{
+      "status":body.status
+     })
   }
 }
