@@ -10,6 +10,5 @@ export class CreateCategoryDto {
       name:string
   
       @IsNotEmpty({message:"Status is required"})
-      @Transform(({ value }) => value === 'true')
       status:boolean
 }
