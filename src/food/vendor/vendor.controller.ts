@@ -472,7 +472,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
         status:"success"
      }
     }
-    if(key=='gstn_update' && !file){
+    if(key=='gstn_detail' && !file){
       return {
         statusCode:400,
         data:null,
@@ -481,7 +481,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
      }
     
     }
-    if(key=='pan_update' && !file){
+    if(key=='pan_detail' && !file){
       return {
         statusCode:400,
         data:null,
@@ -489,7 +489,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
         status:"success"
      }
     }
-    if(key=='fssai_update' && !file){
+    if(key=='fssai_detail' && !file){
       return {
         statusCode:400,
         data:null,

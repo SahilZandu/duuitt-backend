@@ -22,8 +22,8 @@ export class VendorRequestService {
     });
   }
 
-  findAll() {
-
+  async findAll() {
+   return await this.vendorRequestModel.find({})
   }
 
   findOne(id: number) {
