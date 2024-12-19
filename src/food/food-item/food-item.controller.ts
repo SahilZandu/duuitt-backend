@@ -118,7 +118,7 @@ export class FoodItemController {
            statusCode:400,
            data:null,
            status:"success",
-           message:""
+           message:"Dish already exist in this category"
          }
       } 
       return {
