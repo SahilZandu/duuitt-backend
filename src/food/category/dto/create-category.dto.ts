@@ -1,7 +1,4 @@
-import {
-    IsNotEmpty,IsOptional
-  } from 'class-validator';
-  import { Transform } from 'class-transformer';
+import {IsNotEmpty} from 'class-validator';
 export class CreateCategoryDto {
       @IsNotEmpty({ message: 'Restaurant id is required' })
       restaurant_id:any

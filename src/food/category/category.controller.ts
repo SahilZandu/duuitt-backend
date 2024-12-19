@@ -70,8 +70,28 @@ export class CategoryController {
   }
 
   @Post('update')
-  update(@Param('id') id: string, @Body() updateCategoryDto: UpdateCategoryDto) {
-    return this.categoryService.update(+id, updateCategoryDto);
+  async update(@Body() updateCategoryDto: UpdateCategoryDto) {
+    try{
+       let data =await this.categoryService.update(updateCategoryDto);
+       if(data=='ALREADY_EXIST'){
+        return {
+          statusCode:400,
+          status:"success",
+          data:null,
+          message:"Category already exist"
+        }
+     }
+      return {
+         statusCode:200,
+         status:"success",
+         message:"Category updated successfully",
+         data:data
+      }
+      }
+    catch(err){
+     return _500_error
+    }
+
   }
 
   @Post('delete')

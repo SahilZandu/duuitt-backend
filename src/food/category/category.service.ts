@@ -40,8 +40,25 @@ export class CategoryService {
     }).exec()
   }
 
-  update(id: number, updateCategoryDto: UpdateCategoryDto) {
-    return `This action updates a #${id} category`;
+  async update(updateCategoryDto: UpdateCategoryDto) {
+    let data=await this.categoryModel.findOne({
+      $expr:{
+       $eq: [
+         { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+         updateCategoryDto.name.replace(/\s+/g, '')
+       ]
+      }
+   }).exec()
+   if(data){
+     return "ALREADY_EXIST"
+   }
+   return await this.categoryModel.findOneAndUpdate({
+    "restaurant_id":new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id),
+    "category_id":new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id)
+   },{
+    ...updateCategoryDto
+   },{new:true});
+
   }
 
   async remove(body) {
