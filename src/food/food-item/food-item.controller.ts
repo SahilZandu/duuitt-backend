@@ -135,7 +135,7 @@ export class FoodItemController {
   @Post('/delete')
   async remove(@Body() body:{restaurant_id:any,food_item_id:any}) {
      try{
-        if(!body.restaurant_id || !body.food_item_id){
+        if(!body.restaurant_id &&  !body.food_item_id){
           return {
              statusCode:400,
              data:null,
