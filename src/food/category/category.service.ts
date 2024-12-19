@@ -43,10 +43,15 @@ export class CategoryService {
   async update(updateCategoryDto: UpdateCategoryDto) {
     let data=await this.categoryModel.findOne({
       $expr:{
+        $and: [
+          {
        $eq: [
          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
          updateCategoryDto.name.replace(/\s+/g, '')
        ]
+      },
+      { $eq: ["$restaurant_id", new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id)] }
+    ]
       }
    }).exec()
    if(data){
