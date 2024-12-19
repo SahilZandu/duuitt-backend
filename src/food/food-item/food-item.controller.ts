@@ -112,8 +112,16 @@ export class FoodItemController {
   @Post('/update')
   async update(updateFoodItemDto: UpdateFoodItemDto){
     try{
-      this.foodItemService.update(updateFoodItemDto);
-       return {
+      let data =await this.foodItemService.update(updateFoodItemDto);
+      if(data=='ALREADY_EXIST'){
+         return {
+           statusCode:400,
+           data:null,
+           status:"success",
+           message:""
+         }
+      } 
+      return {
          statusCode:200,
          status:"success",
          data:null,
