@@ -12,9 +12,19 @@ export class FoodItemService {
    }
   async create(createFoodItemDto: CreateFoodItemDto) {
      let data= await this.fooditemModel.findOne({
-        "name":createFoodItemDto.name,
-        "restaurant_id":new mongoose.Types.ObjectId(createFoodItemDto.restaurant_id)
-      })
+  $expr: {
+    $and: [
+      {
+        $eq: [
+          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+          createFoodItemDto.name.replace(/\s+/g, '')
+        ]
+      },
+      { $eq: ["$restaurant_id", new mongoose.Types.ObjectId(createFoodItemDto.restaurant_id)] },
+      { $eq: ["$veg_nonveg", createFoodItemDto.veg_nonveg] }
+    ]
+  }
+});
       if(data){
         return "ALREADY_EXIST";
       }
