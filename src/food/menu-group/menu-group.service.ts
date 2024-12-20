@@ -45,6 +45,25 @@ export class MenuGroupService {
   }
 
   async update( updateMenuGroupDto:UpdateMenuGroupDto,user_id) {
+    
+    let data=await this.menugroupModel.findOne({
+      $expr:{
+        $and: [
+          {
+       $eq: [
+         { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+         updateMenuGroupDto.name.replace(/\s+/g, '')
+       ]
+      },
+      { $eq: ["$restaurant_id", new mongoose.Types.ObjectId(updateMenuGroupDto.restaurant_id)] },
+      { $eq: ["$_id", new mongoose.Types.ObjectId(updateMenuGroupDto.menu_id)] },
+      { $eq: ["$vendor_id", new mongoose.Types.ObjectId(user_id)] },
+    ]
+      }
+   }).exec()
+   if(data){
+     return "ALREADY_EXIST"
+   }
     return await this.menugroupModel.findOneAndUpdate(
       {"_id":new mongoose.Types.ObjectId(updateMenuGroupDto.menu_id),
       "restaurant_id":new mongoose.Types.ObjectId(updateMenuGroupDto.restaurant_id),
