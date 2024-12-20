@@ -42,5 +42,8 @@ description:string
 @Prop({type:Boolean, default:false})
 recomended:boolean
 
+@Prop({type:Boolean})
+in_stock?:boolean
+
 }
 export const FoodItemSchema=SchemaFactory.createForClass(FoodItem)

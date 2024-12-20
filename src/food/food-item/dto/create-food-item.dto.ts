@@ -41,9 +41,10 @@ export class CreateFoodItemDto {
   @IsNotEmpty()  // Ensures tag is not empty
   tag: string;
 
-  @IsEnum(Status)
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true')
   @IsNotEmpty()  // Ensures status is not empty
-  status: Status;
+  status: boolean;
 
   @IsBoolean()
   @Transform(({ value }) => value === 'true')
@@ -67,8 +68,11 @@ export class CreateFoodItemDto {
   @IsNotEmpty()
   @Transform(({ value }) => value === 'true')
   recomended:boolean
-  
 
-  
+
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true')
+  in_stock:boolean=true
   
 }

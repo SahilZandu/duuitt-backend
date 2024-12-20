@@ -85,4 +85,12 @@ if (existingFoodItem) {
       "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id)
     })
   }
+  async updateInStock(body){
+  return  await this.fooditemModel.findOneAndUpdate({
+    "_id":new mongoose.Types.ObjectId(body.food_item_id),
+    "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id)
+   },{
+      "in_stock":body.in_stock
+   });
+  }
 }

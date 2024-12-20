@@ -15,8 +15,8 @@ export enum VegNonVeg {
   }
 export class UpdateFoodItemDto {
 
-    @IsNotEmpty()  // Ensures restaurant_id is not empty
-    food_item_id:any;
+  @IsNotEmpty()  // Ensures restaurant_id is not empty
+  food_item_id:any;
 
   @IsNotEmpty()  // Ensures name is not empty
   name: string;
@@ -45,9 +45,11 @@ export class UpdateFoodItemDto {
   @IsNotEmpty()  // Ensures tag is not empty
   tag: string;
 
-  @IsEnum(Status)
+
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true')
   @IsNotEmpty()  // Ensures status is not empty
-  status: Status;
+  status: boolean;
 
   @IsBoolean()
   @Transform(({ value }) => value === 'true')

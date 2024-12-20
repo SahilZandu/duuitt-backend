@@ -92,7 +92,7 @@ export class FoodItemController {
 
 
   }
-  @Post('get')
+  @Post('/get')
   async findOne(@Body() body:{restaurant_id:any,food_item_id:any}) {
     try{
        let data =await this.foodItemService.findOne(body.restaurant_id,body.food_item_id);
@@ -189,4 +189,21 @@ export class FoodItemController {
      }
 
   }
+  
+  @Post('/update/in-stock')
+  async updateInStock(@Body() body:{restaurant_id:any,food_item_id:any,in_stock:boolean}){
+    try{
+      let data =await this.foodItemService.updateInStock(body);
+      return {
+         statusCode:200,
+         data:data,
+         status:"success",
+         message:"Food item in stock status updated"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
+  }
+
 }
