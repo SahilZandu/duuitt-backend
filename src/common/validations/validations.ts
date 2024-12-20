@@ -10,6 +10,9 @@ export class GlobalValidation implements ValidatorConstraintInterface {
     const timeString=/^\d{2}:\d{2}$/;
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     const gstnRegex = /^[0-9]{2}[A-Z]{4}[0-9]{4}[A-Z][0-9]{1}$/;
+    const ifscRegex = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+    const accountRegex = /^[0-9]{9,18}$/;
+    const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
     switch (args.constraints[0]) {
       case 'IsEmpty':
         return !text ? false : true;
@@ -27,8 +30,14 @@ export class GlobalValidation implements ValidatorConstraintInterface {
         const object = args.object as any;
         const { email, phone } = object;
         return email || phone;
-      case 'ISGSTN':
+      case 'IsGSTN':
         return !gstnRegex.test(text)?false:true;
+      case "IsIFSC":
+       return !ifscRegex.test(text)?false:true;
+      case "IsAccount":
+       return !accountRegex.test(text)?false:true;
+      case "IsPAN":
+        return !panRegex.test(text)?false:true;   
       default:
         return true;
     }
