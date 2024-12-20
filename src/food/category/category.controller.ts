@@ -10,7 +10,6 @@ import mongoose from 'mongoose';
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
   @Post()
-  @Public()
   async create(@Body() createCategoryDto: CreateCategoryDto) {
     try{
       

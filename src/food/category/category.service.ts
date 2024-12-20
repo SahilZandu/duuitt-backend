@@ -58,7 +58,7 @@ export class CategoryService {
    }
    return await this.categoryModel.findOneAndUpdate({
     "restaurant_id":new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id),
-    "_id":new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id)
+    "_id":new mongoose.Types.ObjectId(updateCategoryDto.category_id)
    },{
     ...updateCategoryDto
    },{new:true});
