@@ -21,6 +21,7 @@ export class CategoryService {
     if(data){
       return "ALREADY_EXIST"
     }
+    createCategoryDto.restaurant_id= new mongoose.Types.ObjectId(createCategoryDto.restaurant_id)
     let category=  new this.categoryModel({...createCategoryDto})
     category=await category.save();
     return category
@@ -49,19 +50,26 @@ export class CategoryService {
          updateCategoryDto.name.replace(/\s+/g, '')
        ]
       },
-      { $eq: ["$restaurant_id", new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id)] }
+      { $eq: ["$restaurant_id", new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id)]},
+      { $ne: ["$_id", new mongoose.Types.ObjectId(updateCategoryDto.category_id)]}
+
     ]
       }
    }).exec()
    if(data){
      return "ALREADY_EXIST"
    }
-   return await this.categoryModel.findOneAndUpdate({
-    "restaurant_id":new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id),
-    "_id":new mongoose.Types.ObjectId(updateCategoryDto.category_id)
+   
+    updateCategoryDto.restaurant_id=new mongoose.Types.ObjectId(updateCategoryDto.restaurant_id)
+    updateCategoryDto.category_id=new mongoose.Types.ObjectId(updateCategoryDto.category_id)
+    data= await this.categoryModel.findOneAndUpdate({
+      "_id":updateCategoryDto.category_id,
+      "restaurant_id":updateCategoryDto.restaurant_id,
+
    },{
-    ...updateCategoryDto
-   },{new:true});
+      ...updateCategoryDto
+   },{new:true}).exec();
+   return data
 
   }
   async remove(body) {

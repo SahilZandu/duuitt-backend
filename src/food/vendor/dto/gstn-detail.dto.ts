@@ -1,6 +1,13 @@
 import {IsNotEmpty,} from 'class-validator';
-export class GstnDetailDto  {
 
+class GstnNumber{
+    @IsNotEmpty()
+    gstn_number:string
+
+    @IsNotEmpty()
+    expiration_date:string
+}
+export class GstnDetailDto  {
     @IsNotEmpty()
     gstn_detail:{
         gstn_number:string,
