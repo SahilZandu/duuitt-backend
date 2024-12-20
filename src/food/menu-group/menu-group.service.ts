@@ -15,19 +15,21 @@ export class MenuGroupService {
     createMenuGroupDto.restaurant_id=new mongoose.Types.ObjectId(createMenuGroupDto.restaurant_id);
     //let data=new this.menugroupModel({...createMenuGroupDto});
        
-     let data= await this.menugroupModel.findOneAndUpdate({
-           name:createMenuGroupDto.name
-        },{...createMenuGroupDto},{
-          new:true,upsert:true
-        })
-        if (data && data.isNew) {
-          return data
-      } else {
-          return 'ALREADY_EXIST'
+    let data=await this.menugroupModel.findOne({
+      $expr:{
+       $eq: [
+         { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+         createMenuGroupDto.name.replace(/\s+/g, '')
+       ]
       }
-     //return await data.save()
-     //return 'This action adds a new menuGroup';
-  }
+   }).exec()
+   if(data){
+     return "ALREADY_EXIST"
+   }
+   let category=  new this.menugroupModel({...createMenuGroupDto})
+   category=await category.save();
+   return category
+ }    
 
   async findAll(user_id) {
      return  await this.menugroupModel.find({
@@ -39,7 +41,7 @@ export class MenuGroupService {
     return  await this.menugroupModel.findOne({
       "_id":new mongoose.Types.ObjectId(id),
       "restaurant_id":new mongoose.Types.ObjectId(restaurant_id)
-     })
+     }).exec()
   }
 
   async update( updateMenuGroupDto:UpdateMenuGroupDto,user_id) {
