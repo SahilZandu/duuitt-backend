@@ -33,5 +33,19 @@ export class GlobalValidation implements ValidatorConstraintInterface {
       default:
         return true;
     }
+    
+    
   }
+//   defaultMessage(args: ValidationArguments) {
+//     switch (args.constraints[0]) {
+//         case 'ISGSTN':
+//             return `${args.property} must be a valid GSTN number`; // Custom message for GSTN
+//         // You can add more cases for different validation types here
+//         case 'ISANOTHERVALIDATION':
+//             return `${args.property} failed another validation`; // Custom message for another validation
+//         default:
+//             return `${args.property} is invalid`; // Default error message
+//     }
+// }
+  
 }

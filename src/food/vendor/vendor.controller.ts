@@ -472,31 +472,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
         status:"success"
      }
     }
-    if(key=='gstn_detail' && !file){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Gstn document not found",
-        status:"success"
-     }
-    
-    }
-    if(key=='pan_detail' && !file){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Pan document not found",
-        status:"success"
-     }
-    }
-    if(key=='fssai_detail' && !file){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Fssai document not found",
-        status:"success"
-     }
-    }
+
 
     try{
       const { key, ...data } = body;
@@ -508,14 +484,14 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
         status:"success"
      }
     }
-    if(key=='gstn_detail' && !file){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Gstn document not found",
-        status:"success"
-     }
-    }
+    // if(key=='gstn_detail' && !file){
+    //   return {
+    //     statusCode:400,
+    //     data:null,
+    //     message:"Gstn document not found",
+    //     status:"success"
+    //  }
+    // }
     if(key=='pan_detail' && !file){
       return {
         statusCode:400,
@@ -546,8 +522,9 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       const dtoInstance= plainToInstance(dto, oWithKey);
       const errors = await validate(dtoInstance);
       if(errors && errors.length>0){
-         const firstConstraintKey =errors[0]&& errors[0].constraints?errors[0].constraints:''; 
+         const firstConstraintKey =errors[0]&& errors[0].children[0].constraints?errors[0].children[0].constraints:''; 
           let key=Object.keys(firstConstraintKey)[0];
+          console.log(errors[0].children)
          return {
           statusCode:400,
           data: null,

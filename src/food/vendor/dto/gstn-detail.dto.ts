@@ -1,19 +1,26 @@
-import {IsNotEmpty,} from 'class-validator';
-
-class GstnNumber{
+import {IsNotEmpty,IsBoolean,ValidateNested,Validate,} from 'class-validator';
+import { Type } from 'class-transformer';
+import {GlobalValidation} from "src/common//validations/validations"
+export class GstnNumberDetailDto {
     @IsNotEmpty()
-    gstn_number:string
+    @Validate(GlobalValidation,['ISGSTN'],{message:"Invalid GSTN format"})
+    gstn_number: string;
 
     @IsNotEmpty()
-    expiration_date:string
+    expiration_date: Date;
+
+    @IsNotEmpty()
+    image: string;
+
+    @IsNotEmpty()
+    @IsBoolean()
+    completed: boolean;
 }
 export class GstnDetailDto  {
     @IsNotEmpty()
-    gstn_detail:{
-        gstn_number:string,
-        expiration_date:Date,
-        image:string,
-        completed:boolean
-    }
+    @IsNotEmpty()
+    @ValidateNested()
+    @Type(() => GstnNumberDetailDto) // This is important for class-transformer to know how to transform the nested object
+    gstn_detail: GstnNumberDetailDto;
 
 }

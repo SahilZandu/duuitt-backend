@@ -28,6 +28,7 @@ export class FoodItemService {
       if(data){
         return "ALREADY_EXIST";
       }
+      createFoodItemDto.restaurant_id=new mongoose.Types.ObjectId(createFoodItemDto.restaurant_id)
      let food= new this.fooditemModel({...createFoodItemDto})
     return  await food.save();
     }
