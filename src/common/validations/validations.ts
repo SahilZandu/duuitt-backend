@@ -29,7 +29,6 @@ export class GlobalValidation implements ValidatorConstraintInterface {
         return email || phone;
       case 'ISGSTN':
         return !gstnRegex.test(text)?false:true;
-      
       default:
         return true;
     }

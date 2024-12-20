@@ -24,8 +24,8 @@ veg_nonveg: string;
 @Prop({type:String})
 tag:string
 
-@Prop({type:String,enum:["active","inactive"]})
-status:string
+@Prop({type:Boolean})
+status:boolean
 
 @Prop({type:Boolean})
 available:boolean
