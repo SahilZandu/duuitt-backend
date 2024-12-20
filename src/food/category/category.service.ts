@@ -29,7 +29,6 @@ export class CategoryService {
   async findAll(body) {
     return await this.categoryModel.find({
       "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
-      
     }).exec()
   }
 
@@ -78,6 +77,8 @@ export class CategoryService {
        "_id": new mongoose.Types.ObjectId(body.category_id)     
      },{
       "status":body.status
+     },{
+      new:true
      })
   }
 }
