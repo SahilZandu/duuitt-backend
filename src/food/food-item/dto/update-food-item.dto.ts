@@ -51,10 +51,7 @@ export class UpdateFoodItemDto {
   @IsNotEmpty()  // Ensures status is not empty
   status: boolean;
 
-  @IsBoolean()
-  @Transform(({ value }) => value === 'true')
-  @IsNotEmpty()  // Ensures available is not empty
-  available: boolean;
+
 
   @IsNotEmpty() 
 //  @Validate(GlobalValidation,['IsNumber'],{"message":"Default price should be number"})

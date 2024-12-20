@@ -27,8 +27,7 @@ tag:string
 @Prop({type:Boolean})
 status:boolean
 
-@Prop({type:Boolean})
-available:boolean
+
 
 @Prop({type:Number})
 default_price:number

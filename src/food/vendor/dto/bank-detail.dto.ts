@@ -1,7 +1,14 @@
 import {IsNotEmpty,} from 'class-validator';
 
 
+class BankDto{
+ 
+    @IsNotEmpty()
+    bank_name:string
 
+    
+
+}
 export class BankDetailDto  {
     @IsNotEmpty()
     bank_detail:{
