@@ -38,7 +38,7 @@ export class RequestsController {
 
   }
 
-  @Post('/get')
+  @Post('/edit')
   async findOne(@Body() body:{request_id:any}) {
     try{
       let data= await  this.vendorrequestService.findOne(body.request_id);
