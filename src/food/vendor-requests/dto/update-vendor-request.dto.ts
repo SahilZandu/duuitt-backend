@@ -3,8 +3,8 @@ import { IsOptional,IsEnum,IsNotEmpty } from "class-validator";
 export class UpdateVendorRequestDto {
 
 
-    @IsNotEmpty()
-    reference_id:any;
+    // @IsNotEmpty()
+    // reference_id:any;
   
 
     @IsOptional()

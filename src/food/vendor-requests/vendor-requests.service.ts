@@ -11,11 +11,11 @@ export class VendorRequestService {
     @InjectModel(VendorRequest.name) private readonly vendorRequestModel: Model<VendorRequest>
   ) {}
   create(createVendorRequestDto: CreateVendorRequestDto,user_id) {
-    const { reference_id, restaurant_id, type, status } = createVendorRequestDto;
+    const {  restaurant_id, type, status } = createVendorRequestDto;
 
     const newRequest = new this.vendorRequestModel({
-      reference_id: new mongoose.Types.ObjectId(reference_id),  // Creating ObjectId
-      vendor_id: user_id,  // Assuming vendor_id comes from the logged-in user's ID
+      //reference_id: new mongoose.Types.ObjectId(reference_id),  // Creating ObjectId
+      vendor_id: new mongoose.Types.ObjectId(user_id),  // Assuming vendor_id comes from the logged-in user's ID
       restaurant_id: new mongoose.Types.ObjectId(restaurant_id),  // Creating ObjectId
       type,
       status,

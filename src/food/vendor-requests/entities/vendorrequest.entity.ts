@@ -5,8 +5,8 @@ import mongoose,{ Document } from "mongoose";
 export class VendorRequest extends Document {
 
 
- @Prop({type:mongoose.Types.ObjectId})
- reference_id:mongoose.Types.ObjectId
+//  @Prop({type:mongoose.Types.ObjectId})
+//  reference_id:mongoose.Types.ObjectId
 
  @Prop({type:mongoose.Types.ObjectId})
  vendor_id:mongoose.Types.ObjectId
