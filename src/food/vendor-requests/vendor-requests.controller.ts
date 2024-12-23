@@ -32,6 +32,7 @@ export class RequestsController {
       }
     }
     catch(err){
+      console.log(err);
      return _500_error
     }
 
@@ -42,9 +43,21 @@ export class RequestsController {
     return this.vendorrequestService.findOne(+id);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateRequestDto: UpdateVendorRequestDto) {
-    return this.vendorrequestService.update(+id, updateRequestDto);
+  @Post('/update')
+  update(@Body() body:{request_id:any,vendor_id:any,status:String}) {
+    try{
+      let data= this.vendorrequestService.update(body);
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Request status updated successfully"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
+
   }
 
   @Delete(':id')

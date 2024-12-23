@@ -8,10 +8,10 @@ export class VendorRequest extends Document {
 //  @Prop({type:mongoose.Types.ObjectId})
 //  reference_id:mongoose.Types.ObjectId
 
- @Prop({type:mongoose.Types.ObjectId})
+ @Prop({type:mongoose.Types.ObjectId,ref: 'vendors'})
  vendor_id:mongoose.Types.ObjectId
 
- @Prop({type:mongoose.Types.ObjectId})
+ @Prop({type:mongoose.Types.ObjectId,ref:'restaurants'})
  restaurant_id:mongoose.Types.ObjectId
 
 @Prop({type:String, enum:['profile_update','bank_update','gstn_update',
