@@ -23,7 +23,7 @@ export class VendorRequestService {
   }
 
   async findAll() {
-   return await this.vendorRequestModel.find({})
+   return await this.vendorRequestModel.find({}).exec()
   }
 
   findOne(id: number) {
