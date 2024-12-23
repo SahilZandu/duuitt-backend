@@ -23,7 +23,7 @@ export class RequestsController {
   @Get()
   async findAll() {
     try{
-      let data= this.vendorrequestService.findAll();
+      let data= await this.vendorrequestService.findAll();
       return  {
          statusCode:200,
          data:data,
