@@ -38,9 +38,21 @@ export class RequestsController {
 
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.vendorrequestService.findOne(+id);
+  @Post('/get')
+  async findOne(@Body() body:{request_id:any}) {
+    try{
+      let data= await  this.vendorrequestService.findOne(body.request_id);
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Request fetched successfully"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
+
   }
 
   @Post('/update')
@@ -60,8 +72,20 @@ export class RequestsController {
 
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.vendorrequestService.remove(+id);
+  @Post('/delete')
+  async remove(@Body() body:{request_id:any}) {
+    try{
+      let data= await this.vendorrequestService.remove(body.request_id);
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Request deleted updated successfully"
+      }
+    }
+    catch(err){
+      return  _500_error
+    }
+
   }
 }

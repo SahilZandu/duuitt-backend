@@ -53,8 +53,36 @@ export class VendorRequestService {
   
   }
 
-  findOne(id: number) {
-
+  async findOne(id) {
+    return await this.vendorRequestModel.aggregate([
+      {
+        $match:{
+          "_id":new mongoose.Types.ObjectId(id)
+        }
+      },
+      {
+        $lookup: {
+          from: 'restaurants',  // Name of the target collection (restaurants)
+          localField: 'restaurant_id',  // The field in the current collection (vendor_requests)
+          foreignField: '_id',  // The field in the 'restaurants' collection that matches
+          as: 'restaurant'  // The alias name for the joined documents
+        }
+      },
+      {
+        $lookup: {
+          from: 'vendors',  // Name of the target collection (vendors)
+          localField: 'vendor_id',  // The field in the current collection (vendor_requests)
+          foreignField: '_id',  // The field in the 'vendors' collection that matches
+          as: 'vendor'  // The alias name for the joined documents
+        }
+      },
+      {
+        $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }  // Optional, if you want to flatten the result
+      },
+      {
+        $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true }  // Optional, if you want to flatten the result
+      }
+    ]);
   }
 
   async update(body) {
