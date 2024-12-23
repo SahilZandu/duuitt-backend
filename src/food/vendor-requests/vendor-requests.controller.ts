@@ -4,7 +4,7 @@ import { CreateVendorRequestDto } from './dto/create-vendor-request.dto';
 import { UpdateVendorRequestDto } from './dto/update-vendor-request.dto';
 import { _500_error } from 'src/common/utilities/500';
 
-@Controller('requests')
+@Controller('admin/requests')
 export class RequestsController {
   constructor(private readonly vendorrequestService: VendorRequestService) {}
 
