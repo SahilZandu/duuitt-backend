@@ -13,22 +13,17 @@ export class TeamService {
     async addTeamMember(createTeamDto,user_id){
         createTeamDto.restaurant_id=new mongoose.Types.ObjectId(createTeamDto.restaurant_id);
         createTeamDto.vendor_id=new mongoose.Types.ObjectId(user_id)
-     let data =await this.teamModel.findOneAndUpdate({
-        $or: [
-            { phone: createTeamDto.phone },
-            { email: createTeamDto.email }
-        ]    
-    },{
-      ...createTeamDto
-     },{
-        new:true,upsert:true
-     });
-     if(data.isNew){
-         return data;
-     }
-     else{
-         return "ALREADY_EXIST"
-     }
+        let existed=await this.teamModel.findOne({
+            $or:[{"email":createTeamDto.email},{"phone":createTeamDto.phone}]
+        }).exec();
+        if(existed){
+            return "ALREADY_EXIST"
+        }
+        else{
+            let data = new this.teamModel({...createTeamDto})
+            return await data.save()
+        }
+
     }
     async updateTeamMember(updateTeamDto,user_id){
       updateTeamDto.restaurant_id=new mongoose.Types.ObjectId(updateTeamDto.restaurant_id)
