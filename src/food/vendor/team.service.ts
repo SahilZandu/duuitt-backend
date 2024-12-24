@@ -29,12 +29,15 @@ export class TeamService {
     }
     async updateTeamMember(updateTeamDto,user_id){
       updateTeamDto.restaurant_id=new mongoose.Types.ObjectId(updateTeamDto.restaurant_id)
-       let data =await this.teamModel.findOne({
-        $expr:{
-            $ne:{"_id":updateTeamDto.team_member_id},
-            $eq:[{"email":updateTeamDto.email},{"phone":updateTeamDto.phone}]
+      let data = await this.teamModel.findOne({
+        $expr: {
+          $and: [
+            { $ne: ["$_id", updateTeamDto.team_member_id] },
+            { $eq: ["$email", updateTeamDto.email] },
+            { $eq: ["$phone", updateTeamDto.phone] }
+          ]
         }
-       }).exec();
+      }).exec();
        if(data){
          return "ALREADY_EXIST"
        }
