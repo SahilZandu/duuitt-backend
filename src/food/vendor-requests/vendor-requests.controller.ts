@@ -56,9 +56,9 @@ export class RequestsController {
   }
 
   @Post('/update')
-  update(@Body() body:{request_id:any,vendor_id:any,status:String}) {
+  async update(@Body() body:{request_id:any,vendor_id:any,status:String}) {
     try{
-      let data= this.vendorrequestService.update(body);
+      let data= await this.vendorrequestService.update(body);
       return {
         statusCode:200,
         status:"success",

@@ -465,6 +465,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
         status:"success"
      }
     }
+
     if(!key){
       return {
         statusCode:400,
