@@ -547,7 +547,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
 
   }
   @Post('add-team-member') 
-  async addTeamMember(@Req() req:any,createTeamDto:CreateVendorDto){
+  async addTeamMember(@Req() req:any, @Body() createTeamDto:CreateTeamDto){
     try{
       let data=await this.teamService.addTeamMember(createTeamDto, req.user.id);
        if(data=='ALREADY_EXIST'){
@@ -569,12 +569,13 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
 
     }
     catch(err){
+      console.log(err);
       return _500_error
     }
 
   }
   @Post('update-team-member')
-   async updateTeamMember(updateTeamDto:UpdateTeamDto,@Req() req:any){
+   async updateTeamMember(@Body() updateTeamDto:UpdateTeamDto,@Req() req:any){
     try{
       
      let data = await this.teamService.updateTeamMember(updateTeamDto,req.user.id);
@@ -596,6 +597,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
      }
     }
     catch(err){
+      console.log(err)
      return _500_error
     }
 

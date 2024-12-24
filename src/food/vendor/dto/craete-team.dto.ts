@@ -11,8 +11,9 @@ import {
   
 export class CreateTeamDto {
 
-  @IsNotEmpty()
+  @IsOptional()
    vendor_id:any
+
   @IsNotEmpty()
   restaurant_id:any
    
@@ -23,15 +24,15 @@ export class CreateTeamDto {
     last_name:string;
 
     @IsNumber()
-    @IsOptional()
+    @IsNotEmpty()
     phone?: number;
    
-    @IsOptional()
+    @IsNotEmpty()
     @IsEmail()
     email?: string;
 
     @IsArray()
-    @IsIn(['full_access','member'], { each: true })
+    @IsIn(['admin','member'], { each: true })
     roles:string[]
 
     @IsArray()
