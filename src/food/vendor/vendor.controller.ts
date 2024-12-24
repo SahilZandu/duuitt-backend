@@ -19,6 +19,7 @@ import {GstnDetailDto} from "./dto/gstn-detail.dto"
 import {PanDetailDto} from "./dto/pan-detail.dto"
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import e from 'express';
 
 @Controller('vendor')
 export class VendorController {
@@ -562,7 +563,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
           statusCode:200,
           data:data,
           status:"success",
-          message:"hello"
+          message:"Record created successfully"
        }
        }
 
@@ -575,8 +576,24 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
   @Post('update-team-member')
    async updateTeamMember(updateTeamDto:UpdateTeamDto,@Req() req:any){
     try{
+      
      let data = await this.teamService.updateTeamMember(updateTeamDto,req.user.id);
-    
+     if(data=='ALREADY_EXIST'){
+      return {
+        statusCode:400,
+        data:null,
+        status:"success",
+        message:"Team member already exist"
+     }
+     }
+     else{
+      return {
+        statusCode:200,
+        data:data,
+        status:"success",
+        message:"Record updated successfully"
+     }
+     }
     }
     catch(err){
      return _500_error

@@ -43,6 +43,8 @@ export class TeamService {
          $set:{
             ...updateTeamDto
          }
+      },{
+        new:true
       });
     }
     async getTeamMember(body){
