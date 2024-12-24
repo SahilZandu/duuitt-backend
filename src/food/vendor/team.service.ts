@@ -29,10 +29,12 @@ export class TeamService {
     }
     async updateTeamMember(updateTeamDto,user_id){
       updateTeamDto.restaurant_id=new mongoose.Types.ObjectId(updateTeamDto.restaurant_id)
+      updateTeamDto.vendor_id= new mongoose.Types.ObjectId(user_id)
       let data = await this.teamModel.findOne({
         $expr: {
           $and: [
             { $ne: ["$_id", updateTeamDto.team_member_id] },
+            {$eq:["vendor_id",updateTeamDto.team_member_id]},
             { $eq: ["$email", updateTeamDto.email] },
             { $eq: ["$phone", updateTeamDto.phone] }
           ]
@@ -52,11 +54,20 @@ export class TeamService {
         new:true
       });
     }
-    async getTeamMember(body){
+    async getTeamMember(body,user_id){
      return await this.teamModel.findOne({
         "_id":new mongoose.Types.ObjectId(body.team_member_id),
-        "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id)
+        "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
+        "vendor_id":new mongoose.Types.ObjectId(user_id)
      }).exec();
+    }
+
+    async deleteTeamMember(body,user_id){
+      return await this.teamModel.deleteOne({
+        "_id":new mongoose.Types.ObjectId(body.team_member_id),
+        "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
+        "vendor_id":new mongoose.Types.ObjectId(user_id)
+      }).exec()
     }
 
 }

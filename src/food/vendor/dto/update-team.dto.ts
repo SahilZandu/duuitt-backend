@@ -10,4 +10,7 @@ export class UpdateTeamDto  extends PartialType(CreateTeamDto){
     @IsOptional()
     restaurant_id: any
 
+    @IsOptional()
+    vendor_id:any
+
 }

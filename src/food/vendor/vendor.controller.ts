@@ -603,9 +603,9 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
 
    }
    @Post('/get-team-member')
-   async getTeamMember(@Body() body:{team_member_id:any,restaurant_id:any}){
+   async getTeamMember(@Body() body:{team_member_id:any,restaurant_id:any},@Req() req:any){
     try{
-      let data=await this.teamService.getTeamMember(body);
+      let data=await this.teamService.getTeamMember(body,req.user.id);
       return {
          statusCode:200,
          data:data,
@@ -614,6 +614,22 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       }
     }
     catch(err){
+      return _500_error
+    }
+   }
+   @Post('delete-team-member')
+   async deleteTeamMember(@Req() req:any, @Body() body:{team_member_id:any,restaurant_id:any}){
+    try{
+      let data=await this.teamService.deleteTeamMember(body,req.user.id)
+      return {
+        "statusCode":200,
+        data:data,
+        status:"success",
+        message:"Record deleted successfully"
+      }
+    }
+    catch(err){
+      console.log(err);
       return _500_error
     }
    }
