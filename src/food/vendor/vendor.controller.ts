@@ -583,6 +583,21 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
     }
 
    }
+   @Post('/get-team-member')
+   async getTeamMember(@Body() body:{team_member_id:any,restaurant_id:any}){
+    try{
+      let data=await this.teamService.getTeamMember(body);
+      return {
+         statusCode:200,
+         data:data,
+         status:"success",
+         "message":"Record fetched successfully"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
+   }
    @Public()
    @Post('send-otp')
    async sendOpt(@Body() body:{email:string,phone:number}){

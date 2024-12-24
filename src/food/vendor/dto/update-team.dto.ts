@@ -1,13 +1,13 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateTeamDto } from './craete-team.dto';
-import { IsNotEmpty } from 'class-validator';
+import { IsNotEmpty, IsOptional } from 'class-validator';
 
-export class UpdateTeamDto extends PartialType(CreateTeamDto) {
+export class UpdateTeamDto  {
 
     @IsNotEmpty()
     team_member_id:any
 
-    @IsNotEmpty()
+    @IsOptional()
     restaurant_id: any
 
 }
