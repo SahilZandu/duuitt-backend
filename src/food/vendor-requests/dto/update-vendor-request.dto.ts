@@ -7,18 +7,22 @@ export class UpdateVendorRequestDto {
     // reference_id:any;
   
 
-    @IsOptional()
+    @IsNotEmpty()
     vendor_id?: any;
   
 
-    @IsNotEmpty()
+    @IsOptional()
     restaurant_id:any;
+
+    @IsNotEmpty()
+    request_id:any
   
-    @IsEnum(['profile_update', 'bank_update', 'gstn_update', 'menu_item_update', 'food_item_update'])
+    @IsEnum(['profile_update', 'bank_detail', 'gstn_detail', 'pan_detail','fssai_detail',],
+    {message:"Type should be profile_update', 'bank_detail', 'gstn_detail', 'pan_detail','fssai_detail'"})
     @IsNotEmpty()
     type: string;
   
-    @IsEnum(['pending', 'approved', 'declined'])
+    @IsEnum(['pending', 'approved', 'declined'],{message:"Status should be in 'pending', 'approved', 'declined'"})
     @IsNotEmpty()
     status: string;
 

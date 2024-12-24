@@ -4,11 +4,15 @@ import { UpdateVendorRequestDto } from './dto/update-vendor-request.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{ Model } from 'mongoose';
 import { VendorRequest } from './entities/vendorrequest.entity';
+import { Vendor } from '../vendor/entities/vendor.schema';
+import {VendorProfileDto} from "../vendor/dto/vendor-profile.dto"
+import { plainToInstance } from 'class-transformer';
 
 @Injectable()
 export class VendorRequestService {
   constructor(
-    @InjectModel(VendorRequest.name) private readonly vendorRequestModel: Model<VendorRequest>
+    @InjectModel(VendorRequest.name) private readonly vendorRequestModel: Model<VendorRequest>,
+    @InjectModel(Vendor.name) private readonly vendorModel:Model<Vendor>
   ) {}
   create(createVendorRequestDto: CreateVendorRequestDto,user_id) {
     const {  restaurant_id, type, status } = createVendorRequestDto;
@@ -86,14 +90,37 @@ export class VendorRequestService {
   }
 
   async update(body) {
-   return await this.vendorRequestModel.findOneAndUpdate({
-    "_id":new mongoose.Types.ObjectId(body.request_id),
-    "vendor_id":new mongoose.Types.ObjectId(body.vendor_id)
-   },{
-    status:body.status
-   },{
-    new:true
-   })
+
+    if(body.type=='profile_update'){
+      let pdto:any=new VendorProfileDto();
+      const dtoInstance= plainToInstance(pdto, "profile_update");
+
+     }
+    else{
+     let st=false;
+     if(body.status=='approved'){
+        st=true;     
+     }
+     console.log(body,st);
+     await this.vendorModel.findOneAndUpdate({
+       "_id":new mongoose.Types.ObjectId(body.vendor_id)
+     },{
+        $set: { [`${body.type}.completed`]: st } ,
+     },{
+       new:true
+     })      
+    }  
+    let data= await this.vendorRequestModel.findOneAndUpdate({
+      "_id":new mongoose.Types.ObjectId(body.request_id),
+      "vendor_id":new mongoose.Types.ObjectId(body.vendor_id)
+     },{
+      status:body.status
+     },{
+      new:true
+     })
+
+    return data; 
+
   }
 
   remove(id: number) {
