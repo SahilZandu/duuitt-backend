@@ -13,6 +13,14 @@ export class RestaurantController {
 
      try{
       let data= await this.restaurantService.create(createRestaurantDto,req.user.id);
+       if(data=='ALREADY_EXIST'){
+        return {
+          statusCode:400,
+          data:data,
+          status:"success",
+          message:"Name/phone/email already exists"
+      }        
+       }
       return {
           statusCode:200,
           data:data,
@@ -62,14 +70,38 @@ export class RestaurantController {
 
   }
   
-  @Get()
-  findAll() {
-    return this.restaurantService.findAll();
+  @Get('/all')
+  async findAll() {
+    try{
+     let data=await this.restaurantService.findAll();
+      return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Restaurants fetched successfully"
+      }
+    }
+    catch(err){
+     return _500_error
+    }
+
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.restaurantService.findOne(+id);
+  @Post('/get')
+  async findOne(@Body() body:{restaurant_id:any}) {
+    try{
+      let data=await this.restaurantService.findOne(body.restaurant_id);
+      return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Record fetched successfully"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
+
   }
 
   @Patch(':id')

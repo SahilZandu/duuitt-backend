@@ -93,7 +93,7 @@ export class VendorRequestService {
 
     if(body.type=='profile_update'){
       
-      this.vendorModel.findOneAndUpdate({
+     return  await this.vendorModel.findOneAndUpdate({
         "_id":new mongoose.Types.ObjectId(body.vendor_id)
       },{
          $set:{...body}

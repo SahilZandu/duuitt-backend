@@ -12,6 +12,17 @@ export class RestaurantService {
     }
   async create(createRestaurantDto: CreateRestaurantDto,user_id) {
     createRestaurantDto.vendor_id=new mongoose.Types.ObjectId(user_id)
+    let data=await this.restaurantModel.findOne({
+      $expr:{
+        $or:[{name:createRestaurantDto.name},
+             {phone:createRestaurantDto.phone},
+             {email:createRestaurantDto.email}
+        ]
+      }
+    }).exec();
+    if(data){
+      return "ALREADY_EXIST"
+    }
     const createdRestaurant = new this.restaurantModel(createRestaurantDto);
     return createdRestaurant.save();
   }
@@ -26,14 +37,13 @@ export class RestaurantService {
       $new:true
      })
   }
-  findAll() {
-    return `This action returns all restaurant`;
+  async findAll() {
+     return await this.restaurantModel.find().sort({createdAt:-1}).exec()
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} restaurant`;
+  async findOne(restaurant_id) {
+     return await  this.restaurantModel.findOne({"_id":new mongoose.Types.ObjectId(restaurant_id)}).exec()
   }
-
   update(id: number, updateRestaurantDto: UpdateRestaurantDto) {
     return `This action updates a #${id} restaurant`;
   }
