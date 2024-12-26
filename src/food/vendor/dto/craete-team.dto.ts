@@ -30,9 +30,17 @@ import {
 
      @IsArray()
      @ArrayNotEmpty()
-    @IsIn(['menu_management', 'store_online_offline', 'manage_team_members', 
-    'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
-    'business_profile_update', 'settings', 'product_management'], { each: true, message: "Permission must be either 'menu_management', 'store_online_offline', 'manage_team_members', 'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 'business_profile_update', 'settings', 'product_management'" })
+    @IsIn(
+      ['Menu Management','Menu Item in-stock / out of stock',
+        'Store Online / Offline','Manage Team members','Payments',
+        'Orders Management (Accept / Decline)','Orders Management (Status update once accepted)',
+        'Order History','Offers','Business Profile update','Settings (feedback, FSSAI document, bank details, time management etc.)',
+        'Product Management'
+      ]
+    //   ['menu_management', 'store_online_offline', 'manage_team_members', 
+    // 'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
+    // 'business_profile_update', 'settings', 'product_management']
+    , { each: true, message: "Please provide correct permission"})
     permission: string[];
   }
   class Roles{
