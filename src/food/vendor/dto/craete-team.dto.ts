@@ -10,9 +10,11 @@ import {
     IsObject,
     ArrayNotEmpty,
     ValidateNested,
-    IsBoolean
+    IsBoolean,
+    Validate
   } from 'class-validator';
   import { Type } from 'class-transformer';
+  import { GlobalValidation } from 'src/common/validations/validations';
   class Permissions{
    
     @IsNumber()
@@ -62,7 +64,7 @@ export class CreateTeamDto {
     phone?: number;
    
     @IsNotEmpty()
-    @IsEmail()
+    @Validate(GlobalValidation,['IsEmail'],{message:"Email format is wrong"})
     email?: string;
 
     @IsObject()
