@@ -14,8 +14,8 @@ export class VendorRequest extends Document {
  @Prop({type:mongoose.Types.ObjectId,ref:'restaurants'})
  restaurant_id:mongoose.Types.ObjectId
 
-@Prop({type:String, enum:['profile_update','bank_update','gstn_update',
- 'menu_item_update','food_item_update'] })
+@Prop({type:String, enum:['profile_update','bank_detail','gstn_detail','pan_detail',
+'fssai_detail','menu_item_update','food_item_update'] })
 type:String       
  @Prop({type:String, enum:['pending','approved','declined']})
 status:string
