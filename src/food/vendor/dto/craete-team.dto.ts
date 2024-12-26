@@ -23,7 +23,7 @@ import {
      
     @IsNotEmpty()
     @IsBoolean()
-    @Transform(({ value }) => value === 'true')
+    @Transform(({ value }) => value === true)
     active:boolean
 
     @IsNotEmpty()
@@ -48,7 +48,7 @@ import {
     name:string
     
     @IsBoolean()
-    @Transform(({ value }) => value === 'true')
+    @Transform(({ value }) => value === true)
     active:boolean
 
   }
