@@ -26,8 +26,7 @@ import {
     @Transform(({ value }) => value === 'true')
     active:boolean
 
-     @IsArray()
-     @ArrayNotEmpty()
+    @IsNotEmpty()
     @IsIn(
       ['Menu Management','Menu Item in-stock / out of stock',
         'Store Online / Offline','Manage Team members','Payments',
@@ -39,7 +38,7 @@ import {
     // 'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
     // 'business_profile_update', 'settings', 'product_management']
     , { each: true, message: "Please provide correct permission"})
-    name: string[];
+    name: string;
   }
   class Roles{
     @IsNumber()
@@ -83,7 +82,7 @@ export class CreateTeamDto {
 
 
 
-    @IsObject()
+   @IsArray()
     @ValidateNested()   // Ensures nested validation of the Address object
     @Type(() => Permissions)  
     permissions:Permissions

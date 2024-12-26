@@ -12,8 +12,8 @@ export class TeamService {
 
     }
     async addTeamMember(createTeamDto,user_id){
-        console.log(createTeamDto)
-        console.log(new mongoose.Types.ObjectId(createTeamDto.restaurant_id))
+      //  console.log(createTeamDto)
+      //  console.log(new mongoose.Types.ObjectId(createTeamDto.restaurant_id))
         createTeamDto.restaurant_id=new mongoose.Types.ObjectId(createTeamDto.restaurant_id);
         createTeamDto.vendor_id=new mongoose.Types.ObjectId(user_id)
         let existed=await this.teamModel.findOne({
