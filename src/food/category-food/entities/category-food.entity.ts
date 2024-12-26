@@ -12,3 +12,5 @@ export class CategoryFood extends Document {
 
 
 }
+
+export const CategoryFoodSchema = SchemaFactory.createForClass(CategoryFood);

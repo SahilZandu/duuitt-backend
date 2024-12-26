@@ -84,9 +84,11 @@ export class CreateTeamDto {
     @Type(() => Permissions)  
     permissions:Permissions
 
+    
+    @IsNotEmpty()
     @IsBoolean()
     @Transform(({ value }) => value === true)
-    active:boolean
+    is_active:boolean
       
 
 }

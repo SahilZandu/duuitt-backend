@@ -30,6 +30,6 @@ export class Team  extends Document{
     permissions:[{id:number, name:string, active:boolean}]
     
     @Prop({type:Boolean})
-    active?:boolean
+    is_active?:boolean
 }
 export const TeamSchema = SchemaFactory.createForClass(Team);

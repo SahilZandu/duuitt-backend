@@ -1,11 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { CreateCategoryFoodDto } from './dto/create-category-food.dto';
 import { UpdateCategoryFoodDto } from './dto/update-category-food.dto';
-
+import { InjectModel } from '@nestjs/mongoose';
+import {CategoryFood} from "./entities/category-food.entity"
+import mongoose,{Model} from "mongoose"
 @Injectable()
 export class CategoryFoodService {
-  create(createCategoryFoodDto: CreateCategoryFoodDto) {
-    return 'This action adds a new categoryFood';
+   constructor(@InjectModel('CategoryFood') private readonly categoryFoodModel:Model<CategoryFood>){
+
+   }
+  async create(createCategoryFoodDto: CreateCategoryFoodDto) {
+   
+//    createCategoryFoodDto.category_id
+   let data=new  this.categoryFoodModel({...createCategoryFoodDto})
+    return  await data.save()
   }
 
   findAll() {
