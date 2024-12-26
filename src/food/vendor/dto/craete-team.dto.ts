@@ -13,7 +13,7 @@ import {
     IsBoolean,
     Validate
   } from 'class-validator';
-  import { Type } from 'class-transformer';
+  import { Type ,Transform} from 'class-transformer';
   import { GlobalValidation } from 'src/common/validations/validations';
   class Permissions{
    
@@ -25,6 +25,7 @@ import {
      
     @IsNotEmpty()
     @IsBoolean()
+    @Transform(({ value }) => value === 'true')
     active:boolean
 
      @IsArray()
@@ -42,6 +43,7 @@ import {
     name:string
     
     @IsBoolean()
+    @Transform(({ value }) => value === 'true')
     active:boolean
 
   }
