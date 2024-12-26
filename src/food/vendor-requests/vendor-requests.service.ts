@@ -92,8 +92,15 @@ export class VendorRequestService {
   async update(body) {
 
     if(body.type=='profile_update'){
-      let pdto:any=new VendorProfileDto();
-      const dtoInstance= plainToInstance(pdto, "profile_update");
+      
+      this.vendorModel.findOneAndUpdate({
+        "_id":new mongoose.Types.ObjectId(body.vendor_id)
+      },{
+         $set:{...body}
+      },{
+        new:true
+      }) 
+      
 
      }
     else{

@@ -1,6 +1,8 @@
 import {Prop, Schema, SchemaFactory} from "@nestjs/mongoose"
 import mongoose, { Document } from "mongoose"
 @Schema({collection:"team-members",timestamps:true})
+
+
 export class Team  extends Document{
 
     @Prop({type:mongoose.Types.ObjectId})

@@ -38,6 +38,7 @@ import { MenuItemsModule } from './food/menu-items/menu-items.module';
 import { VendorRequestsModule } from './food/vendor-requests/vendorrequests.module';
 import { AdminModule } from './admin/admin.module';
 import {AdminSchema,Admin} from "./admin/entities/admin.entity"
+import { CategoryFoodModule } from './food/category-food/category-food.module';
 
 @Module({
   imports: [
@@ -94,6 +95,7 @@ import {AdminSchema,Admin} from "./admin/entities/admin.entity"
     MenuItemsModule,
     VendorRequestsModule,
     AdminModule,
+    CategoryFoodModule,
   
 
   ],

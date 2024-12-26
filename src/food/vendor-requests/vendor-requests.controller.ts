@@ -76,7 +76,6 @@ export class RequestsController {
   async update(@Body() body:any) {
     try{
       let dto:any=this.getDto(body.type)
-      console.log(dto);
       if(!dto){
         return {
           statusCode:400,
