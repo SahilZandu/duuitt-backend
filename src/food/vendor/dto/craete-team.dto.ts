@@ -20,8 +20,6 @@ import {
     @IsNumber()
     id:number
 
-    @IsNotEmpty()
-    name:string
      
     @IsNotEmpty()
     @IsBoolean()
@@ -41,7 +39,7 @@ import {
     // 'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
     // 'business_profile_update', 'settings', 'product_management']
     , { each: true, message: "Please provide correct permission"})
-    permission: string[];
+    name: string[];
   }
   class Roles{
     @IsNumber()
