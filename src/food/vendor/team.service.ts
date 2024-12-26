@@ -67,7 +67,7 @@ export class TeamService {
       return await this.teamModel.find({
          "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
          "vendor_id":new mongoose.Types.ObjectId(user_id)
-      }).exec();
+      }).sort({ createdAt: -1 }).exec();
      }
 
     async deleteTeamMember(body,user_id){
