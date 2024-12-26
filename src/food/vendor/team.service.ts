@@ -64,7 +64,7 @@ export class TeamService {
     }
 
     async allTeamMember(restaurant_id,user_id){
-      return await this.teamModel.findOne({
+      return await this.teamModel.find({
          "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
          "vendor_id":new mongoose.Types.ObjectId(user_id)
       }).exec();
