@@ -6,9 +6,43 @@ import {
     IsNumber,
     IsNotEmpty,
     IsArray,
-    IsIn
+    IsIn,
+    IsObject,
+    ArrayNotEmpty,
+    ValidateNested,
+    IsBoolean
   } from 'class-validator';
-  
+  import { Type } from 'class-transformer';
+  class Permissions{
+   
+    @IsNumber()
+    id:number
+
+    @IsNotEmpty()
+    name:string
+     
+    @IsNotEmpty()
+    @IsBoolean()
+    active:boolean
+
+  //   @IsArray()
+  //  // @ArrayNotEmpty()
+  //   @IsIn(['menu_management', 'store_online_offline', 'manage_team_members', 
+  //   'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
+  //   'business_profile_update', 'settings', 'product_management'], { each: true, message: "Permission must be either 'menu_management', 'store_online_offline', 'manage_team_members', 'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 'business_profile_update', 'settings', 'product_management'" })
+  //   permission: string[];
+  }
+  class Roles{
+    @IsNumber()
+    id:number
+
+    @IsNotEmpty()
+    name:string
+    
+    @IsBoolean()
+    active:boolean
+
+  }
 export class CreateTeamDto {
 
   @IsOptional()
@@ -31,15 +65,15 @@ export class CreateTeamDto {
     @IsEmail()
     email?: string;
 
-    @IsArray()
-    @IsIn(['admin','member'], { each: true })
-    roles:string[]
+    @IsObject()
+    @ValidateNested()
+    @Type(() => Roles)  
+    roles:Roles
 
-    @IsArray()
-    @IsIn(['all','menu_management', 'store_online_offline', 'manage_team_members', 
-    'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
-    'business_profile_update', 'settings', 'product_management'], { each: true })
-    permissions:string[]
+    @IsObject()
+    @ValidateNested()   // Ensures nested validation of the Address object
+    @Type(() => Permissions)  
+    permissions:Permissions
 
   
   

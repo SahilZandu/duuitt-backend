@@ -23,16 +23,11 @@ export class Team  extends Document{
     @Prop({type:Number})
     phone:number
 
-    @Prop({type:[String],enum:['admin','member']})
-    roles:string[]
+    @Prop({type:{id:Number,name:String,active:Boolean}})
+    roles:{id:Number,name:String,active:Boolean}
     
-    @Prop(
-        {type:[String],enum:['all','menu_management', 'store_online_offline', 'manage_team_members', 
-    'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
-    'business_profile_update', 'settings', 'product_management']
-      }
-     )
-    permissions:string[]
+    @Prop({type:{id:Number, name:String, active:Boolean}})
+    permissions:{id:number, name:string, active:boolean}
 
 }
 export const TeamSchema = SchemaFactory.createForClass(Team);
