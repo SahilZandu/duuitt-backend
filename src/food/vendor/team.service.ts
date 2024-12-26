@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose'; 
 import { Team } from './entities/team.schema';
 import mongoose,{ Model } from 'mongoose';
+import {role_with_permission} from "src/common/vendor-roles"
 @Injectable()
 export class TeamService {
     
@@ -75,6 +76,9 @@ export class TeamService {
         "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
         "vendor_id":new mongoose.Types.ObjectId(user_id)
       }).exec()
+    }
+    async rolesWithPermissionList(restaurant_id){
+      return role_with_permission;
     }
 
 }

@@ -27,12 +27,12 @@ import {
     @IsBoolean()
     active:boolean
 
-  //   @IsArray()
-  //  // @ArrayNotEmpty()
-  //   @IsIn(['menu_management', 'store_online_offline', 'manage_team_members', 
-  //   'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
-  //   'business_profile_update', 'settings', 'product_management'], { each: true, message: "Permission must be either 'menu_management', 'store_online_offline', 'manage_team_members', 'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 'business_profile_update', 'settings', 'product_management'" })
-  //   permission: string[];
+     @IsArray()
+     @ArrayNotEmpty()
+    @IsIn(['menu_management', 'store_online_offline', 'manage_team_members', 
+    'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
+    'business_profile_update', 'settings', 'product_management'], { each: true, message: "Permission must be either 'menu_management', 'store_online_offline', 'manage_team_members', 'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 'business_profile_update', 'settings', 'product_management'" })
+    permission: string[];
   }
   class Roles{
     @IsNumber()
@@ -71,6 +71,9 @@ export class CreateTeamDto {
     @ValidateNested()
     @Type(() => Roles)  
     roles:Roles
+
+
+
 
     @IsObject()
     @ValidateNested()   // Ensures nested validation of the Address object

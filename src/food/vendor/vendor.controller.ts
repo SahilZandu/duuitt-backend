@@ -19,7 +19,6 @@ import {GstnDetailDto} from "./dto/gstn-detail.dto"
 import {PanDetailDto} from "./dto/pan-detail.dto"
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import e from 'express';
 
 @Controller('vendor')
 export class VendorController {
@@ -649,6 +648,21 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       console.log(err);
       return _500_error
     }
+   }
+   @Post('role-with-permission-list')
+   async rolesWithPermissionList(@Body() body:{restaurant_id:any}){
+     try{
+       let data =await this.teamService.rolesWithPermissionList(body.restaurant_id)
+       return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Role with Permission ist fetched successfully"
+       }
+      }
+     catch(err){
+       return _500_error
+     }
    }
    @Public()
    @Post('send-otp')
