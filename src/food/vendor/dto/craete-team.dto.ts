@@ -79,14 +79,14 @@ export class CreateTeamDto {
     @Type(() => Roles)  
     roles:Roles
 
-
-
-
    @IsArray()
     @ValidateNested()   // Ensures nested validation of the Address object
     @Type(() => Permissions)  
     permissions:Permissions
 
-  
-  
+    @IsBoolean()
+    @Transform(({ value }) => value === true)
+    active:boolean
+      
+
 }

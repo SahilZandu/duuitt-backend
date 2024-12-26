@@ -28,6 +28,8 @@ export class Team  extends Document{
     
     @Prop({type:[{id:Number, name:String, active:Boolean}],_id:false})
     permissions:[{id:number, name:string, active:boolean}]
-
+    
+    @Prop({type:Boolean})
+    active?:boolean
 }
 export const TeamSchema = SchemaFactory.createForClass(Team);
