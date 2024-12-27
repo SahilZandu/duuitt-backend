@@ -19,8 +19,16 @@ export class CategoryFoodService {
       f_items.push(getObjectId(createCategoryFoodDto.food_item_id[i]))
     }
     createCategoryFoodDto.food_item_id=f_items
-   let data=new  this.categoryFoodModel({...createCategoryFoodDto})
-    return  await data.save()
+  return  await  this.categoryFoodModel.findOneAndUpdate({
+      "restaurant_id": createCategoryFoodDto.restaurant_id,
+      "category_id": createCategoryFoodDto.category_id
+    },{
+      ...createCategoryFoodDto
+    },{
+      new:true,
+      upsert:true
+    })
+
   }
 
   async findAll(restaurant_id) {
@@ -45,8 +53,8 @@ export class CategoryFoodService {
 
   }
 
-  update(id: number, updateCategoryFoodDto: UpdateCategoryFoodDto) {
-    return `This action updates a #${id} categoryFood`;
+  async update(updateCategoryFoodDto: UpdateCategoryFoodDto) {
+
   }
 
   remove(id: number) {

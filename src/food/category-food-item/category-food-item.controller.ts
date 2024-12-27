@@ -69,9 +69,9 @@ export class CategoryFoodController {
     }
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateCategoryFoodDto: UpdateCategoryFoodDto) {
-    return this.categoryFoodService.update(+id, updateCategoryFoodDto);
+  @Patch('/update')
+  update(@Body() updateCategoryFoodDto: UpdateCategoryFoodDto) {
+    return this.categoryFoodService.update( updateCategoryFoodDto);
   }
 
   @Delete(':id')
