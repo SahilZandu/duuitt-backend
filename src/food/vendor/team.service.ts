@@ -80,5 +80,15 @@ export class TeamService {
     async rolesWithPermissionList(restaurant_id){
       return role_with_permission;
     }
+    async activeInactiveTeamMember(team_member_id,status,vendor_id){
+      return await this.teamModel.findOneAndUpdate({
+       "_id":new mongoose.Types.ObjectId(team_member_id),
+       "vendor_id":new mongoose.Types.ObjectId(vendor_id)
+      },{
+         "status":status
+      },{
+        new:true
+      })
+    }
 
 }

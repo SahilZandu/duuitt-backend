@@ -664,6 +664,21 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
        return _500_error
      }
    }
+   @Post('active-inactie-team-member')
+   async activeInactiveTeamMember(@Body() body:{status:boolean,team_member_id:any},@Req() req:any){
+     try{
+       let data =await this.teamService.activeInactiveTeamMember(body.team_member_id,body.status,req.user.id);
+     return {
+       statusCode:200,
+       status:"success",
+       data:data,
+       message:"Update team member status"
+     }
+     }
+     catch(err){
+      return _500_error
+     }
+   }
    @Public()
    @Post('send-otp')
    async sendOpt(@Body() body:{email:string,phone:number}){
