@@ -59,7 +59,7 @@ export class CategoryFoodController {
       return {
         statusCode:200,
         status:"success",
-        data:data,
+        data:data && data[0]?data[0]:[],
         message:"Records fetched successfully"
      }
 

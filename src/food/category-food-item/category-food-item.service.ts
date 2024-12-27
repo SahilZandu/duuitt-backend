@@ -50,7 +50,7 @@ export class CategoryFoodService {
           "from":"fooditems",
           "localField":"food_item_id",
           "foreignField":"_id",
-          "as":"food-items"
+          "as":"fooditems"
         }
       }
     ]).exec()
