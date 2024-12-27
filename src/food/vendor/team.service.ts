@@ -83,7 +83,8 @@ export class TeamService {
       return role_with_permission;
     }
     async activeInactiveTeamMember(team_member_id,is_active,vendor_id){
-      
+    
+
       return await this.teamModel.findOneAndUpdate({
        "_id":getObjectId(team_member_id),
        "vendor_id":getObjectId(vendor_id)
@@ -91,7 +92,7 @@ export class TeamService {
           "is_active":is_active
       },{
         new:true
-      }).exec()
+      })
     }
 
 }

@@ -664,7 +664,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
        return _500_error
      }
    }
-   @Post('active-inactie-team-member')
+   @Post('active-inactive-team-member')
    async activeInactiveTeamMember(@Body() body:{is_active:boolean,team_member_id:any},@Req() req:any){
      try{
        let data =await this.teamService.activeInactiveTeamMember(body.team_member_id,body.is_active,req.user.id);
