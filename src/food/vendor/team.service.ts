@@ -3,6 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Team } from './entities/team.schema';
 import mongoose,{ Model } from 'mongoose';
 import {role_with_permission} from "src/common/vendor-roles"
+import { getObjectId } from 'src/common/utilities/500';
+
 @Injectable()
 export class TeamService {
     
@@ -80,15 +82,16 @@ export class TeamService {
     async rolesWithPermissionList(restaurant_id){
       return role_with_permission;
     }
-    async activeInactiveTeamMember(team_member_id,status,vendor_id){
+    async activeInactiveTeamMember(team_member_id,is_active,vendor_id){
+      
       return await this.teamModel.findOneAndUpdate({
-       "_id":new mongoose.Types.ObjectId(team_member_id),
-       "vendor_id":new mongoose.Types.ObjectId(vendor_id)
+       "_id":getObjectId(team_member_id),
+       "vendor_id":getObjectId(vendor_id)
       },{
-         "status":status
+          "is_active":is_active
       },{
         new:true
-      })
+      }).exec()
     }
 
 }

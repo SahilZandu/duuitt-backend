@@ -70,7 +70,7 @@ export class CategoryFoodController {
   }
 
   @Patch('/update')
-  update(@Body() updateCategoryFoodDto: UpdateCategoryFoodDto) {
+  update(@Body() updateCategoryFoodDto: CreateCategoryFoodDto) {
     return this.categoryFoodService.update( updateCategoryFoodDto);
   }
 

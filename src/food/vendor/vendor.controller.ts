@@ -19,6 +19,7 @@ import {GstnDetailDto} from "./dto/gstn-detail.dto"
 import {PanDetailDto} from "./dto/pan-detail.dto"
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { AnyARecord } from 'dns';
 
 @Controller('vendor')
 export class VendorController {
@@ -665,9 +666,9 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
      }
    }
    @Post('active-inactive-team-member')
-   async activeInactiveTeamMember(@Body() body:{status:boolean,team_member_id:any},@Req() req:any){
+   async activeInactiveTeamMember(@Body() body:{is_active:boolean,team_member_id:any,vendor_id:AnyARecord},@Req() req:any){
      try{
-       let data =await this.teamService.activeInactiveTeamMember(body.team_member_id,body.status,req.user.id);
+       let data =await this.teamService.activeInactiveTeamMember(body.team_member_id,body.is_active,body.vendor_id);
      return {
        statusCode:200,
        status:"success",
@@ -676,6 +677,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
      }
      }
      catch(err){
+      console.log(err)
       return _500_error
      }
    }
