@@ -15,9 +15,13 @@ export class CategoryFoodService {
    createCategoryFoodDto.restaurant_id=getObjectId(createCategoryFoodDto.restaurant_id)
    createCategoryFoodDto.category_id=getObjectId(createCategoryFoodDto.category_id)
    let f_items=[]; 
-   for(let i=0;i< createCategoryFoodDto.food_item_id.length;i++){
-      f_items.push(getObjectId(createCategoryFoodDto.food_item_id[i]))
-    }
+   
+   if(createCategoryFoodDto.food_item_id.length>0){
+    for(let i=0;i<createCategoryFoodDto.food_item_id.length;i++){
+      f_items.push(getObjectId(createCategoryFoodDto.food_item_id[i]._id.toString()))
+    } 
+  }
+   
     createCategoryFoodDto.food_item_id=f_items
   return  await  this.categoryFoodModel.findOneAndUpdate({
       "restaurant_id": createCategoryFoodDto.restaurant_id,
