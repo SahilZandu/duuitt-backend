@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { CategoryFoodService } from './category-food.service';
-import { CategoryFoodController } from './category-food.controller';
+import { CategoryFoodService } from './category-food-item.service';
+import { CategoryFoodController } from './category-food-item.controller';
 import { MongooseModule } from '@nestjs/mongoose';
-import {CategoryFood,CategoryFoodSchema} from "./entities/category-food.entity"
+import {CategoryFood,CategoryFoodSchema} from "./entities/category-food-item.entity"
 @Module({
   imports: [
     MongooseModule.forFeature([

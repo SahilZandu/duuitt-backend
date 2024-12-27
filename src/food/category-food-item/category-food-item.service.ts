@@ -1,0 +1,55 @@
+import { Injectable } from '@nestjs/common';
+import { CreateCategoryFoodDto } from './dto/create-category-food-item.dto';
+import { UpdateCategoryFoodDto } from './dto/update-category-food-item.dto';
+import { InjectModel } from '@nestjs/mongoose';
+import {CategoryFood} from "./entities/category-food-item.entity"
+import mongoose,{Model} from "mongoose"
+import { getObjectId } from 'src/common/utilities/500';
+@Injectable()
+export class CategoryFoodService {
+   constructor(@InjectModel('CategoryFood') private readonly categoryFoodModel:Model<CategoryFood>){
+
+   }
+  async create(createCategoryFoodDto: CreateCategoryFoodDto) {
+   
+   createCategoryFoodDto.restaurant_id=getObjectId(createCategoryFoodDto.restaurant_id)
+   createCategoryFoodDto.category_id=getObjectId(createCategoryFoodDto.category_id)
+   let f_items=[]; 
+   for(let i=0;i< createCategoryFoodDto.food_item_id.length;i++){
+      f_items.push(getObjectId(createCategoryFoodDto.food_item_id[i]))
+    }
+    createCategoryFoodDto.food_item_id=f_items
+   let data=new  this.categoryFoodModel({...createCategoryFoodDto})
+    return  await data.save()
+  }
+
+  async findAll(restaurant_id) {
+  }
+
+  async findOne(restaurant_id,category_id) {
+    return await this.categoryFoodModel.aggregate([
+      {
+        $match:{
+          "restaurant_id":getObjectId(restaurant_id),
+          "category_id":getObjectId(category_id)
+        }
+      },{
+        $lookup:{
+          "from":"fooditems",
+          "localField":"food_item_id",
+          "foreignField":"_id",
+          "as":"food-items"
+        }
+      }
+    ]).exec()
+
+  }
+
+  update(id: number, updateCategoryFoodDto: UpdateCategoryFoodDto) {
+    return `This action updates a #${id} categoryFood`;
+  }
+
+  remove(id: number) {
+    return `This action removes a #${id} categoryFood`;
+  }
+}
