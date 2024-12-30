@@ -413,9 +413,9 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
            case 'fssai_detail':
             uploadPath = `./public/uploads/vendor/${request.user.id}/documents/fssai/`
             break;
-           case 'bank_detail':
-            uploadPath = `./public/uploads/vendor/${request.user.id}/documents/bank/`
-           break;
+          //  case 'bank_detail':
+          //   uploadPath = `./public/uploads/vendor/${request.user.id}/documents/bank/`
+          //  break;
             case 'gstn_detail':
             uploadPath = `./public/uploads/vendor/${request.user.id}/documents/gstn/` 
             break;
