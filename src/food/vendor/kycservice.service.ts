@@ -12,11 +12,12 @@ export class KycService {
 ){}
     async updateKycDocumentDetail(updateKycDto,user_id,key,restaurant_id){
      
-      return updateKycDto
+      //return updateKycDto
       if (typeof updateKycDto === 'string') {
         updateKycDto = { value: updateKycDto }; // Convert string to an object with a 'value' key (or another key as needed)
       }
       try{
+           return await this.vendorModel.findOne({"_id":new mongoose.Types.ObjectId(user_id)})
         let data=  await this.vendorModel.findOneAndUpdate({
           "_id":new mongoose.Types.ObjectId(user_id)
         },{
