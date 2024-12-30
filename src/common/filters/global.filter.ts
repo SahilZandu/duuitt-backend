@@ -19,7 +19,7 @@ export class GlobalFilter<T> implements ExceptionFilter {
       response.json({
         statusCode:exception.getStatus() || 500,
         message: message|| 'Something went wrong',
-        data:null,
+        data:res,
         status:'faliure'
      }); 
     }
