@@ -521,12 +521,14 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       let oWithKey:any='';
       oWithKey= { [key]: data[key]  };
       if(file){
-        oWithKey.image=file[0].path
+
+        oWithKey.image=file.path
       }
       const dtoInstance= plainToInstance(dto, oWithKey);
       const errors = await validate(dtoInstance);
       if(errors && errors.length>0){
-         const firstConstraintKey =errors[0]&& errors[0].children[0].constraints?errors[0].children[0].constraints:''; 
+
+         const firstConstraintKey =errors[0]&& errors[0].constraints?errors[0].constraints:''; 
           let key=Object.keys(firstConstraintKey)[0];
          return {
           statusCode:400,
@@ -544,6 +546,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       }
     }
     catch(err){
+       console.log(err);
       return _500_error
     }
 
