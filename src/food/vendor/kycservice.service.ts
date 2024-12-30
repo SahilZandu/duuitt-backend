@@ -15,23 +15,29 @@ export class KycService {
       if (typeof updateKycDto === 'string') {
         updateKycDto = { value: updateKycDto }; // Convert string to an object with a 'value' key (or another key as needed)
       }
-    let data=  await this.vendorModel.findOneAndUpdate({
-        "_id":new mongoose.Types.ObjectId(user_id)
-      },{
-         ...updateKycDto
-      },{
-        new:true
-      })
+      try{
+        let data=  await this.vendorModel.findOneAndUpdate({
+          "_id":new mongoose.Types.ObjectId(user_id)
+        },{
+           ...updateKycDto
+        },{
+          new:true
+        })
+  
+        let d=new this.vendorRequestModel({
+          "reference_id":new mongoose.Types.ObjectId(data._id.toString()),
+          "vendor_id":new mongoose.Types.ObjectId(user_id),
+          "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
+          "type":key,
+          "status":"pending"
+        })
+        await d.save();
+        return data
+      }
+      catch(err){
+        return err
+      }
 
-      let d=new this.vendorRequestModel({
-        "reference_id":new mongoose.Types.ObjectId(data._id.toString()),
-        "vendor_id":new mongoose.Types.ObjectId(user_id),
-        "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
-        "type":key,
-        "status":"pending"
-      })
-      await d.save();
-      return data
     }
 
 }

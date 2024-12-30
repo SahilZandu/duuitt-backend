@@ -523,7 +523,6 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       
       oWithKey[key]=JSON.parse(oWithKey[key])
       if(file){
-        console.log("yes");
         oWithKey[key].image=file.path
       }
       // console.log(oWithKey);
