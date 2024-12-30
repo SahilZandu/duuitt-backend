@@ -12,6 +12,7 @@ export class KycService {
 ){}
     async updateKycDocumentDetail(updateKycDto,user_id,key,restaurant_id){
      
+      return updateKycDto
       if (typeof updateKycDto === 'string') {
         updateKycDto = { value: updateKycDto }; // Convert string to an object with a 'value' key (or another key as needed)
       }
