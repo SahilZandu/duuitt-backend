@@ -22,6 +22,7 @@ export class KycService {
       },{
         new:true
       })
+
       let d=new this.vendorRequestModel({
         "reference_id":new mongoose.Types.ObjectId(data._id.toString()),
         "vendor_id":new mongoose.Types.ObjectId(user_id),

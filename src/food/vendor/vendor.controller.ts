@@ -524,11 +524,11 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
 
         oWithKey.image=file.path
       }
+      oWithKey[key]=JSON.parse(oWithKey[key])
       const dtoInstance= plainToInstance(dto, oWithKey);
       const errors = await validate(dtoInstance);
       if(errors && errors.length>0){
-
-         const firstConstraintKey =errors[0]&& errors[0].constraints?errors[0].constraints:''; 
+         const firstConstraintKey =errors[0]&& errors[0].children[0].constraints?errors[0].children[0].constraints:''; 
           let key=Object.keys(firstConstraintKey)[0];
          return {
           statusCode:400,
