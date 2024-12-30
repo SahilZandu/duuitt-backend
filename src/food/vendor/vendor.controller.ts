@@ -520,11 +520,14 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
        }
       let oWithKey:any='';
       oWithKey= { [key]: data[key]  };
-      if(file){
-
-        oWithKey.image=file.path
-      }
+      
       oWithKey[key]=JSON.parse(oWithKey[key])
+      if(file){
+        console.log("yes");
+        oWithKey[key].image=file.path
+      }
+      // console.log(oWithKey);
+
       const dtoInstance= plainToInstance(dto, oWithKey);
       const errors = await validate(dtoInstance);
       if(errors && errors.length>0){
