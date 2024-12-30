@@ -410,16 +410,16 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
           const { key, ...data } = request.body;
           var uploadPath = '';
           switch(key){
-           case 'fssai_update':
+           case 'fssai_detail':
             uploadPath = `./public/uploads/vendor/${request.user.id}/documents/fssai/`
             break;
-           case 'bank_update':
+           case 'bank_detail':
             uploadPath = `./public/uploads/vendor/${request.user.id}/documents/bank/`
            break;
-            case 'gstn_update':
+            case 'gstn_detail':
             uploadPath = `./public/uploads/vendor/${request.user.id}/documents/gstn/` 
             break;
-           case 'pan_update':
+           case 'pan_detail':
             uploadPath = `./public/uploads/vendor/${request.user.id}/documents/pan/`
             break;
             default:

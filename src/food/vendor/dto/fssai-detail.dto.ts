@@ -1,4 +1,4 @@
-import {IsNotEmpty,IsBoolean,ValidateNested,Validate} from 'class-validator';
+import {IsNotEmpty,IsBoolean,IsEnum,ValidateNested,Validate} from 'class-validator';
 import{Transform,Type} from "class-transformer"
 import { GlobalValidation } from 'src/common/validations/validations';
 
@@ -13,10 +13,8 @@ import { GlobalValidation } from 'src/common/validations/validations';
   @IsNotEmpty()
   image: string;
 
-  @IsNotEmpty()
-  @Transform(({ value }) => value === 'true')
-  @IsBoolean()
-  completed: boolean;
+  @IsEnum(['approved','pending','declined'])
+  status:string
  }
 
 export class FssaiDetailDto  {

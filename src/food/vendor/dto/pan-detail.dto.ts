@@ -1,4 +1,4 @@
-import {IsBoolean, IsNotEmpty,ValidateNested,Validate} from 'class-validator';
+import {IsBoolean, IsNotEmpty,IsEnum,ValidateNested,Validate} from 'class-validator';
 import { Type,Transform } from 'class-transformer';
 import { GlobalValidation } from 'src/common/validations/validations';
 class PanDto{
@@ -10,10 +10,8 @@ class PanDto{
     @IsNotEmpty()
     image:string
 
-    @IsNotEmpty()
-    @IsBoolean()
-    @Transform(({ value }) => value === 'true')
-    completed:boolean
+    @IsEnum(['approved','pending','declined'])
+    status:string
     
 }
 export class PanDetailDto  {

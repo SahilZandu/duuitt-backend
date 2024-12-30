@@ -46,22 +46,22 @@ export class Vendor  extends Document{
     @Prop({type:String,default:null})
     profile_pic?:string
   
-    @Prop({type:{bank_name:String,account_number:String,ifsc_code:String, completed:Boolean},
-            default:{bank_name:"",account_number:"",ifsc_code:"", completed:false},_id: false
+    @Prop({type:{bank_name:String,account_number:String,ifsc_code:String, status:String},
+            default:{bank_name:"",account_number:"",ifsc_code:"", status:"pending"},_id: false
     })
-    bank_detail?:{bank_name:string,account_number:string,ifsc_code:string,completed:boolean}
+    bank_detail?:{bank_name:string,account_number:string,ifsc_code:string,status:string}
 
-    @Prop({type:{account_number:String,expiration_date:String,image:String,completed:Boolean},
-          default:{account_number:"",expiration_date:"",image:"",completed:false},_id: false})
-    fssai_detail?:{account_number:string,expiration_date:string,image:string,completed:Boolean}
+    @Prop({type:{account_number:String,expiration_date:String,image:String,status:String},
+          default:{account_number:"",expiration_date:"",image:"",status:"pending"},_id: false})
+    fssai_detail?:{account_number:string,expiration_date:string,image:string,status:string}
     
-    @Prop({type:{gstn_number:String,expiration_date:String,image:String,completed:Boolean},
-      default:{gstn_number:"",expiration_date:"",image:"",completed:false},_id:false})
-    gstn_detail?:{gstn_number:"",expiration_date:string,image:string,completed:boolean}
+    @Prop({type:{gstn_number:String,expiration_date:String,image:String,status:String},
+      default:{gstn_number:"",expiration_date:"",image:"",status:"pending"},_id:false})
+    gstn_detail?:{gstn_number:"",expiration_date:string,image:string,status:string}
       
-    @Prop({type:{pan_number:String,image:String,completed:Boolean},
-      default:{pan_number:"",image:"",completed:false},_id: false})
-    pan_detail?:{pan_number:string,image:string,completed:boolean}  
+    @Prop({type:{pan_number:String,image:String,status:String},
+      default:{pan_number:"",image:"",status:"pending"},_id: false})
+    pan_detail?:{pan_number:string,image:string,status:string}  
 
     @Prop({type:Boolean, default:false})
     is_kyc_completed:boolean
