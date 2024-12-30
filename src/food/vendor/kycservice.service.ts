@@ -17,7 +17,7 @@ export class KycService {
         updateKycDto = { value: updateKycDto }; // Convert string to an object with a 'value' key (or another key as needed)
       }
       try{
-           return await this.vendorModel.findOne({"_id":new mongoose.Types.ObjectId(user_id)})
+      //return await this.vendorModel.findOne({"_id":new mongoose.Types.ObjectId(user_id)})
         let data=  await this.vendorModel.findOneAndUpdate({
           "_id":new mongoose.Types.ObjectId(user_id)
         },{
@@ -34,7 +34,7 @@ export class KycService {
           "status":"pending"
         })
         await d.save();
-        return updateKycDto//data
+        return data
       }
       catch(err){
         return err
