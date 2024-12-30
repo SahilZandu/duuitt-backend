@@ -45,5 +45,7 @@ import { IsNotEmpty,Validate} from "class-validator";
     @IsNotEmpty()
     @Validate(GlobalValidation,['IsTimeString'],{"message":"Time format should be mi:ss"})
     minimum_order_preparation_time:string
+    
+
 }
 export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);

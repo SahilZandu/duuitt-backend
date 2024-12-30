@@ -520,6 +520,9 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
        }
       let oWithKey:any='';
       oWithKey= { [key]: data[key]  };
+      if(file){
+        oWithKey.image=file[0].path
+      }
       const dtoInstance= plainToInstance(dto, oWithKey);
       const errors = await validate(dtoInstance);
       if(errors && errors.length>0){
