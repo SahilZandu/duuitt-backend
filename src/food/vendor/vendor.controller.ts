@@ -550,7 +550,12 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
     }
     catch(err){
        console.log(err);
-      return _500_error
+      return {
+         statusCode:500,
+         data:err,
+         status:"faliure",
+         message:""
+      }
     }
 
 
