@@ -32,7 +32,7 @@ export class KycService {
           "status":"pending"
         })
         await d.save();
-        return data
+        return updateKycDto//data
       }
       catch(err){
         return err
