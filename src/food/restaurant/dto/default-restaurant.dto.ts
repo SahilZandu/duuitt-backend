@@ -37,7 +37,7 @@ export class DefaultRestaurantDto {
 
 
   @IsOptional()
-  images: [string];
+  assets: [string];
 
   @IsOptional()
   minimum_order_preparation_time: string="10";

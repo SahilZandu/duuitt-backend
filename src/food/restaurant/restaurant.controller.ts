@@ -4,7 +4,7 @@ import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
 import{DefaultRestaurantDto} from "./dto/default-restaurant.dto"
 import { _500_error } from 'src/common/utilities/500';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor,FileFieldsInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import fs ,{ existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
@@ -116,7 +116,7 @@ export class RestaurantController {
 
   @Post('update')
   @UseInterceptors(
-    FileInterceptor('files', {
+    FileFieldsInterceptor([{ name: 'files', maxCount: 10 },{ name: 'banner', maxCount: 1 }], {
       storage: diskStorage({
         destination: (req:any, file, callback) => {
           const uploadPath = './public/uploads/restaurants/'+req.user.id+'/assets';
@@ -147,17 +147,29 @@ export class RestaurantController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async update(@UploadedFile() file: Express.Multer.File,@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
+  async update(@UploadedFile() files: { files?: Express.Multer.File[], banner?: Express.Multer.File[] },@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
       try{
 
-    
-        if(file && updateRestaurantDto.images) {
-         
-          updateRestaurantDto.images.push(file.path);
+        if (files && updateRestaurantDto.assets) {
+          files.files.forEach(file => {
+            updateRestaurantDto.assets.push(file.path);
+          });
         }
+        if (files.banner && files.banner.length > 0) {
+          const bannerFile = files.banner[0]; // Get the first banner file
+          updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
+        }
+  
       let data =await  this.restaurantService.update(updateRestaurantDto,req.user.id);
       if(data=='ALREADY_EXIST'){
-        fs.unlink(file.path, (err) => {});
+        if (files.files) {
+          files.files.forEach(file => {
+            fs.unlink(file.path, (err) => {});
+          });
+        }
+        if (files.banner) {
+          fs.unlink(files.banner[0].path, (err) => {});
+        }
         return {
           statusCode:400,
           data:data,
@@ -173,7 +185,14 @@ export class RestaurantController {
       }  
     }
       catch(err){
-        fs.unlink(file.path, (err) => {});
+        if (files.files) {
+          files.files.forEach(file => {
+            fs.unlink(file.path, (err) => {});
+          });
+        }
+        if (files.banner) {
+          fs.unlink(files.banner[0].path, (err) => {});
+        }
         return _500_error
       }
   }

@@ -40,7 +40,10 @@ export class CreateRestaurantDto {
 
 
   @IsOptional()
-  images: string[];
+  assets: string[];
+
+  @IsOptional()
+  banner:string
 
 
   @IsBoolean()

@@ -46,9 +46,12 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
     @Validate(GlobalValidation,['IsTimeString'],{"message":"Time format should be mi:ss"})
     minimum_order_preparation_time:string
 
-    
+
     @Prop({type:[String]})
     images:string[]
+
+    @Prop({type:String})
+    banner:string
 
     @Prop({
         type: Object,
