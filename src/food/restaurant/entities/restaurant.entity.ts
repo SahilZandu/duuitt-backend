@@ -1,7 +1,7 @@
 import mongoose,{ Document } from "mongoose";
 import {Prop, Schema, SchemaFactory} from "@nestjs/mongoose"
 import { GlobalValidation } from "src/common/validations/validations";
-import { IsNotEmpty,Validate} from "class-validator";
+import { IsNotEmpty,IsOptional,Validate} from "class-validator";
 @Schema({"collection":"restaurants",timestamps:true})
  export class Restaurant extends Document {
 
@@ -45,6 +45,28 @@ import { IsNotEmpty,Validate} from "class-validator";
     @IsNotEmpty()
     @Validate(GlobalValidation,['IsTimeString'],{"message":"Time format should be mi:ss"})
     minimum_order_preparation_time:string
+
+    
+    @Prop({type:[String]})
+    images:string[]
+
+    @Prop({
+        type: Object,
+      })
+      timings: {
+        is_all_day: boolean;  // Flag indicating if the schedule is for all days or specific days
+        all_days: { from: string, to: string }[];  // Time slots for all days
+        specified: {
+          monday: { from: string, to: string }[];
+          tuesday: { from: string, to: string }[];
+          wednesday: { from: string, to: string }[];
+          thursday: { from: string, to: string }[];
+          friday: { from: string, to: string }[];
+          saturday: { from: string, to: string }[];
+          sunday: { from: string, to: string }[];
+        };  // Specific time slots for each day
+      };
+    
     
 
 }

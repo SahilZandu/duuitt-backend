@@ -16,8 +16,6 @@ export class KycService {
       if (typeof updateKycDto === 'string') {
         updateKycDto = { value: updateKycDto }; // Convert string to an object with a 'value' key (or another key as needed)
       }
-      try{
-      //return await this.vendorModel.findOne({"_id":new mongoose.Types.ObjectId(user_id)})
         let data=  await this.vendorModel.findOneAndUpdate({
           "_id":new mongoose.Types.ObjectId(user_id)
         },{
@@ -35,10 +33,7 @@ export class KycService {
         })
         await d.save();
         return data
-      }
-      catch(err){
-        return err
-      }
+      
 
     }
 

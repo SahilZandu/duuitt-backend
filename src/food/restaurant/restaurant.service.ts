@@ -4,6 +4,7 @@ import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
 import { Restaurant } from './entities/restaurant.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{Model} from "mongoose"
+import { getObjectId } from 'src/common/utilities/500';
 @Injectable()
 export class RestaurantService {
 
@@ -44,8 +45,17 @@ export class RestaurantService {
   async findOne(restaurant_id) {
      return await  this.restaurantModel.findOne({"_id":new mongoose.Types.ObjectId(restaurant_id)}).exec()
   }
-  update(id: number, updateRestaurantDto: UpdateRestaurantDto) {
-    return `This action updates a #${id} restaurant`;
+ async  update(updateRestaurantDto: UpdateRestaurantDto,user_id) {
+
+   return await this.restaurantModel.findOneAndUpdate({
+    "_id":getObjectId(updateRestaurantDto.restaurant_id),
+    "vendor_id":getObjectId(updateRestaurantDto.vendor_id)
+   },{
+    ...updateRestaurantDto
+   },{
+    new:true
+   });
+
   }
 
   remove(id: number) {

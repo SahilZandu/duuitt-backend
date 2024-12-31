@@ -38,11 +38,30 @@ export class CreateRestaurantDto {
   @IsNumber()
   minimum_order_value: number;
 
+  @IsOptional()
+  images?:[string]
+
+
   @IsBoolean()
   is_online: boolean;
 
   @IsNotEmpty()
   @Validate(GlobalValidation, ['IsTimeString'], { message: 'Time format should be mi:ss' })
   minimum_order_preparation_time: string;
+
+  @IsOptional()
+    timings?: {
+        is_all_day: boolean;
+        all_days?: { from: string; to: string }[];
+        specified?: {
+            monday?: { from: string; to: string }[];
+            tuesday?: { from: string; to: string }[];
+            wednesday?: { from: string; to: string }[];
+            thursday?: { from: string; to: string }[];
+            friday?: { from: string; to: string }[];
+            saturday?: { from: string; to: string }[];
+            sunday?: { from: string; to: string }[];
+        };
+    };
 
 }

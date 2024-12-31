@@ -38,4 +38,19 @@ export class DefaultRestaurantDto {
   @IsOptional()
   minimum_order_preparation_time: string="10";
 
+  @IsOptional()
+    timings?: {
+        is_all_day: boolean;
+        all_days?: { from: string; to: string }[];
+        specified?: {
+            monday?: { from: string; to: string }[];
+            tuesday?: { from: string; to: string }[];
+            wednesday?: { from: string; to: string }[];
+            thursday?: { from: string; to: string }[];
+            friday?: { from: string; to: string }[];
+            saturday?: { from: string; to: string }[];
+            sunday?: { from: string; to: string }[];
+        };
+    };
+
 }
