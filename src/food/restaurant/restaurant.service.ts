@@ -56,9 +56,9 @@ export class RestaurantService {
       ]
     }
   }).exec();
-  if(data){
-    return "ALREADY_EXIST"
-  }
+  // if(data){
+  //  // return "ALREADY_EXIST"
+  // }
    return await this.restaurantModel.findOneAndUpdate({
     "_id":getObjectId(updateRestaurantDto.restaurant_id),
     "vendor_id":getObjectId(user_id)

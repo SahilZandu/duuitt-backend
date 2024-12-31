@@ -155,28 +155,29 @@ export class RestaurantController {
             updateRestaurantDto.assets.push(file.path);
           });
         }
-        if (files.banner && files.banner.length > 0) {
+         console.log(updateRestaurantDto)
+        if (files && files.banner && files.banner.length > 0) {
           const bannerFile = files.banner[0]; // Get the first banner file
           updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
         }
   
       let data =await  this.restaurantService.update(updateRestaurantDto,req.user.id);
-      if(data=='ALREADY_EXIST'){
-        if (files.files) {
-          files.files.forEach(file => {
-            fs.unlink(file.path, (err) => {});
-          });
-        }
-        if (files.banner) {
-          fs.unlink(files.banner[0].path, (err) => {});
-        }
-        return {
-          statusCode:400,
-          data:data,
-          status:"success",
-          message:"Name/phone/email already exists"
-      }        
-       }
+      // if(data=='ALREADY_EXIST'){
+      //   if (files && files.files) {
+      //     files.files.forEach(file => {
+      //       fs.unlink(file.path, (err) => {});
+      //     });
+      //   }
+      //   if (files && files.banner) {
+      //     fs.unlink(files.banner[0].path, (err) => {});
+      //   }
+      //   return {
+      //     statusCode:400,
+      //     data:data,
+      //     status:"success",
+      //     message:"Name/phone/email already exists"
+      // }        
+      //  }
       return {
          statusCode:200,
          status:"success",
@@ -185,14 +186,15 @@ export class RestaurantController {
       }  
     }
       catch(err){
-        if (files.files) {
+        if (files && files.files) {
           files.files.forEach(file => {
             fs.unlink(file.path, (err) => {});
           });
         }
-        if (files.banner) {
+        if (files && files.banner) {
           fs.unlink(files.banner[0].path, (err) => {});
         }
+         console.log(err);
         return _500_error
       }
   }
