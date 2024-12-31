@@ -19,7 +19,7 @@ export class CreateRestaurantDto {
   address: string;
 
   @IsNotEmpty()
-  @IsNumber()
+  @Validate(GlobalValidation,['IsNumber'])
   phone: number;
 
   @IsNotEmpty()
