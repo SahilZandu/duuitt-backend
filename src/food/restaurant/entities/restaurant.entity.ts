@@ -48,7 +48,7 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
 
 
     @Prop({type:[String]})
-    images:string[]
+    assets:string[]
 
     @Prop({type:String})
     banner:string
