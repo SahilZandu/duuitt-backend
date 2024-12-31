@@ -35,6 +35,10 @@ export class DefaultRestaurantDto {
   is_online: boolean=true;
 
 
+
+  @IsOptional()
+  images: [string];
+
   @IsOptional()
   minimum_order_preparation_time: string="10";
 

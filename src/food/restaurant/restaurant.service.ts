@@ -47,6 +47,18 @@ export class RestaurantService {
   }
  async  update(updateRestaurantDto: UpdateRestaurantDto,user_id) {
 
+  updateRestaurantDto.vendor_id=new mongoose.Types.ObjectId(user_id)
+  let data=await this.restaurantModel.findOne({
+    $expr:{
+      $or:[{name:updateRestaurantDto.name},
+           {phone:updateRestaurantDto.phone},
+           {email:updateRestaurantDto.email}
+      ]
+    }
+  }).exec();
+  if(data){
+    return "ALREADY_EXIST"
+  }
    return await this.restaurantModel.findOneAndUpdate({
     "_id":getObjectId(updateRestaurantDto.restaurant_id),
     "vendor_id":getObjectId(user_id)

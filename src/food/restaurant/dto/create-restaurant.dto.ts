@@ -38,8 +38,9 @@ export class CreateRestaurantDto {
   @IsNumber()
   minimum_order_value: number;
 
+
   @IsOptional()
-  images?:[string]
+  images: string[];
 
 
   @IsBoolean()

@@ -2,11 +2,13 @@ import { UploadedFile,Controller, Get, Post, Body, Patch, Param, Delete,Req,UseI
 import { RestaurantService } from './restaurant.service';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
+import{DefaultRestaurantDto} from "./dto/default-restaurant.dto"
 import { _500_error } from 'src/common/utilities/500';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import { existsSync, mkdirSync } from 'fs';
+import fs ,{ existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
+
 @Controller('restaurant')
 export class RestaurantController {
   constructor(private readonly restaurantService: RestaurantService) {}
@@ -114,10 +116,11 @@ export class RestaurantController {
 
   @Post('update')
   @UseInterceptors(
-    FileInterceptor('profile_pic', {
+    FileInterceptor('files', {
       storage: diskStorage({
         destination: (req:any, file, callback) => {
           const uploadPath = './public/uploads/restaurants/'+req.user.id+'/assets';
+           console.log(uploadPath);
           if (!existsSync(uploadPath)) {
             mkdirSync(uploadPath, { recursive: true });
           }
@@ -146,10 +149,22 @@ export class RestaurantController {
   )
   async update(@UploadedFile() file: Express.Multer.File,@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
       try{
-        if(file) {
+
+    
+        if(file && updateRestaurantDto.images) {
+         
           updateRestaurantDto.images.push(file.path);
         }
       let data =await  this.restaurantService.update(updateRestaurantDto,req.user.id);
+      if(data=='ALREADY_EXIST'){
+        fs.unlink(file.path, (err) => {});
+        return {
+          statusCode:400,
+          data:data,
+          status:"success",
+          message:"Name/phone/email already exists"
+      }        
+       }
       return {
          statusCode:200,
          status:"success",
@@ -158,6 +173,7 @@ export class RestaurantController {
       }  
     }
       catch(err){
+        fs.unlink(file.path, (err) => {});
         return _500_error
       }
   }
