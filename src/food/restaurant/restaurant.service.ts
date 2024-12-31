@@ -49,7 +49,7 @@ export class RestaurantService {
 
    return await this.restaurantModel.findOneAndUpdate({
     "_id":getObjectId(updateRestaurantDto.restaurant_id),
-    "vendor_id":getObjectId(updateRestaurantDto.vendor_id)
+    "vendor_id":getObjectId(user_id)
    },{
     ...updateRestaurantDto
    },{
