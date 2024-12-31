@@ -130,6 +130,7 @@ export class VendorService {
      let user= await this.authService.login(request)
       
      user.access_token=request.user.token
+     user.restaurant=restaurant;
        return user;
     }
    
