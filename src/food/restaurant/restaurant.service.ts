@@ -47,8 +47,7 @@ export class RestaurantService {
   }
  async  update(updateRestaurantDto: UpdateRestaurantDto,user_id) {
   updateRestaurantDto.vendor_id=new mongoose.Types.ObjectId(user_id)
-  let data = await this.restaurantModel
-  .findOne({
+  let data = await this.restaurantModel.findOne({
     $and: [
       {
         $or: [
@@ -78,4 +77,54 @@ export class RestaurantService {
   remove(id: number) {
     return `This action removes a #${id} restaurant`;
   }
+  async updateRestaurantTimings(restaurantId: string, newTimings: any) {
+    // Fetch the existing restaurant timings
+    const restaurant = await this.restaurantModel.findById(getObjectId(restaurantId)).exec();
+
+    if (!restaurant) {
+        throw new Error('Restaurant not found');
+    }
+    if (newTimings.is_all_day) {
+        if (this.doTimeSlotsOverlap(restaurant.timings.all_days, newTimings.all_days)) {
+             
+              return "OVERLAP_FOUND";
+          //            throw new Error('New all-day timings overlap with existing timings');
+        }
+    } else {
+        // Check against specified days
+        for (const day of Object.keys(newTimings.specified)) {
+            const newSlots = newTimings.specified[day];
+            const existingSlots = restaurant.timings.specified[day] || [];
+            if (this.doTimeSlotsOverlap(existingSlots, newSlots)) {
+              return "OVERLAP_FOUND";
+            }
+        }
+    }
+    restaurant.timings = newTimings;
+   return  await restaurant.save();
+
+
+}
+  doTimeSlotsOverlap(existingSlots: { open_times: string, close_time: string }[], newSlots: { open_times: string, close_time: string }[]): boolean {
+    console.log(existingSlots,newSlots)
+    for (const newSlot of newSlots) {
+      for (const existingSlot of existingSlots) {
+          const newStart = new Date(`1970-01-01T${newSlot.open_times}:00Z`);  // Adding "Z" for UTC time
+          const newEnd = new Date(`1970-01-01T${newSlot.close_time}:00Z`);
+          const existingStart = new Date(`1970-01-01T${existingSlot.open_times}:00Z`);
+          const existingEnd = new Date(`1970-01-01T${existingSlot.close_time}:00Z`);
+          
+          console.log(newStart.getTime(), newEnd.getTime(), existingStart.getTime(), existingEnd.getTime());
+          
+          if(newStart.getTime()==existingStart.getTime() && newEnd.getTime()==existingEnd.getTime() ){
+              return false
+          }
+          if(newStart.getTime() < existingEnd.getTime() && newEnd.getTime() > existingStart.getTime()) {
+            console.log("Overlap found!");
+            return true; // Overlap found
+        }
+      }
+  }
+    return false; // No overlap
+}
 }

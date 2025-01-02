@@ -199,6 +199,42 @@ export class RestaurantController {
         return _500_error
       }
   }
+@Post('update-restaurant-timings')
+async updateRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto){
+
+  try{
+    if(!updateRestaurantDto.timings){
+       return {
+         sttausCode:400,
+         status:"success",
+         data:null,
+         message:"Restaurant timings required"
+       }
+    }
+ 
+    let data=await this.restaurantService.updateRestaurantTimings(updateRestaurantDto.restaurant_id,updateRestaurantDto.timings);
+     if(data=='OVERLAP_FOUND'){
+      return {
+        sttausCode:400,
+        status:"success",
+        data:null,
+        message:"Restaurant timings overlaped"
+      }
+     }
+    return {
+      statusCode:200,
+      data:data,
+      status:"success",
+      message:"Restaurant updated successfully"
+   }
+  }
+  catch(err){
+    console.log(err)
+   return _500_error
+  }
+
+
+}
 
   @Delete(':id')
   remove(@Param('id') id: string) {

@@ -55,19 +55,33 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
 
     @Prop({
         type: Object,
+        default: () => ({
+          "is_all_day": false,  // Default value for is_all_day
+          "all_days": [],  // Default empty array for all_days
+          "specified": {    // Default empty object for specified days
+              0: [],
+              1: [],
+              2: [],
+              3: [],
+              4: [],
+              5: [],
+              6: []
+          }
+      }),
       })
       timings: {
-        is_all_day: boolean;  // Flag indicating if the schedule is for all days or specific days
-        all_days: { from: string, to: string }[];  // Time slots for all days
-        specified: {
-          monday: { from: string, to: string }[];
-          tuesday: { from: string, to: string }[];
-          wednesday: { from: string, to: string }[];
-          thursday: { from: string, to: string }[];
-          friday: { from: string, to: string }[];
-          saturday: { from: string, to: string }[];
-          sunday: { from: string, to: string }[];
-        };  // Specific time slots for each day
+        "is_all_day": boolean;  // Flag indicating if the schedule is for all days or specific days
+        "all_days": { open_times: string, close_time: string }[];  // Time slots for all days
+        "specified": {
+          0: { open_times: string; close_time: string }[]; // Sunday
+          1: { open_times: string; close_time: string }[]; // Monday
+          2: { open_times: string; close_time: string }[]; // Tuesday
+          3: { open_times: string; close_time: string }[]; // Wednesday
+          4: { open_times: string; close_time: string }[]; // Thursday
+          5: { open_times: string; close_time: string }[]; // Friday
+          6: { open_times: string; close_time: string }[]; // Saturday
+      },
+   
       };
     
     
