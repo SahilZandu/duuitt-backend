@@ -149,9 +149,9 @@ export class RestaurantController {
   )
   async update(@UploadedFiles() files,@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
       try{
-
-        if(files ) {
-   
+       
+        if(files && files.files) {
+          console.log(files)
           files.files.forEach(file => {
             updateRestaurantDto.assets.push(file.path);
           });
@@ -186,7 +186,7 @@ export class RestaurantController {
       }  
     }
       catch(err){
-       
+        console.log(err);
         if (files && files.files) {
           files.files.forEach(file => {
             fs.unlink(file.path, (err) => {});
@@ -195,7 +195,7 @@ export class RestaurantController {
         if (files && files.banner) {
           fs.unlink(files.banner[0].path, (err) => {});
         }
-
+       
         return _500_error
       }
   }
