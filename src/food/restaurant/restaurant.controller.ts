@@ -151,7 +151,6 @@ export class RestaurantController {
       try{
        
         if(files && files.files) {
-          console.log(files)
           files.files.forEach(file => {
             updateRestaurantDto.assets.push(file.path);
           });
@@ -186,7 +185,7 @@ export class RestaurantController {
       }  
     }
       catch(err){
-        console.log(err);
+        // console.log(err);
         if (files && files.files) {
           files.files.forEach(file => {
             fs.unlink(file.path, (err) => {});
