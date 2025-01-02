@@ -1,4 +1,4 @@
-import { UploadedFile,Controller, Get, Post, Body, Patch, Param, Delete,Req,UseInterceptors,BadRequestException } from '@nestjs/common';
+import { UploadedFiles,Controller, Get, Post, Body, Patch, Param, Delete,Req,UseInterceptors,BadRequestException } from '@nestjs/common';
 import { RestaurantService } from './restaurant.service';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
@@ -120,7 +120,7 @@ export class RestaurantController {
       storage: diskStorage({
         destination: (req:any, file, callback) => {
           const uploadPath = './public/uploads/restaurants/'+req.user.id+'/assets';
-           console.log(uploadPath);
+          
           if (!existsSync(uploadPath)) {
             mkdirSync(uploadPath, { recursive: true });
           }
@@ -147,45 +147,22 @@ export class RestaurantController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async update(@UploadedFile() files: { files?: Express.Multer.File[], banner?: Express.Multer.File[] },@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
+  async update(@UploadedFiles() files,@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
       try{
 
-        if (files && updateRestaurantDto.assets) {
+        if(files ) {
+   
           files.files.forEach(file => {
             updateRestaurantDto.assets.push(file.path);
           });
         }
-         console.log(updateRestaurantDto)
         if (files && files.banner && files.banner.length > 0) {
           const bannerFile = files.banner[0]; // Get the first banner file
           updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
         }
-  
+    
       let data =await  this.restaurantService.update(updateRestaurantDto,req.user.id);
-      // if(data=='ALREADY_EXIST'){
-      //   if (files && files.files) {
-      //     files.files.forEach(file => {
-      //       fs.unlink(file.path, (err) => {});
-      //     });
-      //   }
-      //   if (files && files.banner) {
-      //     fs.unlink(files.banner[0].path, (err) => {});
-      //   }
-      //   return {
-      //     statusCode:400,
-      //     data:data,
-      //     status:"success",
-      //     message:"Name/phone/email already exists"
-      // }        
-      //  }
-      return {
-         statusCode:200,
-         status:"success",
-         message:"Restaurant profile updated successfully",
-         data:data
-      }  
-    }
-      catch(err){
+      if(data=='ALREADY_EXIST'){
         if (files && files.files) {
           files.files.forEach(file => {
             fs.unlink(file.path, (err) => {});
@@ -194,7 +171,31 @@ export class RestaurantController {
         if (files && files.banner) {
           fs.unlink(files.banner[0].path, (err) => {});
         }
-         console.log(err);
+        return {
+          statusCode:400,
+          data:data,
+          status:"success",
+          message:"Name/phone/email already exists"
+      }        
+       }
+      return {
+         statusCode:200,
+         status:"success",
+         message:"Restaurant profile updated successfully",
+         data:data
+      }  
+    }
+      catch(err){
+       
+        if (files && files.files) {
+          files.files.forEach(file => {
+            fs.unlink(file.path, (err) => {});
+          });
+        }
+        if (files && files.banner) {
+          fs.unlink(files.banner[0].path, (err) => {});
+        }
+
         return _500_error
       }
   }
