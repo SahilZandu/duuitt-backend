@@ -19,7 +19,7 @@ export class CreateRestaurantDto {
   address: string;
 
   @IsNotEmpty()
-  @Validate(GlobalValidation,['IsNumber'])
+  @Validate(GlobalValidation,['IsNumber'],{message:"Phone number should be number"})
   phone: number;
 
   @IsNotEmpty()
@@ -35,7 +35,7 @@ export class CreateRestaurantDto {
   veg_non_veg: string;
 
   @IsNotEmpty()
-  @Validate(GlobalValidation,['IsNumber'])
+  @Validate(GlobalValidation,['IsNumber'],{message:"Minimum order value should be number"})
   minimum_order_value: number;
 
 
