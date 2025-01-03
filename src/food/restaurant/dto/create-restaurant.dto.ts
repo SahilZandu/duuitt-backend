@@ -35,7 +35,7 @@ export class CreateRestaurantDto {
   veg_non_veg: string;
 
   @IsNotEmpty()
-  @IsNumber()
+  @Validate(GlobalValidation,['IsNumber'])
   minimum_order_value: number;
 
 
