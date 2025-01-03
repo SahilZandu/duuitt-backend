@@ -8,7 +8,7 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
     restaurant_id:any
 
     @IsOptional()
-    assets: any[]=["jlkjlkjkl"];
+    assets: any[]=[];
 
     
     @IsOptional()

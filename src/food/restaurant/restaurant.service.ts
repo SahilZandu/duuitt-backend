@@ -108,7 +108,7 @@ export class RestaurantService {
   doTimeSlotsOverlap(existingSlots, newSlots): boolean {
    
     for (const newSlot of newSlots) {
-      console.log(existingSlots,newSlots)
+
       for (const existingSlot of existingSlots) {
           const newStart = new Date(`1970-01-01T${newSlot.open_times}:00Z`);  // Adding "Z" for UTC time
           const newEnd = new Date(`1970-01-01T${newSlot.close_time}:00Z`);

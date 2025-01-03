@@ -56,18 +56,17 @@ export class CreateRestaurantDto {
   @IsOptional()
   timings?: {
     is_all_day: boolean,
-    "all_days"?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]},
+    "all_days"?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]},
     "specified"?: {
-        0?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Sunday
-        1?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Monday
-        2?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Tuesday
-        3?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Wednesday
-        4?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Thursday
-        5?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Friday
-        6?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Saturday
+        0?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Sunday
+        1?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Monday
+        2?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Tuesday
+        3?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Wednesday
+        4?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Thursday
+        5?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Friday
+        6?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Saturday
     }
 };
-
 
 
 }
