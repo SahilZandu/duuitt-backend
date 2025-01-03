@@ -59,13 +59,13 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
           "is_all_day": false,  // Default value for is_all_day
           "all_days": [],  // Default empty array for all_days
           "specified": {    // Default empty object for specified days
-              0: [],
-              1: [],
-              2: [],
-              3: [],
-              4: [],
-              5: [],
-              6: []
+              0: {"is_edit_delete":false,"outlet_status":true,"timings":[]},
+              1: {"is_edit_delete":false,"outlet_status":true,"timings":[]},
+              2: {"is_edit_delete":false,"outlet_status":true,"timings":[]},
+              3: {"is_edit_delete":false,"outlet_status":true,"timings":[]},
+              4: {"is_edit_delete":false,"outlet_status":true,"timings":[]},
+              5: {"is_edit_delete":false,"outlet_status":true,"timings":[]},
+              6: {"is_edit_delete":false,"outlet_status":true,"timings":[]}
           }
       }),
       })

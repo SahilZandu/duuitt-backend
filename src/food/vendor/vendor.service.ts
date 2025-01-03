@@ -274,6 +274,7 @@ export class VendorService {
       plain.vendor_id=new mongoose.Types.ObjectId(data1._id.toString())
       let res= new this.restaurantModel(plain); 
       await res.save();
+      
       return data1;
     } 
   }
