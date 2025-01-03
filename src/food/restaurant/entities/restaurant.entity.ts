@@ -57,7 +57,7 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
         type: Object,
         default: () => ({
           "is_all_day": false,  // Default value for is_all_day
-          "all_days": [],  // Default empty array for all_days
+          "all_days": {"is_edit_delete":false,"outlet_status":false,"timings":[]},  // Default empty array for all_days
           "specified": {    // Default empty object for specified days
               0: {"is_edit_delete":false,"outlet_status":true,"timings":[]},
               1: {"is_edit_delete":false,"outlet_status":true,"timings":[]},
@@ -71,7 +71,7 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
       })
       timings?: {
         is_all_day: boolean,
-        "all_days"?: { open_times: string; close_time: string }[],
+        "all_days"?:  {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]},
         "specified"?: {
             0?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Sunday
             1?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Monday

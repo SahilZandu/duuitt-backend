@@ -85,7 +85,7 @@ export class RestaurantService {
         throw new Error('Restaurant not found');
     }
     if (newTimings.is_all_day) {
-        if (this.doTimeSlotsOverlap(restaurant.timings.all_days, newTimings.all_days)) {
+        if (this.doTimeSlotsOverlap(restaurant.timings.all_days.timings, newTimings.all_days.timings)) {
              
               return "OVERLAP_FOUND";
           //            throw new Error('New all-day timings overlap with existing timings');
@@ -93,8 +93,8 @@ export class RestaurantService {
     } else {
         // Check against specified days
         for (const day of Object.keys(newTimings.specified)) {
-            const newSlots = newTimings.specified[day];
-            const existingSlots = restaurant.timings.specified[day] || [];
+            const newSlots = newTimings.specified[day].timings;
+            const existingSlots = restaurant.timings.specified[day].timings || [];
             if (this.doTimeSlotsOverlap(existingSlots, newSlots)) {
               return "OVERLAP_FOUND";
             }
@@ -105,9 +105,10 @@ export class RestaurantService {
 
 
 }
-  doTimeSlotsOverlap(existingSlots: { open_times: string, close_time: string }[], newSlots: { open_times: string, close_time: string }[]): boolean {
-    console.log(existingSlots,newSlots)
+  doTimeSlotsOverlap(existingSlots, newSlots): boolean {
+   
     for (const newSlot of newSlots) {
+      console.log(existingSlots,newSlots)
       for (const existingSlot of existingSlots) {
           const newStart = new Date(`1970-01-01T${newSlot.open_times}:00Z`);  // Adding "Z" for UTC time
           const newEnd = new Date(`1970-01-01T${newSlot.close_time}:00Z`);
