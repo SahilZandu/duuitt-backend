@@ -36,6 +36,31 @@ export class AdminController {
       }
     }
 
+@Public()
+@Post('/login')
+async login(@Body() body:{email:string,password:string},@Req() req:any){
+ try{
+     let data =await  this.adminService.login(body.email,body.password,req);
+      if(data=='NOT_FOUND'){
+          return {
+            statusCode:400,
+            status:"success",
+            data:null,
+            message:"Record not found"
+          }
+      }
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Admin login successfully"
+      }
+    }
+ catch(err){
+  console.log(err)
+   return _500_error
+ }
+}    
   @Get()
   findAll() {
     return this.adminService.findAll();

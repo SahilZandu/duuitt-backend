@@ -20,7 +20,6 @@ let admin =  await this.adminModel.findOne({"email":createAdminDto.email})
     }
     else{
       let enc=await encryptPassword(createAdminDto.password);
-     
        let admin=new this.adminModel({email:createAdminDto.email,password:enc})
        admin =await admin.save();
        request.user=admin;
@@ -29,10 +28,25 @@ let admin =  await this.adminModel.findOne({"email":createAdminDto.email})
       user.access_token=request.user.token
         return user;
       }
+  }
 
+  async login(email,password,request){
+ 
+    let data =await this.adminModel.findOne({"email":email}).exec()
 
-   
-
+    if(!data){
+        return "NOT_FOUND";
+    }
+    let enc=await decryptPassword(data.password, password);
+    if(password!=enc){
+      return "NOT_FOUND";
+    }
+    request.user=data;
+    request.body.type="admin"
+   let user= await this.authService.login(request)
+   user.access_token=request.user.token
+     return user;
+    return data
   }
 
   findAll() {
