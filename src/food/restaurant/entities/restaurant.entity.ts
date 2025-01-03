@@ -69,20 +69,19 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
           }
       }),
       })
-      timings: {
-        "is_all_day": boolean;  // Flag indicating if the schedule is for all days or specific days
-        "all_days": { open_times: string, close_time: string }[];  // Time slots for all days
-        "specified": {
-          0: { open_times: string; close_time: string }[]; // Sunday
-          1: { open_times: string; close_time: string }[]; // Monday
-          2: { open_times: string; close_time: string }[]; // Tuesday
-          3: { open_times: string; close_time: string }[]; // Wednesday
-          4: { open_times: string; close_time: string }[]; // Thursday
-          5: { open_times: string; close_time: string }[]; // Friday
-          6: { open_times: string; close_time: string }[]; // Saturday
-      },
-   
-      };
+      timings?: {
+        is_all_day: boolean,
+        "all_days"?: { open_times: string; close_time: string }[],
+        "specified"?: {
+            0?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Sunday
+            1?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Monday
+            2?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Tuesday
+            3?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Wednesday
+            4?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Thursday
+            5?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Friday
+            6?: {"is_edit_delete":boolean,"outlet_status":boolean,"timings":{ open_times: string; close_time: string }[]}; // Saturday
+        }
+    };
     
     
 
