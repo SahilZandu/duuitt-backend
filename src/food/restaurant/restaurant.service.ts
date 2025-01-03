@@ -39,7 +39,24 @@ export class RestaurantService {
      })
   }
   async findAll() {
-     return await this.restaurantModel.find().sort({createdAt:-1}).exec()
+     return await this.restaurantModel.aggregate([
+      {
+        $lookup: {
+          from: 'vendors', // Name of the Vendor collection
+          localField: 'vendor_id', // Field in Restaurant collection
+          foreignField: '_id', // Field in Vendor collection
+          as: 'vendor', // Alias for the joined data
+        },
+      },
+      {
+        $unwind: {
+          path: '$vendor',
+          preserveNullAndEmptyArrays: true, // Keeps restaurants without a vendor
+        },
+      },
+      { $sort: { createdAt: -1 } }, // Sorting by creation time
+    ]);
+    
   }
 
   async findOne(restaurant_id) {
