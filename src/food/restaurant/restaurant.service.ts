@@ -124,7 +124,7 @@ export class RestaurantService {
     }
     restaurant.timings = newTimings;
    await restaurant.save();
-   return  await this.vendorModel.aggregate([
+   let data = await this.vendorModel.aggregate([
     {
       $match: { "_id": getObjectId(vendor_id) } // Match by order _id
     },
@@ -135,6 +135,7 @@ export class RestaurantService {
         "as":"restaurants"
       }}
     ])
+    return data[0]
 
 
 }
