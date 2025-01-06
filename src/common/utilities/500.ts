@@ -24,7 +24,8 @@ const _500_error  = {
         timings: dayData.timings.map(timing => ({
           is_edit_delete: timing.is_edit_delete,
           open_times: timing.open_times,
-          close_time: timing.close_time
+          close_time: timing.close_time,
+          days_of_week:timing.days_of_week
         }))
       };
     });
