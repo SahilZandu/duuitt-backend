@@ -199,7 +199,7 @@ export class RestaurantController {
       }
   }
 @Post('update-restaurant-timings')
-async updateRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto){
+async updateRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
 
   try{
     if(!updateRestaurantDto.timings){
@@ -211,7 +211,7 @@ async updateRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto){
        }
     }
  
-    let data=await this.restaurantService.updateRestaurantTimings(updateRestaurantDto.restaurant_id,updateRestaurantDto.timings);
+    let data=await this.restaurantService.updateRestaurantTimings(updateRestaurantDto.restaurant_id,updateRestaurantDto.timings,req.user.id);
      if(data=='OVERLAP_FOUND'){
       return {
         sttausCode:400,
@@ -228,7 +228,7 @@ async updateRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto){
    }
   }
   catch(err){
-    console.log(err)
+  
    return _500_error
   }
 
@@ -236,7 +236,7 @@ async updateRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto){
 }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  softDelete(@Param('id') id: string) {
     return this.restaurantService.remove(+id);
   }
 }

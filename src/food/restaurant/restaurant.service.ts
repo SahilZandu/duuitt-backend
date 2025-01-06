@@ -4,11 +4,15 @@ import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
 import { Restaurant } from './entities/restaurant.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{Model} from "mongoose"
+import { Vendor } from '../vendor/entities/vendor.schema';
 import { getObjectId } from 'src/common/utilities/500';
+
 @Injectable()
 export class RestaurantService {
 
-    constructor(@InjectModel('Restaurant') private readonly restaurantModel:Model<Restaurant>){
+    constructor(@InjectModel('Restaurant') private readonly restaurantModel:Model<Restaurant>,
+    @InjectModel('Vendor') private readonly vendorModel:Model<Vendor>  
+  ){
 
     }
   async create(createRestaurantDto: CreateRestaurantDto,user_id) {
@@ -89,12 +93,13 @@ export class RestaurantService {
     new:true
    });
 
+
   }
 
   remove(id: number) {
     return `This action removes a #${id} restaurant`;
   }
-  async updateRestaurantTimings(restaurantId: string, newTimings: any) {
+  async updateRestaurantTimings(restaurantId: string, newTimings: any,vendor_id) {
     // Fetch the existing restaurant timings
     const restaurant = await this.restaurantModel.findById(getObjectId(restaurantId)).exec();
 
@@ -118,7 +123,18 @@ export class RestaurantService {
         }
     }
     restaurant.timings = newTimings;
-   return  await restaurant.save();
+   await restaurant.save();
+   return  await this.vendorModel.aggregate([
+    {
+      $match: { "_id": getObjectId(vendor_id) } // Match by order _id
+    },
+      {$lookup:{
+        "from":"restaurants",
+        "localField":"_id",
+        "foreignField":"vendor_id",
+        "as":"restaurants"
+      }}
+    ])
 
 
 }

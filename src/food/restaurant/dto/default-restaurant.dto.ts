@@ -56,6 +56,9 @@ export class DefaultRestaurantDto {
         6?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Saturday
     }
 };
+@IsOptional()
+deletedAt?: Date | null;
+
 
 
 }

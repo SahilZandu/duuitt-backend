@@ -83,7 +83,9 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
         }
     };
     
-    
+    @Prop({ default: null })
+    deletedAt: Date | null; // Track soft deletion
+  
 
 }
 export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);
