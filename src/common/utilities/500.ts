@@ -12,8 +12,9 @@ const _500_error  = {
    export  {_500_error};
 
   export  const transformSpecifiedTimings = (data: any) => {
-    const specifiedTimings = data.data.restaurant.timings.specified;
-    
+
+    const specifiedTimings = data.restaurant.timings.specified;
+    // console.log(specifiedTimings)
     // Create a new array based on the structure
     const newSpecifiedTimings = Object.keys(specifiedTimings).map(dayIndex => {
       const dayData = specifiedTimings[dayIndex];
@@ -28,7 +29,7 @@ const _500_error  = {
     });
   
     // Replace the original specified structure with the new one
-    data.data.restaurant.timings.specified = newSpecifiedTimings;
+    data.restaurant.timings.specified = newSpecifiedTimings;
     
     return data;
   };
