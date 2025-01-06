@@ -5,9 +5,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import {CategoryFood} from "./entities/category-food-item.entity"
 import mongoose,{Model} from "mongoose"
 import { getObjectId } from 'src/common/utilities/500';
+
 @Injectable()
 export class CategoryFoodService {
-   constructor(@InjectModel('CategoryFood') private readonly categoryFoodModel:Model<CategoryFood>){
+   constructor(@InjectModel('CategoryFood') 
+   private readonly categoryFoodModel:Model<CategoryFood>){
 
    }
   async create(createCategoryFoodDto: CreateCategoryFoodDto) {
@@ -61,7 +63,11 @@ export class CategoryFoodService {
 
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} categoryFood`;
+  async remove(food_category_id) {
+    
+    return await this.categoryFoodModel.deleteOne({
+     "_id":getObjectId(food_category_id)
+    })
+
   }
 }

@@ -75,8 +75,29 @@ export class CategoryFoodController {
     return this.categoryFoodService.update( updateCategoryFoodDto);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.categoryFoodService.remove(+id);
+  @Post('/delete')
+  async deleteCategoryFoodItem(@Body() body:any) {
+    try{
+        if(!body.food_category_id){
+           return {
+             statusCode:400,
+             status:"success",
+             data:null,
+             message:"Food category id is required"
+           }
+        }
+        let data= await  this.categoryFoodService.remove(body.food_category_id);
+        return {
+         statusCode:200,
+         data:data,
+         status:"success",
+         message:"Record deleted successfully"
+        }
+
+    }
+    catch(err){
+      return _500_error
+    }
+    
   }
 }
