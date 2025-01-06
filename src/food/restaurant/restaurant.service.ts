@@ -115,8 +115,8 @@ export class RestaurantService {
     } else {
         // Check against specified days
         for (const day of Object.keys(newTimings.specified)) {
-            const newSlots = newTimings.specified[day].timings;
-            const existingSlots = restaurant.timings.specified[day].timings || [];
+            const newSlots = newTimings.specified[day]?.timings;
+            const existingSlots = restaurant.timings?.specified[day]?.timings || [];
             if (this.doTimeSlotsOverlap(existingSlots, newSlots)) {
               return "OVERLAP_FOUND";
             }
@@ -132,9 +132,16 @@ export class RestaurantService {
         "from":"restaurants",
         "localField":"_id",
         "foreignField":"vendor_id",
-        "as":"restaurants"
-      }}
+        "as":"restaurant"
+      }},
+      {
+        $unwind: { path: "$restaurant", preserveNullAndEmptyArrays: true } // Flatten the restaurant array
+      },
+      {
+        $limit: 1 // Limit to one restaurant
+      }
     ])
+
     return transformSpecifiedTimings(data[0]);
     
 

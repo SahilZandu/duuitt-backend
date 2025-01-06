@@ -13,9 +13,10 @@ const _500_error  = {
 
   export  const transformSpecifiedTimings = (data: any) => {
 
-    const specifiedTimings = data.restaurant.timings.specified;
-    // console.log(specifiedTimings)
-    // Create a new array based on the structure
+   // console.log(data)
+   const specifiedTimings = data.restaurant.timings?.specified;
+
+//    Create a new array based on the structure
     const newSpecifiedTimings = Object.keys(specifiedTimings).map(dayIndex => {
       const dayData = specifiedTimings[dayIndex];
       return {

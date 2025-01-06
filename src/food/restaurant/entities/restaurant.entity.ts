@@ -57,15 +57,16 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
         type: Object,
         default: () => ({
           "is_all_day": false,  // Default value for is_all_day
-          "all_days": {"outlet_status":false,"timings":[]},  // Default empty array for all_days
+          "all_days": {"outlet_status":false,"timings":[{"days_of_week":0}]},  // Default empty array for all_days
           "specified": {    // Default empty object for specified days
-              0: {"outlet_status":true,"timings":[]},
-              1: {"outlet_status":true,"timings":[]},
-              2: {"outlet_status":true,"timings":[]},
-              3: {"outlet_status":true,"timings":[]},
-              4: {"outlet_status":true,"timings":[]},
-              5: {"outlet_status":true,"timings":[]},
-              6: {"outlet_status":true,"timings":[]}
+             
+              1: {"outlet_status":true,"timings":[{"days_of_week":1}]},
+              2: {"outlet_status":true,"timings":[{"days_of_week":2}]},
+              3: {"outlet_status":true,"timings":[{"days_of_week":3}]},
+              4: {"outlet_status":true,"timings":[{"days_of_week":4}]},
+              5: {"outlet_status":true,"timings":[{"days_of_week":5}]},
+              6: {"outlet_status":true,"timings":[{"days_of_week":6}]},
+              7: {"outlet_status":true,"timings":[{"days_of_week":7}]}
           }
       }),
       })
@@ -74,13 +75,14 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
         is_all_day: boolean,
         "all_days"?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]},
         "specified"?: {
-            0?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Sunday
-            1?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Monday
-            2?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Tuesday
-            3?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Wednesday
-            4?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Thursday
-            5?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Friday
-            6?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Saturday
+
+            1?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Monday
+            2?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Tuesday
+            3?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Wednesday
+            4?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Thursday
+            5?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Friday
+            6?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Saturday
+            7?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Sunday
         }
     };
     
