@@ -57,16 +57,16 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
         type: Object,
         default: () => ({
           "is_all_day": false,  // Default value for is_all_day
-          "all_days": {"outlet_status":false,"timings":[{"days_of_week":0}]},  // Default empty array for all_days
+          "all_days": {"outlet_status":false,"timings":[{"days_of_week":0,"is_edit_delete":true}]},  // Default empty array for all_days
           "specified": {    // Default empty object for specified days
              
-              1: {"outlet_status":true,"timings":[{"days_of_week":1}]},
-              2: {"outlet_status":true,"timings":[{"days_of_week":2}]},
-              3: {"outlet_status":true,"timings":[{"days_of_week":3}]},
-              4: {"outlet_status":true,"timings":[{"days_of_week":4}]},
-              5: {"outlet_status":true,"timings":[{"days_of_week":5}]},
-              6: {"outlet_status":true,"timings":[{"days_of_week":6}]},
-              7: {"outlet_status":true,"timings":[{"days_of_week":7}]}
+              1: {"outlet_status":true,"timings":[{"days_of_week":1,"is_edit_delete":true}]},
+              2: {"outlet_status":true,"timings":[{"days_of_week":2,"is_edit_delete":true}]},
+              3: {"outlet_status":true,"timings":[{"days_of_week":3,"is_edit_delete":true}]},
+              4: {"outlet_status":true,"timings":[{"days_of_week":4,"is_edit_delete":true}]},
+              5: {"outlet_status":true,"timings":[{"days_of_week":5,"is_edit_delete":true}]},
+              6: {"outlet_status":true,"timings":[{"days_of_week":6,"is_edit_delete":true}]},
+              7: {"outlet_status":true,"timings":[{"days_of_week":7,"is_edit_delete":true}]}
           }
       }),
       })
