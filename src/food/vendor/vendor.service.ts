@@ -10,6 +10,7 @@ import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
 import { DefaultRestaurantDto } from '../restaurant/dto/default-restaurant.dto';
 import { instanceToPlain } from 'class-transformer';
+import {transformSpecifiedTimings} from "src/common/utilities/500"
 
 @Injectable()
 export class VendorService {
@@ -131,7 +132,8 @@ export class VendorService {
       
      user.access_token=request.user.token
      user.restaurant=restaurant;
-       return user;
+     return transformSpecifiedTimings(user)
+       
     }
    
     return "faliure";

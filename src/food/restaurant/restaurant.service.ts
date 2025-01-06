@@ -5,7 +5,7 @@ import { Restaurant } from './entities/restaurant.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{Model} from "mongoose"
 import { Vendor } from '../vendor/entities/vendor.schema';
-import { getObjectId } from 'src/common/utilities/500';
+import { getObjectId ,transformSpecifiedTimings} from 'src/common/utilities/500';
 
 @Injectable()
 export class RestaurantService {
@@ -135,7 +135,8 @@ export class RestaurantService {
         "as":"restaurants"
       }}
     ])
-    return data[0]
+    return transformSpecifiedTimings(data[0]);
+    
 
 
 }

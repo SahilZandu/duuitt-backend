@@ -69,6 +69,7 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
           }
       }),
       })
+
       timings?: {
         is_all_day: boolean,
         "all_days"?: {"outlet_status":boolean,"timings":{"is_edit_delete":boolean, open_times: string; close_time: string }[]},
