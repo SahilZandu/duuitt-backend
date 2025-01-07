@@ -102,19 +102,15 @@ export class RestaurantService {
   async addRestaurantTimings(restaurantId: string, newTimings: any,vendor_id) {
     // Fetch the existing restaurant timings
     let restaurant = await this.restaurantModel.findById(getObjectId(restaurantId)).exec();
-    
+
     if (!restaurant) {
         throw new Error('Restaurant not found');
     }
-    
     if (newTimings.is_all_day) {
         if (this.doTimeSlotsOverlap(restaurant.timings.all_days.timings, newTimings.all_days.timings)) {
-             
               return "OVERLAP_FOUND";
-          //            throw new Error('New all-day timings overlap with existing timings');
         }
     } else {
-        // Check against specified days
         for (const day of Object.keys(newTimings.specified)) {
             const newSlots = newTimings.specified[day]?.timings;
             const existingSlots = restaurant.timings?.specified[day]?.timings || [];
@@ -125,7 +121,7 @@ export class RestaurantService {
     }
     restaurant.timings = newTimings;
     restaurant= transformSpecifiedTimings(restaurant)
-    console.log(restaurant.timings.specified[0]);
+
    await restaurant.save();
    let data = await this.vendorModel.aggregate([
     {
@@ -141,47 +137,68 @@ export class RestaurantService {
         $unwind: { path: "$restaurant", preserveNullAndEmptyArrays: true } // Flatten the restaurant array
       },
       {
-        $limit: 1 // Limit to one restaurant
+        $limit: 10 // Limit to one restaurant
       }
     ])
-
+console.log(data);
   return data[0]
-    
-
 
 }
-async updateRestaurantTimings(data){
-  const restaurant = await this.restaurantModel.findById(getObjectId(data.restaurant_id));
+async updateRestaurantTimings(data,vendor_id){
+  const query = { _id: getObjectId(data.restaurant_id )};
+  const restaurant = await this.restaurantModel.findById(query._id).lean();
+  
   if (data.is_all_day && data.day_of_week === 0) {
-    if (restaurant.timings?.all_days) {
-      const allDaysTimings = restaurant.timings.all_days.timings;
-      if (allDaysTimings[data.index]) {
-        allDaysTimings[data.index] = data.item;
-      } else {
-        throw new Error('Invalid index for all_days timings');
-      }
-    } else {
-      throw new Error('all_days not found in timings');
+    const existingSlots = restaurant.timings.all_days.timings;
+    const overlap = this.doTimeSlotsOverlap(existingSlots, [data.item]);
+    if (overlap) {
+      return "OVERLAP_FOUND";
     }
+    const update = {
+      $set: {
+        [`timings.all_days.timings.${data.index}`]: data.item,  // Update specific index
+      },
+    };
+
+    await this.restaurantModel.updateOne(query, update);
   }
+  // If is_all_day is false and day_of_week is not 0
   else if (!data.is_all_day && data.day_of_week !== 0) {
-    if (restaurant.timings?.specified && restaurant.timings.specified[data.day_of_week]) {
-      const specifiedTimings = restaurant.timings.specified[data.day_of_week].timings;
-      if (specifiedTimings[data.index]) {
-        specifiedTimings[data.index] = data.item;
-      } else {
-        throw new Error('Invalid index for specified timings');
+    const existingSlots = restaurant.timings.specified[data.day_of_week].timings;
+    const overlap = this.doTimeSlotsOverlap(existingSlots, [data.item]);
+      if (overlap) {
+        return "OVERLAP_FOUND";
       }
-    } else {
-      throw new Error(`No timings found for day_of_week ${data.day_of_week}`);
-    }
-  } else {
-    throw new Error('Invalid data: Either is_all_day is true and day_of_week is not 0, or is_all_day is false and day_of_week is 0');
+    const update = {
+      $set: {
+        [`timings.specified.${data.day_of_week}.timings.${data.index}`]: data.item,
+      },
+    };
+    await this.restaurantModel.updateOne(query, update);
   }
- return  await restaurant.save();
+ 
+  data = await this.vendorModel.aggregate([
+    {
+      $match: { "_id": getObjectId(vendor_id) } // Match by order _id
+    },
+      {$lookup:{
+        "from":"restaurants",
+        "localField":"_id",
+        "foreignField":"vendor_id",
+        "as":"restaurant"
+      }},
+      {
+        $unwind: { path: "$restaurant", preserveNullAndEmptyArrays: true } // Flatten the restaurant array
+      },
+      {
+        $limit: 10 // Limit to one restaurant
+      }
+    ])
+  
+return data
 }
   doTimeSlotsOverlap(existingSlots, newSlots): boolean {
-   
+   console.log("existing slots --",existingSlots)
     for (const newSlot of newSlots) {
 
       for (const existingSlot of existingSlots) {
@@ -189,14 +206,10 @@ async updateRestaurantTimings(data){
           const newEnd = new Date(`1970-01-01T${newSlot.close_time}:00Z`);
           const existingStart = new Date(`1970-01-01T${existingSlot.open_times}:00Z`);
           const existingEnd = new Date(`1970-01-01T${existingSlot.close_time}:00Z`);
-          
-          console.log(newStart.getTime(), newEnd.getTime(), existingStart.getTime(), existingEnd.getTime());
-          
           if(newStart.getTime()==existingStart.getTime() && newEnd.getTime()==existingEnd.getTime() ){
               return false
           }
           if(newStart.getTime() < existingEnd.getTime() && newEnd.getTime() > existingStart.getTime()) {
-            console.log("Overlap found!");
             return true; // Overlap found
         }
       }

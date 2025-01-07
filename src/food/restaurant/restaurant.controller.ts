@@ -212,7 +212,8 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
     }
  
     let data=await this.restaurantService.addRestaurantTimings(updateRestaurantDto.restaurant_id,updateRestaurantDto.timings,req.user.id);
-     if(data=='OVERLAP_FOUND'){
+    
+    if(data=='OVERLAP_FOUND'){
       return {
         sttausCode:400,
         status:"success",
@@ -243,11 +244,19 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
     day_of_week: number;
     index: number;
     item: { is_edit_delete: boolean; open_times: string; close_time: string };
-  }){
+  },@Req() req:any){
     
     try{
-     let data =await  this.restaurantService.updateRestaurantTimings(body);
+     let data =await  this.restaurantService.updateRestaurantTimings(body,req.user.id);
+     if(data=='OVERLAP_FOUND'){
       return {
+        sttausCode:400,
+        status:"success",
+        data:null,
+        message:"Restaurant timings overlaped"
+      }
+     }
+     return {
          statusCode:200,
          status:"success",
          data:data,
@@ -255,6 +264,7 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
       }
     }
     catch(err){
+     // console.log(err);
        return _500_error
     }
 
