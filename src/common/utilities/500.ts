@@ -14,12 +14,10 @@ const _500_error  = {
    export function transformSpecifiedTimings(dto: any) {
     if (dto.timings) {
       if (dto.timings.all_days) {
-        dto.timings.all_days.forEach(day => {
-          day.timings.forEach(timing => {
-            if (timing.is_edit_delete ===false) {
-              timing.is_edit_delete = true;  // Set is_edit_delete to true for all timings in all_days
-            }
-          });
+        dto.timings.all_days.timings.forEach(timing => {
+          if (timing.is_edit_delete !== undefined) {
+            timing.is_edit_delete = true; // Set is_edit_delete to true for all timings in all_days
+          }
         });
       }
       // Iterate over the specified days and set is_edit_delete to true for each timing
