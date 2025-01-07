@@ -12,8 +12,18 @@ const _500_error  = {
    export  {_500_error};
 
    export function transformSpecifiedTimings(dto: any) {
-    if (dto.timings && dto.timings.is_all_day === false) {
+    if (dto.timings) {
+      if (dto.timings.all_days) {
+        dto.timings.all_days.forEach(day => {
+          day.timings.forEach(timing => {
+            if (timing.is_edit_delete !== undefined) {
+              timing.is_edit_delete = true;  // Set is_edit_delete to true for all timings in all_days
+            }
+          });
+        });
+      }
       // Iterate over the specified days and set is_edit_delete to true for each timing
+      if (dto.timings.specified) {
       dto.timings.specified?.forEach(day => {
         day.timings.forEach(timing => {
            
@@ -23,7 +33,8 @@ const _500_error  = {
         });
       });
     }
-    
+    }
+
 //    console.log(dto.timings.specified[0]);
     return dto; // Returning the modified DTO
   }
