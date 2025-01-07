@@ -198,8 +198,8 @@ export class RestaurantController {
         return _500_error
       }
   }
-@Post('update-restaurant-timings')
-async updateRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
+@Post('add-restaurant-timings')
+async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
 
   try{
     if(!updateRestaurantDto.timings){
@@ -211,7 +211,7 @@ async updateRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@
        }
     }
  
-    let data=await this.restaurantService.updateRestaurantTimings(updateRestaurantDto.restaurant_id,updateRestaurantDto.timings,req.user.id);
+    let data=await this.restaurantService.addRestaurantTimings(updateRestaurantDto.restaurant_id,updateRestaurantDto.timings,req.user.id);
      if(data=='OVERLAP_FOUND'){
       return {
         sttausCode:400,
@@ -228,15 +228,26 @@ async updateRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@
    }
   }
   catch(err){
-  console.log(err);
    return _500_error
   }
-
-
 }
-
   @Delete(':id')
   softDelete(@Param('id') id: string) {
     return this.restaurantService.remove(+id);
   }
+
+  @Post('/update-restaurant-timings')
+  async updateRestaurantTimings(@Body() data: {
+    restaurant_id: string;
+    is_all_day: boolean;
+    day_of_week: number;
+    index: number;
+    item: { is_edit_delete: boolean; open_times: string; close_time: string };
+  }){
+    
+     this.restaurantService.updateRestaurantTimings(data);
+
+  }
+
+
 }

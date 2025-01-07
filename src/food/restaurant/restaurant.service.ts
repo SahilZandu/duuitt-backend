@@ -99,7 +99,7 @@ export class RestaurantService {
   remove(id: number) {
     return `This action removes a #${id} restaurant`;
   }
-  async updateRestaurantTimings(restaurantId: string, newTimings: any,vendor_id) {
+  async addRestaurantTimings(restaurantId: string, newTimings: any,vendor_id) {
     // Fetch the existing restaurant timings
     let restaurant = await this.restaurantModel.findById(getObjectId(restaurantId)).exec();
     
@@ -149,6 +149,36 @@ export class RestaurantService {
     
 
 
+}
+async updateRestaurantTimings(data){
+  const restaurant = await this.restaurantModel.findById(getObjectId(data.restaurant_id));
+  if (data.is_all_day && data.day_of_week === 0) {
+    if (restaurant.timings?.all_days) {
+      const allDaysTimings = restaurant.timings.all_days.timings;
+      if (allDaysTimings[data.index]) {
+        allDaysTimings[data.index] = data.item;
+      } else {
+        throw new Error('Invalid index for all_days timings');
+      }
+    } else {
+      throw new Error('all_days not found in timings');
+    }
+  }
+  else if (!data.is_all_day && data.day_of_week !== 0) {
+    if (restaurant.timings?.specified && restaurant.timings.specified[data.day_of_week]) {
+      const specifiedTimings = restaurant.timings.specified[data.day_of_week].timings;
+      if (specifiedTimings[data.index]) {
+        specifiedTimings[data.index] = data.item;
+      } else {
+        throw new Error('Invalid index for specified timings');
+      }
+    } else {
+      throw new Error(`No timings found for day_of_week ${data.day_of_week}`);
+    }
+  } else {
+    throw new Error('Invalid data: Either is_all_day is true and day_of_week is not 0, or is_all_day is false and day_of_week is 0');
+  }
+  await restaurant.save();
 }
   doTimeSlotsOverlap(existingSlots, newSlots): boolean {
    
