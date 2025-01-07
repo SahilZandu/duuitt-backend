@@ -8,6 +8,7 @@ import { FileInterceptor,FileFieldsInterceptor } from '@nestjs/platform-express'
 import { diskStorage } from 'multer';
 import fs ,{ existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
+import { Prop } from '@nestjs/mongoose';
 
 @Controller('restaurant')
 export class RestaurantController {
@@ -267,9 +268,16 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
      // console.log(err);
        return _500_error
     }
-
-
   }
 
+  @Post('/delete-restaurant-timing')
+  async deleteRestaurantTimings(@Body() body:any,@Req() req:any){
+    try{
+    let  data=await this.restaurantService.deleteRestaurantTimings(body,req.user.id)
+    }
+    catch(err){
+      return _500_error
+    }
+  }
 
 }

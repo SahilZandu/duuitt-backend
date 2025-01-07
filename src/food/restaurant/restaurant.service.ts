@@ -140,7 +140,7 @@ export class RestaurantService {
         $limit: 10 // Limit to one restaurant
       }
     ])
-console.log(data);
+
   return data[0]
 
 }
@@ -197,6 +197,56 @@ async updateRestaurantTimings(data,vendor_id){
   
 return data
 }
+async deleteRestaurantTimings(data, vendor_id) {
+  const query = { _id: getObjectId(data.restaurant_id) };
+  const restaurant = await this.restaurantModel.findById(query._id).lean();
+  if (data.is_all_day && data.day_of_week === 0) {
+    if (restaurant.timings?.all_days?.timings) {
+      if (restaurant.timings.all_days.timings[data.index]) {
+        restaurant.timings.all_days.timings.splice(data.index, 1);
+        const update = {
+          $set: {
+            "timings.all_days.timings": restaurant.timings.all_days.timings,
+          },
+        };
+        await this.restaurantModel.updateOne(query, update);
+      } 
+    } 
+  }
+  else if (!data.is_all_day && data.day_of_week !== 0) {
+    if (restaurant.timings?.specified?.[data.day_of_week]?.timings) {
+      if (restaurant.timings.specified[data.day_of_week].timings[data.index]) {
+        restaurant.timings.specified[data.day_of_week].timings.splice(data.index, 1);
+        const update = {
+          $set: {
+            [`timings.specified.${data.day_of_week}.timings`]: restaurant.timings.specified[data.day_of_week].timings,
+          },
+        };
+        await this.restaurantModel.updateOne(query, update);
+      } 
+    } 
+  }
+  let freshdata = await this.vendorModel.aggregate([
+    {
+      $match: { "_id": getObjectId(vendor_id) } // Match by order _id
+    },
+      {$lookup:{
+        "from":"restaurants",
+        "localField":"_id",
+        "foreignField":"vendor_id",
+        "as":"restaurant"
+      }},
+      {
+        $unwind: { path: "$restaurant", preserveNullAndEmptyArrays: true } // Flatten the restaurant array
+      },
+      {
+        $limit: 10 // Limit to one restaurant
+      }
+    ])
+    return freshdata[0]
+
+}
+
   doTimeSlotsOverlap(existingSlots, newSlots): boolean {
    console.log("existing slots --",existingSlots)
     for (const newSlot of newSlots) {
