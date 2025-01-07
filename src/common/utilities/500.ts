@@ -11,28 +11,20 @@ const _500_error  = {
   }
    export  {_500_error};
 
-  export  const transformSpecifiedTimings = (data: any) => {
-
-   // console.log(data)
-   const specifiedTimings = data.restaurant.timings?.specified;
-
-//    Create a new array based on the structure
-    const newSpecifiedTimings = Object.keys(specifiedTimings).map(dayIndex => {
-      const dayData = specifiedTimings[dayIndex];
-      return {
-        outlet_status: dayData.outlet_status,
-        timings: dayData.timings.map(timing => ({
-          is_edit_delete: timing.is_edit_delete,
-          open_times: timing.open_times,
-          close_time: timing.close_time,
-          days_of_week:timing.days_of_week
-        }))
-      };
-    });
+   export function transformSpecifiedTimings(dto: any) {
+    if (dto.timings && dto.timings.is_all_day === false) {
+      // Iterate over the specified days and set is_edit_delete to true for each timing
+      dto.timings.specified?.forEach(day => {
+        day.timings.forEach(timing => {
+           
+          if (timing.is_edit_delete === false) {
+            timing.is_edit_delete = true;
+          }
+        });
+      });
+    }
+//    console.log(dto.timings.specified[0]);
+    return dto; // Returning the modified DTO
+  }
   
-    // Replace the original specified structure with the new one
-    data.restaurant.timings.specified = newSpecifiedTimings;
-    
-    return data;
-  };
   

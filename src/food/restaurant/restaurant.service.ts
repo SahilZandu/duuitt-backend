@@ -101,11 +101,12 @@ export class RestaurantService {
   }
   async updateRestaurantTimings(restaurantId: string, newTimings: any,vendor_id) {
     // Fetch the existing restaurant timings
-    const restaurant = await this.restaurantModel.findById(getObjectId(restaurantId)).exec();
-
+    let restaurant = await this.restaurantModel.findById(getObjectId(restaurantId)).exec();
+    
     if (!restaurant) {
         throw new Error('Restaurant not found');
     }
+    
     if (newTimings.is_all_day) {
         if (this.doTimeSlotsOverlap(restaurant.timings.all_days.timings, newTimings.all_days.timings)) {
              
@@ -123,6 +124,8 @@ export class RestaurantService {
         }
     }
     restaurant.timings = newTimings;
+    restaurant= transformSpecifiedTimings(restaurant)
+    console.log(restaurant.timings.specified[0]);
    await restaurant.save();
    let data = await this.vendorModel.aggregate([
     {
@@ -142,7 +145,7 @@ export class RestaurantService {
       }
     ])
 
-    return transformSpecifiedTimings(data[0]);
+  return data[0]
     
 
 

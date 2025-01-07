@@ -1,6 +1,7 @@
 import { IsNotEmpty, IsOptional,IsString, IsEmail, IsEnum, IsBoolean, IsNumber, Validate } from 'class-validator';
 import mongoose from 'mongoose';
 import {GlobalValidation} from "src/common/validations/validations"
+import { Transform } from 'class-transformer';
 export class CreateRestaurantDto {
 
  @IsOptional()
@@ -54,21 +55,19 @@ export class CreateRestaurantDto {
   minimum_order_preparation_time: string;
 
   @IsOptional()
-  timings?: {
+    timings?: {
     is_all_day: boolean,
     "all_days"?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]},
-    "specified"?: {
-        0?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Sunday
-        1?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Monday
-        2?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Tuesday
-        3?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Wednesday
-        4?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Thursday
-        5?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Friday
-        6?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}; // Saturday
-    }
+    "specified"?: [
+        {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Monday
+        {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Tuesday
+        {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Wednesday
+        {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Thursday
+        {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Friday
+        {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Saturday
+        {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]} // Sunday
+    ]
 };
 @IsOptional()
 deletedAt?: Date | null;
-
-
 }
