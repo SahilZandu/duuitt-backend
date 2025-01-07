@@ -112,8 +112,11 @@ export class RestaurantService {
         }
     } else {
         for (const day of Object.keys(newTimings.specified)) {
+           
+          //  console.log("before ----",restaurant.timings?.specified[day])
             const newSlots = newTimings.specified[day]?.timings;
             const existingSlots = restaurant.timings?.specified[day]?.timings || [];
+   
             if (this.doTimeSlotsOverlap(existingSlots, newSlots)) {
               return "OVERLAP_FOUND";
             }
@@ -150,10 +153,10 @@ async updateRestaurantTimings(data,vendor_id){
   
   if (data.is_all_day && data.day_of_week === 0) {
     const existingSlots = restaurant.timings.all_days.timings;
-    const overlap = this.doTimeSlotsOverlap(existingSlots, [data.item]);
-    if (overlap) {
-      return "OVERLAP_FOUND";
-    }
+    //const overlap = this.doTimeSlotsOverlap(existingSlots, [data.item]);
+    // if (overlap) {
+    //   return "OVERLAP_FOUND";
+    // }
     const update = {
       $set: {
         [`timings.all_days.timings.${data.index}`]: data.item,  // Update specific index
@@ -165,13 +168,13 @@ async updateRestaurantTimings(data,vendor_id){
   // If is_all_day is false and day_of_week is not 0
   else if (!data.is_all_day && data.day_of_week !== 0) {
     const existingSlots = restaurant.timings.specified[data.day_of_week].timings;
-    const overlap = this.doTimeSlotsOverlap(existingSlots, [data.item]);
-      if (overlap) {
-        return "OVERLAP_FOUND";
-      }
+    // const overlap = this.doTimeSlotsOverlap(existingSlots, [data.item]);
+    //   if (overlap) {
+    //     return "OVERLAP_FOUND";
+    //   }
     const update = {
       $set: {
-        [`timings.specified.${data.day_of_week}.timings.${data.index}`]: data.item,
+        [`timings.specified.${data.day_of_week-1}.timings.${data.index}`]: data.item,
       },
     };
     await this.restaurantModel.updateOne(query, update);
@@ -215,11 +218,11 @@ async deleteRestaurantTimings(data, vendor_id) {
   }
   else if (!data.is_all_day && data.day_of_week !== 0) {
     if (restaurant.timings?.specified?.[data.day_of_week]?.timings) {
-      if (restaurant.timings.specified[data.day_of_week].timings[data.index]) {
-        restaurant.timings.specified[data.day_of_week].timings.splice(data.index, 1);
+      if (restaurant.timings.specified[data.day_of_week-1].timings[data.index]) {
+        restaurant.timings.specified[data.day_of_week-1].timings.splice(data.index, 1);
         const update = {
           $set: {
-            [`timings.specified.${data.day_of_week}.timings`]: restaurant.timings.specified[data.day_of_week].timings,
+            [`timings.specified.${data.day_of_week-1}.timings`]: restaurant.timings.specified[data.day_of_week-1].timings,
           },
         };
         await this.restaurantModel.updateOne(query, update);
@@ -248,20 +251,22 @@ async deleteRestaurantTimings(data, vendor_id) {
 }
 
   doTimeSlotsOverlap(existingSlots, newSlots): boolean {
-   console.log("existing slots --",existingSlots)
+   let test=false;
     for (const newSlot of newSlots) {
-
       for (const existingSlot of existingSlots) {
           const newStart = new Date(`1970-01-01T${newSlot.open_times}:00Z`);  // Adding "Z" for UTC time
           const newEnd = new Date(`1970-01-01T${newSlot.close_time}:00Z`);
           const existingStart = new Date(`1970-01-01T${existingSlot.open_times}:00Z`);
           const existingEnd = new Date(`1970-01-01T${existingSlot.close_time}:00Z`);
+          console.log(newStart.getTime(),existingStart.getTime() , newEnd.getTime(), existingEnd.getTime())
           if(newStart.getTime()==existingStart.getTime() && newEnd.getTime()==existingEnd.getTime() ){
-              return false
+            test=true;
           }
-          if(newStart.getTime() < existingEnd.getTime() && newEnd.getTime() > existingStart.getTime()) {
-            return true; // Overlap found
-        }
+          else{
+            if(newStart.getTime() < existingEnd.getTime() && newEnd.getTime() > existingStart.getTime()) {
+              return true; // Overlap found
+          }
+          }
       }
   }
     return false; // No overlap

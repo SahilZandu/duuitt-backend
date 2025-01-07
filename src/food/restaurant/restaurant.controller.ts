@@ -265,15 +265,21 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
       }
     }
     catch(err){
-     // console.log(err);
+     console.log(err);
        return _500_error
     }
   }
 
-  @Post('/delete-restaurant-timing')
+  @Post('/delete-restaurant-timings')
   async deleteRestaurantTimings(@Body() body:any,@Req() req:any){
     try{
     let  data=await this.restaurantService.deleteRestaurantTimings(body,req.user.id)
+      return {
+         statusCode:200,
+         data:data,
+         status:"success",
+         message:"Record deleted successfully"
+      }
     }
     catch(err){
       return _500_error
