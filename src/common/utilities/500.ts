@@ -16,7 +16,7 @@ const _500_error  = {
       if (dto.timings.all_days) {
         dto.timings.all_days.forEach(day => {
           day.timings.forEach(timing => {
-            if (timing.is_edit_delete !== undefined) {
+            if (timing.is_edit_delete ===false) {
               timing.is_edit_delete = true;  // Set is_edit_delete to true for all timings in all_days
             }
           });
