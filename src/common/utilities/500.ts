@@ -23,6 +23,7 @@ const _500_error  = {
         });
       });
     }
+    
 //    console.log(dto.timings.specified[0]);
     return dto; // Returning the modified DTO
   }
