@@ -195,7 +195,7 @@ async updateRestaurantTimings(data,vendor_id){
       }
     ])
   
-return data
+return data[0]
 }
 async deleteRestaurantTimings(data, vendor_id) {
   const query = { _id: getObjectId(data.restaurant_id) };
