@@ -178,7 +178,7 @@ async updateRestaurantTimings(data){
   } else {
     throw new Error('Invalid data: Either is_all_day is true and day_of_week is not 0, or is_all_day is false and day_of_week is 0');
   }
-  await restaurant.save();
+ return  await restaurant.save();
 }
   doTimeSlotsOverlap(existingSlots, newSlots): boolean {
    

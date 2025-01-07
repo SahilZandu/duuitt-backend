@@ -237,7 +237,7 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
   }
 
   @Post('/update-restaurant-timings')
-  async updateRestaurantTimings(@Body() data: {
+  async updateRestaurantTimings(@Body() body: {
     restaurant_id: string;
     is_all_day: boolean;
     day_of_week: number;
@@ -245,7 +245,19 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
     item: { is_edit_delete: boolean; open_times: string; close_time: string };
   }){
     
-     this.restaurantService.updateRestaurantTimings(data);
+    try{
+     let data =await  this.restaurantService.updateRestaurantTimings(body);
+      return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Record updated successfully"
+      }
+    }
+    catch(err){
+       return _500_error
+    }
+
 
   }
 
