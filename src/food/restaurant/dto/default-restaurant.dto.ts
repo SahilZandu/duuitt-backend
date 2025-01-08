@@ -1,5 +1,6 @@
-import { IsOptional, IsEmail} from 'class-validator';
+import { IsOptional, IsEmail,IsBoolean,} from 'class-validator';
 import mongoose from 'mongoose';
+import { Transform } from 'class-transformer';
 import {GlobalValidation} from "src/common/validations/validations"
 export class DefaultRestaurantDto {
 
@@ -31,7 +32,9 @@ export class DefaultRestaurantDto {
   @IsOptional()
   minimum_order_value: number=1;
 
+  @IsBoolean()
   @IsOptional()
+  @Transform(({ value }) => value === 'true')
   is_online: boolean=true;
 
 

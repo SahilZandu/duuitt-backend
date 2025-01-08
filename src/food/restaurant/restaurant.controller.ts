@@ -286,4 +286,6 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
     }
   }
 
+  
+
 }
