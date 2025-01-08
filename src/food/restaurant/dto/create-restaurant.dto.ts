@@ -73,4 +73,7 @@ export class CreateRestaurantDto {
 };
 @IsOptional()
 deletedAt?: Date | null;
+
+@IsOptional()
+  geo_location:{"lat":string,"lng":string}
 }

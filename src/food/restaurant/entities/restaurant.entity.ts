@@ -88,6 +88,10 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
     @Prop({ default: null })
     deletedAt: Date | null; // Track soft deletion
   
+    @Prop({type:{lat:String,lng:String},required:false})
+    geo_location?:{lat:string,lng:string}
+    
+  
 
 }
 export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);
