@@ -84,7 +84,7 @@ export class RestaurantService {
   if(data){
     return "ALREADY_EXIST"
   }
-   return await this.restaurantModel.findOneAndUpdate({
+    await this.restaurantModel.findOneAndUpdate({
     "_id":getObjectId(updateRestaurantDto.restaurant_id),
     "vendor_id":getObjectId(user_id)
    },{
@@ -92,7 +92,25 @@ export class RestaurantService {
    },{
     new:true
    });
+   let freshdata = await this.vendorModel.aggregate([
+    {
+      $match: { "_id": getObjectId(user_id) } // Match by order _id
+    },
+      {$lookup:{
+        "from":"restaurants",
+        "localField":"_id",
+        "foreignField":"vendor_id",
+        "as":"restaurant"
+      }},
+      {
+        $unwind: { path: "$restaurant", preserveNullAndEmptyArrays: true } // Flatten the restaurant array
+      },
+      {
+        $limit: 10 // Limit to one restaurant
+      }
+    ])
 
+  return freshdata[0]
 
   }
 
