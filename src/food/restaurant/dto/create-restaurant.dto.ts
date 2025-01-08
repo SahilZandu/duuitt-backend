@@ -20,6 +20,10 @@ export class CreateRestaurantDto {
   address: string;
 
   @IsNotEmpty()
+  @IsString()
+  landmark: string;
+
+  @IsNotEmpty()
   //@Validate(GlobalValidation,['IsNumber'],{message:"Phone number should be number"})
   phone: number;
 

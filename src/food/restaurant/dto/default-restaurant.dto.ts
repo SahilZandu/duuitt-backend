@@ -17,6 +17,9 @@ export class DefaultRestaurantDto {
   address: string="Restaurant Address";
 
   @IsOptional()
+  landmark: string;
+
+  @IsOptional()
   phone: number=0;
 
   @IsOptional()

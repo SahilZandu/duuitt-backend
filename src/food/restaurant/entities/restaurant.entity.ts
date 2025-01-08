@@ -19,6 +19,10 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
     @Prop({type:String,required:true})
     address:string
 
+    @Prop({type:String,required:false})
+    landmark:string
+
+
     @IsNotEmpty()
     @Prop({type:Number,required:true})
     phone:number
