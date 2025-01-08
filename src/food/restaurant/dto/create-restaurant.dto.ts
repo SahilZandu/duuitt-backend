@@ -52,7 +52,7 @@ export class CreateRestaurantDto {
   @Transform(({ value }) => value === 'true')
 
   @IsNotEmpty()
-  @Validate(GlobalValidation, ['IsTimeString'], { message: 'Time format should be mi:ss' })
+ // @Validate(GlobalValidation, ['IsTimeString'], { message: 'Time format should be mi:ss' })
   minimum_order_preparation_time: string;
 
   @IsOptional()
