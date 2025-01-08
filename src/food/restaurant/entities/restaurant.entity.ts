@@ -92,9 +92,11 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
     @Prop({ default: null })
     deletedAt: Date | null; // Track soft deletion
   
-    @Prop({type:{lat:String,lng:String},required:false})
-    geo_location?:{lat:string,lng:string}
+@Prop({type:String})
+lat:string
     
+@Prop({type:String})
+lng:string
   
 
 }

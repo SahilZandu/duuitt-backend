@@ -66,5 +66,8 @@ export class DefaultRestaurantDto {
 deletedAt?: Date | null;
 
 @IsOptional()
-  geo_location:{"lat":string,"lng":string}
+ lat:string
+
+ @IsOptional()
+ lng:string
 }

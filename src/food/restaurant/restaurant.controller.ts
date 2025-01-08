@@ -186,7 +186,7 @@ export class RestaurantController {
       }  
     }
       catch(err){
-        // console.log(err);
+         console.log(err);
         if (files && files.files) {
           files.files.forEach(file => {
             fs.unlink(file.path, (err) => {});

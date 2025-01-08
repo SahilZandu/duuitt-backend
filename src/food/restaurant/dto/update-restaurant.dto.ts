@@ -14,5 +14,8 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
     banner: string;
   
     @IsOptional()
-    geo_location:any
+    lat:string
+   
+    @IsOptional()
+    lng:string
 }
