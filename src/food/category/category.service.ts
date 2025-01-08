@@ -11,12 +11,20 @@ export class CategoryService {
    }
  async create(createCategoryDto: CreateCategoryDto) {
     let data=await this.categoryModel.findOne({
-       $expr:{
-        $eq: [
-          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
-          createCategoryDto.name.replace(/\s+/g, '')
+
+      $expr: {
+        $and: [
+          {
+            $eq: [
+              { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+              createCategoryDto.name.replace(/\s+/g, '')
+            ]
+          },
+          { $eq: ["$restaurant_id", createCategoryDto.restaurant_id] },
+        
         ]
-       }
+      }
+
     }).exec()
     if(data){
       return "ALREADY_EXIST"
