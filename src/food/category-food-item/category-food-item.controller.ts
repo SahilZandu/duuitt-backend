@@ -86,7 +86,7 @@ export class CategoryFoodController {
              message:"Food category id is required"
            }
         }
-        let data= await  this.categoryFoodService.remove(body.food_category_id);
+        let data= await  this.categoryFoodService.remove(body.restaurant_id,body.food_category_id);
         return {
          statusCode:200,
          data:data,

@@ -63,10 +63,11 @@ export class CategoryFoodService {
 
   }
 
-  async remove(food_category_id) {
+  async remove(restaurant_id,food_category_id) {
     
     return await this.categoryFoodModel.deleteOne({
-     "_id":getObjectId(food_category_id)
+     "_id":getObjectId(food_category_id),
+     "rastaurant_id":getObjectId(restaurant_id)
     })
 
   }
