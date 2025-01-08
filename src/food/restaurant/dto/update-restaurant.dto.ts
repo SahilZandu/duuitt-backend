@@ -10,8 +10,9 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
     @IsOptional()
     assets: any[]=[];
 
-    
     @IsOptional()
     banner: string;
   
+    @IsOptional()
+    geo_location:any
 }
