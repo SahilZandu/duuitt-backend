@@ -71,7 +71,10 @@ export class UpdateFoodItemDto {
   @Transform(({ value }) => value === 'true')
   recomended:boolean
   
-
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true')
+  in_stock:boolean=true
   
   
 }
