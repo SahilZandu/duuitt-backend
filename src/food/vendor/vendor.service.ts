@@ -10,7 +10,7 @@ import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
 import { DefaultRestaurantDto } from '../restaurant/dto/default-restaurant.dto';
 import { instanceToPlain } from 'class-transformer';
-import {transformSpecifiedTimings} from "src/common/utilities/500"
+import {getObjectId, transformSpecifiedTimings} from "src/common/utilities/500"
 
 @Injectable()
 export class VendorService {
@@ -290,15 +290,15 @@ export class VendorService {
   async changePassword(
     oldPassword: string,
     newPassword: string,
-    email?: string,
+    vendor_id?: string,
   ) {
 
       let customer: Vendor | null;
       let decryptedPassword: string;
       let encryptedPassword: string;
       let password_updated:string;
- if(email) {
-        customer = await this.findOneByEmail(email);
+
+        customer = await this.vendorModel.findOne({"_id":getObjectId(vendor_id)});
          if(!customer){
             return "NOT_EXIST";
          }
@@ -320,9 +320,6 @@ export class VendorService {
           return "FALIURE";
          }
         }
-      }
-      else{
-       return "NOT_EXIST";
-      }
+      
   }
 }

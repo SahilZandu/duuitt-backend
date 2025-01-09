@@ -250,7 +250,7 @@ export class VendorController {
 async changePassword(
   @Body('oldPassword') oldPassword: string,
   @Body('newPassword') newPassword: string,
-  @Body('email') email: string = null,
+  @Req() request:any
 ) {
   try{
     if(!oldPassword || !newPassword){
@@ -269,7 +269,7 @@ async changePassword(
         message:"Old password and new password does not matched"
       }
     }
-    let output=await this.vendorService.changePassword(oldPassword,newPassword,email);
+    let output=await this.vendorService.changePassword(oldPassword,newPassword,request.user.id);
     if(output=='OLD_PASSWORD'){
       return {
         "statusCode":200,
