@@ -290,6 +290,7 @@ export class VendorService {
   async changePassword(
     oldPassword: string,
     newPassword: string,
+    confirmPassword:string,
     vendor_id?: string,
   ) {
 
