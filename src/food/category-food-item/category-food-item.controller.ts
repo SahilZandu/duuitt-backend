@@ -78,16 +78,16 @@ export class CategoryFoodController {
   @Post('/delete')
   async deleteCategoryFoodItem(@Body() body:any) {
     try{
-        if(!body.food_category_id){
+        if(!body.food_category_id && !body.restaurant_id && !body.food_item_id){
            return {
              statusCode:400,
              status:"success",
              data:null,
-             message:"Food category id is required"
+             message:"Food category id/Restaurant id/Food item id is required"
            }
         }
         let data= await  this.categoryFoodService.remove(body.restaurant_id,
-          body.food_category_id,body.food_item_id);
+          body.category_id,body.food_item_id);
         return {
          statusCode:200,
          data:data,
