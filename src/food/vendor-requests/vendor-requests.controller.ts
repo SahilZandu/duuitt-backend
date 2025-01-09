@@ -38,9 +38,16 @@ export class RequestsController {
   }
 
   @Get('/all')
-  async findAll() {
+  async findAll(@Body() body:{vendor_id:any}, @Req() request:any) {
     try{
-      let data= await this.vendorrequestService.findAll();
+      let data;
+      if(body.vendor_id){
+         data=await this.vendorrequestService.findAll(request.user.id);
+      }     
+      else{
+         data= await this.vendorrequestService.findAll(null);
+      } 
+
       return  {
          statusCode:200,
          data:data,

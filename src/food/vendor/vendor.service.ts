@@ -287,5 +287,42 @@ export class VendorService {
       is_active:body.status
     },{new:true})
   }
+  async changePassword(
+    oldPassword: string,
+    newPassword: string,
+    email?: string,
+  ) {
 
+      let customer: Vendor | null;
+      let decryptedPassword: string;
+      let encryptedPassword: string;
+      let password_updated:string;
+ if(email) {
+        customer = await this.findOneByEmail(email);
+         if(!customer){
+            return "NOT_EXIST";
+         }
+        decryptedPassword = await decryptPassword(
+          customer.password,
+          newPassword,
+        );
+     
+        if (decryptedPassword == newPassword) {
+          return 'OLD_PASSWORD';
+        } else {
+          encryptedPassword = await encryptPassword(newPassword);
+          customer.password = encryptedPassword;
+         let output= await customer.save();
+         if(output){
+          return "PASSWORD_UPDATED";
+         }
+         else{
+          return "FALIURE";
+         }
+        }
+      }
+      else{
+       return "NOT_EXIST";
+      }
+  }
 }

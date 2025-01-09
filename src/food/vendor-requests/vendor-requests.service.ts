@@ -7,6 +7,7 @@ import { VendorRequest } from './entities/vendorrequest.entity';
 import { Vendor } from '../vendor/entities/vendor.schema';
 import {VendorProfileDto} from "../vendor/dto/vendor-profile.dto"
 import { plainToInstance } from 'class-transformer';
+import { getObjectId } from 'src/common/utilities/500';
 
 @Injectable()
 export class VendorRequestService {
@@ -26,35 +27,42 @@ export class VendorRequestService {
     });
   }
 
-  async findAll() {
+  async findAll(vendor_id) {
+    let match:any={};
+    if(vendor_id){
+     match._id= getObjectId(vendor_id)     
+    }
     return await this.vendorRequestModel.aggregate([
       {
-        $lookup: {
-          from: 'restaurants',  // Name of the target collection (restaurants)
-          localField: 'restaurant_id',  // The field in the current collection (vendor_requests)
-          foreignField: '_id',  // The field in the 'restaurants' collection that matches
-          as: 'restaurant'  // The alias name for the joined documents
-        }
+        $match:match
       },
-      {
-        $lookup: {
-          from: 'vendors',  // Name of the target collection (vendors)
-          localField: 'vendor_id',  // The field in the current collection (vendor_requests)
-          foreignField: '_id',  // The field in the 'vendors' collection that matches
-          as: 'vendor'  // The alias name for the joined documents
-        }
-      },
-      {
-        $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }  // Optional, if you want to flatten the result
-      },
-      {
-        $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true }  // Optional, if you want to flatten the result
-      },
-      {
-        $sort: { createdAt: -1 }  // Replace 'createdAt' with the field you want to sort by
-      }
-     
-    ]);
+       {
+         $lookup: {
+           from: 'restaurants',  // Name of the target collection (restaurants)
+           localField: 'restaurant_id',  // The field in the current collection (vendor_requests)
+           foreignField: '_id',  // The field in the 'restaurants' collection that matches
+           as: 'restaurant'  // The alias name for the joined documents
+         }
+       },
+       {
+         $lookup: {
+           from: 'vendors',  // Name of the target collection (vendors)
+           localField: 'vendor_id',  // The field in the current collection (vendor_requests)
+           foreignField: '_id',  // The field in the 'vendors' collection that matches
+           as: 'vendor'  // The alias name for the joined documents
+         }
+       },
+       {
+         $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }  // Optional, if you want to flatten the result
+       },
+       {
+         $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true }  // Optional, if you want to flatten the result
+       },
+       {
+         $sort: { createdAt: -1 }  // Replace 'createdAt' with the field you want to sort by
+       }
+      
+     ]);
     
   
   }

@@ -80,4 +80,21 @@ async login(@Body() body:{email:string,password:string},@Req() req:any){
   remove(@Param('id') id: string) {
     return this.adminService.remove(+id);
   }
+
+ @Get('info')
+ async info(){
+  try{
+    let data=await this.adminService.info();
+    return {
+      statusCode:200,
+      status:"success",
+      data:data,
+      message:"Information reterieved successfully"
+    }
+  }
+  catch(err){
+    return _500_error
+  }
+ }
+
 }

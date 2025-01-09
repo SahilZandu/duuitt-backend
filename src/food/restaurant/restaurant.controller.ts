@@ -285,7 +285,4 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
       return _500_error
     }
   }
-
-  
-
 }

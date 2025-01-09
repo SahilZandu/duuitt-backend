@@ -246,6 +246,58 @@ export class VendorController {
 
   }
 }
+@Post('/change-password')
+async changePassword(
+  @Body('oldPassword') oldPassword: string,
+  @Body('newPassword') newPassword: string,
+  @Body('email') email: string = null,
+) {
+  try{
+    if(!oldPassword || !newPassword){
+        return {
+          statusCode:200,
+          status:"faliure",
+          data:null,
+          message:"Old password or new password missing"
+        }
+    }
+    if(oldPassword!=newPassword){
+      return {
+        statusCode:200,
+        status:"faliure",
+        data:null,
+        message:"Old password and new password does not matched"
+      }
+    }
+    let output=await this.vendorService.changePassword(oldPassword,newPassword,email);
+    if(output=='OLD_PASSWORD'){
+      return {
+        "statusCode":200,
+        data:null,
+        status:"faliure",
+        message:"You can not reset old password"
+      } 
+    }
+    if(output=="PASSWORD_UPDATED"){
+         return {
+          statusCode:200,
+          data:null,
+          status:"success",
+          message:"Password updated successfully"
+         }
+    }
+  }
+  catch(error){
+      return {
+          statusCode:500,
+          data:null,
+          status:"faliure",
+          message:"Something went wrong"
+      }
+
+}
+
+}
 @Post('update-profile')
 @UseInterceptors(
   FileInterceptor('profile_pic', {

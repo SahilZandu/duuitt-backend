@@ -14,7 +14,7 @@ export class AdminService {
 ){}
   async create(createAdminDto: CreateAdminDto,request) {
   
-let admin =  await this.adminModel.findOne({"email":createAdminDto.email})  
+let admin =  await this.adminModel.findOne({})  
     if(admin){
       return "ALREADY_EXIST";
     }
@@ -64,4 +64,9 @@ let admin =  await this.adminModel.findOne({"email":createAdminDto.email})
   remove(id: number) {
     return `This action removes a #${id} admin`;
   }
+
+  async info(){
+   return  await this.adminModel.findOne().select('email phone -_id')
+  }
+
 }
