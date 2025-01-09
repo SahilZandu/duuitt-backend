@@ -66,7 +66,7 @@ export class CategoryFoodService {
   async remove(restaurant_id,category_id,food_item_id) {
     
  
-   return  await this.categoryFoodModel.updateOne(
+   await this.categoryFoodModel.updateOne(
       { category_id: getObjectId(category_id),
         "restaurant_id":getObjectId(restaurant_id)
        }, // Match the document by _id
@@ -79,6 +79,9 @@ export class CategoryFoodService {
         new: true // Return the updated document
       }
     );
-
+    return this.categoryFoodModel.findOne(
+      { category_id: getObjectId(category_id),
+        "restaurant_id":getObjectId(restaurant_id)
+       }).exec()
   }
 }
