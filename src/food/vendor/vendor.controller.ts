@@ -266,7 +266,7 @@ async changePassword(
         statusCode:200,
         status:"faliure",
         data:null,
-        message:"Old password and new password does not matched"
+        message:" Password and confirm password does not matched"
       }
     }
     let output=await this.vendorService.changePassword(oldPassword,newPassword,request.user.id);
