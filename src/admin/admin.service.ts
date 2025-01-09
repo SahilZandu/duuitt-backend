@@ -66,7 +66,7 @@ let admin =  await this.adminModel.findOne({})
   }
 
   async info(){
-   return  await this.adminModel.findOne({}).select('email phone -_id')
+   return  await this.adminModel.findOne({}).select('email phone -_id').exec()
   }
 
 }

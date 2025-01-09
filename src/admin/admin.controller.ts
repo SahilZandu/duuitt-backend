@@ -66,10 +66,7 @@ async login(@Body() body:{email:string,password:string},@Req() req:any){
     return this.adminService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.adminService.findOne(+id);
-  }
+ 
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateAdminDto: UpdateAdminDto) {
@@ -84,6 +81,7 @@ async login(@Body() body:{email:string,password:string},@Req() req:any){
  @Get('info')
  async info(){
   try{
+ 
     let data=await this.adminService.info();
     return {
       statusCode:200,
