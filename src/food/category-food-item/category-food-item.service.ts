@@ -63,12 +63,18 @@ export class CategoryFoodService {
 
   }
 
-  async remove(restaurant_id,food_category_id) {
+  async remove(restaurant_id,food_category_id,food_item_id) {
     
-    return await this.categoryFoodModel.deleteOne({
-     "_id":getObjectId(food_category_id),
-     "rastaurant_id":getObjectId(restaurant_id)
-    })
+   return  await this.categoryFoodModel.updateOne(
+      { _id: getObjectId(food_category_id),
+        "restaurant_id":getObjectId(restaurant_id)
+       }, // Match the document by _id
+      {
+        $pull: {
+          food_item_id: getObjectId(food_item_id) // Replace with the actual ID you want to remove
+        }
+      }
+    );
 
   }
 }

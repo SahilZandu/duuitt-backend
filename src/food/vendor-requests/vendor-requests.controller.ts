@@ -47,7 +47,6 @@ export class RequestsController {
       else{
          data= await this.vendorrequestService.findAll(null);
       } 
-
       return  {
          statusCode:200,
          data:data,
@@ -56,7 +55,6 @@ export class RequestsController {
       }
     }
     catch(err){
-      console.log(err);
      return _500_error
     }
 
