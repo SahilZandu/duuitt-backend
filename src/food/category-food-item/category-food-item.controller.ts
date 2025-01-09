@@ -96,6 +96,7 @@ export class CategoryFoodController {
         }
 
     }
+    
     catch(err){
       return _500_error
     }
