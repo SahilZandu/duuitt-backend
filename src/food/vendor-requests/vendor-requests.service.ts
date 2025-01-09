@@ -27,8 +27,6 @@ export class VendorRequestService {
   }
 
   async findAll() {
-
-    
     return await this.vendorRequestModel.aggregate([
       {
         $lookup: {
@@ -51,7 +49,11 @@ export class VendorRequestService {
       },
       {
         $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true }  // Optional, if you want to flatten the result
+      },
+      {
+        $sort: { createdAt: -1 }  // Replace 'createdAt' with the field you want to sort by
       }
+     
     ]);
     
   

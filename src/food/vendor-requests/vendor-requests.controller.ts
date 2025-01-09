@@ -37,7 +37,7 @@ export class RequestsController {
 
   }
 
-  @Get()
+  @Get('/all')
   async findAll() {
     try{
       let data= await this.vendorrequestService.findAll();
