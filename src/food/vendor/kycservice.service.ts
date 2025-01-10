@@ -32,7 +32,17 @@ export class KycService {
           "status":"pending"
         })
         await d.save();
-        return data
+        return  await this.vendorModel.aggregate([
+          {
+            $match: { "_id": new mongoose.Types.ObjectId(user_id) } // Match by order _id
+          },
+            {$lookup:{
+              "from":"restaurants",
+              "localField":"_id",
+              "foreignField":"vendor_id",
+              "as":"restaurants"
+            }}
+          ])
       
 
     }
