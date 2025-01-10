@@ -271,8 +271,21 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
   }
 
   @Post('/update-online-status-of-specified-day')
-  async updateOnlineStatusOfSpecifiedDay(){
-
+  async updateOnlineStatusOfSpecifiedDay(@Body() body:{restaurant_id:any,status:boolean,day:any},
+ @Req() req:any
+){
+    try{
+        let data =await this.restaurantService.updateOnlineStatusOfSpecifiedDay(body,req.user.id);
+        return {
+            statusCode:200,
+            data:data?data[0]:null,
+            status:"success",
+            message:"Day online status updated"
+        }
+      }
+    catch(err){
+      return _500_error
+    }
   }
 
   @Post('/delete-restaurant-timings')

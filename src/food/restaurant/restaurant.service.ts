@@ -269,6 +269,16 @@ async deleteRestaurantTimings(data, vendor_id) {
     return freshdata[0]
 
 }
+async updateOnlineStatusOfSpecifiedDay(body,vendor_id){
+   this.restaurantModel.findOneAndUpdate({
+    "_id":getObjectId(body.restaurant_id)
+   },{
+    $set: { 
+      [`timings.specified.${body.day-1}.outlet_status`]: body.status // Update the outlet_status at the specified index
+  } 
+   });
+   return  await vendorWithRestaurant(this.vendorModel,vendor_id)
+}
 
   doTimeSlotsOverlap(existingSlots, newSlots): boolean {
    let test=false;
