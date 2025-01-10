@@ -270,7 +270,7 @@ async deleteRestaurantTimings(data, vendor_id) {
 
 }
 async updateOnlineStatusOfSpecifiedDay(body,vendor_id){
-   this.restaurantModel.findOneAndUpdate({
+ await   this.restaurantModel.findOneAndUpdate({
     "_id":getObjectId(body.restaurant_id)
    },{
     $set: { 
