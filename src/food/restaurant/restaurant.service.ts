@@ -34,8 +34,8 @@ export class RestaurantService {
 
   async updateRestaurantOnlineStatus(vendor_id,body){
 
-      await this.restaurantModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(body.restaurant_id),
-      vendor_id:new mongoose.Types.ObjectId(vendor_id)
+      await this.restaurantModel.findOneAndUpdate({"_id":getObjectId(body.restaurant_id),
+      vendor_id:getObjectId(vendor_id)
      },{
         $set:{is_online:body.is_online, "reason_to_offline":body.reason_to_offline}
      },{

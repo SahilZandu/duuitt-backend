@@ -270,6 +270,11 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
     }
   }
 
+  @Post('/update-online-status-of-specified-day')
+  async updateOnlineStatusOfSpecifiedDay(){
+
+  }
+
   @Post('/delete-restaurant-timings')
   async deleteRestaurantTimings(@Body() body:any,@Req() req:any){
     try{

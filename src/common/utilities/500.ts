@@ -53,7 +53,7 @@ const _500_error  = {
   
   {
       $unwind: {
-        path: "$restaurants",
+        path: "$restaurant",
         preserveNullAndEmptyArrays: true // In case the vendor has no restaurants
       }
     }
