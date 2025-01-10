@@ -54,8 +54,10 @@ export class CreateRestaurantDto {
   @IsBoolean()
   @IsNotEmpty()
   @Transform(({ value }) => value === 'true')
-   
   is_online:boolean
+  
+  @IsOptional()
+  reason_to_offline:string
 
   @IsNotEmpty()
  // @Validate(GlobalValidation, ['IsTimeString'], { message: 'Time format should be mi:ss' })

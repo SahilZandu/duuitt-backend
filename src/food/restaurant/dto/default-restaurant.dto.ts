@@ -40,6 +40,8 @@ export class DefaultRestaurantDto {
   @Transform(({ value }) => value === 'true')
   is_online: boolean=true;
 
+  @IsOptional()
+  reason_to_offline:string
 
 
   @IsOptional()

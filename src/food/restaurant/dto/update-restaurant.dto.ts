@@ -14,6 +14,9 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
     banner: string;
   
     @IsOptional()
+    reason_to_offline:string
+
+    @IsOptional()
     lat:string
    
     @IsOptional()

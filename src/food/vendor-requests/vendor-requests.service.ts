@@ -140,7 +140,11 @@ export class VendorRequestService {
 
   }
 
-  remove(id: number) {
-
+  async remove(request_id) {
+   return await  this.vendorRequestModel.deleteOne({
+     "_id":getObjectId(request_id)
+    },{
+      new:true
+    })
   }
 }

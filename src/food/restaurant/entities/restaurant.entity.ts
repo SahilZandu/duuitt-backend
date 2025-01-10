@@ -46,6 +46,9 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
     @Prop({type:Boolean,default:true})
     is_online:boolean
 
+    @Prop({type:String})
+    reason_to_offline:string
+
     @IsNotEmpty()
    // @Validate(GlobalValidation,['IsTimeString'],{"message":"Time format should be mi:ss"})
     minimum_order_preparation_time:string
