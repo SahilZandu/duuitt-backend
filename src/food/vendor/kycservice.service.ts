@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Vendor } from './entities/vendor.schema';
 import mongoose,{ Model } from 'mongoose';
 import { VendorRequest } from '../vendor-requests/entities/vendorrequest.entity';
+import {vendorWithRestaurant} from "../../common/utilities/500" 
 @Injectable()
 export class KycService {
   constructor(    @InjectModel(Vendor.name)
@@ -32,22 +33,7 @@ export class KycService {
           "status":"pending"
         })
         await d.save();
-        return  await this.vendorModel.aggregate([
-          {
-            $match: { "_id": new mongoose.Types.ObjectId(user_id) } // Match by order _id
-          },
-            {$lookup:{
-              "from":"restaurants",
-              "localField":"_id",
-              "foreignField":"vendor_id",
-              "as":"restaurant"
-            }},
-{
-    $unwind: {
-      path: "$restaurants",
-      preserveNullAndEmptyArrays: true // In case the vendor has no restaurants
-    }
-  }          ])
+        return await vendorWithRestaurant(this.vendorModel,user_id)
       
 
     }

@@ -10,7 +10,7 @@ import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
 import { DefaultRestaurantDto } from '../restaurant/dto/default-restaurant.dto';
 import { instanceToPlain } from 'class-transformer';
-import {getObjectId, transformSpecifiedTimings} from "src/common/utilities/500"
+import {getObjectId, transformSpecifiedTimings,vendorWithRestaurant} from "src/common/utilities/500"
 
 @Injectable()
 export class VendorService {
@@ -189,24 +189,7 @@ export class VendorService {
   }
   async findOne(vendor_id) {
     
-   return  await this.vendorModel.aggregate([
-    {
-      $match: { "_id": new mongoose.Types.ObjectId(vendor_id) } // Match by order _id
-    },
-      {$lookup:{
-        "from":"restaurants",
-        "localField":"_id",
-        "foreignField":"vendor_id",
-        "as":"restaurants"
-      }},
-
-{
-    $unwind: {
-      path: "$restaurants",
-      preserveNullAndEmptyArrays: true // In case the vendor has no restaurants
-    }
-  }
-    ])
+    return await vendorWithRestaurant(this.vendorModel,vendor_id)
   }
   update(id: number, updateVendorDto: UpdateVendorDto) {
     return `This action updates a #${id} vendor`;

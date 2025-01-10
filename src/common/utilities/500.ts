@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+
 const _500_error  = {
     statusCode:500,
     data:null,
@@ -35,6 +36,28 @@ const _500_error  = {
 
 //    console.log(dto.timings.specified[0]);
     return dto; // Returning the modified DTO
+  }
+
+  export async function vendorWithRestaurant(vendorModel,vendor_id){
+   
+    return  await vendorModel.aggregate([
+      {
+        $match: { "_id": new mongoose.Types.ObjectId(vendor_id) } // Match by order _id
+      },
+        {$lookup:{
+          "from":"restaurants",
+          "localField":"_id",
+          "foreignField":"vendor_id",
+          "as":"restaurant"
+        }},
+  
+  {
+      $unwind: {
+        path: "$restaurants",
+        preserveNullAndEmptyArrays: true // In case the vendor has no restaurants
+      }
+    }
+      ])
   }
   
   
