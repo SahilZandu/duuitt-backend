@@ -574,6 +574,8 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       let oWithKey:any='';
       oWithKey= { [key]: data[key]  };
       
+      console.log(oWithKey)
+
       oWithKey[key]=JSON.parse(oWithKey[key])
       if(file){
         oWithKey[key].image=file.path
@@ -601,7 +603,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       }
     }
     catch(err){
-       console.log(err);
+      // console.log(err);
       return {
          statusCode:500,
          data:err,

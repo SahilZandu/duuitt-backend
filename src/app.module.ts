@@ -39,7 +39,7 @@ import { VendorRequestsModule } from './food/vendor-requests/vendorrequests.modu
 import { AdminModule } from './admin/admin.module';
 import {AdminSchema,Admin} from "./admin/entities/admin.entity"
 import { CategoryFoodModule } from './food/category-food-item/category-food-item.module';
-import { DishTypeModule } from './food/dish-type/dish-type.module';
+
 
 @Module({
   imports: [
@@ -96,8 +96,8 @@ import { DishTypeModule } from './food/dish-type/dish-type.module';
     MenuItemsModule,
     VendorRequestsModule,
     AdminModule,
-    CategoryFoodModule,
-    DishTypeModule,
+    CategoryFoodModule
+    
   
 
   ],

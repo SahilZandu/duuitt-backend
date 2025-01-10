@@ -4,8 +4,8 @@ import { CreateMenuGroupDto } from './dto/create-menu-group.dto';
 import { UpdateMenuGroupDto } from './dto/update-menu-group.dto';
 import { _500_error } from 'src/common/utilities/500';
 
-@Controller('menu-group')
-export class MenuGroupController {
+@Controller('dish-category')
+export class DishCategoryController {
   constructor(private readonly menuGroupService: MenuGroupService) {}
 
   @Post()

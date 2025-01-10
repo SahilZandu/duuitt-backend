@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MenuGroupService } from './menu-group.service';
-import { MenuGroupController } from './menu-group.controller';
+import { DishCategoryController } from './dish-category.controller';
 import { MenuGroupSchema ,MenuGroup} from './entities/menu-group.entity';
 import { MongooseModule } from '@nestjs/mongoose';
 @Module({
@@ -10,7 +10,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 
   ])
 ],  
-  controllers: [MenuGroupController],
+  controllers: [DishCategoryController],
   providers: [MenuGroupService],
 })
 export class MenuGroupModule {}
