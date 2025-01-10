@@ -3,10 +3,10 @@ import { CreateMenuGroupDto } from './dto/create-menu-group.dto';
 import { UpdateMenuGroupDto } from './dto/update-menu-group.dto';
 import {InjectModel} from "@nestjs/mongoose"
 import mongoose,{ Model } from 'mongoose';
-import {MenuGroup} from "./entities/menu-group.entity"
+import {DishCategory} from "./entities/dish-category.entity"
 @Injectable()
-export class MenuGroupService {
-   constructor(@InjectModel('MenuGroup') private readonly menugroupModel:Model<MenuGroup>){
+export class DishCategoryService {
+   constructor(@InjectModel('DishCategory') private readonly menugroupModel:Model<DishCategory>){
 
    }
   async create(createMenuGroupDto: CreateMenuGroupDto,user_id) {

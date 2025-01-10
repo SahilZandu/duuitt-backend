@@ -1,17 +1,17 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
-import { MenuGroupService } from './menu-group.service';
+import { DishCategoryService } from './dish-category.service';
 import { CreateMenuGroupDto } from './dto/create-menu-group.dto';
 import { UpdateMenuGroupDto } from './dto/update-menu-group.dto';
 import { _500_error } from 'src/common/utilities/500';
 
 @Controller('dish-category')
 export class DishCategoryController {
-  constructor(private readonly menuGroupService: MenuGroupService) {}
+  constructor(private readonly dishcategoryService: DishCategoryService) {}
 
   @Post()
   async create(@Body() createMenuGroupDto: CreateMenuGroupDto, @Req() req:any) {
      try{
-      let data=  await this.menuGroupService.create(createMenuGroupDto,req.user.id);
+      let data=  await this.dishcategoryService.create(createMenuGroupDto,req.user.id);
       if(data=='ALREADY_EXIST'){
         return {
           statusCode:400,
@@ -36,7 +36,7 @@ export class DishCategoryController {
   @Get('all')
   async findAll(@Req() req:any) {
      try{
-      let data= await this.menuGroupService.findAll(req.user.id);       
+      let data= await this.dishcategoryService.findAll(req.user.id);       
       return {
           statusCode:200,
           status:"success",
@@ -52,7 +52,7 @@ export class DishCategoryController {
   @Get(':id')
   async findOne(@Param('id') id: string,@Req() req:any) {
     try{
-      let data = await this.menuGroupService.findOne(+id,req.user.restaurant_id);
+      let data = await this.dishcategoryService.findOne(+id,req.user.restaurant_id);
        return{
           statusCode:200,
           status:"success",
@@ -69,7 +69,7 @@ export class DishCategoryController {
   async update( @Body() updateMenuGroupDto: UpdateMenuGroupDto,@Req() req:any) {
     try{
        
-     let data= await this.menuGroupService.update( updateMenuGroupDto,req.user.id);
+     let data= await this.dishcategoryService.update( updateMenuGroupDto,req.user.id);
      
      return {
          statusCode:data?200:400,
@@ -85,7 +85,7 @@ export class DishCategoryController {
   @Post('/delete')
   async remove(@Body() body:{menu_id:string,restaurant_id:any},@Req() req:any) {
     try{
-      let data= await this.menuGroupService.remove(body.menu_id,body.restaurant_id,req.user.id);
+      let data= await this.dishcategoryService.remove(body.menu_id,body.restaurant_id,req.user.id);
       return {
           statusCode:200,
           status:"success",

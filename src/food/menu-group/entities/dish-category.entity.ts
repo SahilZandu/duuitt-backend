@@ -1,8 +1,8 @@
 import mongoose, { Document } from "mongoose";
 import {Prop,Schema,SchemaFactory} from "@nestjs/mongoose"
 
-@Schema({collection:"menu-groups",timestamps:true})
-export class MenuGroup {
+@Schema({collection:"dish-category",timestamps:true})
+export class DishCategory {
 
   @Prop({type:mongoose.Schema.Types.ObjectId})
   vendor_id:mongoose.Schema.Types.ObjectId
@@ -27,4 +27,4 @@ export class MenuGroup {
 
 }
 
-export const MenuGroupSchema = SchemaFactory.createForClass(MenuGroup);
+export const DishCategorySchema = SchemaFactory.createForClass(DishCategory);

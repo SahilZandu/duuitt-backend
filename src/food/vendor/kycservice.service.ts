@@ -41,8 +41,13 @@ export class KycService {
               "localField":"_id",
               "foreignField":"vendor_id",
               "as":"restaurants"
-            }}
-          ])
+            }},
+{
+    $unwind: {
+      path: "$restaurants",
+      preserveNullAndEmptyArrays: true // In case the vendor has no restaurants
+    }
+  }          ])
       
 
     }

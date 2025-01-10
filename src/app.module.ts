@@ -33,7 +33,7 @@ import {Test,TestSchema} from "src/test/entities/test.entity"
 import { Chat, ChatSchema } from 'src/order/schema/chat.schema';
 import { CategoryModule } from './food/category/category.module';
 import { RestaurantModule } from './food/restaurant/restaurant.module';
-import { MenuGroupModule } from './food/menu-group/menu-group.module';
+import { DishCategoryModule } from './food/menu-group/dish-category.module';
 import { MenuItemsModule } from './food/menu-items/menu-items.module';
 import { VendorRequestsModule } from './food/vendor-requests/vendorrequests.module';
 import { AdminModule } from './admin/admin.module';
@@ -92,7 +92,7 @@ import { CategoryFoodModule } from './food/category-food-item/category-food-item
     ),
     CategoryModule,
     RestaurantModule,
-    MenuGroupModule,
+    DishCategoryModule,
     MenuItemsModule,
     VendorRequestsModule,
     AdminModule,
