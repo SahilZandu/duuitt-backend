@@ -5,7 +5,7 @@ import { Restaurant } from './entities/restaurant.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{Model} from "mongoose"
 import { Vendor } from '../vendor/entities/vendor.schema';
-import { getObjectId ,transformSpecifiedTimings} from 'src/common/utilities/500';
+import { getObjectId ,transformSpecifiedTimings,vendorWithRestaurant} from 'src/common/utilities/500';
 
 @Injectable()
 export class RestaurantService {
@@ -34,13 +34,14 @@ export class RestaurantService {
 
   async updateRestaurantOnlineStatus(vendor_id,body){
 
-     return await this.restaurantModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(body.restaurant_id),
+      await this.restaurantModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(body.restaurant_id),
       vendor_id:new mongoose.Types.ObjectId(vendor_id)
      },{
         $set:{is_online:body.is_online}
      },{
       $new:true
      })
+    return  await vendorWithRestaurant(this.vendorModel,vendor_id)
   }
   async findAll() {
      return await this.restaurantModel.aggregate([

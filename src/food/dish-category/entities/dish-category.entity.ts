@@ -4,11 +4,7 @@ import {Prop,Schema,SchemaFactory} from "@nestjs/mongoose"
 @Schema({collection:"dish-category",timestamps:true})
 export class DishCategory {
 
-  @Prop({type:mongoose.Schema.Types.ObjectId})
-  vendor_id:mongoose.Schema.Types.ObjectId
 
-  @Prop({type:mongoose.Schema.Types.ObjectId})
-  restaurant_id:mongoose.Schema.Types.ObjectId
 
   @Prop({type:String})
   name:string
@@ -18,6 +14,9 @@ export class DishCategory {
 
   @Prop({type:Boolean})
   status:boolean
+
+  @Prop({type:String})
+  description:string
   
   @Prop({ type: Date, default: Date.now })
   createdAt: Date;
