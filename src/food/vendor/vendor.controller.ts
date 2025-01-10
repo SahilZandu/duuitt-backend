@@ -573,9 +573,6 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
        }
       let oWithKey:any='';
       oWithKey= { [key]: data[key]  };
-      
-      console.log(oWithKey)
-
       oWithKey[key]=JSON.parse(oWithKey[key])
       if(file){
         oWithKey[key].image=file.path
@@ -597,7 +594,7 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
      let data2=await this.kycService.updateKycDocumentDetail(dtoInstance,req.user.id,key,restaurant_id);             
       return {
         statusCode:200,
-        data:data2,
+        data:data2 ?data2[0] :null,
         status:"success",
         message:"KYC detail updated"
       }
