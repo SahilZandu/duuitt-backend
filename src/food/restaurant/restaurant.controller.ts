@@ -57,7 +57,7 @@ export class RestaurantController {
          return {
           statusCode:200,
           "status":"success",
-          data:data,
+          data:data?data[0]:null,
           message:"Restarant online status updated"
          }
         }
