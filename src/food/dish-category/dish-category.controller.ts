@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
 import { DishCategoryService } from './dish-category.service';
-import { CreateMenuGroupDto } from './dto/create-menu-group.dto';
-import { UpdateMenuGroupDto } from './dto/update-menu-group.dto';
+import { CreateDishCategoryDto } from './dto/create-dish-category.dto';
+import { UpdateMenuGroupDto } from './dto/update-dish-category.dto';
 import { _500_error } from 'src/common/utilities/500';
 
 @Controller('dish-category')
@@ -9,7 +9,7 @@ export class DishCategoryController {
   constructor(private readonly dishcategoryService: DishCategoryService) {}
 
   @Post()
-  async create(@Body() createMenuGroupDto: CreateMenuGroupDto, @Req() req:any) {
+  async create(@Body() createMenuGroupDto: CreateDishCategoryDto, @Req() req:any) {
      try{
       let data=  await this.dishcategoryService.create(createMenuGroupDto,req.user.id);
       if(data=='ALREADY_EXIST'){

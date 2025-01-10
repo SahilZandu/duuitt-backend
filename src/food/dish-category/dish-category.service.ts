@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { CreateMenuGroupDto } from './dto/create-menu-group.dto';
-import { UpdateMenuGroupDto } from './dto/update-menu-group.dto';
+import { CreateDishCategoryDto } from './dto/create-dish-category.dto';
+import { UpdateMenuGroupDto } from './dto/update-dish-category.dto';
 import {InjectModel} from "@nestjs/mongoose"
 import mongoose,{ Model } from 'mongoose';
 import {DishCategory} from "./entities/dish-category.entity"
@@ -9,10 +9,8 @@ export class DishCategoryService {
    constructor(@InjectModel('DishCategory') private readonly menugroupModel:Model<DishCategory>){
 
    }
-  async create(createMenuGroupDto: CreateMenuGroupDto,user_id) {
+  async create(createMenuGroupDto: CreateDishCategoryDto,user_id) {
 
-    createMenuGroupDto.vendor_id=new mongoose.Types.ObjectId(user_id)
-    createMenuGroupDto.restaurant_id=new mongoose.Types.ObjectId(createMenuGroupDto.restaurant_id);
     //let data=new this.menugroupModel({...createMenuGroupDto});
        
     let data=await this.menugroupModel.findOne({
@@ -55,8 +53,8 @@ export class DishCategoryService {
          updateMenuGroupDto.name.replace(/\s+/g, '')
        ]
       },
-      { $eq: ["$restaurant_id", new mongoose.Types.ObjectId(updateMenuGroupDto.restaurant_id)] },
-      { $eq: ["$_id", new mongoose.Types.ObjectId(updateMenuGroupDto.menu_id)] },
+     
+      { $eq: ["$_id", new mongoose.Types.ObjectId(updateMenuGroupDto.dish_category_id)] },
       { $eq: ["$vendor_id", new mongoose.Types.ObjectId(user_id)] },
     ]
       }
@@ -65,8 +63,8 @@ export class DishCategoryService {
      return "ALREADY_EXIST"
    }
     return await this.menugroupModel.findOneAndUpdate(
-      {"_id":new mongoose.Types.ObjectId(updateMenuGroupDto.menu_id),
-      "restaurant_id":new mongoose.Types.ObjectId(updateMenuGroupDto.restaurant_id),
+      {"_id":new mongoose.Types.ObjectId(updateMenuGroupDto.dish_category_id),
+    
       "vendor_id":new mongoose.Types.ObjectId(user_id)
       },
       {$set:{...updateMenuGroupDto}},

@@ -1,0 +1,20 @@
+import {
+    IsNotEmpty,IsOptional
+  } from 'class-validator';
+  
+export class CreateDishCategoryDto {
+
+
+
+
+    @IsNotEmpty({message:"Dish category name is required"})
+    name:string
+
+    @IsNotEmpty({message:"Dish category position is required"})
+    position:number
+
+    @IsNotEmpty({message:"Description is required"})
+    description:string
+
+
+}

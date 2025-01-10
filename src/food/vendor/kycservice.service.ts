@@ -40,7 +40,7 @@ export class KycService {
               "from":"restaurants",
               "localField":"_id",
               "foreignField":"vendor_id",
-              "as":"restaurants"
+              "as":"restaurant"
             }},
 {
     $unwind: {
