@@ -51,6 +51,9 @@ export class DefaultRestaurantDto {
   extras: [string];
 
   @IsOptional()
+  remarks:string
+
+  @IsOptional()
   minimum_order_preparation_time: string="10";
 
   @IsOptional()

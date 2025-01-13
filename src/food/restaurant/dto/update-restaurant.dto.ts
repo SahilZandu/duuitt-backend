@@ -20,6 +20,9 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
     reason_to_offline:string
 
     @IsOptional()
+    remarks:string
+
+    @IsOptional()
     lat:string
    
     @IsOptional()

@@ -60,6 +60,8 @@ import { IsNotEmpty,IsOptional,Validate} from "class-validator";
     @Prop({type:[String]})
     extras:string[]
 
+    @Prop({type:String})
+    remarks:string
 
     @Prop({type:String})
     banner:string

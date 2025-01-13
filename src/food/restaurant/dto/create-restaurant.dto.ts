@@ -51,6 +51,9 @@ export class CreateRestaurantDto {
   extras: string[];
 
   @IsOptional()
+  remarks:string
+
+  @IsOptional()
   banner:string
 
 
