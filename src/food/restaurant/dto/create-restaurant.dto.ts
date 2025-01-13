@@ -48,6 +48,9 @@ export class CreateRestaurantDto {
   assets: string[];
 
   @IsOptional()
+  extras: string[];
+
+  @IsOptional()
   banner:string
 
 

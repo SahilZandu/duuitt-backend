@@ -1,10 +1,10 @@
-import { UseInterceptors,UploadedFile,BadRequestException,Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { UseInterceptors,UploadedFile,UploadedFiles,BadRequestException,Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
 import { FoodItemService } from './food-item.service';
 import { CreateFoodItemDto } from './dto/create-food-item.dto';
 import { UpdateFoodItemDto } from './dto/update-food-item.dto';
 import { Public } from 'src/common/decorators/public.decorator';
 import { _500_error } from 'src/common/utilities/500';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor,FileFieldsInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';

@@ -301,4 +301,15 @@ async updateOnlineStatusOfSpecifiedDay(body,vendor_id){
   }
     return false; // No overlap
 }
+async addExtraAssets(updateRestaurantDto,vendor_id){
+  await this.restaurantModel.findOneAndUpdate({
+   // "_id":updateRestaurantDto.restaurant_id,
+   // "vendor_id":updateRestaurantDto.vendor_id
+   },{
+    ...updateRestaurantDto
+   },{
+    new:true
+   });
+   return await vendorWithRestaurant(this.vendorModel,vendor_id)
+}
 }
