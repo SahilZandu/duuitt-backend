@@ -93,7 +93,10 @@ export class RestaurantService {
     "_id":updateRestaurantDto.restaurant_id,
     "vendor_id":updateRestaurantDto.vendor_id
    },{
-    ...updateRestaurantDto
+    $set:{
+      ...updateRestaurantDto
+    }
+
    },{
     new:true
    });

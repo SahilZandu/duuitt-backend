@@ -109,7 +109,7 @@ lng:string
 // type:String,default:'Point',
 // coordinates: {type: [Number],default: [0.0000, 0.0000]}
 @Prop({
-     type:{type:String,default:'Point'},cordinates:{type: [Number],default: [0.0000, 0.0000] }
+     type:{type:String,default:'Point'},coordinates:{type: [],default: [] }
  })
 location: {type: string,coordinates: []};
 }

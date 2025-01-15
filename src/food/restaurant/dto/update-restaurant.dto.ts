@@ -29,5 +29,5 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
     lng:string
 
     @IsOptional()
-    location:{type:string,coordinates: [Number]}
+    location:{type:string,coordinates:[]}
 }
