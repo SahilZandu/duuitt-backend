@@ -75,7 +75,7 @@ export class RestaurantController {
     }
 
   }
-  @Public()
+
   @Get('/all')
   async findAll() {
     try{

@@ -6,7 +6,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{Model} from "mongoose"
 import { Vendor } from '../vendor/entities/vendor.schema';
 import { getObjectId ,transformSpecifiedTimings,vendorWithRestaurant} from 'src/common/utilities/500';
-
+import {haversineDistance} from "src/common/utilities/locationService"
 @Injectable()
 export class RestaurantService {
 

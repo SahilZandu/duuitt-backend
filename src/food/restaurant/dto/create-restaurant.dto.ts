@@ -91,4 +91,7 @@ deletedAt?: Date | null;
 
  @IsOptional()
  lng:string
+
+ @IsOptional()
+ location:{type:string,coordinates: [Number]}
 }

@@ -4,6 +4,7 @@ import { RestaurantController } from './restaurant.controller';
 import { MongooseModule } from '@nestjs/mongoose';
 import {Restaurant,RestaurantSchema} from "../restaurant/entities/restaurant.entity"
 import { Vendor,VendorSchema } from '../vendor/entities/vendor.schema';
+
 @Module({
   imports: [
     MongooseModule.forFeature([

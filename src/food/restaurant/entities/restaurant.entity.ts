@@ -107,6 +107,10 @@ lat:string
 @Prop({type:String})
 lng:string
   
-
+@Prop({
+  type: {type: String,enum: ['Point'],required: true},
+  coordinates: {type: [Number],required: true,}
+})
+location: {type: 'Point',coordinates: [0.0000,0.0000]};
 }
 export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);
