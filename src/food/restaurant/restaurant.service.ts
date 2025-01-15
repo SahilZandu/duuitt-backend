@@ -86,6 +86,9 @@ export class RestaurantService {
   if(data){
     return "ALREADY_EXIST"
   }
+  if(updateRestaurantDto.location){
+    updateRestaurantDto.location=JSON.parse(updateRestaurantDto.location.toString())
+  }
     await this.restaurantModel.findOneAndUpdate({
     "_id":updateRestaurantDto.restaurant_id,
     "vendor_id":updateRestaurantDto.vendor_id
