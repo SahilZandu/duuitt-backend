@@ -68,7 +68,7 @@ export class RestaurantService {
      return await  this.restaurantModel.findOne({"_id":new mongoose.Types.ObjectId(restaurant_id)}).exec()
   }
  async  update(updateRestaurantDto: UpdateRestaurantDto,user_id) {
-  updateRestaurantDto.vendor_id=new mongoose.Types.ObjectId(user_id)
+  updateRestaurantDto.vendor_id=getObjectId(user_id)
   updateRestaurantDto.restaurant_id=getObjectId(updateRestaurantDto.restaurant_id)
   let data = await this.restaurantModel.findOne({
     $and: [

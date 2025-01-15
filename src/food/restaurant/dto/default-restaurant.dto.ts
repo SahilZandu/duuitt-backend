@@ -80,5 +80,5 @@ deletedAt?: Date | null;
  lng:string
 
  @IsOptional()
- location:{type:string,coordinates: [Number]} 
+ location:{type:string,coordinates: [Number]}
 }
