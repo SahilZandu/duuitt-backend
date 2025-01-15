@@ -5,10 +5,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import {DishItem} from "./entities/dish-item.entity";
 import mongoose,{ Model } from 'mongoose';
 import { getObjectId } from 'src/common/utilities/500';
+import { FoodItem } from '../food-item/entities/food-item.entity';
 @Injectable()
 export class DishItemsService {
-  constructor(@InjectModel('DishItem') private readonly menuItemModel:Model<DishItem>){
-
+  constructor(@InjectModel('DishItem') private readonly menuItemModel:Model<DishItem>,
+  @InjectModel(FoodItem.name) 
+   private readonly fooditemModel:Model<FoodItem>
+){
+  
   }
   async create(createDishItemDto: CreateDishItemDto) {
     createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id);
@@ -40,9 +44,17 @@ export class DishItemsService {
   }
 
   async remove(id,restaurant_id) {
-    return this.menuItemModel.findOneAndDelete({
+   let data=await this.menuItemModel.findOneAndDelete({
       "_id":getObjectId(id),
       "restaurant_id":getObjectId(restaurant_id)
     }).exec();
+   await this.fooditemModel.updateMany({
+    "restaurant_id":getObjectId(restaurant_id),
+    "dish_type_id":getObjectId(id)
+   },{
+     $set:{"dish_type_id":null}
+   })
+  return data
+
   }
 }

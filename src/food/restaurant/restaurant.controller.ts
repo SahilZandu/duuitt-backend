@@ -9,7 +9,7 @@ import { diskStorage } from 'multer';
 import fs ,{ existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
 import { Prop } from '@nestjs/mongoose';
-
+import { Public } from 'src/common/decorators/public.decorator';
 @Controller('restaurant')
 export class RestaurantController {
   constructor(private readonly restaurantService: RestaurantService) {}
@@ -75,7 +75,7 @@ export class RestaurantController {
     }
 
   }
-  
+  @Public()
   @Get('/all')
   async findAll() {
     try{
