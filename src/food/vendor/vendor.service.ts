@@ -313,4 +313,30 @@ export class VendorService {
         }
       
   }
+ async manageProfile(body,vendor_id){
+
+  let vendor= await this.vendorModel.findOne({
+    $and: [
+      { _id: { $ne: getObjectId(vendor_id) } } // Exclude the current vendor by ID
+  ],
+  $or: [
+      { email: body.email },              // Match the given email
+      {phone:body.phone}                 // Match the given name
+    ]
+  }).exec();
+  if(vendor){
+     return "ALREADY_EXIST";
+  }
+  else{
+    body.name=body.first_name+ ' '+body.last_name
+   await  this.vendorModel.findOneAndUpdate({
+      "_id":getObjectId(vendor_id),
+    },{
+      ...body
+    },{
+      new:true
+    })
+  }
+  return await vendorWithRestaurant(this.vendorModel,vendor_id)
+ }
 }

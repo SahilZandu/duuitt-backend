@@ -768,4 +768,28 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
        return _500_error
      }
    }
+
+   @Post('/manage-profile')
+   async manageProfile(@Body() body:any , @Req() req:any){
+     try{
+      let data = await this.vendorService.manageProfile(body,req.user.id);
+       if(data=='ALREADY_EXIST'){
+          return {
+             statusCode:400,
+             status:"success",
+             data:null,
+             message:"Email/phone already exists"
+          }
+       }
+      return {
+         statusCode:200,
+         status:"success",
+         data:data ? data[0]:null,
+         message:"Profile upated successfully"
+      }
+    }
+     catch(err){
+       return _500_error
+     }
+   }
 }

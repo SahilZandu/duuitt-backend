@@ -1,24 +1,25 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
-import { MenuItemsService } from './menu-items.service';
-import { CreateMenuItemDto } from './dto/create-menu-item.dto';
-import { UpdateMenuItemDto } from './dto/update-menu-item.dto';
-import { _500_error } from 'src/common/utilities/500';
+import { DishItemsService } from './dish-items.service';
+import { CreateDishItemDto } from './dto/create-dish-item.dto';
+import { UpdateDishItemDto } from './dto/update-dish-item.dto';
+import { _500_error,getObjectId } from 'src/common/utilities/500';
 import mongoose from 'mongoose';
 
-@Controller('menu-items')
-export class MenuItemsController {
-  constructor(private readonly menuItemsService: MenuItemsService) {}
+@Controller('dish-item')
+export class DishItemsController {
+  constructor(private readonly menuItemsService: DishItemsService) {}
 
   @Post()
-  async create(@Body() createMenuItemDto: CreateMenuItemDto,@Req() req:any) {
+  async create(@Body() createMenuItemDto: CreateDishItemDto,@Req() req:any) {
      try{
-      createMenuItemDto.vendor_id=new mongoose.Types.ObjectId(req.user.id)
+      createMenuItemDto.restaurant_id=getObjectId(createMenuItemDto.restaurant_id)
+      createMenuItemDto.dish_category_id=getObjectId(createMenuItemDto.dish_category_id)
       let data = await  this.menuItemsService.create(createMenuItemDto);       
        return {
           statusCode:200,
           data:data,
           status:"success",
-          message:"Menu item created successfully"
+          message:"Dish item created successfully"
        } 
     }
      catch(err){
@@ -26,15 +27,23 @@ export class MenuItemsController {
      }
   }
 
-  @Get()
- async  findAll(@Req() req:any) {
+  @Post('/all')
+ async  findAll(@Body() body:{restaurant_id:any}, @Req() req:any) {
     try{
-     let data =await this.menuItemsService.findAll(req.user.id);      
+      if(!body.restaurant_id){
+          return {
+             statusCode:400,
+             status:"suceess",
+             data:null,
+             message:"Restaurant id is required"
+          }
+      }
+     let data =await this.menuItemsService.findAll(body.restaurant_id);      
       return {
           statusCode:200,
           data:data,
           status:"success",
-          Message:"Menu Items fetched succssfully"
+          Message:"Dish Items fetched succssfully"
       }
     }
     catch(err){
@@ -51,7 +60,7 @@ export class MenuItemsController {
   @Post('update')
  async  update( @Body() updateMenuItemDto: any,@Req() req:any) {
     try{
-      let data= await this.menuItemsService.update(updateMenuItemDto,req.user.id);
+      let data= await this.menuItemsService.update(updateMenuItemDto);
       return {
           statusCode:200,
           status:"success",
