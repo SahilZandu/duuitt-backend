@@ -48,7 +48,7 @@ export class RestaurantService {
   async findAll(body,customer_id) {
    let geonear= {
     $geoNear: {
-      near: { type: "Point",  coordinates: [body.near_by.lng, body.near_by.lat] },  // Customer's location (longitude, latitude)
+      near: { type: "Point",  coordinates: [body.near_by?body.near_by.lng:0, body.near_by?body.near_by.lat:0] },  // Customer's location (longitude, latitude)
       distanceField: "dist.calculated",  // Store the distance in 'dist.calculated'
       maxDistance: 10000,  // Max distance to filter restaurants (in meters)
       includeLocs: "dist.location",  // Optionally include location data in result
