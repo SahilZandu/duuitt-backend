@@ -47,13 +47,13 @@ export class RestaurantService {
   }
   async findAll(body,customer_id) {
    let geonear= {
-        $geoNear: {
-          near: { type: "Point", coordinates: [ body.lng , body.lat ] },
-          distanceField: "dist.calculated",
-          maxDistance: 10000,
-          includeLocs: "dist.location",
-          spherical: true
-       }
+    $geoNear: {
+      near: { type: "Point",  coordinates: [body.near_by.lng, body.near_by.lat] },  // Customer's location (longitude, latitude)
+      distanceField: "dist.calculated",  // Store the distance in 'dist.calculated'
+      maxDistance: 10000,  // Max distance to filter restaurants (in meters)
+      includeLocs: "dist.location",  // Optionally include location data in result
+      spherical: true  // Use spherical calculation for distance
+    }
       };
 let match={
     $match: {
@@ -110,18 +110,18 @@ let sort={
         }
       };
 let arr=[];
-if(body.nearby){
+if(body.near_by){
     arr.push(geonear)
 }
 if(body.veg_non_veg){
     arr.push(match);
 }
-
 arr.push(lookup);
 arr.push(unwind);
 arr.push(likedRestaurant); 
 arr.push(addLikedFlag); 
 arr.push(sort);      
+
     return await this.restaurantModel.aggregate(arr);
     
   }
