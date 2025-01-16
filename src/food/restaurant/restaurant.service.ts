@@ -116,10 +116,25 @@ if(body.near_by){
 if(body.veg_non_veg){
     arr.push(match);
 }
+let projectDistance = {
+  $addFields: {
+    distanceInKm: { $divide: ["$dist.calculated", 1000] }  // Convert distance from meters to kilometers
+  }
+};
+
+let calculateTime = {
+  $addFields: {
+    timeInHours: {  // Calculate time in hours (Speed is 60 km/h)
+      $divide: ["$distanceInKm", 60]  // Time = Distance / Speed (60 km/h)
+    }
+  }
+};
 arr.push(lookup);
 arr.push(unwind);
 arr.push(likedRestaurant); 
 arr.push(addLikedFlag); 
+arr.push(projectDistance);  // Add this stage to extract 'calculated' distance and convert to km
+arr.push(calculateTime); 
 arr.push(sort);      
 
     return await this.restaurantModel.aggregate(arr);
