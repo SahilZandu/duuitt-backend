@@ -6,12 +6,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{Model} from "mongoose"
 import { Vendor } from '../vendor/entities/vendor.schema';
 import { getObjectId ,transformSpecifiedTimings,vendorWithRestaurant} from 'src/common/utilities/500';
-import {haversineDistance} from "src/common/utilities/locationService"
+import {CustomerLikeRestaurant} from "./entities/curtomer-like-restaurant"
+
 @Injectable()
 export class RestaurantService {
 
     constructor(@InjectModel('Restaurant') private readonly restaurantModel:Model<Restaurant>,
-    @InjectModel('Vendor') private readonly vendorModel:Model<Vendor>  
+    @InjectModel('Vendor') private readonly vendorModel:Model<Vendor>,  
+    @InjectModel('CustomerLikeRestaurant') private readonly customerLikeRestaurantModel:Model<CustomerLikeRestaurant>
   ){
 
     }
@@ -43,12 +45,12 @@ export class RestaurantService {
      })
     return  await vendorWithRestaurant(this.vendorModel,vendor_id)
   }
-  async findAll(body) {
+  async findAll(body,customer_id) {
    let geonear= {
         $geoNear: {
           near: { type: "Point", coordinates: [ body.lng , body.lat ] },
           distanceField: "dist.calculated",
-          maxDistance: 5000,
+          maxDistance: 10000,
           includeLocs: "dist.location",
           spherical: true
        }
@@ -67,14 +69,45 @@ let match={
           as: 'vendor', // Alias for the joined data
         },
       };
-      let unwind=      {
+      let unwind={
         $unwind: {
           path: '$vendor',
           preserveNullAndEmptyArrays: true, // Keeps restaurants without a vendor
         },
       }
+     let likedRestaurant={
+       $lookup:{
+         from:"customer-like-restaurant",
+         let: { "restaurant_id": "$_id", customer_id: getObjectId(customer_id) },
+         pipeline:[
+            {
+              $match:{
+                $expr:{
+                  $and: [
+                    { $eq: ["$customer_id", "$$customer_id"] }, // Match customer_id
+                    { $eq: ["$restaurant_id", "$$restaurant_id"] }
+                  ]
+                }
+              }              
+            }
+
+         ],
+         as: "likedRestaurant"
+       }
+     } 
 let sort={ 
         $sort: { createdAt: -1 } // Sorting by creation time
+      };
+      let addLikedFlag = {
+        $addFields: {
+          likedRestaurant: {
+            $cond: {
+              if: { $gt: [{ $size: "$likedRestaurant" }, 0] }, // If likedRestaurant array size > 0
+              then: true, // If the customer has liked the restaurant
+              else: false // Otherwise, false
+            }
+          }
+        }
       };
 let arr=[];
 if(body.nearby){
@@ -83,8 +116,11 @@ if(body.nearby){
 if(body.veg_non_veg){
     arr.push(match);
 }
+
 arr.push(lookup);
 arr.push(unwind);
+arr.push(likedRestaurant); 
+arr.push(addLikedFlag); 
 arr.push(sort);      
     return await this.restaurantModel.aggregate(arr);
     
@@ -345,4 +381,19 @@ async addExtraAssets(updateRestaurantDto,vendor_id){
    });
    return await vendorWithRestaurant(this.vendorModel,vendor_id)
 }
+async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
+     if(is_like=='like'){
+      let data =new this.customerLikeRestaurantModel({"restaurant_id":getObjectId(restaurant_id),
+        "customer_id":getObjectId(customer_id)
+      });
+      return await data.save()
+     }
+     if(is_like=='unlike'){
+       return await   this.customerLikeRestaurantModel.deleteOne({
+          "restaurant_id":getObjectId(restaurant_id),
+          "customer_id":getObjectId(customer_id)
+         })
+     }
+}
+
 }

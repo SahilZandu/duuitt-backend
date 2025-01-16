@@ -77,9 +77,9 @@ export class RestaurantController {
   }
 
   @Post('/all')
-  async findAll(@Body() body:any) {
+  async findAll(@Body() body:any,@Req() req:any) {
     try{
-     let data=await this.restaurantService.findAll(body);
+     let data=await this.restaurantService.findAll(body,req.user.id);
       return {
          statusCode:200,
          status:"success",
@@ -359,14 +359,37 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
       }
     }
     catch(err){
-      // if (files && files.files) {
-      //   files.files.forEach(file => {
-      //     fs.unlink(file.path, (err) => {});
-      //   });
-      // }
+      if (files && files.files) {
+        files.files.forEach(file => {
+          fs.unlink(file.path, (err) => {});
+        });
+      }
       return _500_error
     }
+  }
+  @Post('customer-like-dislike')
+  async CustomerLikeDislikeCustomer(@Body() body:any , @Req() req:any){
+    try{
+     
+        if(!body.restaurant_id || !body.is_like){
 
-
+            return {
+               statusCode:400,
+               data:null,
+               status:"success",
+               message:"Restaurant id and like is like is required"
+            }
+        }      
+      let data = await this.restaurantService.customerLikeDislikeCustomer(body.restaurant_id,body.is_like,req.user.id);
+       return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:""
+       }
+    }
+    catch(err){
+      return _500_error
+    }
   }
 }
