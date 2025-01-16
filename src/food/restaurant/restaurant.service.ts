@@ -43,8 +43,18 @@ export class RestaurantService {
      })
     return  await vendorWithRestaurant(this.vendorModel,vendor_id)
   }
-  async findAll() {
-     return await this.restaurantModel.aggregate([
+  async findAll(body) {
+   console.log(body);
+    return await this.restaurantModel.aggregate([
+      {
+        $geoNear: {
+          near: { type: "Point", coordinates: [ body.lng , body.lat ] },
+          distanceField: "dist.calculated",
+          maxDistance: 5000,
+          includeLocs: "dist.location",
+          spherical: true
+       }
+      },
       {
         $lookup: {
           from: 'vendors', // Name of the Vendor collection
@@ -59,7 +69,9 @@ export class RestaurantService {
           preserveNullAndEmptyArrays: true, // Keeps restaurants without a vendor
         },
       },
-      { $sort: { createdAt: -1 } }, // Sorting by creation time
+      { 
+        $sort: { createdAt: -1 } // Sorting by creation time
+      },
     ]);
     
   }
@@ -86,6 +98,7 @@ export class RestaurantService {
   if(data){
     return "ALREADY_EXIST"
   }
+  console.log(updateRestaurantDto.location);
   if(updateRestaurantDto.location){
     updateRestaurantDto.location=JSON.parse(updateRestaurantDto.location.toString())
   }

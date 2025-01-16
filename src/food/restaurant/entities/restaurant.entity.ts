@@ -114,3 +114,4 @@ lng:string
 location: {type: string,coordinates: []};
 }
 export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);
+RestaurantSchema.index({ location: '2dsphere' });

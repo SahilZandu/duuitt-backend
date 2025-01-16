@@ -76,10 +76,10 @@ export class RestaurantController {
 
   }
 
-  @Get('/all')
-  async findAll() {
+  @Post('/all')
+  async findAll(@Body() body:any) {
     try{
-     let data=await this.restaurantService.findAll();
+     let data=await this.restaurantService.findAll(body);
       return {
          statusCode:200,
          status:"success",
@@ -88,6 +88,7 @@ export class RestaurantController {
       }
     }
     catch(err){
+       console.log(err)
      return _500_error
     }
 
