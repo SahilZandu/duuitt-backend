@@ -44,9 +44,7 @@ export class RestaurantService {
     return  await vendorWithRestaurant(this.vendorModel,vendor_id)
   }
   async findAll(body) {
-   console.log(body);
-    return await this.restaurantModel.aggregate([
-      {
+   let geonear= {
         $geoNear: {
           near: { type: "Point", coordinates: [ body.lng , body.lat ] },
           distanceField: "dist.calculated",
@@ -54,25 +52,41 @@ export class RestaurantService {
           includeLocs: "dist.location",
           spherical: true
        }
-      },
-      {
+      };
+let match={
+    $match: {
+      // Filter for veg/non-veg
+      veg_non_veg: body.veg_non_veg || { $exists: true },
+    },
+  };      
+      let lookup=      {
         $lookup: {
           from: 'vendors', // Name of the Vendor collection
           localField: 'vendor_id', // Field in Restaurant collection
           foreignField: '_id', // Field in Vendor collection
           as: 'vendor', // Alias for the joined data
         },
-      },
-      {
+      };
+      let unwind=      {
         $unwind: {
           path: '$vendor',
           preserveNullAndEmptyArrays: true, // Keeps restaurants without a vendor
         },
-      },
-      { 
+      }
+let sort={ 
         $sort: { createdAt: -1 } // Sorting by creation time
-      },
-    ]);
+      };
+let arr=[];
+if(body.nearby){
+    arr.push(geonear)
+}
+if(body.veg_non_veg){
+    arr.push(match);
+}
+arr.push(lookup);
+arr.push(unwind);
+arr.push(sort);      
+    return await this.restaurantModel.aggregate(arr);
     
   }
 
