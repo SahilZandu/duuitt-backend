@@ -1,4 +1,4 @@
-import { ValidateNested, IsObject,IsEnum, Validate} from "class-validator";
+import { ValidateNested,IsOptional, IsObject,IsEnum, Validate} from "class-validator";
 import {GlobalValidation} from "../../common/validations/validations"
 import { Type } from "class-transformer";
 class Vehicle{
@@ -9,6 +9,8 @@ class Vehicle{
     @Validate(GlobalValidation,['IsEmpty'],{message:"Vehicle number is required"})
     vehicle_number:string
 
+    @IsOptional()
+    status:string
 }
 export class VehicalInfo{
     

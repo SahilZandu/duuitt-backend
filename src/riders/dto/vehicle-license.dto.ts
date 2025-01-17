@@ -15,6 +15,9 @@ class License{
    
     @IsOptional()
     back:string
+
+    @IsOptional()
+    status:string
 }
 export class VehicleLicenseDto{
 @IsObject()

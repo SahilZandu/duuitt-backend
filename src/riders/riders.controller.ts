@@ -481,8 +481,7 @@ getDto(key){
           status:"faliure"
         }
       }
-      let output=await this.ridersService.updateRider(dtoInstance,request.user.id)
-      
+      let output=await this.ridersService.updateRider(dtoInstance,request.user.id,key)
       return {
         statusCode:200,
         status:"success",

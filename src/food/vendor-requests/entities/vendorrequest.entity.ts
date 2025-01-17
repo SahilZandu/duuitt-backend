@@ -1,7 +1,7 @@
 
 import {Prop, SchemaFactory, Schema} from "@nestjs/mongoose"
 import mongoose,{ Document } from "mongoose";
-@Schema({"collection":"requests", timestamps:true})
+@Schema({"collection":"vendor-requests", timestamps:true})
 export class VendorRequest extends Document {
 
 

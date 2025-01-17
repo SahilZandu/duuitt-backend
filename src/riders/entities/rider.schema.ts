@@ -191,36 +191,32 @@ export class Rider extends Document {
  @Prop({type:Boolean,required:false, default:false})
  is_profile_completed?:boolean=false
 
- @Prop({type:{},required:false, default:{vehicle_type:null,vehicle_number:null}})
- vehicle_info:{vehicle_type:string,vehicle_number:string}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'], default:{vehicle_type:null,vehicle_number:null,status:'pending'}})
+ vehicle_info:{vehicle_type:string,vehicle_number:string,status:string}
 
- @Prop({type:{},required:false, default:{license_number:null,expiry_date:null,front:null,back:null}})
- vehicle_license:{license_number:string,expiry_date:string,front:string,back:string}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'], default:{license_number:null,expiry_date:null,front:null,back:null,status:'pending'}})
+ vehicle_license:{license_number:string,expiry_date:string,front:string,back:string,status:string}
 
- @Prop({type:{},required:false,default:{"expiry_date":null,front:null,back:null}})
- rc?:{expiry_date:string,front_string,back:string}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{"expiry_date":null,front:null,back:null,status:'pending'}})
+ rc?:{expiry_date:string,front_string,back:string,status:string}
  
- @Prop({type:{},required:false,default:{aadhar_number:null,front:null,back:null}}) 
- aadhar:{aadhar_number:string,front:null,back:null}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{aadhar_number:null,front:null,back:null,status:'pending'}}) 
+ aadhar:{aadhar_number:string,front:null,back:null,status:string}
 
- @Prop({type:{},required:false,default:{pan_number:null,front:null,back:null}}) 
- pan:{pan_number:string,front:null,back:null}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{pan_number:null,front:null,back:null,status:'pending'}}) 
+ pan:{pan_number:string,front:null,back:null,status:string}
 
- @Prop({type:{},required:false,default:{expiry_date:null,front:null}}) 
- vehicle_insurance:{expiry_date:string,front:null}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:'pending'}}) 
+ vehicle_insurance:{expiry_date:string,front:null,status:string}
 
- @Prop({type:{},required:false,default:{expiry_date:null,front:null}}) 
- pcc:{expiry_date:string,front:null}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:'pending'}}) 
+ pcc:{expiry_date:string,front:null,status:string}
 
  @Prop({type:String,default:null})
  device_id?:string
 
  @Prop({type:String,default:null})
  fcm_token:string
-
-
-
 }
-
 
 export const RiderSchema = SchemaFactory.createForClass(Rider);

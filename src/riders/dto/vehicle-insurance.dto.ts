@@ -8,6 +8,9 @@ class Vehicle{
     
     @IsOptional()
     front:string
+
+    @IsOptional()
+    status:string
   
 }
 export class VehicleInsuranceDto{

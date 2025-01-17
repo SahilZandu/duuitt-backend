@@ -12,6 +12,9 @@ class Rc{
    
     @IsOptional()
     back:string
+
+    @IsOptional()
+    status:string
 }
 export class RcDto{
 @IsObject()

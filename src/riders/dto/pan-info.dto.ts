@@ -11,6 +11,9 @@ class Pan{
    
     @IsOptional()
     back:string
+
+    @IsOptional()
+    status:string
 }
 export class PanDto{
 @IsObject()

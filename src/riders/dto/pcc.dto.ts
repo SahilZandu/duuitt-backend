@@ -8,7 +8,9 @@ import { Type } from "class-transformer";
     
     @IsOptional()
     front:string
-   
+
+    @IsOptional()
+    status:string
 
 }
 export class Pc{

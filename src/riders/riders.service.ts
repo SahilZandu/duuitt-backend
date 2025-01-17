@@ -15,16 +15,15 @@ import { encryptPassword ,decryptPassword} from 'src/common/utilities/encrypting
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
 import {AuthService} from "../auth/auth.service"
-import { _500_error } from 'src/common/utilities/500';
-
+import { _500_error,getObjectId } from 'src/common/utilities/500';
+import { RiderRequest } from './entities/rider-request';
 @Injectable()
 export class RidersService {
   constructor(
     @InjectModel(Rider.name) private readonly riderModel: Model<Rider>,
-    
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
-  
+    @InjectModel(RiderRequest.name) private readonly riderRequestModel: Model<Rider>,
   ) {}
 
   async create(createRiderDto: CreateRiderDto,request:any) {
@@ -141,11 +140,20 @@ export class RidersService {
       return rider;
     }
   }
- async updateRider(dto,rider_id){
-
+ async updateRider(dto,rider_id,key){
 
   if (typeof dto === 'string') {
     dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
+  }
+  console.log(key)
+
+  if(key!='profile_pic'){
+    let data= new this.riderRequestModel({
+       rider_id:getObjectId(rider_id),
+       type:key,
+       status:'pending'
+    })
+    await data.save()
   }
    const user=  await this.riderModel.findOneAndUpdate({
       "_id":new mongoose.Types.ObjectId(rider_id)
@@ -161,7 +169,6 @@ export class RidersService {
     console.log('No rider found with that ID.');
     return null; // or handle accordingly
   }
-  console.log(user)
   if(user.profile_pic 
     && user.vehicle_info && user.vehicle_info.vehicle_type
     && user.vehicle_license && user.vehicle_license.license_number 
@@ -182,7 +189,6 @@ export class RidersService {
     return x  
    
   }
-
   return user
  }
   async update( updateRiderDto: UpdateRiderDto,user_id) {

@@ -7,13 +7,15 @@ import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
 import {AuthModule} from "../auth/auth.module"
 import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
 import { AdminSchema,Admin } from 'src/admin/entities/admin.entity';
+import { RiderRequest,RiderRequestSchema } from './entities/rider-request';
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
       { name: Vendor.name, schema: VendorSchema },
-      {name:Admin.name,schema:AdminSchema}
+      {name:Admin.name,schema:AdminSchema},
+      {name:RiderRequest.name,schema:RiderRequestSchema}
     ]),
     AuthModule,
   ],

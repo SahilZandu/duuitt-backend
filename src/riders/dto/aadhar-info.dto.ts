@@ -11,6 +11,9 @@ class Aadhar{
    
     @IsOptional()
     back:string
+
+    @IsOptional()
+    status:string
 }
 export class AadharDto{
 @IsObject()

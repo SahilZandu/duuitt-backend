@@ -792,4 +792,6 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
        return _500_error
      }
    }
+
+
 }
