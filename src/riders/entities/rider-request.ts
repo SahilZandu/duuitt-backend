@@ -8,7 +8,7 @@ export class RiderRequest extends Document {
  rider_id:mongoose.Types.ObjectId
 
 @Prop({type:String, enum:['vehicle_info','vehicle_license','rc','aadhar',
-'pan','pcc','vehicle_insurance'] })
+'pan','pcc','vehicle_insurance','bank_detail'] })
 type:String       
  @Prop({type:String, enum:['pending','approved','declined']})
 status:string

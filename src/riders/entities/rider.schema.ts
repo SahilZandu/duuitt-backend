@@ -191,26 +191,29 @@ export class Rider extends Document {
  @Prop({type:Boolean,required:false, default:false})
  is_profile_completed?:boolean=false
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'], default:{vehicle_type:null,vehicle_number:null,status:'pending'}})
+ @Prop({type:{},required:false,enum:['pending','approved','declined'], default:{vehicle_type:null,vehicle_number:null,status:''}})
  vehicle_info:{vehicle_type:string,vehicle_number:string,status:string}
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'], default:{license_number:null,expiry_date:null,front:null,back:null,status:'pending'}})
+ @Prop({type:{},required:false,enum:['pending','approved','declined'], default:{license_number:null,expiry_date:null,front:null,back:null,status:''}})
  vehicle_license:{license_number:string,expiry_date:string,front:string,back:string,status:string}
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{"expiry_date":null,front:null,back:null,status:'pending'}})
- rc?:{expiry_date:string,front_string,back:string,status:string}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{"expiry_date":null,front:null,back:null,status:''}})
+ rc?:{expiry_date:string,front:string,back:string,status:string}
  
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{aadhar_number:null,front:null,back:null,status:'pending'}}) 
- aadhar:{aadhar_number:string,front:null,back:null,status:string}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{aadhar_number:null,front:null,back:null,status:''}}) 
+ aadhar:{aadhar_number:string,front:string,back:string,status:string}
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{pan_number:null,front:null,back:null,status:'pending'}}) 
- pan:{pan_number:string,front:null,back:null,status:string}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{pan_number:null,front:null,back:null,status:''}}) 
+ pan:{pan_number:string,front:string,back:string,status:string}
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:'pending'}}) 
- vehicle_insurance:{expiry_date:string,front:null,status:string}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:''}}) 
+ vehicle_insurance:{expiry_date:string,front:string,status:string}
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:'pending'}}) 
- pcc:{expiry_date:string,front:null,status:string}
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:''}}) 
+ pcc:{expiry_date:string,front:string,status:string}
+
+ @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:''}}) 
+ bank_detail:{bank_name:string,account_number:string,ifsc_scode:string,status:string}
 
  @Prop({type:String,default:null})
  device_id?:string

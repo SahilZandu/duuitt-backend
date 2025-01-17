@@ -40,6 +40,7 @@ import { RcDto } from './dto/rcc.dto';
 import {Pc} from "./dto/pcc.dto"
 import {VehicleInsuranceDto} from "./dto/vehicle-insurance.dto"
 import {CurrentLocation} from "./dto/current-location.dto"
+import { BankDetailDto } from './dto/bank-detail.dto';
 
 
 import { validate } from 'class-validator';
@@ -67,6 +68,8 @@ getDto(key){
     return Pc
     case 'vehicle_insurance':
     return VehicleInsuranceDto  
+    case 'bank_detail':
+    return BankDetailDto
       return null
   }
 }   
@@ -458,6 +461,7 @@ getDto(key){
     
 
      let dto:any=this.getDto(key);
+
       if(!dto){
        let err=_500_error;
        err.statusCode=400;
@@ -471,6 +475,7 @@ getDto(key){
           oWithKey= { [key]: data[key]  };
         }
       const dtoInstance = plainToInstance(dto, oWithKey);
+
       const errors = await validate(dtoInstance);
       if(errors && errors.length>0){
          const firstConstraintKey = Object.keys(errors[0].children[0].constraints)[0];

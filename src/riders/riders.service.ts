@@ -145,8 +145,6 @@ export class RidersService {
   if (typeof dto === 'string') {
     dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
   }
-  console.log(key)
-
   if(key!='profile_pic'){
     let data= new this.riderRequestModel({
        rider_id:getObjectId(rider_id),
