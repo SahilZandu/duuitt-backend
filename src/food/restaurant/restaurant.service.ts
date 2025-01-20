@@ -7,13 +7,16 @@ import mongoose,{Model} from "mongoose"
 import { Vendor } from '../vendor/entities/vendor.schema';
 import { getObjectId ,transformSpecifiedTimings,vendorWithRestaurant} from 'src/common/utilities/500';
 import {CustomerLikeRestaurant} from "./entities/curtomer-like-restaurant"
-
+import { FoodItem } from '../food-item/entities/food-item.entity';
+import {DishItem,DishItemSchema} from "../dish-items/entities/dish-item.entity"
 @Injectable()
 export class RestaurantService {
 
     constructor(@InjectModel('Restaurant') private readonly restaurantModel:Model<Restaurant>,
     @InjectModel('Vendor') private readonly vendorModel:Model<Vendor>,  
-    @InjectModel('CustomerLikeRestaurant') private readonly customerLikeRestaurantModel:Model<CustomerLikeRestaurant>
+    @InjectModel('CustomerLikeRestaurant') private readonly customerLikeRestaurantModel:Model<CustomerLikeRestaurant>,
+    @InjectModel('FoodItem') private readonly foodItemModel:Model<FoodItem>,
+    @InjectModel('DishItem') private readonly dishItemModel:Model<DishItem>
   ){
 
     }
@@ -409,6 +412,57 @@ async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
           "customer_id":getObjectId(customer_id)
          })
      }
+}
+
+async itemList(restaurant_id){
+  let data = await this.foodItemModel.aggregate([
+    {
+      $match:{
+        "restaurant_id":getObjectId(restaurant_id)
+      }
+    },
+    {
+      $lookup: { 
+        from: "dish_item", 
+        let: { dish_item_id: "$dish_item_id" },
+        pipeline: [
+          { $match: { $expr: { $eq: ["$_id", "$$dish_item_id"] } } },
+          {
+            $lookup: {
+              from: "dish_category", // Assuming this is the name of your category collection
+              localField: "dish_category_id", // The field in "dish_item" that references the category
+              foreignField: "_id", // The _id field in "dish_category"
+              as: "dish_category" // The field where the result will be stored
+            }
+          },
+          { $unwind: { path: "$dish_category", preserveNullAndEmptyArrays: true } }
+        ],
+        as: "dish_item"
+      } 
+    }
+  ]).exec()  
+ let data2= await this.dishItemModel.aggregate([
+    {
+      $lookup: {
+        from: "fooditems",               // Collection B
+        localField: "_id",       // Field in Collection A
+        foreignField: "dish_item_id",   // Field in Collection B
+        as: "matched"            // Array of matched documents from B
+      }
+    },
+    {
+      $match: {
+        "matched": { $size: 0 }  // Keep only documents from A with no matching my_id in B
+      }
+    },
+    {
+      $project: {
+        matched: 0              // Optionally, exclude the matched field from the result
+      }
+    }
+  ]).exec()
+  
+   return {"menu_items":data,"dish_items":data2}
 }
 
 }

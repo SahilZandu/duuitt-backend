@@ -84,7 +84,5 @@ export class CategoryFoodService {
         "restaurant_id":getObjectId(restaurant_id)
        }).exec()
   }
-  async addExtraAssets(){
 
-  }
 }

@@ -392,4 +392,27 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
       return _500_error
     }
   }
+  @Post('/item-list')
+  async itemList(@Body() body:any){
+     try{
+      if(!body.restaurant_id){
+         return {
+           statusCode:400,
+           status:"success",
+           data:null,
+           message:"Restaurant id is required"
+         } 
+      }
+        let data =await this.restaurantService.itemList(body.restaurant_id)
+        return {
+            statusCode:200,
+            data:data,
+            status:"success",
+            message:"Products fetced successfully"
+        }
+      }
+     catch(err){
+       return _500_error
+     }
+  }
 }
