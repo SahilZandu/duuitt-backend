@@ -160,6 +160,12 @@ arr.push(sort);
            "foreignField":"_id",
            "as":"vendor"
         }
+      },
+      {
+        $unwind: {
+          path: "vendor",    // The field containing the array to unwind
+          preserveNullAndEmptyArrays:true  // Optional: Whether to preserve documents with null or empty arrays
+        }
       }
     ]).exec()
   }
