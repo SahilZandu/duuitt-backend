@@ -156,8 +156,8 @@ arr.push(sort);
       },{
         $lookup:{
            "from":"vendors",
-           "localField":"_id",
-           "foreignField":"vendor_id",
+           "localField":"vendor_id",
+           "foreignField":"_id",
            "as":"vendor"
         }
       }
