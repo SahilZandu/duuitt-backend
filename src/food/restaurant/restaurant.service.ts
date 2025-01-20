@@ -163,7 +163,7 @@ arr.push(sort);
       },
       {
         $unwind: {
-          path: "vendor",    // The field containing the array to unwind
+          path: "$vendor",    // The field containing the array to unwind
           preserveNullAndEmptyArrays:true  // Optional: Whether to preserve documents with null or empty arrays
         }
       }
