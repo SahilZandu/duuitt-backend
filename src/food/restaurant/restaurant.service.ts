@@ -9,6 +9,7 @@ import { getObjectId ,transformSpecifiedTimings,vendorWithRestaurant} from 'src/
 import {CustomerLikeRestaurant} from "./entities/curtomer-like-restaurant"
 import { FoodItem } from '../food-item/entities/food-item.entity';
 import {DishItem,DishItemSchema} from "../dish-items/entities/dish-item.entity"
+
 @Injectable()
 export class RestaurantService {
 
@@ -145,7 +146,22 @@ arr.push(sort);
   }
 
   async findOne(restaurant_id) {
-     return await  this.restaurantModel.findOne({"_id":new mongoose.Types.ObjectId(restaurant_id)}).exec()
+
+
+    return await  this.restaurantModel.aggregate([
+      {
+        $match:{
+          "_id":restaurant_id
+        }
+      },{
+        $lookup:{
+           "from":"vendors",
+           "localField":"_id",
+           "foreignField":"vendor_id",
+           "as":"vendor"
+        }
+      }
+    ]).exec()
   }
  async  update(updateRestaurantDto: UpdateRestaurantDto,user_id) {
   updateRestaurantDto.vendor_id=getObjectId(user_id)
