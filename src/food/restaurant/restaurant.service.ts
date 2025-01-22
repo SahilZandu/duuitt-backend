@@ -12,7 +12,6 @@ import {DishItem} from "../dish-items/entities/dish-item.entity"
 import { DishCategory,DishCategorySchema } from '../dish-category/entities/dish-category.entity';
 @Injectable()
 export class RestaurantService {
-
     constructor(@InjectModel('Restaurant') private readonly restaurantModel:Model<Restaurant>,
     @InjectModel('Vendor') private readonly vendorModel:Model<Vendor>,  
     @InjectModel('CustomerLikeRestaurant') private readonly customerLikeRestaurantModel:Model<CustomerLikeRestaurant>,
@@ -435,10 +434,10 @@ async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
      }
 }
 
-async itemList(restaurant_id,dish_category_id){
+async itemList(food_category_id){
   return  await this.foodItemModel.find({
-    "restaurant_id":getObjectId(restaurant_id),
-    "dish_category_id":getObjectId(dish_category_id)
+
+    "dish_category_id":getObjectId(food_category_id)
   }).exec()
   
 }

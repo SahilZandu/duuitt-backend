@@ -71,6 +71,7 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
     @IsOptional()
    // @Validate(GlobalValidation, ['IsTimeString'], { message: 'Time format should be mi:ss' })
     minimum_order_preparation_time: string;
+
   
     @IsOptional()
       timings?: {

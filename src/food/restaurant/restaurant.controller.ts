@@ -395,15 +395,15 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
   @Post('/item-list')
   async itemList(@Body() body:any){
      try{
-      if(!body.restaurant_id || !body.food_category_id){
+      if( !body.food_category_id){
          return {
            statusCode:400,
            status:"success",
            data:null,
-           message:"Restaurant id and Food category id is required  is required"
+           message:"Food category id is required  is required"
          } 
       }
-        let data =await this.restaurantService.itemList(body.restaurant_id,body.food_category_id)
+        let data =await this.restaurantService.itemList(body.food_category_id)
         return {
             statusCode:200,
             data:data,

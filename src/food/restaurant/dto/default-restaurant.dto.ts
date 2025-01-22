@@ -8,7 +8,7 @@ export class DefaultRestaurantDto {
   vendor_id?:mongoose.Types.ObjectId
 
   @IsOptional()
-  name: string="Restaurant Name";
+  name: string="Restaurant Name"+Date.now();
 
   @IsOptional()
   about: string="About Restaurant";
@@ -20,11 +20,11 @@ export class DefaultRestaurantDto {
   landmark: string;
 
   @IsOptional()
-  phone: number=0;
+  phone: number=Date.now();
 
   @IsOptional()
   @IsEmail()
-  email: string="restaurant@gmail.com";
+  email: string="restaurant"+Date.now()+"@gmail.com";
 
   @IsOptional()
   date_of_founding: string="xxxx-xx-xx";
