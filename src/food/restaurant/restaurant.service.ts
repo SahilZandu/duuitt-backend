@@ -8,8 +8,8 @@ import { Vendor } from '../vendor/entities/vendor.schema';
 import { getObjectId ,transformSpecifiedTimings,vendorWithRestaurant} from 'src/common/utilities/500';
 import {CustomerLikeRestaurant} from "./entities/curtomer-like-restaurant"
 import { FoodItem } from '../food-item/entities/food-item.entity';
-import {DishItem,DishItemSchema} from "../dish-items/entities/dish-item.entity"
-
+import {DishItem} from "../dish-items/entities/dish-item.entity"
+import { DishCategory,DishCategorySchema } from '../dish-category/entities/dish-category.entity';
 @Injectable()
 export class RestaurantService {
 
@@ -17,7 +17,8 @@ export class RestaurantService {
     @InjectModel('Vendor') private readonly vendorModel:Model<Vendor>,  
     @InjectModel('CustomerLikeRestaurant') private readonly customerLikeRestaurantModel:Model<CustomerLikeRestaurant>,
     @InjectModel('FoodItem') private readonly foodItemModel:Model<FoodItem>,
-    @InjectModel('DishItem') private readonly dishItemModel:Model<DishItem>
+    @InjectModel('DishItem') private readonly dishItemModel:Model<DishItem>,
+    @InjectModel("DishCategory")private readonly dishCategoryModel:Model<DishCategory>
   ){
 
     }
@@ -188,18 +189,16 @@ arr.push(sort);
   if(data){
     return "ALREADY_EXIST"
   }
-  console.log(updateRestaurantDto.location);
   if(updateRestaurantDto.location){
     updateRestaurantDto.location=JSON.parse(updateRestaurantDto.location.toString())
   }
-    await this.restaurantModel.findOneAndUpdate({
+  const { restaurant_id, vendor_id, ...updateFields } = updateRestaurantDto;
+  console.log(updateFields);
+   let x= await this.restaurantModel.findOneAndUpdate({
     "_id":updateRestaurantDto.restaurant_id,
     "vendor_id":updateRestaurantDto.vendor_id
    },{
-    $set:{
-      ...updateRestaurantDto
-    }
-
+      $set:updateFields
    },{
     new:true
    });
@@ -436,55 +435,49 @@ async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
      }
 }
 
-async itemList(restaurant_id){
-  let data = await this.foodItemModel.aggregate([
-    {
-      $match:{
-        "restaurant_id":getObjectId(restaurant_id)
-      }
-    },
-    {
-      $lookup: { 
-        from: "dish_item", 
-        let: { dish_item_id: "$dish_item_id" },
-        pipeline: [
-          { $match: { $expr: { $eq: ["$_id", "$$dish_item_id"] } } },
-          {
-            $lookup: {
-              from: "dish_category", // Assuming this is the name of your category collection
-              localField: "dish_category_id", // The field in "dish_item" that references the category
-              foreignField: "_id", // The _id field in "dish_category"
-              as: "dish_category" // The field where the result will be stored
-            }
-          },
-          { $unwind: { path: "$dish_category", preserveNullAndEmptyArrays: true } }
-        ],
-        as: "dish_item"
-      } 
-    }
-  ]).exec()  
- let data2= await this.dishItemModel.aggregate([
-    {
-      $lookup: {
-        from: "fooditems",               // Collection B
-        localField: "_id",       // Field in Collection A
-        foreignField: "dish_item_id",   // Field in Collection B
-        as: "matched"            // Array of matched documents from B
-      }
-    },
+async itemList(restaurant_id,dish_category_id){
+  return  await this.foodItemModel.find({
+    "restaurant_id":getObjectId(restaurant_id),
+    "dish_category_id":getObjectId(dish_category_id)
+  }).exec()
+  
+}
+
+async menuItemsUnderGroup(restaurant_id){
+  const result = await this.foodItemModel.aggregate([
     {
       $match: {
-        "matched": { $size: 0 }  // Keep only documents from A with no matching my_id in B
-      }
+        restaurant_id: getObjectId(restaurant_id),  // Filter by restaurant_id
+      },
+    },
+    {
+      $lookup: {
+        from: 'category_food_item',  // The name of the collection for categories
+        localField: 'category_id',  // Field in food_category_item to join on
+        foreignField: '_id',  // Field in category collection to join on
+        as: 'menu',  // Resulting array will be named 'category'
+      },
+    },
+    {
+      $unwind: '$menu',  // Unwind the category array to get a single category per document
+    },
+    {
+      $group: {
+        _id: '$menu._id',  // Group by category_id (or _id)
+        categoryName: { $first: '$menu.name' },  // Get category name
+        foodItemCount: { $sum: { $size: '$food_item_id' } },  // Count number of food items in each category
+      },
     },
     {
       $project: {
-        matched: 0              // Optionally, exclude the matched field from the result
-      }
-    }
-  ]).exec()
-  
-   return {"menu_items":data,"dish_items":data2}
-}
+        _id: 0,  // Hide the _id field from the final result
+        categoryName: 1,  // Include category name
+        foodItemCount: 1,  // Include the count of food items
+      },
+    },
+  ]);
 
+  return result;  // Return the aggregation result
+
+}
 }

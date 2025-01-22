@@ -14,8 +14,6 @@ export enum VegNonVeg {
   }
 export class CreateFoodItemDto {
 
-
-
   @IsNotEmpty()  // Ensures name is not empty
   name: string;
 

@@ -20,6 +20,7 @@ export class CategoryFoodController {
        } 
     }
      catch(err){
+      console.log(err)
        return _500_error
      }
 

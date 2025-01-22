@@ -4,6 +4,9 @@ import {Prop,Schema,SchemaFactory} from "@nestjs/mongoose"
 @Schema({collection:"dish-category",timestamps:true})
 export class DishCategory {
 
+  @Prop({type:mongoose.Types.ObjectId})
+  restaurant_id:mongoose.Types.ObjectId
+
   @Prop({type:String})
   name:string
 

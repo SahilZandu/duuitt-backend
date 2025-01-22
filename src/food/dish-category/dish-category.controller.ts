@@ -2,7 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/c
 import { DishCategoryService } from './dish-category.service';
 import { CreateDishCategoryDto } from './dto/create-dish-category.dto';
 import { UpdateMenuGroupDto } from './dto/update-dish-category.dto';
-import { _500_error } from 'src/common/utilities/500';
+import { _500_error ,getObjectId} from 'src/common/utilities/500';
 
 @Controller('dish-category')
 export class DishCategoryController {
@@ -11,7 +11,8 @@ export class DishCategoryController {
   @Post()
   async create(@Body() createMenuGroupDto: CreateDishCategoryDto, @Req() req:any) {
      try{
-      let data=  await this.dishcategoryService.create(createMenuGroupDto,req.user.id);
+      createMenuGroupDto.restaurant_id=getObjectId(createMenuGroupDto.restaurant_id);
+      let data=  await this.dishcategoryService.create(createMenuGroupDto);
       if(data=='ALREADY_EXIST'){
         return {
           statusCode:400,
@@ -68,8 +69,8 @@ export class DishCategoryController {
   @Post('update')
   async update( @Body() updateMenuGroupDto: UpdateMenuGroupDto,@Req() req:any) {
     try{
-       
-     let data= await this.dishcategoryService.update( updateMenuGroupDto,req.user.id);
+      updateMenuGroupDto.restaurant_id=getObjectId(updateMenuGroupDto.restaurant_id);
+     let data= await this.dishcategoryService.update( updateMenuGroupDto);
      
      return {
          statusCode:data?200:400,

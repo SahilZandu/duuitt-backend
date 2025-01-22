@@ -4,6 +4,7 @@ import { UpdateFoodItemDto } from './dto/update-food-item.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { FoodItem } from './entities/food-item.entity';
 import mongoose,{Model} from "mongoose"
+import { getObjectId } from 'src/common/utilities/500';
 @Injectable()
 export class FoodItemService {
    constructor(@InjectModel(FoodItem.name) 
@@ -11,7 +12,8 @@ export class FoodItemService {
 
    }
   async create(createFoodItemDto: CreateFoodItemDto) {
-    createFoodItemDto.restaurant_id=new mongoose.Types.ObjectId(createFoodItemDto.restaurant_id)
+    createFoodItemDto.restaurant_id=getObjectId(createFoodItemDto.restaurant_id)
+    createFoodItemDto.dish_type_id=getObjectId(createFoodItemDto.dish_type_id)
      let data= await this.fooditemModel.findOne({
   $expr: {
     $and: [
@@ -22,7 +24,9 @@ export class FoodItemService {
         ]
       },
       { $eq: ["$restaurant_id", createFoodItemDto.restaurant_id] },
-      { $eq: ["$veg_nonveg", createFoodItemDto.veg_nonveg] }
+      { $eq: ["$veg_nonveg", createFoodItemDto.veg_nonveg] },
+      { $eq: ["$dish_type_id", createFoodItemDto.dish_type_id] },
+
     ]
   }
 });

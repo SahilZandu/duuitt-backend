@@ -20,7 +20,7 @@ export class CategoryFoodService {
    
    if(createCategoryFoodDto.food_item_id.length>0){
     for(let i=0;i<createCategoryFoodDto.food_item_id.length;i++){
-      f_items.push(getObjectId(createCategoryFoodDto.food_item_id[i]._id.toString()))
+      f_items.push(getObjectId(createCategoryFoodDto.food_item_id[i]))
     } 
   }
    

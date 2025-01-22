@@ -5,7 +5,7 @@ import { Transform } from 'class-transformer';
 export class CreateRestaurantDto {
 
  @IsOptional()
-  vendor_id?:mongoose.Types.ObjectId
+  vendor_id?:any
 
   @IsNotEmpty()
   @IsString()

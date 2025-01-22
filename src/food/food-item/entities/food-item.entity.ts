@@ -12,8 +12,8 @@ restaurant_id:mongoose.Schema.Types.ObjectId
 image?:string
 
 
-@Prop({type:String})
-dish_type_id:string
+@Prop({type:mongoose.Schema.Types.ObjectId})
+dish_type_id:mongoose.Schema.Types.ObjectId
 
 @Prop({type:String})
 cusine:string

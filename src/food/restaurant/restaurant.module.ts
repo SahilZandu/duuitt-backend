@@ -7,6 +7,7 @@ import { Vendor,VendorSchema } from '../vendor/entities/vendor.schema';
 import {CustomerLikeRestaurant,CustomerLikeRestaurantSchema} from "../restaurant/entities/curtomer-like-restaurant"
 import { FoodItem,FoodItemSchema } from '../food-item/entities/food-item.entity';
 import {DishItem,DishItemSchema} from "../dish-items/entities/dish-item.entity"
+import { DishCategory,DishCategorySchema } from '../dish-category/entities/dish-category.entity';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -14,7 +15,8 @@ import {DishItem,DishItemSchema} from "../dish-items/entities/dish-item.entity"
       { name: Vendor.name, schema: VendorSchema },
       {name:CustomerLikeRestaurant.name,schema:CustomerLikeRestaurantSchema},
       {name:FoodItem.name,schema:FoodItemSchema},
-      {name:DishItem.name,schema:DishItemSchema}
+      {name:DishItem.name,schema:DishItemSchema},
+      {name:DishCategory.name,schema:DishCategorySchema}
   ]),
 ],
   controllers: [RestaurantController],

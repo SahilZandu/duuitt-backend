@@ -395,15 +395,15 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
   @Post('/item-list')
   async itemList(@Body() body:any){
      try{
-      if(!body.restaurant_id){
+      if(!body.restaurant_id || !body.food_category_id){
          return {
            statusCode:400,
            status:"success",
            data:null,
-           message:"Restaurant id is required"
+           message:"Restaurant id and Food category id is required  is required"
          } 
       }
-        let data =await this.restaurantService.itemList(body.restaurant_id)
+        let data =await this.restaurantService.itemList(body.restaurant_id,body.food_category_id)
         return {
             statusCode:200,
             data:data,
@@ -414,5 +414,29 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
      catch(err){
        return _500_error
      }
+  }
+  @Post('/menu-item-under-menu-group')
+  async MenuItemsUnderGroup(@Body() body:any){
+      
+    if(!body.restaurant_id){
+      return {
+        statusCode:400,
+        status:"success",
+        data:null,
+        message:"Restaurant id is required"
+      } 
+   }
+    try{
+     let data=await this.restaurantService.menuItemsUnderGroup(body.restaurant_id);
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Menu group items fetched"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
   }
 }

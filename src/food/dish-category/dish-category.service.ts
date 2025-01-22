@@ -9,18 +9,26 @@ export class DishCategoryService {
    constructor(@InjectModel('DishCategory') private readonly menugroupModel:Model<DishCategory>){
 
    }
-  async create(createMenuGroupDto: CreateDishCategoryDto,user_id) {
+  async create(createMenuGroupDto: CreateDishCategoryDto) {
 
     //let data=new this.menugroupModel({...createMenuGroupDto});
        
-    let data=await this.menugroupModel.findOne({
-      $expr:{
-       $eq: [
-         { $replaceAll: { input: "$name", find: " ", replacement: "" } },
-         createMenuGroupDto.name.replace(/\s+/g, '')
-       ]
+    let data = await this.menugroupModel.findOne({
+      $expr: {
+        $and: [
+          {
+            $eq: [
+              { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+              createMenuGroupDto.name.replace(/\s+/g, '')
+            ]
+          },
+          {
+            $eq: ["$restaurant_id", createMenuGroupDto.restaurant_id]
+          }
+        ]
       }
-   }).exec()
+    }).exec();
+    
    if(data){
      return "ALREADY_EXIST"
    }
@@ -42,20 +50,21 @@ export class DishCategoryService {
      }).exec()
   }
 
-  async update( updateMenuGroupDto:UpdateMenuGroupDto,user_id) {
+  async update( updateMenuGroupDto:UpdateMenuGroupDto) {
     
     let data=await this.menugroupModel.findOne({
       $expr:{
         $and: [
           {
        $eq: [
+        
          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
          updateMenuGroupDto.name.replace(/\s+/g, '')
        ]
       },
      
       { $eq: ["$_id", new mongoose.Types.ObjectId(updateMenuGroupDto.dish_category_id)] },
-      { $eq: ["$vendor_id", new mongoose.Types.ObjectId(user_id)] },
+      { $eq: ["$restaurant_id", updateMenuGroupDto.restaurant_id] },
     ]
       }
    }).exec()
@@ -65,7 +74,7 @@ export class DishCategoryService {
     return await this.menugroupModel.findOneAndUpdate(
       {"_id":new mongoose.Types.ObjectId(updateMenuGroupDto.dish_category_id),
     
-      "vendor_id":new mongoose.Types.ObjectId(user_id)
+      "restaurant_id":updateMenuGroupDto.restaurant_id
       },
       {$set:{...updateMenuGroupDto}},
       {new:true}
@@ -76,7 +85,6 @@ export class DishCategoryService {
     return this.menugroupModel.findOneAndDelete({
       "_id":new mongoose.Types.ObjectId(id),
       "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
-      "vendor_id":new mongoose.Types.ObjectId(user_id)
     }).exec();
   }
 }

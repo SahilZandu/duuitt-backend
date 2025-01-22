@@ -1,33 +1,100 @@
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateRestaurantDto } from './create-restaurant.dto';
-import { IsNotEmpty, IsOptional } from 'class-validator';
+import { IsNotEmpty, IsOptional,IsBoolean ,IsString,IsEmail,IsEnum} from 'class-validator';
 
+import { Transform } from 'class-transformer';
 export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
-
-    @IsNotEmpty()
-    restaurant_id:any
-
     @IsOptional()
-    assets?: any[];
-
-    @IsOptional()
-    extras: any[];
-
-    @IsOptional()
-    banner: string;
+    vendor_id:any
   
     @IsOptional()
-    reason_to_offline:string
+    restaurant_id?:any
 
+    @IsOptional()
+    @IsString()
+    name: string;
+  
+    @IsOptional()
+    @IsString()
+    about: string;
+  
+    @IsOptional()
+    @IsString()
+    address: string;
+  
+    @IsOptional()
+    @IsString()
+    landmark: string;
+  
+    @IsOptional()
+    //@Validate(GlobalValidation,['IsNumber'],{message:"Phone number should be number"})
+    phone: number;
+  
+    @IsOptional()
+    @IsEmail()
+    email: string;
+  
+    @IsOptional()
+    @IsString()
+    date_of_founding: string;
+  
+    @IsOptional()
+    @IsEnum(['veg', 'non-veg'], { message: "Value must be 'veg' or 'non-veg'" })
+    veg_non_veg: string;
+  
+    @IsOptional()
+   /// @Validate(GlobalValidation,['IsNumber'],{message:"Minimum order value should be number"})
+    minimum_order_value: number;
+  
+  
+    @IsOptional()
+    assets: string[];
+  
+    @IsOptional()
+    extras: string[];
+  
     @IsOptional()
     remarks:string
-
+  
     @IsOptional()
-    lat:string
+    banner:string
+  
+    @IsOptional()
+    @IsBoolean()
    
+    @Transform(({ value }) => value === 'true')
+    is_online:boolean
+    
     @IsOptional()
-    lng:string
-
+    reason_to_offline:string
+  
     @IsOptional()
-    location:{type:string,coordinates:[]}
-}
+   // @Validate(GlobalValidation, ['IsTimeString'], { message: 'Time format should be mi:ss' })
+    minimum_order_preparation_time: string;
+  
+    @IsOptional()
+      timings?: {
+      is_all_day: boolean,
+      "all_days"?: {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]},
+      "specified"?: [
+          {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Monday
+          {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Tuesday
+          {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Wednesday
+          {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Thursday
+          {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Friday
+          {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]}, // Saturday
+          {"outlet_status":boolean,"timings":{"days_of_week":number,"is_edit_delete":boolean, open_times: string; close_time: string }[]} // Sunday
+      ]
+  };
+  @IsOptional()
+  deletedAt?: Date | null;
+  
+  @IsOptional()
+   lat:string
+  
+   @IsOptional()
+   lng:string
+  
+   @IsOptional()
+   location:{type:string,coordinates: []}
+  }

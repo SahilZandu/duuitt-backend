@@ -5,10 +5,12 @@ import {IsNotEmpty,IsOptional, IsString} from 'class-validator';
 export class UpdateMenuGroupDto extends PartialType(CreateDishCategoryDto){
     //@IsOptional({ message: 'Restaurant id is required' })
    //@IsNotEmpty({ message: 'Restaurant id is required' })
+
+   @IsNotEmpty()
+   restaurant_id:any
+
    @IsNotEmpty({message:"Dish cate id is required"})
    dish_category_id:any
-
-
 
 
    @IsOptional({message:"Menu name is required"})
