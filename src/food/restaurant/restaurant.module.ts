@@ -8,6 +8,8 @@ import {CustomerLikeRestaurant,CustomerLikeRestaurantSchema} from "../restaurant
 import { FoodItem,FoodItemSchema } from '../food-item/entities/food-item.entity';
 import {DishItem,DishItemSchema} from "../dish-items/entities/dish-item.entity"
 import { DishCategory,DishCategorySchema } from '../dish-category/entities/dish-category.entity';
+import {MenuGroup,MenuGroupSchema} from "../menu-group/entities/menu-group.entity";
+import {MenuFoodItem,MenuFoodItemSchema} from "../menu-food-item/entities/menu-food-item.entity"
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -16,7 +18,9 @@ import { DishCategory,DishCategorySchema } from '../dish-category/entities/dish-
       {name:CustomerLikeRestaurant.name,schema:CustomerLikeRestaurantSchema},
       {name:FoodItem.name,schema:FoodItemSchema},
       {name:DishItem.name,schema:DishItemSchema},
-      {name:DishCategory.name,schema:DishCategorySchema}
+      {name:DishCategory.name,schema:DishCategorySchema},
+      {name:MenuGroup.name,schema:MenuGroupSchema},
+      {name:MenuFoodItem.name,schema:MenuFoodItemSchema}
   ]),
 ],
   controllers: [RestaurantController],

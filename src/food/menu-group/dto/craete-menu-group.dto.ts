@@ -1,5 +1,5 @@
 import {IsNotEmpty} from 'class-validator';
-export class CreateCategoryDto {
+export class CreateManuGroupDto {
       @IsNotEmpty({ message: 'Restaurant id is required' })
       restaurant_id:any
   

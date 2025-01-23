@@ -5,11 +5,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import { FoodItem } from './entities/food-item.entity';
 import mongoose,{Model} from "mongoose"
 import { getObjectId } from 'src/common/utilities/500';
+import { MenuFoodItem } from '../menu-food-item/entities/menu-food-item.entity';
+import { MenuGroup } from '../menu-group/entities/menu-group.entity';
 @Injectable()
 export class FoodItemService {
-   constructor(@InjectModel(FoodItem.name) 
-   private readonly fooditemModel:Model<FoodItem>){
-
+   constructor(@InjectModel(FoodItem.name) private readonly fooditemModel:Model<FoodItem>,
+    @InjectModel(MenuFoodItem.name) private readonly menuFoodItem:Model<MenuFoodItem>,
+    @InjectModel(MenuGroup.name) private readonly  menuGroup:Model<MenuGroup>
+  ){
    }
   async create(createFoodItemDto: CreateFoodItemDto) {
     createFoodItemDto.restaurant_id=getObjectId(createFoodItemDto.restaurant_id)
@@ -99,6 +102,74 @@ if (existingFoodItem) {
       "in_stock":body.in_stock
    });
   }
-
+ async foodItemsOfMenuGroupList(restaurant_id){
+   let data=await this.menuGroup.aggregate([
+      {
+        $match:{
+          "restaurant_id":getObjectId(restaurant_id)
+        }
+      },{
+          $lookup:{
+            "from":"menu-food-item",
+            "localField":"_id",
+            "foreignField":"category_id",
+            "as":"menu-food"
+          }
+      },
+      {
+        $unwind: {
+          path: "$menu-food",
+          preserveNullAndEmptyArrays: true // in case the array is empty
+        }
+       
+      },
+      {
+        $lookup:{
+         "from":"food-items",
+         "localField":"menu-food.food_item_id" ,
+         "foreignField":"_id",
+         "as":"food-items"          
+        }
+      },
+      {
+        $unwind: {
+          path: "$food-items",
+          preserveNullAndEmptyArrays: true // in case the array is empty
+        }
+       
+      },
+      {
+        $project:{
+          "name":"$name",
+          "food-items":"$food-items"
+        }
+      }
+    ]);
+    let data2=  await this.fooditemModel.aggregate([
+        {
+          $match:{"restaurant_id":getObjectId(restaurant_id)}
+        },
+        {
+          $lookup:{
+            "from":"menu-food-item",
+            "localField":"_id",
+            "foreignField":"food_item_id",
+            "as":"other-food-items"
+          }
+        },
+        {
+          $match: {
+            "other-food-items": { $size: 0 }
+          }
+        },
+        {
+          $project: {
+            "other-food-items": 0  // Remove the 'other-food-items' field from the output
+          }
+        }
+       
+      ])
+      return {"food-items":data,"other-food-items":data2}
+ }
 
 }

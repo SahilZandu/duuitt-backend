@@ -1,6 +1,6 @@
 import mongoose,{ Document } from "mongoose";
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-@Schema({collection:"fooditems",timestamps:true})
+@Schema({collection:"food-items",timestamps:true})
 export class FoodItem  extends Document{
 @Prop({type:String})
 name:string

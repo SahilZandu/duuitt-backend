@@ -1,8 +1,8 @@
 import { Document } from "mongoose";
 import {Prop, Schema,SchemaFactory} from "@nestjs/mongoose"
 import mongoose from "mongoose"
-@Schema({"collection":"category-food-item",timestamps:true})
-export class CategoryFood extends Document {
+@Schema({"collection":"menu-food-item",timestamps:true})
+export class MenuFoodItem extends Document {
 
     @Prop({type:mongoose.Types.ObjectId})
     restaurant_id:mongoose.Types.ObjectId
@@ -16,4 +16,4 @@ export class CategoryFood extends Document {
 
 }
 
-export const CategoryFoodSchema = SchemaFactory.createForClass(CategoryFood);
+export const MenuFoodItemSchema = SchemaFactory.createForClass(MenuFoodItem);

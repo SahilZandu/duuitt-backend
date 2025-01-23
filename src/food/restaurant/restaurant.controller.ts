@@ -392,18 +392,18 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
       return _500_error
     }
   }
-  @Post('/item-list')
+  @Post('/restaurant-list-for-menu-group')
   async itemList(@Body() body:any){
      try{
-      if( !body.food_category_id){
+      if( !body.menu_group_id){
          return {
            statusCode:400,
            status:"success",
            data:null,
-           message:"Food category id is required  is required"
+           message:"Menu category id is required  is required"
          } 
       }
-        let data =await this.restaurantService.itemList(body.food_category_id)
+        let data =await this.restaurantService.itemList(body.menu_group_id)
         return {
             statusCode:200,
             data:data,

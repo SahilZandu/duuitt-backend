@@ -2,14 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { CreateCategoryFoodDto } from './dto/create-category-food-item.dto';
 import { UpdateCategoryFoodDto } from './dto/update-category-food-item.dto';
 import { InjectModel } from '@nestjs/mongoose';
-import {CategoryFood} from "./entities/category-food-item.entity"
+import {MenuFoodItem} from "./entities/menu-food-item.entity"
 import mongoose,{Model} from "mongoose"
 import { getObjectId } from 'src/common/utilities/500';
 
 @Injectable()
-export class CategoryFoodService {
-   constructor(@InjectModel('CategoryFood') 
-   private readonly categoryFoodModel:Model<CategoryFood>){
+export class ManuFoodItemService {
+   constructor(@InjectModel('MenuFoodItem') 
+   private readonly menuFoodItemModel:Model<MenuFoodItem>){
 
    }
   async create(createCategoryFoodDto: CreateCategoryFoodDto) {
@@ -25,7 +25,7 @@ export class CategoryFoodService {
   }
    
     createCategoryFoodDto.food_item_id=f_items
-  return  await  this.categoryFoodModel.findOneAndUpdate({
+  return  await  this.menuFoodItemModel.findOneAndUpdate({
       "restaurant_id": createCategoryFoodDto.restaurant_id,
       "category_id": createCategoryFoodDto.category_id
     },{
@@ -41,7 +41,7 @@ export class CategoryFoodService {
   }
 
   async findOne(restaurant_id,category_id) {
-    return await this.categoryFoodModel.aggregate([
+    return await this.menuFoodItemModel.aggregate([
       {
         $match:{
           "restaurant_id":getObjectId(restaurant_id),
@@ -66,7 +66,7 @@ export class CategoryFoodService {
   async remove(restaurant_id,category_id,food_item_id) {
     
  
-   await this.categoryFoodModel.updateOne(
+   await this.menuFoodItemModel.updateOne(
       { category_id: getObjectId(category_id),
         "restaurant_id":getObjectId(restaurant_id)
        }, // Match the document by _id
@@ -79,7 +79,7 @@ export class CategoryFoodService {
         new: true // Return the updated document
       }
     );
-    return this.categoryFoodModel.findOne(
+    return this.menuFoodItemModel.findOne(
       { category_id: getObjectId(category_id),
         "restaurant_id":getObjectId(restaurant_id)
        }).exec()

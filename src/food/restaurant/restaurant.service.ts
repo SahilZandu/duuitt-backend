@@ -9,7 +9,10 @@ import { getObjectId ,transformSpecifiedTimings,vendorWithRestaurant} from 'src/
 import {CustomerLikeRestaurant} from "./entities/curtomer-like-restaurant"
 import { FoodItem } from '../food-item/entities/food-item.entity';
 import {DishItem} from "../dish-items/entities/dish-item.entity"
-import { DishCategory,DishCategorySchema } from '../dish-category/entities/dish-category.entity';
+import { DishCategory } from '../dish-category/entities/dish-category.entity';
+import {MenuGroup} from "../menu-group/entities/menu-group.entity";
+import {MenuFoodItem} from "../menu-food-item/entities/menu-food-item.entity"
+
 @Injectable()
 export class RestaurantService {
     constructor(@InjectModel('Restaurant') private readonly restaurantModel:Model<Restaurant>,
@@ -17,7 +20,9 @@ export class RestaurantService {
     @InjectModel('CustomerLikeRestaurant') private readonly customerLikeRestaurantModel:Model<CustomerLikeRestaurant>,
     @InjectModel('FoodItem') private readonly foodItemModel:Model<FoodItem>,
     @InjectModel('DishItem') private readonly dishItemModel:Model<DishItem>,
-    @InjectModel("DishCategory")private readonly dishCategoryModel:Model<DishCategory>
+    @InjectModel("DishCategory")private readonly dishCategoryModel:Model<DishCategory>,
+    @InjectModel('MenuGroup') private readonly menuGroupModel:Model<MenuGroup>,
+    @InjectModel('MenuFoodItem') private readonly menuFoodItemModel:Model<MenuFoodItem>
   ){
 
     }
@@ -434,49 +439,44 @@ async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
      }
 }
 
-async itemList(food_category_id){
-  return  await this.foodItemModel.find({
-
-    "dish_category_id":getObjectId(food_category_id)
-  }).exec()
+async itemList(menu_group_id){
+  return  await this.menuGroupModel.aggregate([
+    {
+      $match:{
+        "_id":getObjectId(menu_group_id)
+      }
+    },{
+      
+    $lookup: {
+      "from": "restaurants", // The name of the restaurants collection
+      "localField": "restaurant_id", // Field in the foodCategoryModel collection
+      "foreignField": "_id", // Field in the restaurants collection
+      "as": "restaurant" // Output the matching documents in the "restaurant" array
+    }
+    },
+    {
+      $unwind: { path: "$restaurant", preserveNullAndEmptyArrays: true } // Flatten the restaurant array
+    },
+  ]).exec();
   
 }
 
 async menuItemsUnderGroup(restaurant_id){
-  const result = await this.foodItemModel.aggregate([
-    {
-      $match: {
-        restaurant_id: getObjectId(restaurant_id),  // Filter by restaurant_id
-      },
-    },
-    {
-      $lookup: {
-        from: 'category_food_item',  // The name of the collection for categories
-        localField: 'category_id',  // Field in food_category_item to join on
-        foreignField: '_id',  // Field in category collection to join on
-        as: 'menu',  // Resulting array will be named 'category'
-      },
-    },
-    {
-      $unwind: '$menu',  // Unwind the category array to get a single category per document
-    },
-    {
-      $group: {
-        _id: '$menu._id',  // Group by category_id (or _id)
-        categoryName: { $first: '$menu.name' },  // Get category name
-        foodItemCount: { $sum: { $size: '$food_item_id' } },  // Count number of food items in each category
-      },
-    },
-    {
-      $project: {
-        _id: 0,  // Hide the _id field from the final result
-        categoryName: 1,  // Include category name
-        foodItemCount: 1,  // Include the count of food items
-      },
-    },
-  ]);
-
-  return result;  // Return the aggregation result
+ //return await this.menuFoodItemModel.find().exec()
+return await this.menuFoodItemModel.aggregate([
+  {
+    $match:{
+      "restaurant_id":getObjectId(restaurant_id)
+    }
+  },
+  {
+  $lookup:{
+    "from":"menu-group",
+    "localField":"category_id",
+    "foreignField":"_id",
+    "as":"Menu"
+  }
+}])
 
 }
 }

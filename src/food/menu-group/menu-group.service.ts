@@ -1,15 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { CreateCategoryDto } from './dto/create-category.dto';
-import { UpdateCategoryDto } from './dto/update-category.dto';
-import { Category } from './entities/category.entity';
+import { CreateManuGroupDto } from './dto/craete-menu-group.dto';
+import { UpdateManuGroupDtoDto } from './dto/update-menu-group.dto';
+import { MenuGroup } from './entities/menu-group.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose,{Model} from "mongoose"
 @Injectable()
-export class CategoryService {
-   constructor(@InjectModel('Category') private readonly categoryModel:Model<Category>){
+export class MenuGroupService {
+   constructor(@InjectModel('MenuGroup') private readonly categoryModel:Model<MenuGroup>){
 
    }
- async create(createCategoryDto: CreateCategoryDto) {
+ async create(createCategoryDto: CreateManuGroupDto) {
     let data=await this.categoryModel.findOne({
 
       $expr: {
@@ -48,7 +48,7 @@ export class CategoryService {
     }).exec()
   }
 
-  async update(updateCategoryDto: UpdateCategoryDto) {
+  async update(updateCategoryDto: UpdateManuGroupDtoDto) {
     let data=await this.categoryModel.findOne({
       $expr:{
         $and: [

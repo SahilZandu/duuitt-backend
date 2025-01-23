@@ -206,5 +206,29 @@ export class FoodItemController {
       return _500_error
     }
   }
+@Post('/of-menu-group-list')
+async FoodItemsOfMenuGroupList(@Body() body:any){
+ try{
+     if(!body.restaurant_id){
+         return {
+           statusCode:400,
+           status:"success",
+           data:null,
+           message:"Restaurant Id is required"
+         }
+     }
+     let data =await this.foodItemService.foodItemsOfMenuGroupList(body.restaurant_id);
+      return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         Message:"Food items fetched successfully"
+      }
+    }
+ catch(err){
+  console.log(err);
+   return _500_error
+ }
+}
 
 }

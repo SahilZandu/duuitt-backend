@@ -31,14 +31,15 @@ import { TestModule } from './test/test.module';
 import { FirebaseModule } from './firebase/firebase-module.module';
 import {Test,TestSchema} from "src/test/entities/test.entity"
 import { Chat, ChatSchema } from 'src/order/schema/chat.schema';
-import { CategoryModule } from './food/category/category.module';
+import { ManuGroupModule } from './food/menu-group/menu-group.module';
 import { RestaurantModule } from './food/restaurant/restaurant.module';
 import { DishCategoryModule } from './food/dish-category/dish-category.module';
 import { DishItemsModule } from './food/dish-items/dish-items.module';
 import { VendorRequestsModule } from './food/vendor-requests/vendorrequests.module';
 import { AdminModule } from './admin/admin.module';
 import {AdminSchema,Admin} from "./admin/entities/admin.entity"
-import { CategoryFoodModule } from './food/category-food-item/category-food-item.module';
+import { MenuFoodItemModule } from './food/menu-food-item/manu-food-item.module';
+import { CartModule } from './food/cart/cart.module';
 
 
 @Module({
@@ -90,13 +91,15 @@ import { CategoryFoodModule } from './food/category-food-item/category-food-item
         private_key: process.env.FIREBASE_CUSTOMER_PRIVATE_KEY,
       },
     ),
-    CategoryModule,
+    ManuGroupModule,
     RestaurantModule,
     DishCategoryModule,
     DishItemsModule,
     VendorRequestsModule,
     AdminModule,
-    CategoryFoodModule
+    FoodItemModule,
+    MenuFoodItemModule,
+    CartModule
     
   
 

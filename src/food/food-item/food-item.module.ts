@@ -3,11 +3,14 @@ import { FoodItemService } from './food-item.service';
 import { FoodItemController } from './food-item.controller';
 import { MongooseModule } from '@nestjs/mongoose';
 import { FoodItem,FoodItemSchema } from './entities/food-item.entity';
+import { MenuFoodItem,MenuFoodItemSchema } from '../menu-food-item/entities/menu-food-item.entity';
+import { MenuGroup,MenuGroupSchema } from '../menu-group/entities/menu-group.entity';
 @Module({
   imports:[
     MongooseModule.forFeature([
       { name: FoodItem.name, schema: FoodItemSchema },
-
+      {name:MenuFoodItem.name,schema:MenuFoodItemSchema},
+      {name: MenuGroup.name,schema:MenuGroupSchema}
   ])
   ],
   controllers: [FoodItemController],

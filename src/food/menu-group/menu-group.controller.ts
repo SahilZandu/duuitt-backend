@@ -1,20 +1,20 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { CategoryService } from './category.service';
-import { CreateCategoryDto } from './dto/create-category.dto';
-import { UpdateCategoryDto } from './dto/update-category.dto';
+import { MenuGroupService } from './menu-group.service';
+import { CreateManuGroupDto } from './dto/craete-menu-group.dto';
+import { UpdateManuGroupDtoDto } from './dto/update-menu-group.dto';
 import { _500_error } from 'src/common/utilities/500';
 import { Public } from 'src/common/decorators/public.decorator';
 import mongoose from 'mongoose';
 
 @Controller('food-item/category')
-export class CategoryController {
-  constructor(private readonly categoryService: CategoryService) {}
+export class MenuGroupController {
+  constructor(private readonly menuGroupService: MenuGroupService) {}
   @Post()
-  async create(@Body() createCategoryDto: CreateCategoryDto) {
+  async create(@Body() createMenuGroupDto: CreateManuGroupDto) {
     try{
       
-      createCategoryDto.restaurant_id=new mongoose.Types.ObjectId(createCategoryDto.restaurant_id)
-      let data= await  this.categoryService.create(createCategoryDto);
+      createMenuGroupDto.restaurant_id=new mongoose.Types.ObjectId(createMenuGroupDto.restaurant_id)
+      let data= await  this.menuGroupService.create(createMenuGroupDto);
       if(data=='ALREADY_EXIST'){
          return {
            statusCode:400,
@@ -38,7 +38,7 @@ export class CategoryController {
   @Post('/all')
   async findAll(@Body() body:{restaurant_id:any}) {
     try{
-      let data =await this.categoryService.findAll(body);
+      let data =await this.menuGroupService.findAll(body);
        return {
          statusCode:200,
          data:data,
@@ -54,7 +54,7 @@ export class CategoryController {
   @Post('get')
   async findOne(@Body() body:{restaurant_id:any,catgory_id:any}) {
      try{
-      let data =await this.categoryService.findOne(body);
+      let data =await this.menuGroupService.findOne(body);
        return {
          statusCode:200,
          data:data,
@@ -69,9 +69,9 @@ export class CategoryController {
   }
 
   @Post('update')
-  async update(@Body() updateCategoryDto: UpdateCategoryDto) {
+  async update(@Body() updateCategoryDto: UpdateManuGroupDtoDto) {
     try{
-       let data =await this.categoryService.update(updateCategoryDto);
+       let data =await this.menuGroupService.update(updateCategoryDto);
        if(data=='ALREADY_EXIST'){
         return {
           statusCode:400,
@@ -97,7 +97,7 @@ export class CategoryController {
   @Post('delete')
   async remove(@Body() body:{restaurant_id:any,catgory_id:any}) {
      try{
-      let data =await  this.categoryService.remove(body);
+      let data =await  this.menuGroupService.remove(body);
       if(data){
         return {
           statusCode:200,
@@ -123,7 +123,7 @@ export class CategoryController {
   @Post('update-status')
   async updateStatus(@Body() body:{restaurant_id:any,category_id:any,status:boolean}){
    try{
-       let data= await this.categoryService.updateStatus(body);
+       let data= await this.menuGroupService.updateStatus(body);
         return {
            statusCode:200,
            status:"success",

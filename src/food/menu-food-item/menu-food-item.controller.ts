@@ -1,12 +1,12 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
-import { CategoryFoodService } from './category-food-item.service';
+import { ManuFoodItemService } from './menu-food-item.service';
 import { CreateCategoryFoodDto } from './dto/create-category-food-item.dto';
 import { UpdateCategoryFoodDto } from './dto/update-category-food-item.dto';
 import { _500_error } from 'src/common/utilities/500';
 
 @Controller('category-food-item')
-export class CategoryFoodController {
-  constructor(private readonly categoryFoodService: CategoryFoodService) {}
+export class ManuFoodItemController {
+  constructor(private readonly categoryFoodService: ManuFoodItemService) {}
 
   @Post()
   async create(@Body() createCategoryFoodDto: CreateCategoryFoodDto) {
