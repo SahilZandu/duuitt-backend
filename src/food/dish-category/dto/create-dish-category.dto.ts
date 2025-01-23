@@ -5,8 +5,8 @@ import {
 export class CreateDishCategoryDto {
 
     
-    @IsOptional()
-    restaurant_id:any
+    // @IsOptional()
+    // restaurant_id:any
 
     @IsNotEmpty({message:"Dish category name is required"})
     name:string

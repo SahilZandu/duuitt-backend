@@ -11,7 +11,7 @@ export class DishCategoryController {
   @Post()
   async create(@Body() createMenuGroupDto: CreateDishCategoryDto, @Req() req:any) {
      try{
-      createMenuGroupDto.restaurant_id=getObjectId(createMenuGroupDto.restaurant_id);
+  
       let data=  await this.dishcategoryService.create(createMenuGroupDto);
       if(data=='ALREADY_EXIST'){
         return {
@@ -35,9 +35,10 @@ export class DishCategoryController {
 
   }
   @Get('all')
-  async findAll(@Req() req:any) {
+  async findAll(@Body() body:any,@Req() req:any) {
      try{
-      let data= await this.dishcategoryService.findAll(req.user.id);       
+
+      let data= await this.dishcategoryService.findAll();       
       return {
           statusCode:200,
           status:"success",
@@ -53,7 +54,7 @@ export class DishCategoryController {
   @Get(':id')
   async findOne(@Param('id') id: string,@Req() req:any) {
     try{
-      let data = await this.dishcategoryService.findOne(+id,req.user.restaurant_id);
+      let data = await this.dishcategoryService.findOne(+id);
        return{
           statusCode:200,
           status:"success",
@@ -69,7 +70,6 @@ export class DishCategoryController {
   @Post('update')
   async update( @Body() updateMenuGroupDto: UpdateMenuGroupDto,@Req() req:any) {
     try{
-      updateMenuGroupDto.restaurant_id=getObjectId(updateMenuGroupDto.restaurant_id);
      let data= await this.dishcategoryService.update( updateMenuGroupDto);
      
      return {
@@ -86,7 +86,7 @@ export class DishCategoryController {
   @Post('/delete')
   async remove(@Body() body:{menu_id:string,restaurant_id:any},@Req() req:any) {
     try{
-      let data= await this.dishcategoryService.remove(body.menu_id,body.restaurant_id,req.user.id);
+      let data= await this.dishcategoryService.remove(body.menu_id);
       return {
           statusCode:200,
           status:"success",

@@ -21,10 +21,8 @@ export class DishCategoryService {
               { $replaceAll: { input: "$name", find: " ", replacement: "" } },
               createMenuGroupDto.name.replace(/\s+/g, '')
             ]
-          },
-          {
-            $eq: ["$restaurant_id", createMenuGroupDto.restaurant_id]
           }
+          
         ]
       }
     }).exec();
@@ -37,16 +35,13 @@ export class DishCategoryService {
    return category
  }    
 
-  async findAll(user_id) {
-     return  await this.menugroupModel.find({
-      "_id":new mongoose.Types.ObjectId(user_id)
-     }).exec()
+  async findAll() {
+     return  await this.menugroupModel.find({}).exec()
   }
 
-  async findOne(id,restaurant_id) {
+  async findOne(id) {
     return  await this.menugroupModel.findOne({
       "_id":new mongoose.Types.ObjectId(id),
-      "restaurant_id":new mongoose.Types.ObjectId(restaurant_id)
      }).exec()
   }
 
@@ -64,7 +59,7 @@ export class DishCategoryService {
       },
      
       { $eq: ["$_id", new mongoose.Types.ObjectId(updateMenuGroupDto.dish_category_id)] },
-      { $eq: ["$restaurant_id", updateMenuGroupDto.restaurant_id] },
+      //{ $eq: ["$restaurant_id", updateMenuGroupDto.restaurant_id] },
     ]
       }
    }).exec()
@@ -73,18 +68,15 @@ export class DishCategoryService {
    }
     return await this.menugroupModel.findOneAndUpdate(
       {"_id":new mongoose.Types.ObjectId(updateMenuGroupDto.dish_category_id),
-    
-      "restaurant_id":updateMenuGroupDto.restaurant_id
       },
       {$set:{...updateMenuGroupDto}},
       {new:true}
       )
   }
 
-  async remove(id,restaurant_id,user_id) {
+  async remove(id) {
     return this.menugroupModel.findOneAndDelete({
       "_id":new mongoose.Types.ObjectId(id),
-      "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
-    }).exec();
+     }).exec();
   }
 }
