@@ -180,13 +180,37 @@ if (existingFoodItem) {
           }
         },
         {
-          $project: {
-            "other-food-items": 0  // Remove the 'other-food-items' field from the output
-          }
+          
+            $project: {
+              _id: 0,  // Remove _id if you don't need it
+           
+                name: { $literal: "other_food_items" },
+                food_items: [{
+                  _id: "$_id",
+                  name: "$name",
+                  restaurant_id: "$restaurant_id",
+                  image: "$image",
+                  dish_type_id: "$dish_type_id",
+                  veg_nonveg: "$veg_nonveg",
+                  tag: "$tag",
+                  status: "$status",
+                  default_price: "$default_price",
+                  selling_price: "$selling_price",
+                  description: "$description",
+                  recomended: "$recomended",
+                  in_stock: "$in_stock",
+                  createdAt: "$createdAt",
+                  updatedAt: "$updatedAt",
+                  __v: "$__v"
+                }]
+              }
+            
+         
         }
+
        
       ])
-      return {"food-items": [...data, ...data2]}
+       return {"food-items": [...data, ...data2]}
       //return {"food-items":data,"other-food-items":data2}
  }
 
