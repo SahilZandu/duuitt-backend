@@ -139,11 +139,24 @@ if (existingFoodItem) {
        
       },
       {
-        $project:{
-          "name":"$name",
-          "food-items":"$food-items"
-        }
-      }
+        $project: {
+          name: 1, // The category name
+          "food-items": 1, // The array of food items associated with this category
+        },
+      },
+      {
+        $group: {
+          "_id": '$_id', // Group by category _id
+          "name": { $first: '$name' }, // Get the category name
+          "food-items": { $push: '$food-items' }, // Collect all the food items under each category
+        },
+      },
+      // {
+      //   $project: {
+      //     name: 1,
+      //     food_items: 1, // Clean the output structure to show the food items under each category
+      //   },
+      // },
     ]);
     let data2=  await this.fooditemModel.aggregate([
         {
