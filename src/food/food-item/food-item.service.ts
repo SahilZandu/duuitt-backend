@@ -108,7 +108,9 @@ if (existingFoodItem) {
         $match:{
           "restaurant_id":getObjectId(restaurant_id)
         }
-      },{
+      },
+      
+      {
           $lookup:{
             "from":"menu-food-item",
             "localField":"_id",
@@ -123,6 +125,7 @@ if (existingFoodItem) {
         }
        
       },
+
       {
         $lookup:{
          "from":"food-items",
@@ -148,6 +151,7 @@ if (existingFoodItem) {
         $group: {
           "_id": '$_id', // Group by category _id
           "name": { $first: '$name' }, // Get the category name
+          "expandable": { $first: true },
           "food-items": { $push: '$food-items' }, // Collect all the food items under each category
         },
       },
@@ -182,7 +186,8 @@ if (existingFoodItem) {
         }
        
       ])
-      return {"food-items":data,"other-food-items":data2}
+      return {"food-items": [...data, ...data2]}
+      //return {"food-items":data,"other-food-items":data2}
  }
 
 }
