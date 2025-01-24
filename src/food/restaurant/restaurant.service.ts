@@ -439,24 +439,67 @@ async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
      }
 }
 
-async itemList(menu_group_id){
-  return  await this.menuGroupModel.aggregate([
+async itemList(dish_name){
+  return  await this.dishCategoryModel.aggregate([
     {
-      $match:{
-        "_id":getObjectId(menu_group_id)
+      $match: {
+        $expr: { 
+          $eq: [
+            { $replaceAll: { input: "$name", find: " ", replacement: "" } }, // Remove spaces from the field
+            dish_name.replace(/\s+/g, '') // Remove spaces from the input dish_name using JavaScript
+          ]
+        }
       }
-    },{
-      
+    },
+
+    {
     $lookup: {
-      "from": "restaurants", // The name of the restaurants collection
-      "localField": "restaurant_id", // Field in the foodCategoryModel collection
-      "foreignField": "_id", // Field in the restaurants collection
-      "as": "restaurant" // Output the matching documents in the "restaurant" array
+      "from": "dish-item", // The name of the restaurants collection
+      "localField": "_id", // Field in the foodCategoryModel collection
+      "foreignField": "dish_category_id", // Field in the restaurants collection
+      "as": "dish-item" // Output the matching documents in the "restaurant" array
+    }
+    },
+    {
+      $unwind: { path: '$dish-item', preserveNullAndEmptyArrays: true }, // Unwind comments if they exist
+    },
+    {
+
+      $lookup: {
+        "from": "food-items", 
+        "localField": "dish-item._id", 
+        "foreignField": "dish_type_id", 
+        "as": "food-item" 
+      }
+  
+      },
+      {
+        $unwind: { path: '$food-item', preserveNullAndEmptyArrays: true }, // Unwind comments if they exist
+      },      
+    {
+    $lookup: {
+      "from": "restaurants", 
+      "localField": "food-item.restaurant_id", 
+      "foreignField": "_id", 
+      "as": "restaurant" 
     }
     },
     {
       $unwind: { path: "$restaurant", preserveNullAndEmptyArrays: true } // Flatten the restaurant array
     },
+    
+    {
+      $project: {
+        name: 1, // Include the dish category name
+        "dish-items": 1, // Include the dish-items (even if they are empty or null)
+        "food-items": 1, // Include the food-items (even if they are null)
+        "restaurant": 1, // Include restaurant name if available
+      }
+    },
+    
+    {
+      $limit: 1 // Limit to only the first result to stop after the first category is found
+    }
   ]).exec();
   
 }
