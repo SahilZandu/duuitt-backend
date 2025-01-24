@@ -115,12 +115,12 @@ if (existingFoodItem) {
             "from":"menu-food-item",
             "localField":"_id",
             "foreignField":"category_id",
-            "as":"menu-food"
+            "as":"menu_food"
           }
       },
       {
         $unwind: {
-          path: "$menu-food",
+          path: "$menu_food",
           preserveNullAndEmptyArrays: true // in case the array is empty
         }
        
@@ -129,14 +129,14 @@ if (existingFoodItem) {
       {
         $lookup:{
          "from":"food-items",
-         "localField":"menu-food.food_item_id" ,
+         "localField":"menu_food.food_item_id" ,
          "foreignField":"_id",
-         "as":"food-items"          
+         "as":"food_items"          
         }
       },
       {
         $unwind: {
-          path: "$food-items",
+          path: "$food_items",
           preserveNullAndEmptyArrays: true // in case the array is empty
         }
        
@@ -144,7 +144,7 @@ if (existingFoodItem) {
       {
         $project: {
           name: 1, // The category name
-          "food-items": 1, // The array of food items associated with this category
+          "food_items": 1, // The array of food items associated with this category
         },
       },
       {
@@ -152,7 +152,7 @@ if (existingFoodItem) {
           "_id": '$_id', // Group by category _id
           "name": { $first: '$name' }, // Get the category name
           "expandable": { $first: true },
-          "food-items": { $push: '$food-items' }, // Collect all the food items under each category
+          "food_items": { $push: '$food_items' }, // Collect all the food items under each category
         },
       },
       // {
@@ -171,12 +171,12 @@ if (existingFoodItem) {
             "from":"menu-food-item",
             "localField":"_id",
             "foreignField":"food_item_id",
-            "as":"other-food-items"
+            "as":"other_food_items"
           }
         },
         {
           $match: {
-            "other-food-items": { $size: 0 }
+            "other_food_items": { $size: 0 }
           }
         },
         {
@@ -211,7 +211,7 @@ if (existingFoodItem) {
 
        
       ])
-       return {"food-items": [...data, ...data2]}
+       return {"food_items": [...data, ...data2]}
       //return {"food-items":data,"other-food-items":data2}
  }
 
