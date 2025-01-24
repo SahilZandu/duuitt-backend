@@ -185,6 +185,7 @@ if (existingFoodItem) {
               _id: 0,  // Remove _id if you don't need it
            
                 name: { $literal: "other_food_items" },
+                "expandable": { $literal: true },
                 food_items: [{
                   _id: "$_id",
                   name: "$name",
