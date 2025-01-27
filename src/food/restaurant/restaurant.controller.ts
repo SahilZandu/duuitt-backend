@@ -51,9 +51,17 @@ export class RestaurantController {
         status:"success"
      }
     }
+    let user_id=null;
+    if(body.vendor_id)//work for admin
+      {
+        user_id=body.vendor_id
+    }
+    else{
+      user_id=request.user.id
+    }
     if(typeof body.is_online=='boolean'){
        try{
-         let data = await this.restaurantService.updateRestaurantOnlineStatus(request.user.id,body)
+         let data = await this.restaurantService.updateRestaurantOnlineStatus(user_id,body)
          return {
           statusCode:200,
           "status":"success",
