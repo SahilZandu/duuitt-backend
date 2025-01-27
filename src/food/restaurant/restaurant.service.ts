@@ -197,12 +197,12 @@ arr.push(sort);
     updateRestaurantDto.location=JSON.parse(updateRestaurantDto.location.toString())
   }
   const { restaurant_id, vendor_id, ...updateFields } = updateRestaurantDto;
-  console.log(updateFields);
+
    let x= await this.restaurantModel.findOneAndUpdate({
     "_id":updateRestaurantDto.restaurant_id,
     "vendor_id":updateRestaurantDto.vendor_id
    },{
-      $set:updateFields
+      $set:{...updateFields}
    },{
     new:true
    });
