@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/commo
 import { AddonService } from './addon.service';
 import { CreateAddonDto } from './dto/create-addon.dto';
 import { UpdateAddonDto } from './dto/update-addon.dto';
+import { _500_error } from 'src/common/utilities/500';
 
 @Controller('addon')
 export class AddonController {
@@ -9,26 +10,56 @@ export class AddonController {
 
   @Post()
   create(@Body() createAddonDto: CreateAddonDto) {
-    return this.addonService.create(createAddonDto);
+     try{
+
+     }
+     catch(err){
+       return _500_error
+     }
+    // return this.addonService.create(createAddonDto);
   }
 
   @Get()
   findAll() {
-    return this.addonService.findAll();
+    try{
+
+    }
+    catch(err){
+      return _500_error
+    }
+    //return this.addonService.findAll();
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.addonService.findOne(+id);
+    try{
+
+    }
+    catch(err){
+      return _500_error
+    }
+    //return this.addonService.findOne(+id);
   }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateAddonDto: UpdateAddonDto) {
-    return this.addonService.update(+id, updateAddonDto);
+    try{
+
+    }
+    catch(err){
+      return _500_error
+    }
+    //return this.addonService.update(+id, updateAddonDto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.addonService.remove(+id);
+    try{
+
+    }
+    catch(err){
+      return _500_error
+    }
+    //return this.addonService.remove(+id);
   }
 }

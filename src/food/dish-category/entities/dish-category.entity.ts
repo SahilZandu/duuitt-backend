@@ -17,6 +17,9 @@ export class DishCategory {
   status:boolean
 
   @Prop({type:String})
+  dish_image:string
+
+  @Prop({type:String})
   description:string
   
   @Prop({ type: Date, default: Date.now })

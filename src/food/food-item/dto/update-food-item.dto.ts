@@ -66,6 +66,9 @@ export class UpdateFoodItemDto {
   // Ensures price is not empty
   selling_price: number;
 
+  @IsOptional()
+  quantity:number
+
   @IsBoolean()
   @IsNotEmpty()
   @Transform(({ value }) => value === 'true')

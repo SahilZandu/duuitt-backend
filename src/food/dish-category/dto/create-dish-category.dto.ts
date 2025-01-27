@@ -14,6 +14,9 @@ export class CreateDishCategoryDto {
     @IsNotEmpty({message:"Dish category position is required"})
     position:number
 
+    @IsOptional()
+    dish_image:string
+
     @IsNotEmpty({message:"Description is required"})
     description:string
 
