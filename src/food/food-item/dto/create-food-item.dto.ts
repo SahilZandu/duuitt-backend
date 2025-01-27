@@ -64,6 +64,8 @@ export class CreateFoodItemDto {
   @Transform(({ value }) => value === 'true')
   recomended:boolean
 
+  @IsOptional()
+  quantity:number
 
   @IsOptional()
   @IsBoolean()

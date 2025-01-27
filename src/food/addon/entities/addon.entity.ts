@@ -19,3 +19,4 @@ export class Addon extends Document {
   addon:[{name:string,price:number,position:number}]
 
 }
+export const AddonSchema=SchemaFactory.createForClass(Addon);

@@ -439,19 +439,18 @@ async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
      }
 }
 
-async itemList(dish_name){
+async itemList(body){
   return  await this.dishCategoryModel.aggregate([
     {
       $match: {
         $expr: { 
           $eq: [
             { $replaceAll: { input: "$name", find: " ", replacement: "" } }, // Remove spaces from the field
-            dish_name.replace(/\s+/g, '') // Remove spaces from the input dish_name using JavaScript
+            body.dish_name.replace(/\s+/g, '') // Remove spaces from the input dish_name using JavaScript
           ]
         }
       }
     },
-
     {
     $lookup: {
       "from": "dish-item", // The name of the restaurants collection
@@ -464,7 +463,6 @@ async itemList(dish_name){
       $unwind: { path: '$dish-item', preserveNullAndEmptyArrays: true }, // Unwind comments if they exist
     },
     {
-
       $lookup: {
         "from": "food-items", 
         "localField": "dish-item._id", 

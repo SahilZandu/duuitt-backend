@@ -1,14 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { CreateAddonDto } from './dto/create-addon.dto';
 import { UpdateAddonDto } from './dto/update-addon.dto';
-
+import {InjectModel} from "@nestjs/mongoose"
+import { Addon,AddonSchema } from './entities/addon.entity';
+import mongoose,{Model} from "mongoose"
 @Injectable()
 export class AddonService {
-  create(createAddonDto: CreateAddonDto) {
-    return 'This action adds a new addon';
-  }
+constructor(@InjectModel('Addon') private readonly addonModel:Model<Addon>){}
 
-  findAll() {
+  async create(createAddonDto: CreateAddonDto) {
+     
+      let data=new this.addonModel(createAddonDto)
+       return await data.save();
+    }
+
+ async  findAll() {
     return `This action returns all addon`;
   }
 

@@ -202,7 +202,12 @@ export class RestaurantController {
         if (files && files.banner) {
           fs.unlink(files.banner[0].path, (err) => {});
         }
-       
+         return {
+            status:"faliure",
+            data:err,
+            statusCode:500,
+            message:"Something went wrong"
+         }
         return _500_error
       }
   }
@@ -409,7 +414,7 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
            message:"Dish name is required"
          } 
       }
-        let data =await this.restaurantService.itemList(body.dish_name)
+        let data =await this.restaurantService.itemList(body)
         return {
             statusCode:200,
             data:data,

@@ -9,20 +9,40 @@ export class AddonController {
   constructor(private readonly addonService: AddonService) {}
 
   @Post()
-  create(@Body() createAddonDto: CreateAddonDto) {
+  async create(@Body() createAddonDto: CreateAddonDto) {
      try{
-
-     }
+      if(!createAddonDto.restaurant_id || !createAddonDto.food_item_id){
+         return {
+          statusCode:400,
+          status:"success",
+          data:null,
+          message:"Restaurant Id and Food Item Id is required"
+         }
+      }
+     let data= await  this.addonService.create(createAddonDto);
+      return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Addon Product created"
+      } 
+    }
      catch(err){
        return _500_error
      }
-    // return this.addonService.create(createAddonDto);
+
   }
 
   @Get()
   findAll() {
     try{
-
+      let data=null;
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Addon Product created"
+     } 
     }
     catch(err){
       return _500_error
@@ -33,7 +53,13 @@ export class AddonController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     try{
-
+      let data=null;
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Addon Product created"
+     } 
     }
     catch(err){
       return _500_error
@@ -44,18 +70,29 @@ export class AddonController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateAddonDto: UpdateAddonDto) {
     try{
-
+      let data=null;
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Addon Product created"
+     } 
     }
     catch(err){
       return _500_error
     }
     //return this.addonService.update(+id, updateAddonDto);
   }
-
   @Delete(':id')
   remove(@Param('id') id: string) {
     try{
-
+      let data=null;
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Addon Product created"
+     } 
     }
     catch(err){
       return _500_error
