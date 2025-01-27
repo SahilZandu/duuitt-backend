@@ -161,8 +161,14 @@ export class RestaurantController {
           const bannerFile = files.banner[0]; // Get the first banner file
           updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
         }
-    
-      let data =await  this.restaurantService.update(updateRestaurantDto,req.user.id);
+      let user_id=null;
+        if(req.body.vendor_id){
+            user_id=req.body.vendor_id
+      }
+      else{
+        user_id=req.user.id;
+      }
+      let data =await  this.restaurantService.update(updateRestaurantDto,user_id);
       if(data=='ALREADY_EXIST'){
         if (files && files.files) {
           files.files.forEach(file => {
