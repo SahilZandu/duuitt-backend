@@ -11,7 +11,7 @@ export class AddonController {
   @Post()
   async create(@Body() createAddonDto: CreateAddonDto) {
      try{
-      if(!createAddonDto.restaurant_id || !createAddonDto.food_item_id){
+      if(!createAddonDto.restaurant_id || !createAddonDto.dish_item_id){
          return {
           statusCode:400,
           status:"success",
