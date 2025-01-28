@@ -427,7 +427,7 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
             statusCode:200,
             data:data,
             status:"success",
-            message:"Products fetced successfully"
+            message:"Restaurant fetched successfully"
         }
       }
      catch(err){

@@ -133,8 +133,8 @@ if (existingFoodItem) {
       {
           $lookup:{
             "from":"menu-food-item",
-            "localField":"_id",
-            "foreignField":"category_id",
+            "localField":"category_id",
+            "foreignField":"_id",
             "as":"menu_food"
           }
       },
