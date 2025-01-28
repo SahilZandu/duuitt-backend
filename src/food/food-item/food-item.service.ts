@@ -32,12 +32,12 @@ export class FoodItemService {
      let data= await this.dishItemModel.findOne({
   $expr: {
     $and: [
-      {
-        $eq: [
-          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
-          createDishItemDto.name.replace(/\s+/g, '')
-        ]
-      },
+      // {
+      //   $eq: [
+      //     { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+      //     createDishItemDto.name.replace(/\s+/g, '')
+      //   ]
+      // },
       { $eq: ["$restaurant_id", createDishItemDto.restaurant_id] },
       { $eq: ["$veg_nonveg", createDishItemDto.veg_nonveg] },
       { $eq: ["$_id", createDishItemDto.dish_item_id] },
@@ -45,11 +45,21 @@ export class FoodItemService {
   }
 });
       if(data){
-        return "ALREADY_EXIST";
+       return  await this.dishItemModel.findOneAndUpdate({
+          "_id":createDishItemDto.dish_item_id
+        },{
+          $set:{...createDishItemDto}
+        },{
+          new:true
+        })
+       
+      }
+      else{
+        let food= new this.dishItemModel({...createDishItemDto})
+        return  await food.save();
       }
       
-     let food= new this.dishItemModel({...createDishItemDto})
-    return  await food.save();
+
     }
 
   async findAll(restaurant_id) {
