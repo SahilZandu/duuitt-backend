@@ -133,8 +133,8 @@ if (existingFoodItem) {
       {
           $lookup:{
             "from":"menu-food-item",
-            "localField":"category_id",
-            "foreignField":"_id",
+            "localField":"_id",
+            "foreignField":"category_id",
             "as":"menu_food"
           }
       },
@@ -149,7 +149,7 @@ if (existingFoodItem) {
       {
         $lookup:{
          "from":"dish-item",
-         "localField":"menu_food.food_item_id" ,
+         "localField":"menu_food.dish_item_id" ,
          "foreignField":"_id",
          "as":"food_items"          
         }
@@ -182,7 +182,7 @@ if (existingFoodItem) {
       //   },
       // },
     ]);
-    let data2=  await this.fooditemModel.aggregate([
+    let data2=  await this.dishItemModel.aggregate([
         {
           $match:{"restaurant_id":getObjectId(restaurant_id)}
         },
