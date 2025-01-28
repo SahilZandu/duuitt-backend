@@ -2,14 +2,16 @@ import { IsNotEmpty,IsOptional,IsEnum ,IsBoolean} from "class-validator";
 import { Transform } from 'class-transformer';
 export class CreateDishItemDto {
 
-     
+     @IsOptional()
+     _id:any
+
      @IsOptional()
      vendor_id?:string
 
      @IsNotEmpty()
      restaurant_id?: any;
  
-     @IsNotEmpty()
+     @IsOptional()
      dish_category_id?: any;
  
      @IsNotEmpty()
