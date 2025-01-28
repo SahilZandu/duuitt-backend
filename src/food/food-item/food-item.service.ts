@@ -34,7 +34,7 @@ export class FoodItemService {
     $and: [
       {
         $eq: [
-          { $replaceAll: { input: "$title", find: " ", replacement: "" } },
+          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
           createDishItemDto.name.replace(/\s+/g, '')
         ]
       },
