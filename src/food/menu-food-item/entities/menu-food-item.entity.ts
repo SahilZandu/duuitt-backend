@@ -11,7 +11,7 @@ export class MenuFoodItem extends Document {
     category_id:mongoose.Types.ObjectId
 
     @Prop({type:[mongoose.Types.ObjectId]})
-    food_item_id:[mongoose.Types.ObjectId]
+    dish_item_id:[mongoose.Types.ObjectId]
 
 
 }

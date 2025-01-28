@@ -17,6 +17,13 @@ dish_category_id?:mongoose.Types.ObjectId
 name:string
 
 @Prop({type:String})
+title:string
+
+
+@Prop({type:String})
+image?:string
+
+@Prop({type:String})
 description:string
 
 @Prop({type:String})
@@ -31,8 +38,23 @@ product_timing:string
 @Prop({type:String,enum:['simple','variable']})
 product_type:string
 
+@Prop({type:Boolean})
+status:boolean
+
 @Prop({type:String})
-status:string
+cusine:string
+
+@Prop({type:String,enum:["veg",'non-veg','egg']})
+veg_nonveg: string;
+
+@Prop({type:String})
+tag:string
+
+@Prop({type:Boolean, default:false})
+recomended:boolean
+
+@Prop({type:Boolean})
+in_stock?:boolean
 
 @Prop({ type: Date, default: Date.now })
 createdAt: Date;

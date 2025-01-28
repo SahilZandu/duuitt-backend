@@ -4,12 +4,12 @@ import { UpdateAddonDto } from './dto/update-addon.dto';
 import {InjectModel} from "@nestjs/mongoose"
 import { Addon,AddonSchema } from './entities/addon.entity';
 import mongoose,{Model} from "mongoose"
+import { getObjectId } from 'src/common/utilities/500';
 @Injectable()
 export class AddonService {
 constructor(@InjectModel('Addon') private readonly addonModel:Model<Addon>){}
 
   async create(createAddonDto: CreateAddonDto) {
-     
       let data=new this.addonModel(createAddonDto)
        return await data.save();
     }
@@ -22,8 +22,15 @@ constructor(@InjectModel('Addon') private readonly addonModel:Model<Addon>){}
     return `This action returns a #${id} addon`;
   }
 
-  update(id: number, updateAddonDto: UpdateAddonDto) {
-    return `This action updates a #${id} addon`;
+  async update(updateAddonDto: UpdateAddonDto) {
+     updateAddonDto.addon_id=getObjectId(updateAddonDto.addon_id);
+     return await this.addonModel.findOneAndUpdate({
+      "_id":updateAddonDto.addon_id
+     },{
+         $set:{...updateAddonDto}
+     },{
+      new:true
+     })
   }
 
   remove(id: number) {

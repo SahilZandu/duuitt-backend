@@ -39,7 +39,7 @@ let admin =  await this.adminModel.findOne({})
     }
     let enc=await decryptPassword(data.password, password);
     if(password!=enc){
-      return "NOT_FOUND";
+      return "PASSWORD_NOT_FOUND";
     }
     request.user=data;
     request.body.type="admin"

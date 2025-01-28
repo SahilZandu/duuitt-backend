@@ -2,6 +2,8 @@ import { UseInterceptors,UploadedFile,UploadedFiles,BadRequestException,Controll
 import { FoodItemService } from './food-item.service';
 import { CreateFoodItemDto } from './dto/create-food-item.dto';
 import { UpdateFoodItemDto } from './dto/update-food-item.dto';
+import { CreateDishItemDto } from '../dish-items/dto/create-dish-item.dto';
+import { UpdateDishItemDto } from '../dish-items/dto/update-dish-item.dto';
 import { Public } from 'src/common/decorators/public.decorator';
 import { _500_error } from 'src/common/utilities/500';
 import { FileInterceptor,FileFieldsInterceptor } from '@nestjs/platform-express';
@@ -44,9 +46,9 @@ export class FoodItemController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async create(@UploadedFile() file: Express.Multer.File,@Body() createFoodItemDto: CreateFoodItemDto) {
+  async create(@UploadedFile() file: Express.Multer.File,@Body() updateDishItemDto: UpdateDishItemDto) {
     try{
-      createFoodItemDto.image= file?file.path:null;
+      updateDishItemDto.image= file?file.path:null;
       // if(!file || !file.path){
       //    return {
       //     statusCode:400,
@@ -55,15 +57,7 @@ export class FoodItemController {
       //     message:"Food item image is required"
       //    }
       // }
-      let data =await this.foodItemService.create(createFoodItemDto);
-      if(data=='ALREADY_EXIST'){
-        return {
-          statusCode:400,
-          status:"success",
-          data:null,
-          message:"Dish already exist"
-        }
-      }
+      let data =await this.foodItemService.create(updateDishItemDto);
       return {
         statusCode:200,
         status:"success",
@@ -72,8 +66,7 @@ export class FoodItemController {
       }
     }
     catch(err){
-     console.log(err);
-     return _500_error
+    return _500_error
     }
   }
   @Post('/all')
@@ -94,9 +87,9 @@ export class FoodItemController {
 
   }
   @Post('/get')
-  async findOne(@Body() body:{restaurant_id:any,food_item_id:any}) {
+  async findOne(@Body() body:{restaurant_id:any,dish_item_id:any}) {
     try{
-       let data =await this.foodItemService.findOne(body.restaurant_id,body.food_item_id);
+       let data =await this.foodItemService.findOne(body.restaurant_id,body.dish_item_id);
        return {
         statusCode:200,
         data:data,
@@ -141,10 +134,10 @@ export class FoodItemController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async update(@UploadedFile() file: Express.Multer.File,@Body() updateFoodItemDto: UpdateFoodItemDto){
+  async update(@UploadedFile() file: Express.Multer.File,@Body() updateDishItemDto: UpdateDishItemDto){
     try{
-      updateFoodItemDto.image= file?file.path:null;
-      let data =await this.foodItemService.update(updateFoodItemDto);
+      updateDishItemDto.image= file?file.path:null;
+      let data =await this.foodItemService.update(updateDishItemDto);
       if(data=='ALREADY_EXIST'){
          return {
            statusCode:400,
@@ -166,9 +159,9 @@ export class FoodItemController {
     }
   }
   @Post('/delete')
-  async remove(@Body() body:{restaurant_id:any,food_item_id:any}) {
+  async remove(@Body() body:{restaurant_id:any,dish_item_id:any}) {
      try{
-        if(!body.restaurant_id &&  !body.food_item_id){
+        if(!body.restaurant_id &&  !body.dish_item_id){
           return {
              statusCode:400,
              data:null,

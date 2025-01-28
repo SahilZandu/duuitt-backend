@@ -8,7 +8,7 @@ export class CreateAddonDto {
   restaurant_id:any;
 
   @IsOptional()
-  food_item_id:any;
+  dish_item_id:any;
 
 
   @IsNotEmpty()

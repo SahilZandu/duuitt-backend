@@ -7,7 +7,7 @@ export class Addon extends Document {
   restaurant_id:mongoose.Schema.Types.ObjectId
 
   @Prop({type:mongoose.Schema.Types.ObjectId})
-  food_item_id:mongoose.Schema.Types.ObjectId   
+  dish_item_id:mongoose.Schema.Types.ObjectId   
   
   @Prop({type:String})
   group_name:string

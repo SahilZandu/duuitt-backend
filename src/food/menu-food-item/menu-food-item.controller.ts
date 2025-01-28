@@ -88,7 +88,7 @@ export class ManuFoodItemController {
            }
         }
         let data= await  this.categoryFoodService.remove(body.restaurant_id,
-          body.category_id,body.food_item_id);
+          body.category_id,body.dish_item_id);
         return {
          statusCode:200,
          data:data,

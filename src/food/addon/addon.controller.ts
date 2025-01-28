@@ -67,10 +67,19 @@ export class AddonController {
     //return this.addonService.findOne(+id);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateAddonDto: UpdateAddonDto) {
+  @Post('/update')
+  async update(@Body() updateAddonDto: UpdateAddonDto) {
     try{
-      let data=null;
+      if(!updateAddonDto.addon_id){
+          return {
+             statusCode:400,
+             status:"success",
+             data:null,
+             message:"Addon Id is required"
+
+          }
+      }
+      let data=await this.addonService.update(updateAddonDto);
       return {
         statusCode:200,
         status:"success",
@@ -81,7 +90,7 @@ export class AddonController {
     catch(err){
       return _500_error
     }
-    //return this.addonService.update(+id, updateAddonDto);
+    
   }
   @Delete(':id')
   remove(@Param('id') id: string) {

@@ -18,13 +18,13 @@ export class ManuFoodItemService {
    createCategoryFoodDto.category_id=getObjectId(createCategoryFoodDto.category_id)
    let f_items=[]; 
    
-   if(createCategoryFoodDto.food_item_id.length>0){
-    for(let i=0;i<createCategoryFoodDto.food_item_id.length;i++){
-      f_items.push(getObjectId(createCategoryFoodDto.food_item_id[i]))
+   if(createCategoryFoodDto.dish_item_id.length>0){
+    for(let i=0;i<createCategoryFoodDto.dish_item_id.length;i++){
+      f_items.push(getObjectId(createCategoryFoodDto.dish_item_id[i]))
     } 
   }
    
-    createCategoryFoodDto.food_item_id=f_items
+    createCategoryFoodDto.dish_item_id=f_items
   return  await  this.menuFoodItemModel.findOneAndUpdate({
       "restaurant_id": createCategoryFoodDto.restaurant_id,
       "category_id": createCategoryFoodDto.category_id
@@ -49,8 +49,8 @@ export class ManuFoodItemService {
         }
       },{
         $lookup:{
-          "from":"fooditems",
-          "localField":"food_item_id",
+          "from":"dish-item",
+          "localField":"dish_item_id",
           "foreignField":"_id",
           "as":"fooditems"
         }
@@ -72,7 +72,7 @@ export class ManuFoodItemService {
        }, // Match the document by _id
       {
         $pull: {
-          food_item_id: getObjectId(food_item_id) // Replace with the actual ID you want to remove
+          dish_item_id: getObjectId(food_item_id) // Replace with the actual ID you want to remove
         }
       },
       {

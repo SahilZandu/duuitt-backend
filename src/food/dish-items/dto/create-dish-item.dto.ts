@@ -2,16 +2,28 @@ import { IsNotEmpty,IsOptional,IsEnum } from "class-validator";
 import mongoose from "mongoose";
 export class CreateDishItemDto {
 
+     
+     @IsOptional()
+     vendor_id?:string
+
+     @IsNotEmpty()
+     restaurant_id?: any;
  
      @IsNotEmpty()
-     restaurant_id?: mongoose.Types.ObjectId;
- 
-     @IsNotEmpty()
-     dish_category_id?: mongoose.Types.ObjectId;
+     dish_category_id?: any;
  
      @IsNotEmpty()
      name: string;
  
+     @IsOptional()
+     title: string;
+
+     @IsOptional()
+     image?:string
+
+     @IsOptional()
+     veg_nonveg: string
+
      @IsNotEmpty()
      description: string;
  
@@ -30,7 +42,13 @@ export class CreateDishItemDto {
      product_type: string;
  
      @IsNotEmpty()
-     @IsEnum(['active', 'inactive'])
-     status: string;
+//     @IsEnum(['active', 'inactive'])
+     status: boolean;
+
+     @IsOptional()
+     tag:string
+
+     @IsOptional()
+     recomended:string
 
 }

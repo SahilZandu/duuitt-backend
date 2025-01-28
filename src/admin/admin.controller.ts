@@ -49,6 +49,14 @@ async login(@Body() body:{email:string,password:string},@Req() req:any){
             message:"Record not found"
           }
       }
+      if(data=='PASSWORD_NOT_FOUND'){
+        return {
+          statusCode:400,
+          status:"success",
+          data:null,
+          message:"Password not found"
+        }
+    }
       return {
         statusCode:200,
         status:"success",

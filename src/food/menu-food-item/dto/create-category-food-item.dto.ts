@@ -8,5 +8,5 @@ export class CreateCategoryFoodDto {
     category_id:any
 
     @IsNotEmpty({ message: 'Food item id is required' })
-    food_item_id:any[]
+    dish_item_id:any[]
 }
