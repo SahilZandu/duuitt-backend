@@ -20,7 +20,7 @@ export class FoodItemService {
    }
   async create(createDishItemDto: CreateDishItemDto) {
     createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id)
-    createDishItemDto._id=getObjectId(createDishItemDto._id);
+    createDishItemDto.dish_item_id=getObjectId(createDishItemDto.dish_item_id);
     // return await  this.dishItemModel.findOneAndUpdate({
     //   "_id":updateDishItemDto.dish_item_id
     //  },{
@@ -40,7 +40,7 @@ export class FoodItemService {
       },
       { $eq: ["$restaurant_id", createDishItemDto.restaurant_id] },
       { $eq: ["$veg_nonveg", createDishItemDto.veg_nonveg] },
-      { $eq: ["$_id", createDishItemDto._id] },
+      { $eq: ["$_id", createDishItemDto.dish_item_id] },
     ]
   }
 });
