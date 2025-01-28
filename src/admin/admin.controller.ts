@@ -54,7 +54,7 @@ async login(@Body() body:{email:string,password:string},@Req() req:any){
           statusCode:400,
           status:"success",
           data:null,
-          message:"Password not found"
+          message:"Password mismatched"
         }
     }
       return {
