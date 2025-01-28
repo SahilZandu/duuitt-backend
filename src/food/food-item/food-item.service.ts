@@ -95,9 +95,9 @@ export class FoodItemService {
 if (existingFoodItem) {
   return "ALREADY_EXIST";
 }
-return updateDishItemDto
+//return updateDishItemDto
     return await this.dishItemModel.findOneAndUpdate({
-      "restaurant_id":getObjectId(updateDishItemDto.restaurant_id),
+  //    "restaurant_id":getObjectId(updateDishItemDto.restaurant_id),
       "_id":getObjectId(updateDishItemDto.dish_item_id)
     },{
       $set:{...updateDishItemDto}

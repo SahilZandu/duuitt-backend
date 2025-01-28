@@ -56,6 +56,6 @@ export class CreateDishItemDto {
      @IsOptional()
      @IsBoolean()
      @Transform(({ value }) => value === 'true')
-     in_stock:boolean=true
+     in_stock:boolean
 
 }
