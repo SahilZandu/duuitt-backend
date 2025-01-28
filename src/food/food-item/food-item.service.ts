@@ -95,9 +95,10 @@ export class FoodItemService {
 if (existingFoodItem) {
   return "ALREADY_EXIST";
 }
+return updateDishItemDto
     return await this.dishItemModel.findOneAndUpdate({
-      "restaurant_id":new mongoose.Types.ObjectId(updateDishItemDto.restaurant_id),
-      "_id":new mongoose.Types.ObjectId(updateDishItemDto.dish_item_id)
+      "restaurant_id":getObjectId(updateDishItemDto.restaurant_id),
+      "_id":getObjectId(updateDishItemDto.dish_item_id)
     },{
       $set:{...updateDishItemDto}
     },{
