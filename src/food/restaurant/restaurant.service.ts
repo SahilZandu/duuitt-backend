@@ -462,22 +462,11 @@ async itemList(body){
     {
       $unwind: { path: '$dish-item', preserveNullAndEmptyArrays: true }, // Unwind comments if they exist
     },
-    {
-      $lookup: {
-        "from": "food-items", 
-        "localField": "dish-item._id", 
-        "foreignField": "dish_type_id", 
-        "as": "food-item" 
-      }
-  
-      },
-      {
-        $unwind: { path: '$food-item', preserveNullAndEmptyArrays: true }, // Unwind comments if they exist
-      },      
+     
     {
     $lookup: {
       "from": "restaurants", 
-      "localField": "food-item.restaurant_id", 
+      "localField": "dish-item.restaurant_id", 
       "foreignField": "_id", 
       "as": "restaurant" 
     }
@@ -490,7 +479,6 @@ async itemList(body){
       $project: {
         name: 1, // Include the dish category name
         "dish-items": 1, // Include the dish-items (even if they are empty or null)
-        "food-items": 1, // Include the food-items (even if they are null)
         "restaurant": 1, // Include restaurant name if available
       }
     },
