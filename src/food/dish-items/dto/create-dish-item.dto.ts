@@ -33,11 +33,11 @@ export class CreateDishItemDto {
      @IsNotEmpty()
      selling_price: string;
  
-     @IsNotEmpty()
+     @IsOptional()
      @IsEnum(['full_time', 'partial_time'])
      product_timing: string;
  
-     @IsNotEmpty()
+     @IsOptional()
      @IsEnum(['simple', 'variable'])
      product_type: string;
  
