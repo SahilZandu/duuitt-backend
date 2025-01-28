@@ -58,14 +58,23 @@ export class DishItemsController {
   }
 
   @Post('update')
- async  update( @Body() updateMenuItemDto: any,@Req() req:any) {
+ async  update( @Body() updateDishItemDto: UpdateDishItemDto,@Req() req:any) {
     try{
-      let data= await this.menuItemsService.update(updateMenuItemDto);
+      if(!updateDishItemDto.restaurant_id || updateDishItemDto.dish_item_id){
+        return {
+          statusCode:400,
+          status:"success",
+          data:null,
+          message:"Product updated successfully"
+      }
+
+      }
+      let data= await this.menuItemsService.update(updateDishItemDto);
       return {
           statusCode:200,
           status:"success",
           data:data,
-          message:"Menu item updated successfully"
+          message:"Product updated successfully"
       }
     }
     catch(err){

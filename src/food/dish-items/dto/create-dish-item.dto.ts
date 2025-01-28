@@ -1,5 +1,5 @@
-import { IsNotEmpty,IsOptional,IsEnum } from "class-validator";
-import mongoose from "mongoose";
+import { IsNotEmpty,IsOptional,IsEnum ,IsBoolean} from "class-validator";
+import { Transform } from 'class-transformer';
 export class CreateDishItemDto {
 
      
@@ -50,5 +50,10 @@ export class CreateDishItemDto {
 
      @IsOptional()
      recomended:string
+
+     @IsOptional()
+     @IsBoolean()
+     @Transform(({ value }) => value === 'true')
+     in_stock:boolean=true
 
 }

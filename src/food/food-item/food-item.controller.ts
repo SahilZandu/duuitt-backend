@@ -46,9 +46,9 @@ export class FoodItemController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async create(@UploadedFile() file: Express.Multer.File,@Body() updateDishItemDto: UpdateDishItemDto) {
+  async create(@UploadedFile() file: Express.Multer.File,@Body() createDishItemDto: CreateDishItemDto) {
     try{
-      updateDishItemDto.image= file?file.path:null;
+      createDishItemDto.image= file?file.path:null;
       // if(!file || !file.path){
       //    return {
       //     statusCode:400,
@@ -57,15 +57,16 @@ export class FoodItemController {
       //     message:"Food item image is required"
       //    }
       // }
-      let data =await this.foodItemService.create(updateDishItemDto);
+      let data =await this.foodItemService.create(createDishItemDto);
       return {
         statusCode:200,
         status:"success",
         data:data,
-        message:"Dish created successfully"
+        message:"Product created successfully"
       }
     }
     catch(err){
+      console.log(err);
     return _500_error
     }
   }

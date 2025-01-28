@@ -33,11 +33,11 @@ export class DishItemsService {
 
   async update(data) {
     return  await  this.menuItemModel.findOneAndUpdate({
-        "_id": getObjectId(data.menu_item_id),
+        "_id": getObjectId(data.dish_item_id),
         "restaurant_id":getObjectId(data.restaurant_id),
        
       },{
-         ...data
+          $set: {...data}
         },{
           new:true
         })

@@ -18,39 +18,38 @@ export class FoodItemService {
     @InjectModel(DishItem.name) private readonly  dishItemModel:Model<DishItem>
   ){
    }
-  async create(updateDishItemDto: UpdateDishItemDto) {
-    updateDishItemDto.restaurant_id=getObjectId(updateDishItemDto.restaurant_id)
-    updateDishItemDto.dish_item_id=getObjectId(updateDishItemDto.dish_item_id)
-    return await  this.dishItemModel.findOneAndUpdate({
-      "_id":updateDishItemDto.dish_item_id
-     },{
-      $set:{...updateDishItemDto}
-     },{
-      new:true
-     })
+  async create(createDishItemDto: CreateDishItemDto) {
+    createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id)
+    createDishItemDto.dish_category_id=getObjectId(createDishItemDto.dish_category_id);
+    // return await  this.dishItemModel.findOneAndUpdate({
+    //   "_id":updateDishItemDto.dish_item_id
+    //  },{
+    //   $set:{...updateDishItemDto}
+    //  },{
+    //   new:true
+    //  })
 
-//      let data= await this.fooditemModel.findOne({
-//   $expr: {
-//     $and: [
-//       {
-//         $eq: [
-//           { $replaceAll: { input: "$name", find: " ", replacement: "" } },
-//           createFoodItemDto.name.replace(/\s+/g, '')
-//         ]
-//       },
-//       { $eq: ["$restaurant_id", createFoodItemDto.restaurant_id] },
-//       { $eq: ["$veg_nonveg", createFoodItemDto.veg_nonveg] },
-//       { $eq: ["$dish_type_id", createFoodItemDto.dish_type_id] },
-
-//     ]
-//   }
-// });
-//       if(data){
-//         return "ALREADY_EXIST";
-//       }
+     let data= await this.dishItemModel.findOne({
+  $expr: {
+    $and: [
+      {
+        $eq: [
+          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+          createDishItemDto.name.replace(/\s+/g, '')
+        ]
+      },
+      { $eq: ["$restaurant_id", createDishItemDto.restaurant_id] },
+      { $eq: ["$veg_nonveg", createDishItemDto.veg_nonveg] },
+      { $eq: ["$dish_category_id", createDishItemDto.dish_category_id] },
+    ]
+  }
+});
+      if(data){
+        return "ALREADY_EXIST";
+      }
       
-//      let food= new this.fooditemModel({...createFoodItemDto})
-//     return  await food.save();
+     let food= new this.dishItemModel({...createDishItemDto})
+    return  await food.save();
     }
 
   async findAll(restaurant_id) {
