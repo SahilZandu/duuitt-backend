@@ -76,6 +76,8 @@ export class FoodItemService {
   }
 
   async update( updateDishItemDto: UpdateDishItemDto) {
+    updateDishItemDto.restaurant_id=getObjectId(updateDishItemDto.restaurant_id)
+    updateDishItemDto.dish_item_id=getObjectId(updateDishItemDto.dish_item_id)
     const existingFoodItem = await this.dishItemModel.findOne({
      $expr: {
         $and: [
@@ -85,9 +87,9 @@ export class FoodItemService {
           updateDishItemDto.name.replace(/\s+/g, '')
         ]
       },
-      { $eq: ["$restaurant_id", new mongoose.Types.ObjectId(updateDishItemDto.restaurant_id)] },
+      { $eq: ["$restaurant_id", updateDishItemDto.restaurant_id] },
       { $eq: ["$veg_nonveg", updateDishItemDto.veg_nonveg] },
-      { $ne: ["$_id", new mongoose.Types.ObjectId(updateDishItemDto.dish_item_id)] }
+      { $ne: ["$_id", updateDishItemDto.dish_item_id] }
     ]
   }
 });
