@@ -66,7 +66,12 @@ export class FoodItemController {
       }
     }
     catch(err){
-      console.log(err);
+       return {
+        statusCode:500,
+        data:err,
+        status:"faliure",
+        message:"erro"
+       }
     return _500_error
     }
   }
