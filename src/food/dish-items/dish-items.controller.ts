@@ -60,12 +60,12 @@ export class DishItemsController {
   @Post('update')
  async  update( @Body() updateDishItemDto: UpdateDishItemDto,@Req() req:any) {
     try{
-      if(!updateDishItemDto.restaurant_id || updateDishItemDto.dish_item_id){
+      if(!updateDishItemDto.restaurant_id || !updateDishItemDto.dish_item_id){
         return {
           statusCode:400,
           status:"success",
           data:null,
-          message:"Product updated successfully"
+          message:"Restaurant Id/ Dish Id is required"
       }
 
       }
