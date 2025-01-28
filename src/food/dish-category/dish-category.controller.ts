@@ -51,10 +51,10 @@ export class DishCategoryController {
      }
 
   }
-  @Get(':id')
-  async findOne(@Param('id') id: string,@Req() req:any) {
+  @Post('/get')
+  async findOne(@Body() body:any,@Req() req:any) {
     try{
-      let data = await this.dishcategoryService.findOne(+id);
+      let data = await this.dishcategoryService.findOne(body.dish_category_id);
        return{
           statusCode:200,
           status:"success",
@@ -84,9 +84,9 @@ export class DishCategoryController {
     }
   }
   @Post('/delete')
-  async remove(@Body() body:{menu_id:string,restaurant_id:any},@Req() req:any) {
+  async remove(@Body() body:{dish_category_id:string,restaurant_id:any},@Req() req:any) {
     try{
-      let data= await this.dishcategoryService.remove(body.menu_id);
+      let data= await this.dishcategoryService.remove(body.dish_category_id);
       return {
           statusCode:200,
           status:"success",

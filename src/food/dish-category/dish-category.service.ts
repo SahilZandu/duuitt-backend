@@ -75,7 +75,7 @@ export class DishCategoryService {
   }
 
   async remove(id) {
-    return this.menugroupModel.findOneAndDelete({
+    return await this.menugroupModel.findOneAndDelete({
       "_id":new mongoose.Types.ObjectId(id),
      }).exec();
   }
