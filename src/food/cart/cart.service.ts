@@ -1,11 +1,32 @@
 import { Injectable } from '@nestjs/common';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
-
+import { InjectModel } from '@nestjs/mongoose';
+import {Cart} from "./entities/cart.entity"
+import { Model } from 'mongoose';
+import { getObjectId } from 'src/common/utilities/500';
 @Injectable()
 export class CartService {
-  create(createCartDto: CreateCartDto) {
-    return 'This action adds a new cart';
+   constructor(@InjectModel('Cart') private readonly cartModel:Model<Cart> ){}
+   async create(createCartDto: CreateCartDto,user_id) {
+    createCartDto.restaurant_id=getObjectId(createCartDto.restaurant_id)
+    createCartDto.user_id=getObjectId(createCartDto.user_id);
+    const cart = await this.cartModel.findOne({ user_id: createCartDto.user_id, 
+      restaurant_id: createCartDto.restaurant_id }).exec();
+      if(cart){
+         return "CART_ALREADY_EXISTS";
+      }
+    if (!createCartDto.cart_items || createCartDto.cart_items.length === 0) {
+      return "EMPTY_CART";
+    }
+    createCartDto.cart_items.forEach((item,index) => {
+      const itemTotal = (item.food_item_price + (item.varient_price || 0) + (item.add_on_amount || 0)) * item.quantity;
+      item.sub_total = itemTotal;
+      item.grand_total = itemTotal; 
+      createCartDto.cart_items[index].food_item_id=getObjectId(createCartDto.cart_items[index].food_item_id)
+    });
+  let data=new this.cartModel({...createCartDto});
+       return await data.save();
   }
 
   findAll() {

@@ -19,8 +19,19 @@ export class Cart extends Document
                    quantity:Number,
                    add_on_amount:Number,
                    grand_total:Number
-    }]})
-    cart_items:[]
+    }],_id: false})
+    cart_items:[{
+                   food_item_id:mongoose.Schema.Types.ObjectId,
+                   food_item_price:number,
+                   varient_id:mongoose.Schema.Types.ObjectId,
+                   varient_name:string,
+                   varient_price:number,
+                   add_on:string,
+                   sub_total:number,
+                   quantity:number,
+                   add_on_amount:number,
+                   grand_total:number
+    }]
 
  }
  export const CartSchema=SchemaFactory.createForClass(Cart);

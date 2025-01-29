@@ -1,20 +1,56 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
+import { UseInterceptors,UploadedFile,UploadedFiles,BadRequestException,Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
 import { DishItemsService } from './dish-items.service';
 import { CreateDishItemDto } from './dto/create-dish-item.dto';
 import { UpdateDishItemDto } from './dto/update-dish-item.dto';
 import { _500_error,getObjectId } from 'src/common/utilities/500';
 import mongoose from 'mongoose';
+import { diskStorage } from 'multer';
+import { existsSync, mkdirSync } from 'fs';
+import { extname } from 'path';
+import { FileInterceptor,FileFieldsInterceptor } from '@nestjs/platform-express';
 
 @Controller('dish-item')
 export class DishItemsController {
   constructor(private readonly menuItemsService: DishItemsService) {}
 
   @Post()
-  async create(@Body() createMenuItemDto: CreateDishItemDto,@Req() req:any) {
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: diskStorage({
+        destination: (req:any, file, callback) => {
+          const uploadPath = './public/uploads/vendor/'+req.user.id+'/food-item';
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
+           
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
+  )
+  async create(@UploadedFile() file: Express.Multer.File,@Body() createDishItemDto: CreateDishItemDto,@Req() req:any) {
      try{
-      createMenuItemDto.restaurant_id=getObjectId(createMenuItemDto.restaurant_id)
-      createMenuItemDto.dish_category_id=getObjectId(createMenuItemDto.dish_category_id)
-      let data = await  this.menuItemsService.create(createMenuItemDto);       
+      createDishItemDto.image= file?file.path:null;
+      createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id)
+      createDishItemDto.dish_category_id=getObjectId(createDishItemDto.dish_category_id)
+      let data = await  this.menuItemsService.create(createDishItemDto);       
        return {
           statusCode:200,
           data:data,

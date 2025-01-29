@@ -3,12 +3,12 @@ import { DishItemsService } from './dish-items.service';
 import { DishItemsController } from './dish-items.controller';
 import { DishItemSchema ,DishItem} from './entities/dish-item.entity';
 import { MongooseModule } from '@nestjs/mongoose';
-import { FoodItem, FoodItemSchema } from '../food-item/entities/food-item.entity';
+import {MenuFoodItem,MenuFoodItemSchema} from "../menu-food-item/entities/menu-food-item.entity"
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: DishItem.name, schema: DishItemSchema },
-      {name:FoodItem.name,schema:FoodItemSchema}
+      {name:MenuFoodItem.name,schema:MenuFoodItemSchema}
 
   ])
 ],  

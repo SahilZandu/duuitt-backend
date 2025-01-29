@@ -1,15 +1,45 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete,Req } from '@nestjs/common';
 import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
+import { _500_error } from 'src/common/utilities/500';
 
 @Controller('cart')
 export class CartController {
   constructor(private readonly cartService: CartService) {}
 
   @Post()
-  create(@Body() createCartDto: CreateCartDto) {
-    return this.cartService.create(createCartDto);
+  async create(@Body() createCartDto: CreateCartDto, @Req() req:any) {
+    try{
+       let data=await this.cartService.create(createCartDto,req.user.id);
+        switch(data){
+         case "CART_ALREADY_EXISTS":
+          return {
+            statusCode:400,
+            data:null,
+            ststus:"success",
+            message:"Cart already exist"
+          }
+         case "EMPTY_CART":
+          return {
+            statusCode:400,
+            data:null,
+            ststus:"success",
+            message:"Cart is empty"
+          }
+          default:
+            return{
+              statusCode:200,
+              status:"success",
+              data:data,
+              message:"Cart created successfully"
+            } 
+        } 
+      }
+    catch(err){
+      return _500_error
+    }
+    
   }
 
   @Get()

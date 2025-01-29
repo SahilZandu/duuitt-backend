@@ -5,54 +5,115 @@ import { InjectModel } from '@nestjs/mongoose';
 import {DishItem} from "./entities/dish-item.entity";
 import mongoose,{ Model } from 'mongoose';
 import { getObjectId } from 'src/common/utilities/500';
-import { FoodItem } from '../food-item/entities/food-item.entity';
+import {MenuFoodItem} from "../menu-food-item/entities/menu-food-item.entity"
 @Injectable()
 export class DishItemsService {
-  constructor(@InjectModel('DishItem') private readonly menuItemModel:Model<DishItem>,
-  @InjectModel(FoodItem.name) 
-   private readonly fooditemModel:Model<FoodItem>
-){
-  
-  }
+  constructor(@InjectModel('DishItem') private readonly dishItemModel:Model<DishItem>,
+  @InjectModel('MenuFoodItem') private readonly menuFoodItemModel:Model<MenuFoodItem>
+){  }
   async create(createDishItemDto: CreateDishItemDto) {
-    createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id);
-    createDishItemDto.dish_category_id=getObjectId(createDishItemDto.dish_category_id);
-    let data=new this.menuItemModel({...createDishItemDto})
-    return await data.save()
+    const session=await this.dishItemModel.db.startSession();
+     session.startTransaction()
+    try{
+      createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id);
+      createDishItemDto.dish_category_id=getObjectId(createDishItemDto.dish_category_id);
+      let data=new this.dishItemModel({...createDishItemDto})
+      data= await data.save()
+      session.commitTransaction();
+      session.endSession()
+      return data;
+    }
+    catch(err){
+      session.abortTransaction();
+      session.endSession();
+      throw Error();
+    }
+   
   }
 
   async findAll(vendor_id) {
-     return await this.menuItemModel.find({
+    const session=await this.dishItemModel.db.startSession();
+    session.startTransaction()
+   try{
+      let data=await this.dishItemModel.find({
       "restaurant_id":getObjectId(vendor_id)
      }).exec()
+     session.commitTransaction();
+     session.endSession()
+     return data;
+    }
+   catch(err){
+     session.abortTransaction();
+     session.endSession();
+     throw Error();
+   }
+
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} menuItem`;
+  async findOne(id: number) {
+    const session=await this.dishItemModel.db.startSession();
+    session.startTransaction()
+   try{
+
+     session.commitTransaction();
+     session.endSession()
+     return `This action returns a #${id} menuItem`;
+   }
+   catch(err){
+     session.abortTransaction();
+     session.endSession();
+     throw Error();
+   }
+    
   }
 
   async update(data) {
-    return  await  this.menuItemModel.findOneAndUpdate({
-        "_id": getObjectId(data.dish_item_id),
-        "restaurant_id":getObjectId(data.restaurant_id),
-       
+    const session=await this.dishItemModel.db.startSession();
+    session.startTransaction()
+   try{
+     let output=await  this.dishItemModel.findOneAndUpdate({
+      "_id": getObjectId(data.dish_item_id),
+      "restaurant_id":getObjectId(data.restaurant_id),
+     
+    },{
+        $set: {...data}
       },{
-          $set: {...data}
-        },{
-          new:true
-        })
+        new:true
+      })
+     session.commitTransaction();
+     session.endSession()
+     return output;
+   }
+   catch(err){
+     session.abortTransaction();
+     session.endSession();
+     throw Error();
+   }
+  
   }
 
   async remove(id,restaurant_id) {
-   let data=await this.menuItemModel.findOneAndDelete({
+    const session=await this.dishItemModel.db.startSession();
+    session.startTransaction()
+   try{
+
+     session.commitTransaction();
+     session.endSession()
+   }
+   catch(err){
+     session.abortTransaction();
+     session.endSession();
+     throw Error();
+   }
+   let data=await this.dishItemModel.findOneAndDelete({
       "_id":getObjectId(id),
       "restaurant_id":getObjectId(restaurant_id)
     }).exec();
-   await this.fooditemModel.updateMany({
+   await this.menuFoodItemModel.updateMany({
     "restaurant_id":getObjectId(restaurant_id),
-    "dish_type_id":getObjectId(id)
+    "dish_item_id":getObjectId(id)
    },{
-     $set:{"dish_type_id":null}
+     $set:{"dish_item_id":null}
    })
   return data
 

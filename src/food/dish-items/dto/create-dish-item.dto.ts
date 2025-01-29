@@ -51,6 +51,9 @@ export class CreateDishItemDto {
      tag:string
 
      @IsOptional()
+     default_quantity:number
+
+     @IsOptional()
      recomended:string
 
      @IsOptional()

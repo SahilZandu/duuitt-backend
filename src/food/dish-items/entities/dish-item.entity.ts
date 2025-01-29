@@ -19,6 +19,8 @@ name:string
 @Prop({type:String})
 title:string
 
+@Prop({type:Number})
+default_quantity:number
 
 @Prop({type:String})
 image?:string
