@@ -79,7 +79,7 @@ export class DishCategoryService {
          ]
         },
        
-        { $eq: ["$_id", new mongoose.Types.ObjectId(updateMenuGroupDto.dish_category_id)] },
+        { $ne: ["$_id", new mongoose.Types.ObjectId(updateMenuGroupDto.dish_category_id)] },
         //{ $eq: ["$restaurant_id", updateMenuGroupDto.restaurant_id] },
       ]
         }

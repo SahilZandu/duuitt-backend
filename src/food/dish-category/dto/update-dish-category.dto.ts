@@ -9,7 +9,7 @@ export class UpdateMenuGroupDto extends PartialType(CreateDishCategoryDto){
 //    @IsNotEmpty()
 //    restaurant_id:any
 
-   @IsNotEmpty({message:"Dish cate id is required"})
+   @IsNotEmpty({message:"Dish category id is required"})
    dish_category_id:any
 
 
