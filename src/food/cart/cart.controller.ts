@@ -47,9 +47,24 @@ export class CartController {
     return this.cartService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.cartService.findOne(+id);
+  @Post('/get')
+ async  findOne(@Body() body:any, @Req() req:any) {
+     try{
+          if(!body.restaurant_id){
+             return {
+               statusCode:400,
+               data:null,
+               status:"success",
+               message:"Restaurant Id is required"
+             }
+          }
+        return await  this.cartService.findOne(body.restaurant_id,req.user.id);
+     }
+     catch(err){
+       return _500_error
+     }
+
+
   }
 
   @Patch(':id')

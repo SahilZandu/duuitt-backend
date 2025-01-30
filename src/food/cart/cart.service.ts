@@ -33,8 +33,12 @@ export class CartService {
     return `This action returns all cart`;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} cart`;
+  async findOne(restaurant_id,user_id) {
+    
+   return  await this.cartModel.findOne({
+      "restaurant_id":getObjectId(restaurant_id),
+      "user_id":getObjectId(user_id)
+    }).exec()
   }
 
   update(id: number, updateCartDto: UpdateCartDto) {

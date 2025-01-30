@@ -43,6 +43,8 @@ product_type:string
 @Prop({type:Boolean})
 status:boolean
 
+
+
 @Prop({type:String})
 cusine:string
 
