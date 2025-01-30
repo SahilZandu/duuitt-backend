@@ -20,7 +20,10 @@ export class UpdateMenuGroupDto extends PartialType(CreateDishCategoryDto){
    position:number
 
    @IsOptional()
-   dish_image:string
+   image:string
+   
+   @IsOptional()
+   cuisine:string
 
    @IsOptional({message:"Status is required"})
    status:boolean

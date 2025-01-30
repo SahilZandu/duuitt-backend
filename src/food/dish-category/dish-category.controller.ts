@@ -1,17 +1,51 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
+import {UseInterceptors,UploadedFile,UploadedFiles,BadRequestException, Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
 import { DishCategoryService } from './dish-category.service';
 import { CreateDishCategoryDto } from './dto/create-dish-category.dto';
 import { UpdateMenuGroupDto } from './dto/update-dish-category.dto';
 import { _500_error ,getObjectId} from 'src/common/utilities/500';
-
+import { diskStorage } from 'multer';
+import { existsSync, mkdirSync } from 'fs';
+import { extname } from 'path';
+import { FileInterceptor } from '@nestjs/platform-express';
 @Controller('dish-category')
 export class DishCategoryController {
   constructor(private readonly dishcategoryService: DishCategoryService) {}
 
   @Post()
-  async create(@Body() createMenuGroupDto: CreateDishCategoryDto, @Req() req:any) {
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: diskStorage({
+        destination: (req:any, file, callback) => {
+          const uploadPath = './public/uploads/dish-category';
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
+           
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
+  )
+  async create(@UploadedFile() file: Express.Multer.File,@Body() createMenuGroupDto: CreateDishCategoryDto, @Req() req:any) {
      try{
-  
+      createMenuGroupDto.image= file?file.path:null;
       let data=  await this.dishcategoryService.create(createMenuGroupDto);
       if(data=='ALREADY_EXIST'){
         return {
