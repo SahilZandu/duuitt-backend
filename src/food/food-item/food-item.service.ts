@@ -45,6 +45,8 @@ export class FoodItemService {
   }
 });
       if(data){
+        createDishItemDto.title=createDishItemDto.name
+        delete createDishItemDto.name
        return  await this.dishItemModel.findOneAndUpdate({
           "_id":createDishItemDto.dish_item_id
         },{
