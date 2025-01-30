@@ -61,8 +61,8 @@ export class CartService {
       {
         $lookup:{
           "from":"dish_item",
-          "localField":"cart_items.food_item_id",
-          "foreignField":"_id",
+          "localField":"_id",
+          "foreignField":"cart_items.food_item_id",
           "as":"food_item"
         }
       }
