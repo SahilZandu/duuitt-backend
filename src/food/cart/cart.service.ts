@@ -56,6 +56,9 @@ export class CartService {
   //   }).exec()
      return await this.cartModel.aggregate([
       {
+        $unwind: "$cart_items", // Unwind the array to process each item separately
+      },
+      {
         $lookup:{
           "from":"dish_items",
           "localField":"cart_items.food_item_id",
