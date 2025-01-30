@@ -17,6 +17,7 @@ export class DishItemsService {
     try{
       createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id);
       createDishItemDto.dish_category_id=getObjectId(createDishItemDto.dish_category_id);
+      createDishItemDto.title=""
       let data=new this.dishItemModel({...createDishItemDto})
       data= await data.save()
       session.commitTransaction();
