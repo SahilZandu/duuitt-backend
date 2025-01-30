@@ -57,8 +57,14 @@ export class CartController {
                message:"Restaurant Id is required"
              }
           }
-        return await  this.cartService.findOne(body.restaurant_id,req.user.id);
-     }
+        let data= await  this.cartService.findOne(body.restaurant_id,req.user.id);
+        return {
+           statusCode:200,
+           data:data,
+           status:"success",
+           message:"Cart fetched successfully"
+        }
+      }
      catch(err){
        return _500_error
      }
@@ -71,7 +77,7 @@ export class CartController {
     return this.cartService.update(+id, updateCartDto);
   }
 
-  @Delete(':id')
+  @Post('/delete')
   remove(@Param('id') id: string) {
     return this.cartService.remove(+id);
   }
