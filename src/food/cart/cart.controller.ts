@@ -39,7 +39,6 @@ export class CartController {
     catch(err){
       return _500_error
     }
-    
   }
 
   @Get()

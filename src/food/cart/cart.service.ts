@@ -14,7 +14,23 @@ export class CartService {
     const cart = await this.cartModel.findOne({ user_id: createCartDto.user_id, 
       restaurant_id: createCartDto.restaurant_id }).exec();
       if(cart){
-         return "CART_ALREADY_EXISTS";
+        
+        createCartDto.cart_items.forEach((item,index) => {
+          const itemTotal = (item.food_item_price + (item.varient_price || 0) + (item.add_on_amount || 0)) * item.quantity;
+          item.sub_total = itemTotal;
+          item.grand_total = itemTotal; 
+          createCartDto.cart_items[index].food_item_id=getObjectId(createCartDto.cart_items[index].food_item_id)
+        });
+
+       return  await this.cartModel.findOneAndUpdate({
+          "restaurant_id":createCartDto.restaurant_id,
+          "cart_id":getObjectId(createCartDto.cart_id),
+          "user_id":createCartDto.user_id
+        },{
+          $set:{...createCartDto}
+        },{
+          new:true
+        })
       }
     if (!createCartDto.cart_items || createCartDto.cart_items.length === 0) {
       return "EMPTY_CART";

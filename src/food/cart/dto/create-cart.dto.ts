@@ -2,7 +2,10 @@ import { IsArray, IsMongoId, IsNotEmpty, IsNumber, IsOptional, IsString } from '
 import { Type } from 'class-transformer';
 import mongoose from 'mongoose';
 
-class CartItemmDto {
+class CartItemDto {
+
+
+
   @IsNotEmpty()
   food_item_id: any;
 
@@ -42,8 +45,11 @@ export class CreateCartDto {
 
   @IsNotEmpty()
   user_id: any;
+  
+  @IsOptional()
+  cart_id:any
 
   @IsArray()
-  @Type(() => CartItemmDto)
-  cart_items: CartItemmDto[];
+  @Type(() => CartItemDto)
+  cart_items: CartItemDto[];
 }
