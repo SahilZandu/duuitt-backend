@@ -14,7 +14,6 @@ export class CartService {
     const cart = await this.cartModel.findOne({ user_id: createCartDto.user_id, 
       restaurant_id: createCartDto.restaurant_id }).exec();
       if(cart){
-        
         createCartDto.cart_items.forEach((item,index) => {
           const itemTotal = (item.food_item_price + (item.varient_price || 0) + (item.add_on_amount || 0)) * item.quantity;
           item.sub_total = itemTotal;
@@ -51,10 +50,20 @@ export class CartService {
 
   async findOne(restaurant_id,user_id) {
     
-   return  await this.cartModel.findOne({
-      "restaurant_id":getObjectId(restaurant_id),
-      "user_id":getObjectId(user_id)
-    }).exec()
+  //  return  await this.cartModel.findOne({
+  //     "restaurant_id":getObjectId(restaurant_id),
+  //     "user_id":getObjectId(user_id)
+  //   }).exec()
+     return await this.cartModel.aggregate([
+      {
+        $lookup:{
+          "from":"dish_items",
+          "localField":"_id",
+          "foreignField":"cart_items.food_item_id",
+          "as":"food_item"
+        }
+      }
+     ])
   }
 
   update(id: number, updateCartDto: UpdateCartDto) {
