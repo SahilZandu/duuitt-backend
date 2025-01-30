@@ -66,6 +66,7 @@ export class CartController {
         }
       }
      catch(err){
+      console.log(err);
        return _500_error
      }
 

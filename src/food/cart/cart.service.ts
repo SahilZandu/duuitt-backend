@@ -60,12 +60,13 @@ export class CartService {
       },
       {
         $lookup:{
-          "from":"dish_item",
-          "localField":"_id",
-          "foreignField":"cart_items.food_item_id",
+          "from":"dish-item",
+          "localField":"cart_items.food_item_id",
+          "foreignField":"_id",
           "as":"food_item"
         }
-      }
+      },
+      
      ])
   }
 
