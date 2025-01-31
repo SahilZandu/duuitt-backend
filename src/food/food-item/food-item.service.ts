@@ -236,7 +236,15 @@ if (existingFoodItem) {
 
        
       ])
-       return {"food_items": [...data, ...data2]}
+      let obj={
+        "_id":"123",
+        "name":"other_food_items",
+        "food_items":[...data2],
+        "expandable":true
+
+
+      }
+       return {"food_items": [...data, ...[obj]]}
       //return {"food-items":data,"other-food-items":data2}
  }
 
