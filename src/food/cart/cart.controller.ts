@@ -73,9 +73,15 @@ export class CartController {
 
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateCartDto: UpdateCartDto) {
-    return this.cartService.update(+id, updateCartDto);
+  @Post('/update')
+  async update( @Body() updateCartDto: UpdateCartDto) {
+    let data= await this.cartService.update( updateCartDto);
+     return {
+       statusCode:200,
+       status:"success",
+       data:data,
+       message:"Cart updated successfully"
+     }
   }
 
   @Post('/delete')
