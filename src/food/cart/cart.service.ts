@@ -13,6 +13,9 @@ export class CartService {
     createCartDto.user_id=getObjectId(createCartDto.user_id);
     const cart = await this.cartModel.findOne({ user_id: createCartDto.user_id, 
       restaurant_id: createCartDto.restaurant_id }).exec();
+      if(cart){
+          return "CART_ALREADY_EXISTS";
+      }
      
     if (!createCartDto.cart_items || createCartDto.cart_items.length === 0) {
       return "EMPTY_CART";
