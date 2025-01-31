@@ -39,9 +39,11 @@ export class DishCategoryService {
      return category
     }
     catch(err){
+      console.log(err);
       await session.abortTransaction();
       session.endSession();
-      throw Error();
+      console.log("hkjhk")
+      //throw new Error('Something went wrong');
     }
  }    
   async findAll() {

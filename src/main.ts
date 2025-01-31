@@ -17,7 +17,7 @@ async function bootstrap() {
    // credentials: true,
    
   });
-  app.use(multer().any());
+  // app.use(multer().any());
   app.use(helmet());
   app.useWebSocketAdapter(new IoAdapter(app));
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true ,forbidNonWhitelisted: true,}));
