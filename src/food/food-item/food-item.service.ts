@@ -201,38 +201,38 @@ if (existingFoodItem) {
         },
         {
           $match: {
-            "other_food_items": { $size: 0 }
+            "food_item_id": { $size: 0 }
           }
         },
-        {
+        // {
           
-            $project: {
-              _id: 0,  // Remove _id if you don't need it
+        //     // $project: {
+        //     //   _id: 0,  // Remove _id if you don't need it
            
-                name: { $literal: "other_food_items" },
-                "expandable": { $literal: true },
-                food_items: [{
-                  _id: "$_id",
-                  name: "$name",
-                  restaurant_id: "$restaurant_id",
-                  image: "$image",
-                  dish_type_id: "$dish_type_id",
-                  veg_nonveg: "$veg_nonveg",
-                  tag: "$tag",
-                  status: "$status",
-                  default_price: "$default_price",
-                  selling_price: "$selling_price",
-                  description: "$description",
-                  recomended: "$recomended",
-                  in_stock: "$in_stock",
-                  createdAt: "$createdAt",
-                  updatedAt: "$updatedAt",
-                  __v: "$__v"
-                }]
-              }
+        //     //     name: { $literal: "other_food_items" },
+        //     //     "expandable": { $literal: true },
+        //     //     food_items: [{
+        //     //       _id: "$_id",
+        //     //       name: "$name",
+        //     //       restaurant_id: "$restaurant_id",
+        //     //       image: "$image",
+        //     //       dish_type_id: "$dish_type_id",
+        //     //       veg_nonveg: "$veg_nonveg",
+        //     //       tag: "$tag",
+        //     //       status: "$status",
+        //     //       default_price: "$default_price",
+        //     //       selling_price: "$selling_price",
+        //     //       description: "$description",
+        //     //       recomended: "$recomended",
+        //     //       in_stock: "$in_stock",
+        //     //       createdAt: "$createdAt",
+        //     //       updatedAt: "$updatedAt",
+        //     //       __v: "$__v"
+        //     //     }]
+        //     //   }
             
          
-        }
+        // }
 
        
       ])
