@@ -76,6 +76,14 @@ export class CartController {
   @Post('/update')
   async update( @Body() updateCartDto: UpdateCartDto) {
     let data= await this.cartService.update( updateCartDto);
+    if(data=='CART_DELETED'){
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Cart deleted successfully"
+      }  
+    }
      return {
        statusCode:200,
        status:"success",
@@ -85,7 +93,13 @@ export class CartController {
   }
 
   @Post('/delete')
-  remove(@Param('id') id: string) {
-    return this.cartService.remove(+id);
+  async remove(@Param('id') id: string) {
+    try{
+       await this.cartService.remove(+id);
+    }
+    catch(err){
+
+    }
+
   }
 }

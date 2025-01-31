@@ -61,6 +61,13 @@ export class CartService {
   }
 
   async update( updateCartDto: UpdateCartDto) {
+     
+      let cart=await this.cartModel.findOneAndDelete({"_id":updateCartDto.cart_id,
+      $expr: { $lt: [{ $size: "$cart_items" }, 1] }
+      }).exec();
+       if(cart){
+           return "CART_DELETED";
+       }
       let itemTotal=0
       updateCartDto.cart_items.forEach((item,index) => {
          itemTotal=itemTotal+ (item.food_item_price + (item.varient_price || 0) + (item.add_on_amount || 0)) * item.quantity;
