@@ -44,7 +44,7 @@ export class CartService {
   //     "restaurant_id":getObjectId(restaurant_id),
   //     "user_id":getObjectId(user_id)
   //   }).exec()
-     return await this.cartModel.aggregate([
+     let data= await this.cartModel.aggregate([
       // {
       //   $unwind: "$cart_items", // Unwind the array to process each item separately
       // },
@@ -56,8 +56,9 @@ export class CartService {
           "as":"food_item"
         }
       },
-      
+     
      ])
+     return data ? data[0]:null
   }
 
   async update( updateCartDto: UpdateCartDto) {
