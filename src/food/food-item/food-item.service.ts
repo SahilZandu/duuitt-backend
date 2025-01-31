@@ -201,7 +201,7 @@ if (existingFoodItem) {
         },
         {
           $match: {
-            "food_item_id": { $size: 0 }
+            "other_food_items": { $size: 0 }
           }
         },
         // {
