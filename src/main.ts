@@ -7,6 +7,7 @@ import {GlobalFilter} from "./common/filters/global.filter"
 import { LocationGateway } from './common/gateways/Location.gateway';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import helmet from 'helmet';
+import * as multer from 'multer';
 async function bootstrap() {
   try {
   const app = await NestFactory.create(AppModule);
@@ -16,7 +17,7 @@ async function bootstrap() {
    // credentials: true,
    
   });
-
+  app.use(multer().any());
   app.use(helmet());
   app.useWebSocketAdapter(new IoAdapter(app));
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true ,forbidNonWhitelisted: true,}));

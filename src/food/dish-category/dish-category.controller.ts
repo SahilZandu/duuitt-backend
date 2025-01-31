@@ -1,7 +1,7 @@
 import {UseInterceptors,UploadedFile,UploadedFiles,BadRequestException, Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
 import { DishCategoryService } from './dish-category.service';
 import { CreateDishCategoryDto } from './dto/create-dish-category.dto';
-import { UpdateMenuGroupDto } from './dto/update-dish-category.dto';
+import { UpdateDishCategoryDto } from './dto/update-dish-category.dto';
 import { _500_error ,getObjectId} from 'src/common/utilities/500';
 import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
@@ -102,10 +102,9 @@ export class DishCategoryController {
 
   }
   @Post('update')
-  async update( @Body() updateMenuGroupDto: UpdateMenuGroupDto,@Req() req:any) {
+  async update( @Body() updateMenuGroupDto: UpdateDishCategoryDto,@Req() req:any) {
     try{
      let data= await this.dishcategoryService.update( updateMenuGroupDto);
-     
      return {
          statusCode:data?200:400,
          status:"success",

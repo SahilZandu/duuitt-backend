@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CreateDishCategoryDto } from './dto/create-dish-category.dto';
-import { UpdateMenuGroupDto } from './dto/update-dish-category.dto';
+import { UpdateDishCategoryDto } from './dto/update-dish-category.dto';
 import {InjectModel} from "@nestjs/mongoose"
 import mongoose,{ Model } from 'mongoose';
 import {DishCategory} from "./entities/dish-category.entity"
@@ -64,7 +64,7 @@ export class DishCategoryService {
       throw Error();
      }
   }
-  async update( updateMenuGroupDto:UpdateMenuGroupDto) {
+  async update( updateMenuGroupDto:UpdateDishCategoryDto) {
     const session=await this.dishCategoryModel.db.startSession();
      session.startTransaction()
     try{

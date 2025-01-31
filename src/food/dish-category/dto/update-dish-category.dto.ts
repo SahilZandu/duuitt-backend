@@ -2,7 +2,7 @@ import { PartialType } from '@nestjs/mapped-types';
 
 import { CreateDishCategoryDto } from './create-dish-category.dto';
 import {IsNotEmpty,IsOptional, IsString} from 'class-validator';
-export class UpdateMenuGroupDto extends PartialType(CreateDishCategoryDto){
+export class UpdateDishCategoryDto extends PartialType(CreateDishCategoryDto){
     //@IsOptional({ message: 'Restaurant id is required' })
    //@IsNotEmpty({ message: 'Restaurant id is required' })
 
