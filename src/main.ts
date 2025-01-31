@@ -15,12 +15,7 @@ async function bootstrap() {
     'http://localhost:3000', // Your React app's URL
     'http://duuitt.hashsoft.io',     // Any other allowed origin
 ];
-  app.enableCors({
-    origin: '*', // Allow all origins
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-//    credentials: true,
-allowedHeaders: '*' 
-  });
+  app.enableCors();
   // app.use(multer().any());
   app.use(helmet());
   app.useWebSocketAdapter(new IoAdapter(app));
