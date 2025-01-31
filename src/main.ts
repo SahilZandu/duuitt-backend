@@ -25,7 +25,7 @@ app.enableCors({
       } 
   },
   methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-  credentials: true, // Allow credentials
+  //credentials: true, // Allow credentials
 });
   // app.use(multer().any());
   app.use(helmet());
