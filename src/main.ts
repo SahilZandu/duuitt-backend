@@ -13,20 +13,14 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const allowedOrigins = [
     'http://localhost:3000', // Your React app's URL
-    'https://duuitt.hashsoft.io',     // Any other allowed origin
+    'http://duuitt.hashsoft.io',     // Any other allowed origin
 ];
-app.enableCors({
-  origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps or Postman)
-      if (!origin) return callback(null, true);
-      
-      if (allowedOrigins.indexOf(origin) !== -1) {
-          callback(null, true); // Allow the request
-      } 
-  },
-  methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-  //credentials: true, // Allow credentials
-});
+  app.enableCors({
+    origin: '*', // Allow all origins
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+//    credentials: true,
+allowedHeaders: '*' 
+  });
   // app.use(multer().any());
   app.use(helmet());
   app.useWebSocketAdapter(new IoAdapter(app));
