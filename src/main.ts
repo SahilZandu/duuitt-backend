@@ -14,7 +14,7 @@ async function bootstrap() {
   app.enableCors({
     origin: '*', // Allow all origins
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-   // credentials: true,
+    credentials: true,
    
   });
   // app.use(multer().any());

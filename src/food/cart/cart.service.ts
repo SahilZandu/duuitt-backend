@@ -39,15 +39,7 @@ export class CartService {
   }
 
   async findOne(restaurant_id,user_id) {
-    
-  //  return  await this.cartModel.findOne({
-  //     "restaurant_id":getObjectId(restaurant_id),
-  //     "user_id":getObjectId(user_id)
-  //   }).exec()
      let data= await this.cartModel.aggregate([
-      // {
-      //   $unwind: "$cart_items", // Unwind the array to process each item separately
-      // },
       {
         $lookup:{
           "from":"dish-item",
@@ -56,7 +48,6 @@ export class CartService {
           "as":"food_item"
         }
       },
-     
      ])
      return data ? data[0]:null
   }
