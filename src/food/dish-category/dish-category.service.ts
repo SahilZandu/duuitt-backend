@@ -4,7 +4,7 @@ import { UpdateDishCategoryDto } from './dto/update-dish-category.dto';
 import {InjectModel} from "@nestjs/mongoose"
 import mongoose,{ Model } from 'mongoose';
 import {DishCategory} from "./entities/dish-category.entity"
-
+const fs = require('fs');
 @Injectable()
 export class DishCategoryService {
    constructor(@InjectModel('DishCategory') private readonly dishCategoryModel:Model<DishCategory>,
@@ -95,6 +95,13 @@ export class DishCategoryService {
         )
        session.commitTransaction();
        session.endSession()
+       if(updateMenuGroupDto.old_image){
+        try{
+          fs.unlink(updateMenuGroupDto.old_image, (err) => {});
+        }
+        catch(err){
+        }
+       }
        return d;  
      }
      catch(err){

@@ -102,8 +102,40 @@ export class DishCategoryController {
 
   }
   @Post('update')
-  async update( @Body() updateMenuGroupDto: UpdateDishCategoryDto,@Req() req:any) {
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: diskStorage({
+        destination: (req:any, file, callback) => {
+          const uploadPath = './public/uploads/dish-category';
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
+           
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
+  )
+  async update(@UploadedFile() file: Express.Multer.File, @Body() updateMenuGroupDto: UpdateDishCategoryDto,@Req() req:any) {
     try{
+      updateMenuGroupDto.image= file?file.path:null;
      let data= await this.dishcategoryService.update( updateMenuGroupDto);
      return {
          statusCode:data?200:400,

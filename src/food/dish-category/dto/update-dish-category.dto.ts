@@ -28,4 +28,7 @@ export class UpdateDishCategoryDto extends PartialType(CreateDishCategoryDto){
    @IsOptional({message:"Status is required"})
    status:boolean
 
+   @IsOptional()
+   old_image:string
+
 }
