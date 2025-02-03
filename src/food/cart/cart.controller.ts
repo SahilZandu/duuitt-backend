@@ -49,15 +49,15 @@ export class CartController {
   @Post('/get')
  async  findOne(@Body() body:any, @Req() req:any) {
      try{
-          if(!body.restaurant_id){
-             return {
-               statusCode:400,
-               data:null,
-               status:"success",
-               message:"Restaurant Id is required"
-             }
-          }
-        let data= await  this.cartService.findOne(body.restaurant_id,req.user.id);
+          // if(!body.restaurant_id){
+          //    return {
+          //      statusCode:400,
+          //      data:null,
+          //      status:"success",
+          //      message:"Restaurant Id is required"
+          //    }
+          // }
+        let data= await  this.cartService.findOne(req.user.id);
         return {
            statusCode:200,
            data:data,
@@ -100,10 +100,16 @@ export class CartController {
   }
 
   @Post('/delete')
-  async remove(@Param('id') id: string) {
+  async remove(@Body() body:any) {
     try{
-       await this.cartService.remove(+id);
-    }
+       let data =await this.cartService.remove(body.cart_id);
+        return {
+           statusCode:200,
+           status:"success",
+           data:data,
+           message:"cart deleted successfully"
+        }
+      }
     catch(err){
 
     }
