@@ -67,10 +67,14 @@ export class CartService {
      ])
      if(data && data[0]){
       let food=data[0].food_item;
+      data[0].food_item=[];
+      let x=0;
          for(let i=0;i<data[0].cart_items.length;i++){
              for(let j=0;j<food.length;j++){
                  if(data[0].cart_items[i].food_item_id.toString()== food[j]._id.toString()){
-                  data[0].food_item[j].quantity=data[0].cart_items[i].quantity;
+                   food[j].quantity
+                  data[0].food_item.push(food[j])
+                  //data[0].food_item[j].quantity=data[0].cart_items[i].quantity;
                   break;
                  }
              }
