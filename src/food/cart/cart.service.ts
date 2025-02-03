@@ -57,20 +57,30 @@ export class CartService {
         }
       },
       {
-       
           $unwind: {
             path: "$restaurant",
             preserveNullAndEmptyArrays: true  // Includes documents where 'tags' is null or empty
           }
-        
-      }
+      },
+    
 
      ])
+     if(data && data[0]){
+      let food=data[0].food_item;
+         for(let i=0;i<data[0].cart_items.length;i++){
+             for(let j=0;j<food.length;j++){
+                 if(data[0].cart_items[i].food_item_id.toString()== food[j]._id.toString()){
+                  data[0].food_item[j].quantity=data[0].cart_items[i].quantity;
+                  break;
+                 }
+             }
+         }
+    
+     }
      return data ? data[0]:null
   }
 
   async update( updateCartDto: UpdateCartDto) {
-     
       let cart=await this.cartModel.findOneAndDelete({"_id":updateCartDto.cart_id,
       $expr: { $lt: [{ $size: "$cart_items" }, 1] }
       }).exec();
@@ -94,7 +104,6 @@ export class CartService {
       },{
         new:true
       })
-    
   }
 
   async remove(cart_id) {
