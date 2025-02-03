@@ -81,7 +81,7 @@ export class CartService {
   }
 
   async update( updateCartDto: UpdateCartDto) {
-    if(updateCartDto.cart_items.length<2){
+    if(updateCartDto.cart_items.length<1){
       let cart=await this.cartModel.findOneAndDelete({"_id":getObjectId(updateCartDto.cart_id)
       }).exec();
        if(cart){
