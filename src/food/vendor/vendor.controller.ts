@@ -356,6 +356,8 @@ async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProf
      return obj
   }
   catch(error){
+    _500_error.data=error
+    return _500_error 
     console.log(error);
     return _500_error
   }

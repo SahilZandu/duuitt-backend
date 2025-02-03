@@ -42,7 +42,7 @@ export class DishCategoryService {
       console.log(err);
       await session.abortTransaction();
       session.endSession();
-      console.log("hkjhk")
+
       //throw new Error('Something went wrong');
     }
  }    
