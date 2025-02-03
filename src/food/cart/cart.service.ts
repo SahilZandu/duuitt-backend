@@ -109,6 +109,7 @@ export class CartService {
   }
 
   async remove(cart_id) {
-   
+    return await this.cartModel.findOneAndDelete({"_id":getObjectId(cart_id)
+      }).exec();
   }
 }
