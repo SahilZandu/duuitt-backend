@@ -72,7 +72,7 @@ export class CartService {
          for(let i=0;i<data[0].cart_items.length;i++){
              for(let j=0;j<food.length;j++){
                  if(data[0].cart_items[i].food_item_id.toString()== food[j]._id.toString()){
-                   food[j].quantity
+                   food[j].quantity=data[0].cart_items[i].quantity;
                   data[0].food_item.push(food[j])
                   //data[0].food_item[j].quantity=data[0].cart_items[i].quantity;
                   break;
