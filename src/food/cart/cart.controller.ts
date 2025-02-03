@@ -75,21 +75,28 @@ export class CartController {
 
   @Post('/update')
   async update( @Body() updateCartDto: UpdateCartDto) {
-    let data= await this.cartService.update( updateCartDto);
-    if(data=='CART_DELETED'){
-      return {
-        statusCode:200,
-        status:"success",
-        data:data,
-        message:"Cart deleted successfully"
-      }  
+    try{
+      let data= await this.cartService.update( updateCartDto);
+      if(data=='CART_DELETED'){
+        return {
+          statusCode:200,
+          status:"success",
+          data:data,
+          message:"Cart deleted successfully"
+        }  
+      }
+       return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Cart updated successfully"
+       }
     }
-     return {
-       statusCode:200,
-       status:"success",
-       data:data,
-       message:"Cart updated successfully"
-     }
+    catch(err){
+    _500_error.data=err
+    return _500_error
+    }
+
   }
 
   @Post('/delete')
