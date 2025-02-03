@@ -27,7 +27,6 @@ export class CartService {
    console.log(itemTotal);
       createCartDto.cart_items[index].food_item_id=getObjectId(createCartDto.cart_items[index].food_item_id)
     });
-    console.log(itemTotal);
     createCartDto.sub_total = itemTotal;
     createCartDto.grand_total = itemTotal; 
   let data=new this.cartModel({...createCartDto});
@@ -68,24 +67,21 @@ export class CartService {
      if(data && data[0]){
       let food=data[0].food_item;
       data[0].food_item=[];
-      let x=0;
          for(let i=0;i<data[0].cart_items.length;i++){
              for(let j=0;j<food.length;j++){
                  if(data[0].cart_items[i].food_item_id.toString()== food[j]._id.toString()){
                    food[j].quantity=data[0].cart_items[i].quantity;
                   data[0].food_item.push(food[j])
-                  //data[0].food_item[j].quantity=data[0].cart_items[i].quantity;
                   break;
                  }
              }
          }
-    
      }
      return data ? data[0]:null
   }
 
   async update( updateCartDto: UpdateCartDto) {
-      let cart=await this.cartModel.findOneAndDelete({"_id":updateCartDto.cart_id,
+      let cart=await this.cartModel.findOneAndDelete({"_id":getObjectId(updateCartDto.cart_id),
       $expr: { $lt: [{ $size: "$cart_items" }, 1] }
       }).exec();
        if(cart){
