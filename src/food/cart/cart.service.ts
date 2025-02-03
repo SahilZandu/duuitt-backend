@@ -48,6 +48,23 @@ export class CartService {
           "as":"food_item"
         }
       },
+      {
+        $lookup:{
+          "from":"restaurants",
+          "localField":"restaurant_id",
+          "foreignField":"_id",
+          "as":"restaurant"
+        }
+      },
+      {
+       
+          $unwind: {
+            path: "$restaurant",
+            preserveNullAndEmptyArrays: true  // Includes documents where 'tags' is null or empty
+          }
+        
+      }
+
      ])
      return data ? data[0]:null
   }
