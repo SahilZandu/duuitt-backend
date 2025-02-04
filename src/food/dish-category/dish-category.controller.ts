@@ -51,14 +51,14 @@ export class DishCategoryController {
         return {
           statusCode:422,
           data:null,
-          message:"Menu already exist",
+          message:"Dish category already exist",
           status:"success"
        }  
       } 
       return {
           statusCode:200,
           data:data,
-          message:"Menu created successfully",
+          message:"Dish category created successfully",
           status:"success"
        } 
     }
@@ -141,7 +141,7 @@ export class DishCategoryController {
          statusCode:data?200:422,
          status:"success",
          data:data?data:null,
-         message:data?"Menu updated successfully":"Menu not found"
+         message:data?"Dish category updated successfully":"Dish category not found"
       }
     }
     catch(err){
@@ -156,7 +156,7 @@ export class DishCategoryController {
           statusCode:200,
           status:"success",
           data:data,
-          messsage:"Menu group deleted successfully"
+          messsage:"Dish category deleted successfully"
       }
     }
     catch(err){
