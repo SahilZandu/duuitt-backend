@@ -160,7 +160,7 @@ export class FoodItemController {
        }
     }
     catch(err){
-      console.log(err);
+      _500_error.data=err
       return _500_error
     }
   }
