@@ -62,13 +62,15 @@ in_stock?:boolean
 
 @Prop({type:[
     {group:String,
-         variant:[{name:String,price:Number,position:Number}]
+         variant:[{name:String,position:Number,id:String}],
     }]})
 variants:[
     {group:string,
-         variant:[{name:string,price:number,position:number}]
-    }  ]
-
+         variant:[{name:string,position:number,id:string}],
+    },
+      ]
+@Prop({type:[]})
+combinations:[]      
 
 @Prop({ type: Date, default: Date.now })
 createdAt: Date;

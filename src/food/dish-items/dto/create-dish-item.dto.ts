@@ -63,7 +63,8 @@ export class CreateDishItemDto {
      @IsOptional()
      variants:[
           {group:string,
-               variant:[{name:string,price:number,position:number}]
+               variant:[{name:string,price:number,position:number}],
           }  ]
-
+     @IsOptional()
+     combinations:[]
 }
