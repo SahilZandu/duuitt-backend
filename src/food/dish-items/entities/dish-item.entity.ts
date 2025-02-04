@@ -60,10 +60,18 @@ recomended:boolean
 @Prop({type:Boolean})
 in_stock?:boolean
 
+@Prop({type:String})
+variant_group:string
+
+@Prop({type:[{name:String,price:Number,position:Number}]})
+variant:[{name:string,price:number,position:number}]
+
+
 @Prop({ type: Date, default: Date.now })
 createdAt: Date;
 
 @Prop({ type: Date, default: Date.now })
 updatedAt: Date;
+
 }
 export const DishItemSchema = SchemaFactory.createForClass(DishItem);
