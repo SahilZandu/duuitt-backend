@@ -61,6 +61,9 @@ export class CreateDishItemDto {
      @Transform(({ value }) => value === 'true')
      in_stock:boolean
      @IsOptional()
-     variant:{group:string,variant:[{name:string,price:number,position:number}]}
+     variants:[
+          {group:string,
+               variant:[{name:string,price:number,position:number}]
+          }  ]
 
 }
