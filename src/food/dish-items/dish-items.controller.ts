@@ -114,6 +114,7 @@ export class DishItemsController {
       }
     }
     catch(err){
+      _500_error.data=err;
       return _500_error;
     }
     

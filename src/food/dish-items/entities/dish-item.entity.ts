@@ -60,11 +60,8 @@ recomended:boolean
 @Prop({type:Boolean})
 in_stock?:boolean
 
-@Prop({type:String})
-variant_group:string
-
-@Prop({type:[{name:String,price:Number,position:Number}]})
-variant:[{name:string,price:number,position:number}]
+@Prop({type:{group:String,variant:[{name:String,price:Number,position:Number}]}})
+variant:{group:string,variant:[{name:string,price:number,position:number}]}
 
 
 @Prop({ type: Date, default: Date.now })
