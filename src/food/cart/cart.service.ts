@@ -22,9 +22,9 @@ export class CartService {
     }
     let itemTotal=0
     createCartDto.cart_items.forEach((item,index) => {
-   itemTotal = itemTotal+(item.food_item_price + (item.varient_price || 0) + (item.add_on_amount || 0)) * item.quantity;
+   itemTotal = itemTotal+(Number(item.food_item_price) + (item.varient_price ? Number(item.varient_price) : 0) +
+    (item.add_on_amount ? Number(item.add_on_amount)  : 0)) * Number(item.quantity);
     itemTotal=Number(itemTotal);
-   console.log(itemTotal);
       createCartDto.cart_items[index].food_item_id=getObjectId(createCartDto.cart_items[index].food_item_id)
     });
     createCartDto.sub_total = itemTotal;
