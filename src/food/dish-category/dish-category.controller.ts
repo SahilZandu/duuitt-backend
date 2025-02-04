@@ -49,7 +49,7 @@ export class DishCategoryController {
       let data=  await this.dishcategoryService.create(createMenuGroupDto);
       if(data=='ALREADY_EXIST'){
         return {
-          statusCode:400,
+          statusCode:422,
           data:null,
           message:"Menu already exist",
           status:"success"
@@ -138,7 +138,7 @@ export class DishCategoryController {
       updateMenuGroupDto.image= file?file.path:null;
      let data= await this.dishcategoryService.update( updateMenuGroupDto);
      return {
-         statusCode:data?200:400,
+         statusCode:data?200:422,
          status:"success",
          data:data?data:null,
          message:data?"Menu updated successfully":"Menu not found"

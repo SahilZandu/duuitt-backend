@@ -47,7 +47,7 @@ export class DishCategoryService {
     }
  }    
   async findAll() {
-     return  await this.dishCategoryModel.find({}).exec()
+     return  await this.dishCategoryModel.find({}).sort({ createdAt: -1 }).exec()
   }
   async findOne(id) {
     const session=await this.dishCategoryModel.db.startSession();   
