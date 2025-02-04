@@ -60,10 +60,10 @@ recomended:boolean
 @Prop({type:Boolean})
 in_stock?:boolean
 
-@Prop({type:{variants:[
+@Prop({type:[
     {group:String,
          variant:[{name:String,price:Number,position:Number}]
-    }  ]}})
+    }]})
 variants:[
     {group:string,
          variant:[{name:string,price:number,position:number}]
