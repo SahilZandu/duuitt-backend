@@ -80,29 +80,32 @@ export class FoodItemService {
   async update( updateDishItemDto: UpdateDishItemDto) {
     updateDishItemDto.restaurant_id=getObjectId(updateDishItemDto.restaurant_id)
     updateDishItemDto.dish_item_id=getObjectId(updateDishItemDto.dish_item_id)
-    const existingFoodItem = await this.dishItemModel.findOne({
-     $expr: {
-        $and: [
-         { 
-        $eq: [
-          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
-          updateDishItemDto.name.replace(/\s+/g, '')
-        ]
-      },
-      { $eq: ["$restaurant_id", updateDishItemDto.restaurant_id] },
-      { $eq: ["$veg_nonveg", updateDishItemDto.veg_nonveg] },
-      { $ne: ["$_id", updateDishItemDto.dish_item_id] }
-    ]
-  }
-});
+    if(updateDishItemDto.name){
+      const existingFoodItem = await this.dishItemModel.findOne({
+        $expr: {
+           $and: [
+            { 
+           $eq: [
+             { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+             updateDishItemDto.name.replace(/\s+/g, '')
+           ]
+         },
+         { $eq: ["$restaurant_id", updateDishItemDto.restaurant_id] },
+         { $eq: ["$veg_nonveg", updateDishItemDto.veg_nonveg] },
+         { $ne: ["$_id", updateDishItemDto.dish_item_id] }
+       ]
+     }
+   });
+   
+   if (existingFoodItem) {
+     return "ALREADY_EXIST";
+   }
+    }
 
-if (existingFoodItem) {
-  return "ALREADY_EXIST";
-}
 //return updateDishItemDto
     return await this.dishItemModel.findOneAndUpdate({
-  //    "restaurant_id":getObjectId(updateDishItemDto.restaurant_id),
-      "_id":getObjectId(updateDishItemDto.dish_item_id)
+      "restaurant_id":updateDishItemDto.restaurant_id,
+      "_id":updateDishItemDto.dish_item_id
     },{
       $set:{...updateDishItemDto}
     },{
