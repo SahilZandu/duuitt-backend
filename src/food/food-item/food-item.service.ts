@@ -37,7 +37,8 @@ export class FoodItemService {
       if(data){
         createDishItemDto.title=createDishItemDto.name
         delete createDishItemDto.name
-        createDishItemDto.variants=JSON.parse(createDishItemDto.variants)   
+        createDishItemDto.variants=JSON.parse(createDishItemDto.variants) 
+        createDishItemDto.combinations=JSON.parse(createDishItemDto.combinations)  
        return  await this.dishItemModel.findOneAndUpdate({
           "_id":createDishItemDto.dish_item_id
         },{
@@ -95,6 +96,7 @@ export class FoodItemService {
 
 //return updateDishItemDto
 updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
+updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)  
     return await this.dishItemModel.findOneAndUpdate({
       "restaurant_id":updateDishItemDto.restaurant_id,
       "_id":updateDishItemDto.dish_item_id

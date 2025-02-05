@@ -63,5 +63,5 @@ export class CreateDishItemDto {
      @IsOptional()
      variants:any
      @IsOptional()
-     combinations:[]
+     combinations:any
 }
