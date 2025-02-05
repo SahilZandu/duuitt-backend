@@ -14,62 +14,11 @@ export enum VegNonVeg {
   }
 export class CreateFoodItemDto {
 
-  @IsNotEmpty()  // Ensures name is not empty
-  name: string;
-
-   // Ensures it's a valid Mongo ObjectId
-  @IsNotEmpty()  // Ensures restaurant_id is not empty
-  restaurant_id:any;
-
-
-  @IsOptional()  // Ensures category is not empty
-  dish_type_id: any;
-
-  @IsOptional()
-  image?:string
-
-
-  @IsOptional()  // Ensures cusine is not empty
-  cusine: string;
 
   @IsEnum(VegNonVeg)
   @IsNotEmpty()  // Ensures vegNonveg is not empty
   veg_nonveg: VegNonVeg;
 
-  @IsNotEmpty()  // Ensures tag is not empty
-  tag: string;
-
-  @IsBoolean()
-  @Transform(({ value }) => value === 'true')
-  @IsNotEmpty()  // Ensures status is not empty
-  status: boolean;
-
-
-
-  @IsNotEmpty() 
-//  @Validate(GlobalValidation,['IsNumber'],{"message":"Default price should be number"})
-  // Ensures default_price is not empty
-  default_price: number;
-
   @IsNotEmpty()
-  description:string
-
-  @IsNotEmpty() 
-  //@Validate(GlobalValidation,['IsNumber'],{"message":"Selling price should be number"})
-  // Ensures price is not empty
-  selling_price: number;
-
-  @IsBoolean()
-  @IsNotEmpty()
-  @Transform(({ value }) => value === 'true')
-  recomended:boolean
-
-  @IsOptional()
-  quantity:number
-
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => value === 'true')
-  in_stock:boolean=true
-  
+  dish_item_id:any 
 }

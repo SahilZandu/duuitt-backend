@@ -4,7 +4,8 @@ export class CreateDishItemDto {
 
      @IsOptional()
      dish_item_id:any
-
+     
+     
      @IsOptional()
      vendor_id?:string
 
