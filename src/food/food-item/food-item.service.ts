@@ -18,7 +18,7 @@ export class FoodItemService {
    }
   async create(updateDishItemDto: CreateDishItemDto) {
 updateDishItemDto.restaurant_id=getObjectId(updateDishItemDto.restaurant_id)
-updateDishItemDto.dish_id=getObjectId(updateDishItemDto.dish_id)
+updateDishItemDto.dish_category_id=getObjectId(updateDishItemDto.dish_category_id)
 
 
   const existingFoodItem = await this.dishItemModel.findOne({
@@ -32,7 +32,7 @@ updateDishItemDto.dish_id=getObjectId(updateDishItemDto.dish_id)
      },
      { $eq: ["$restaurant_id", updateDishItemDto.restaurant_id] },
      { $eq: ["$veg_nonveg", updateDishItemDto.veg_nonveg] },
-     { $eq: ["$dish_id", updateDishItemDto.dish_id] },
+     { $eq: ["$dish_category_id", updateDishItemDto.dish_category_id] },
    ]
  }
 });
@@ -54,16 +54,16 @@ else{
     }).exec();
   }
 
-  async findOne(restaurant_id,dish_id) {
+  async findOne(restaurant_id,dish_item_id) {
     return  await this.dishItemModel.findOne({
       "restaurant_id":new mongoose.Types.ObjectId(restaurant_id),
-      "_id":new mongoose.Types.ObjectId(dish_id)
+      "_id":new mongoose.Types.ObjectId(dish_item_id)
      }).exec();
   }
 
   async update( updateDishItemDto: UpdateDishItemDto) {
     updateDishItemDto.restaurant_id=getObjectId(updateDishItemDto.restaurant_id)
-    updateDishItemDto.dish_id=getObjectId(updateDishItemDto.dish_id)
+    updateDishItemDto.dish_category_id=getObjectId(updateDishItemDto.dish_category_id)
     updateDishItemDto.dish_item_id=getObjectId(updateDishItemDto.dish_item_id)
     if(updateDishItemDto.name){
       const existingFoodItem = await this.dishItemModel.findOne({
@@ -78,7 +78,7 @@ else{
          { $eq: ["$restaurant_id", updateDishItemDto.restaurant_id] },
          { $eq: ["$veg_nonveg", updateDishItemDto.veg_nonveg] },
          { $ne: ["$_id", updateDishItemDto.dish_item_id] },
-         { $eq: ["$dish_id", updateDishItemDto.dish_id] },
+         { $eq: ["$dish_category_id", updateDishItemDto.dish_category_id] },
        ]
      }
    });
@@ -112,7 +112,7 @@ updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)
   }
   async updateInStock(body){
   return  await this.dishItemModel.findOneAndUpdate({
-    "_id":new mongoose.Types.ObjectId(body.dish_id),
+    "_id":new mongoose.Types.ObjectId(body.dish_item_id),
     "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id)
    },{
       "in_stock":body.in_stock
@@ -145,7 +145,7 @@ updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)
       {
         $lookup:{
          "from":"dish-item",
-         "localField":"menu_food.dish_id" ,
+         "localField":"menu_food.dish_item_id" ,
          "foreignField":"_id",
          "as":"food_items"          
         }
