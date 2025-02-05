@@ -9,7 +9,7 @@ export class UpdateDishItemDto extends PartialType(CreateDishItemDto) {
     dish_category_id:any
 
     @IsNotEmpty({message:"Dish item id is required"})
-    dish_item_id:any
+    dish_id:any
 
 
 
