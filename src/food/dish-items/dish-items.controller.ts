@@ -96,7 +96,7 @@ export class DishItemsController {
   @Post('update')
  async  update( @Body() updateDishItemDto: UpdateDishItemDto,@Req() req:any) {
     try{
-      if(!updateDishItemDto.restaurant_id || !updateDishItemDto.dish_item_id){
+      if(!updateDishItemDto.restaurant_id || !updateDishItemDto.dish_id){
         return {
           statusCode:400,
           status:"success",
@@ -121,9 +121,9 @@ export class DishItemsController {
   }
 
   @Post('/delete')
-  async remove(@Body() body:{dish_item_id:string},@Req() req:any) {
+  async remove(@Body() body:{dish_id:string},@Req() req:any) {
     try{
-      let data= await this.menuItemsService.remove(body.dish_item_id,req.user.restaurant_id);
+      let data= await this.menuItemsService.remove(body.dish_id,req.user.restaurant_id);
       return {
           statusCode:200,
           status:"success",
