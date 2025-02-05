@@ -3,7 +3,7 @@ import { Transform } from 'class-transformer';
 export class CreateDishItemDto {
 
      @IsOptional()
-     dish_item_id:any
+     dish_id:any
      
      
      @IsOptional()
