@@ -50,6 +50,8 @@ if (existingFoodItem) {
   );
 }
 else{
+  updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
+  updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)  
   return await this.dishItemModel.findOneAndUpdate({
     "restaurant_id":updateDishItemDto.restaurant_id,
     "_id":updateDishItemDto.dish_id
