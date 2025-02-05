@@ -16,43 +16,79 @@ export class FoodItemService {
     @InjectModel(DishItem.name) private readonly  dishItemModel:Model<DishItem>
   ){
    }
-  async create(createDishItemDto: CreateDishItemDto) {
-    createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id)
-    createDishItemDto.dish_item_id=getObjectId(createDishItemDto.dish_item_id);
-     let data= await this.dishItemModel.findOne({
-  $expr: {
-    $and: [
-      {
-        $eq: [
-          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
-          createDishItemDto.name.replace(/\s+/g, '')
-        ]
-      },
-      { $eq: ["$restaurant_id", createDishItemDto.restaurant_id] },
-      { $eq: ["$veg_nonveg", createDishItemDto.veg_nonveg] },
-      { $eq: ["$_id", createDishItemDto.dish_item_id] },
-    ]
-  }
-});
-      if(data){
-        createDishItemDto.title=createDishItemDto.name
-        delete createDishItemDto.name
-        createDishItemDto.variants=JSON.parse(createDishItemDto.variants) 
-        createDishItemDto.combinations=JSON.parse(createDishItemDto.combinations)  
-       return  await this.dishItemModel.findOneAndUpdate({
-          "_id":createDishItemDto.dish_item_id
-        },{
-          $set:{...createDishItemDto}
-        },{
-          new:true
-        })
+  async create(updateDishItemDto: UpdateDishItemDto) {
+//     createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id)
+//     createDishItemDto.dish_item_id=getObjectId(createDishItemDto.dish_item_id);
+//      let data= await this.dishItemModel.findOne({
+//   $expr: {
+//     $and: [
+//       {
+//         $eq: [
+//           { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+//           createDishItemDto.name.replace(/\s+/g, '')
+//         ]
+//       },
+//       { $eq: ["$restaurant_id", createDishItemDto.restaurant_id] },
+//       { $eq: ["$veg_nonveg", createDishItemDto.veg_nonveg] },
+//       { $eq: ["$_id", createDishItemDto.dish_item_id] },
+//     ]
+//   }
+// });
+//       if(data){
+//         createDishItemDto.title=createDishItemDto.name
+//         delete createDishItemDto.name
+//         createDishItemDto.variants=JSON.parse(createDishItemDto.variants) 
+//        // createDishItemDto.combinations=JSON.parse(createDishItemDto.combinations)  
+//        return  await this.dishItemModel.findOneAndUpdate({
+//           "_id":createDishItemDto.dish_item_id
+//         },{
+//           $set:{...createDishItemDto}
+//         },{
+//           new:true
+//         })
        
-      }
-      else{
-        let food= new this.dishItemModel({...createDishItemDto})
-        return  await food.save();
-      }
-      
+//       }
+//       else{
+//         let food= new this.dishItemModel({...createDishItemDto})
+//         return  await food.save();
+//       }
+updateDishItemDto.restaurant_id=getObjectId(updateDishItemDto.restaurant_id)
+updateDishItemDto.dish_item_id=getObjectId(updateDishItemDto.dish_item_id)
+if(updateDishItemDto.name){
+  const existingFoodItem = await this.dishItemModel.findOne({
+    $expr: {
+       $and: [
+        { 
+       $eq: [
+         { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+         updateDishItemDto.name.replace(/\s+/g, '')
+       ]
+     },
+     { $eq: ["$restaurant_id", updateDishItemDto.restaurant_id] },
+     { $eq: ["$veg_nonveg", updateDishItemDto.veg_nonveg] },
+     { $ne: ["$_id", updateDishItemDto.dish_item_id] }
+   ]
+ }
+});
+
+if (existingFoodItem) {
+ return "ALREADY_EXIST";
+}
+}
+
+//return updateDishItemDto
+updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
+updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)  
+return await this.dishItemModel.findOneAndUpdate({
+  "restaurant_id":updateDishItemDto.restaurant_id,
+  "_id":updateDishItemDto.dish_item_id
+},{
+  $set:{...updateDishItemDto}
+},{
+  new:true
+}
+);
+
 
     }
 
