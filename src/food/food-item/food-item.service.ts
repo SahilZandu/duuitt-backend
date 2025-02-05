@@ -106,7 +106,7 @@ updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)
   async remove(body) {
     
     return await this.dishItemModel.findOneAndDelete({
-      "_id":new mongoose.Types.ObjectId(body.dish_id),
+      "_id":new mongoose.Types.ObjectId(body.dish_item_id),
       "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id)
     })
   }
