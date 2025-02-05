@@ -16,11 +16,11 @@ export class FoodItemService {
     @InjectModel(DishItem.name) private readonly  dishItemModel:Model<DishItem>
   ){
    }
-  async create(updateDishItemDto: UpdateDishItemDto) {
+  async create(updateDishItemDto: CreateDishItemDto) {
 updateDishItemDto.restaurant_id=getObjectId(updateDishItemDto.restaurant_id)
 updateDishItemDto.dish_id=getObjectId(updateDishItemDto.dish_id)
 
-if(updateDishItemDto.name){
+
   const existingFoodItem = await this.dishItemModel.findOne({
     $expr: {
        $and: [
@@ -37,18 +37,7 @@ if(updateDishItemDto.name){
  }
 });
 if(existingFoodItem) {
-  updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
-  updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)  
-  return await this.dishItemModel.findOneAndUpdate({
-    "restaurant_id":updateDishItemDto.restaurant_id,
-    "_id":updateDishItemDto.dish_id
-  },{
-    $set:{...updateDishItemDto}
-  },{
-    new:true,
-    upsert:true
-  }
-  ); 
+    return "ALREDY_EXIST";
 }
 else{
   updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
@@ -56,7 +45,7 @@ else{
    let data=new this.dishItemModel({...updateDishItemDto});
      return await data.save()
   }
-}
+
     }
 
   async findAll(restaurant_id) {
