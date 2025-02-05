@@ -188,7 +188,7 @@ export class FoodItemController {
       let data =await this.foodItemService.remove(body);
       return {
          statusCode:200,
-         data:null,
+         data:data,
          status:"success",
          message:"Dish deleted succesfully"
       }
