@@ -5,11 +5,11 @@ export class UpdateDishItemDto extends PartialType(CreateDishItemDto) {
     @IsNotEmpty({ message: 'Restaurant id is required' })
     restaurant_id:any
 
-    @IsOptional({message:"Dish category id is required"})
+    @IsNotEmpty({message:"Dish category id is required"})
     dish_category_id:any
 
-    @IsNotEmpty({message:"Dish id id is required"})
-    dish_id:any
+    // @IsNotEmpty({message:"Dish id id is required"})
+    // dish_id:any
 
     @IsNotEmpty({message:"Dish item id is required"})
     dish_item_id:any

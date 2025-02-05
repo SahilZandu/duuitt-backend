@@ -3,10 +3,6 @@ import { Transform } from 'class-transformer';
 export class CreateDishItemDto {
 
      @IsOptional()
-     dish_id:any
-     
-     
-     @IsOptional()
      vendor_id?:string
 
      @IsNotEmpty()

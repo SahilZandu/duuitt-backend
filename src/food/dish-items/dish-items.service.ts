@@ -72,7 +72,7 @@ export class DishItemsService {
     const session=await this.dishItemModel.db.startSession();
     session.startTransaction()
    try{
-    data.dish_id= getObjectId(data.dish_id)
+    data.dish_category_id= getObjectId(data.dish_category_id)
     data.dish_item_id= getObjectId(data.dish_item_id)
     data.restaurant_id=getObjectId(data.restaurant_id)
     let output=await  this.dishItemModel.findOneAndUpdate({
@@ -115,9 +115,9 @@ export class DishItemsService {
     }).exec();
    await this.menuFoodItemModel.updateMany({
     "restaurant_id":getObjectId(restaurant_id),
-    "dish_id":getObjectId(id)
+    "dish_item_id":getObjectId(id)
    },{
-     $set:{"dish_id":null}
+     $set:{"dish_item_id":null}
    })
   return data
 
