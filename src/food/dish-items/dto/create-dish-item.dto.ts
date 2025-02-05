@@ -63,6 +63,9 @@ export class CreateDishItemDto {
      in_stock:boolean
      @IsOptional()
      variants:any
+
      @IsOptional()
      combinations:any
+
+     
 }

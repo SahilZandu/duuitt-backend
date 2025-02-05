@@ -121,9 +121,9 @@ export class DishItemsController {
   }
 
   @Post('/delete')
-  async remove(@Body() body:{dish_id:string},@Req() req:any) {
+  async remove(@Body() body:{dish_item_id:string},@Req() req:any) {
     try{
-      let data= await this.menuItemsService.remove(body.dish_id,req.user.restaurant_id);
+      let data= await this.menuItemsService.remove(body.dish_item_id,req.user.restaurant_id);
       return {
           statusCode:200,
           status:"success",

@@ -73,7 +73,20 @@ variants:[
     },
       ]
 @Prop({type:[]})
-combinations:[]      
+combinations:[]    
+
+@Prop({type:Boolean})
+is_price_related:boolean
+
+@Prop({type:[
+     {group:String,
+          addon:[{name:String,price:Number,position:Number}],
+     }]})
+addon:[
+     {group:string,
+          addon:[{name:string,position:number,id:string}],
+     },
+       ]
 
 @Prop({ type: Date, default: Date.now })
 createdAt: Date;
