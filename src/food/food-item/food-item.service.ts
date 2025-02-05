@@ -1,6 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { CreateFoodItemDto } from './dto/create-food-item.dto';
-import { UpdateFoodItemDto } from './dto/update-food-item.dto';
 import { CreateDishItemDto } from '../dish-items/dto/create-dish-item.dto';
 import { UpdateDishItemDto } from '../dish-items/dto/update-dish-item.dto';
 import { InjectModel } from '@nestjs/mongoose';
@@ -21,23 +19,15 @@ export class FoodItemService {
   async create(createDishItemDto: CreateDishItemDto) {
     createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id)
     createDishItemDto.dish_item_id=getObjectId(createDishItemDto.dish_item_id);
-    // return await  this.dishItemModel.findOneAndUpdate({
-    //   "_id":updateDishItemDto.dish_item_id
-    //  },{
-    //   $set:{...updateDishItemDto}
-    //  },{
-    //   new:true
-    //  })
-
      let data= await this.dishItemModel.findOne({
   $expr: {
     $and: [
-      // {
-      //   $eq: [
-      //     { $replaceAll: { input: "$name", find: " ", replacement: "" } },
-      //     createDishItemDto.name.replace(/\s+/g, '')
-      //   ]
-      // },
+      {
+        $eq: [
+          { $replaceAll: { input: "$name", find: " ", replacement: "" } },
+          createDishItemDto.name.replace(/\s+/g, '')
+        ]
+      },
       { $eq: ["$restaurant_id", createDishItemDto.restaurant_id] },
       { $eq: ["$veg_nonveg", createDishItemDto.veg_nonveg] },
       { $eq: ["$_id", createDishItemDto.dish_item_id] },
@@ -47,6 +37,7 @@ export class FoodItemService {
       if(data){
         createDishItemDto.title=createDishItemDto.name
         delete createDishItemDto.name
+        createDishItemDto.variants=JSON.parse(createDishItemDto.variants)   
        return  await this.dishItemModel.findOneAndUpdate({
           "_id":createDishItemDto.dish_item_id
         },{
@@ -103,6 +94,7 @@ export class FoodItemService {
     }
 
 //return updateDishItemDto
+updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
     return await this.dishItemModel.findOneAndUpdate({
       "restaurant_id":updateDishItemDto.restaurant_id,
       "_id":updateDishItemDto.dish_item_id
