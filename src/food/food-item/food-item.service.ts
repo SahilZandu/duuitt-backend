@@ -32,24 +32,11 @@ if(updateDishItemDto.name){
      },
      { $eq: ["$restaurant_id", updateDishItemDto.restaurant_id] },
      { $eq: ["$veg_nonveg", updateDishItemDto.veg_nonveg] },
+     { $eq: ["$dish_id", updateDishItemDto.dish_id] },
    ]
  }
 });
-
-if (existingFoodItem) {
-  updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
-  updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)  
-  return await this.dishItemModel.findOneAndUpdate({
-    "restaurant_id":updateDishItemDto.restaurant_id,
-    "_id":updateDishItemDto.dish_id
-  },{
-    $set:{...updateDishItemDto}
-  },{
-    new:true
-  }
-  );
-}
-else{
+if(existingFoodItem) {
   updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
   updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)  
   return await this.dishItemModel.findOneAndUpdate({
@@ -61,8 +48,14 @@ else{
     new:true,
     upsert:true
   }
-  );
+  ); 
 }
+else{
+  updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
+  updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)  
+   let data=new this.dishItemModel({...updateDishItemDto});
+     return await data.save()
+  }
 }
     }
 
