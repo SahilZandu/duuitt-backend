@@ -19,6 +19,7 @@ export class FoodItemService {
   async create(updateDishItemDto: UpdateDishItemDto) {
 updateDishItemDto.restaurant_id=getObjectId(updateDishItemDto.restaurant_id)
 updateDishItemDto.dish_id=getObjectId(updateDishItemDto.dish_id)
+
 if(updateDishItemDto.name){
   const existingFoodItem = await this.dishItemModel.findOne({
     $expr: {
@@ -31,7 +32,6 @@ if(updateDishItemDto.name){
      },
      { $eq: ["$restaurant_id", updateDishItemDto.restaurant_id] },
      { $eq: ["$veg_nonveg", updateDishItemDto.veg_nonveg] },
-     { $ne: ["$_id", updateDishItemDto.dish_id] }
    ]
  }
 });
