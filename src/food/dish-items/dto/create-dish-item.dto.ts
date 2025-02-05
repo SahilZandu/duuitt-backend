@@ -61,8 +61,12 @@ export class CreateDishItemDto {
      @IsBoolean()
      @Transform(({ value }) => value === 'true')
      in_stock:boolean
+
      @IsOptional()
      variants:any
+
+     @IsOptional()
+     addon:any
 
      @IsOptional()
      combinations:any

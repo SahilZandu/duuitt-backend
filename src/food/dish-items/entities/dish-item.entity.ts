@@ -80,11 +80,15 @@ is_price_related:boolean
 
 @Prop({type:[
      {group:String,
+      max_election:Number,
+      is_price_related:Boolean,    
           addon:[{name:String,price:Number,position:Number}],
      }]})
 addon:[
      {group:string,
-          addon:[{name:string,position:number,id:string}],
+      max_selection:number,
+      is_price_related:boolean,    
+          addon:[{name:string,price:number,position:number}],
      },
        ]
 

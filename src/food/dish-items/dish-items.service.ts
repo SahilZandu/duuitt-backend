@@ -73,9 +73,10 @@ export class DishItemsService {
     session.startTransaction()
    try{
     data.dish_id= getObjectId(data.dish_id)
+    data.dish_item_id= getObjectId(data.dish_item_id)
     data.restaurant_id=getObjectId(data.restaurant_id)
     let output=await  this.dishItemModel.findOneAndUpdate({
-      "_id": data.dish_id,
+      "_id": data.dish_item_id,
       "restaurant_id":data.restaurant_id,
      
     },{
