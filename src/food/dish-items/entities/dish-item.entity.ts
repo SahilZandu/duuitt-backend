@@ -13,6 +13,8 @@ restaurant_id?:mongoose.Types.ObjectId
 @Prop({type:mongoose.Types.ObjectId})
 dish_category_id?:mongoose.Types.ObjectId
 
+@Prop({type:mongoose.Types.ObjectId})
+dish_id?:mongoose.Types.ObjectId
 
 @Prop({type:String})
 name:string
