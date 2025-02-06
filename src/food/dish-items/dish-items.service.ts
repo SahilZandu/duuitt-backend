@@ -17,6 +17,9 @@ export class DishItemsService {
     try{
       createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id);
       createDishItemDto.dish_category_id=getObjectId(createDishItemDto.dish_category_id);
+      createDishItemDto.variants=JSON.parse(createDishItemDto.variants)
+      createDishItemDto.combinations=JSON.parse(createDishItemDto.combinations)  
+      createDishItemDto.addon=JSON.parse(createDishItemDto.addon)
       createDishItemDto.title=""
       let data=new this.dishItemModel({...createDishItemDto})
       data= await data.save()
@@ -75,6 +78,9 @@ export class DishItemsService {
     data.dish_category_id= getObjectId(data.dish_category_id)
     data.dish_item_id= getObjectId(data.dish_item_id)
     data.restaurant_id=getObjectId(data.restaurant_id)
+    data.variants=JSON.parse(data.variants)
+    data.combinations=JSON.parse(data.combinations)  
+    data.addon=JSON.parse(data.addon)
     let output=await  this.dishItemModel.findOneAndUpdate({
       "_id": data.dish_item_id,
       "restaurant_id":data.restaurant_id,

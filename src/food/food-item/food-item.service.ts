@@ -19,8 +19,6 @@ export class FoodItemService {
   async create(updateDishItemDto: CreateDishItemDto) {
 updateDishItemDto.restaurant_id=getObjectId(updateDishItemDto.restaurant_id)
 updateDishItemDto.dish_category_id=getObjectId(updateDishItemDto.dish_category_id)
-
-
   const existingFoodItem = await this.dishItemModel.findOne({
     $expr: {
        $and: [
@@ -42,12 +40,11 @@ if(existingFoodItem) {
 else{
   updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
   updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)  
+  updateDishItemDto.addon=JSON.parse(updateDishItemDto.addon)
    let data=new this.dishItemModel({...updateDishItemDto});
      return await data.save()
   }
-
-    }
-
+}
   async findAll(restaurant_id) {
     return await this.dishItemModel.find({
       "restaurant_id":new mongoose.Types.ObjectId(restaurant_id)
@@ -91,6 +88,7 @@ else{
 //return updateDishItemDto
 updateDishItemDto.variants=JSON.parse(updateDishItemDto.variants)
 updateDishItemDto.combinations=JSON.parse(updateDishItemDto.combinations)  
+updateDishItemDto.addon=JSON.parse(updateDishItemDto.addon)
     return await this.dishItemModel.findOneAndUpdate({
       "restaurant_id":updateDishItemDto.restaurant_id,
       "_id":updateDishItemDto.dish_item_id
