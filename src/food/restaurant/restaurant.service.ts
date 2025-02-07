@@ -468,6 +468,11 @@ async customerLikedRestaurants(customer_id){
         includeArrayIndex: "arrayIndex",
         preserveNullAndEmptyArrays: true
       }
+    },
+    {
+      $addFields: {
+        "restaurant.likedRestaurant": true // Adding a new field to the document
+      }
     }
   ])
 }

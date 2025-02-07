@@ -42,6 +42,7 @@ import { MenuFoodItemModule } from './food/menu-food-item/manu-food-item.module'
 import { CartModule } from './food/cart/cart.module';
 import { AddonModule } from './food/addon/addon.module';
 import { DishesModule } from './food/dishes/dishes.module';
+import { FoodOrderModule } from './food/food-order/food-order.module';
 
 
 
@@ -104,7 +105,8 @@ import { DishesModule } from './food/dishes/dishes.module';
     MenuFoodItemModule,
     CartModule,
     AddonModule,
-    DishesModule
+    DishesModule,
+    FoodOrderModule
     
   
 
