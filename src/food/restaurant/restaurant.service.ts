@@ -426,10 +426,20 @@ async addExtraAssets(updateRestaurantDto,vendor_id){
 }
 async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
      if(is_like=='like'){
-      let data =new this.customerLikeRestaurantModel({"restaurant_id":getObjectId(restaurant_id),
-        "customer_id":getObjectId(customer_id)
+    return  await this.customerLikeRestaurantModel.findOneAndUpdate(
+        {
+        "restaurant_id":getObjectId(restaurant_id),
+        "customer_id":getObjectId(customer_id),
+      },{
+        $set:{
+          "restaurant_id":getObjectId(restaurant_id),
+          "customer_id":getObjectId(customer_id),
+        }
+      },{
+        new:true,
+        upsert:true
       });
-      return await data.save()
+   
      }
      if(is_like=='unlike'){
        return await   this.customerLikeRestaurantModel.deleteOne({
@@ -438,7 +448,29 @@ async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
          })
      }
 }
-
+async customerLikedRestaurants(customer_id){
+  return await this.customerLikeRestaurantModel.aggregate([
+     {
+       $match:{
+        "customer_id":getObjectId(customer_id)
+       }
+     },{
+      $lookup:{
+        "from":"restaurants",
+        "localField":"restaurant_id",
+        "foreignField":"_id",
+        "as":"restaurant"
+      }
+     },
+     {
+      $unwind: {
+        path: "$restaurant",
+        includeArrayIndex: "arrayIndex",
+        preserveNullAndEmptyArrays: true
+      }
+    }
+  ])
+}
 async itemList(body){
   return  await this.dishCategoryModel.aggregate([
     {
@@ -507,4 +539,5 @@ return await this.menuFoodItemModel.aggregate([
 }])
 
 }
+
 }

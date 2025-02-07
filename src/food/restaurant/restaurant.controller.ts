@@ -387,7 +387,7 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
     }
   }
   @Post('customer-like-dislike')
-  async CustomerLikeDislikeCustomer(@Body() body:any , @Req() req:any){
+  async CustomerLikeDislikeRestaurant(@Body() body:any , @Req() req:any){
     try{
      
         if(!body.restaurant_id || !body.is_like){
@@ -459,4 +459,20 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
       return _500_error
     }
   }
+  @Get('liked-by-customer')
+  async CustomerLikedRestaurant(@Body() body:any , @Req() req:any){
+    try{
+      let data = await this.restaurantService.customerLikedRestaurants(req.user.id);
+       return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Restaurant list fetched"
+       }
+    }
+    catch(err){
+      return _500_error
+    }
+  }
+  
 }
