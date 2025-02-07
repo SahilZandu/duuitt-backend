@@ -390,13 +390,13 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
   async CustomerLikeDislikeRestaurant(@Body() body:any , @Req() req:any){
     try{
      
-        if(!body.restaurant_id || !body.is_like){
+        if(!body.restaurant_id){
 
             return {
                statusCode:400,
                data:null,
                status:"success",
-               message:"Restaurant id and like is like is required"
+               message:"Restaurant id is required"
             }
         }      
       let data = await this.restaurantService.customerLikeDislikeCustomer(body.restaurant_id,body.is_like,req.user.id);

@@ -425,7 +425,7 @@ async addExtraAssets(updateRestaurantDto,vendor_id){
    return await vendorWithRestaurant(this.vendorModel,vendor_id)
 }
 async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
-     if(is_like=='like'){
+     if(is_like){
     return  await this.customerLikeRestaurantModel.findOneAndUpdate(
         {
         "restaurant_id":getObjectId(restaurant_id),
@@ -441,12 +441,12 @@ async customerLikeDislikeCustomer(restaurant_id,is_like,customer_id){
       });
    
      }
-     if(is_like=='unlike'){
+
        return await   this.customerLikeRestaurantModel.deleteOne({
           "restaurant_id":getObjectId(restaurant_id),
           "customer_id":getObjectId(customer_id)
          })
-     }
+     
 }
 async customerLikedRestaurants(customer_id){
   return await this.customerLikeRestaurantModel.aggregate([
