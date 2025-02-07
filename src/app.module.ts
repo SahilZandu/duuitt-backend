@@ -40,10 +40,9 @@ import { AdminModule } from './admin/admin.module';
 import {AdminSchema,Admin} from "./admin/entities/admin.entity"
 import { MenuFoodItemModule } from './food/menu-food-item/manu-food-item.module';
 import { CartModule } from './food/cart/cart.module';
-
 import { AddonModule } from './food/addon/addon.module';
 import { DishesModule } from './food/dishes/dishes.module';
-import { OrderModule } from './food/order/order.module';
+
 
 
 @Module({
