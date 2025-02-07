@@ -530,7 +530,7 @@ async itemList(body,customer_id){
      },
      {
        $addFields: {
-         likedRestaurant: {
+        "restaurant.likedRestaurant": {
            $cond: {
              if: { $gt: [{ $size: "$likedRestaurant" }, 0] }, // If likedRestaurant array size > 0
              then: true, // If the customer has liked the restaurant

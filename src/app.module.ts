@@ -43,6 +43,7 @@ import { CartModule } from './food/cart/cart.module';
 
 import { AddonModule } from './food/addon/addon.module';
 import { DishesModule } from './food/dishes/dishes.module';
+import { OrderModule } from './food/order/order.module';
 
 
 @Module({
