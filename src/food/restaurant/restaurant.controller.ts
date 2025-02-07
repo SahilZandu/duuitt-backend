@@ -412,7 +412,7 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
     }
   }
   @Post('/restaurant-list-for-dish-category')
-  async itemList(@Body() body:any){
+  async itemList(@Body() body:any,@Req() req:any){
      try{
       if( !body.dish_name){
          return {
@@ -422,7 +422,7 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
            message:"Dish name is required"
          } 
       }
-        let data =await this.restaurantService.itemList(body)
+        let data =await this.restaurantService.itemList(body,req.user.id)
         return {
             statusCode:200,
             data:data,

@@ -471,7 +471,7 @@ async customerLikedRestaurants(customer_id){
     }
   ])
 }
-async itemList(body){
+async itemList(body,customer_id){
   return  await this.dishCategoryModel.aggregate([
     {
       $match: {
@@ -494,7 +494,6 @@ async itemList(body){
     {
       $unwind: { path: '$dish-item', preserveNullAndEmptyArrays: true }, // Unwind comments if they exist
     },
-     
     {
     $lookup: {
       "from": "restaurants", 
@@ -506,12 +505,46 @@ async itemList(body){
     {
       $unwind: { path: "$restaurant", preserveNullAndEmptyArrays: true } // Flatten the restaurant array
     },
-    
+    {
+      $lookup:{
+        from:"customer-like-restaurant",
+        let: { "restaurant_id": "$restaurant._id", customer_id: getObjectId(customer_id) },
+        pipeline:[
+           {
+             $match:{
+               $expr:{
+                 $and: [
+                   { $eq: ["$customer_id", "$$customer_id"] }, // Match customer_id
+                   { $eq: ["$restaurant_id", "$$restaurant_id"] }
+                 ]
+               }
+             }              
+           }
+
+        ],
+        as: "likedRestaurant"
+      }
+    }, 
+    { 
+       $sort: { createdAt: -1 } // Sorting by creation time
+     },
+     {
+       $addFields: {
+         likedRestaurant: {
+           $cond: {
+             if: { $gt: [{ $size: "$likedRestaurant" }, 0] }, // If likedRestaurant array size > 0
+             then: true, // If the customer has liked the restaurant
+             else: false // Otherwise, false
+           }
+         }
+       }
+     },
     {
       $project: {
         name: 1, // Include the dish category name
         "dish-items": 1, // Include the dish-items (even if they are empty or null)
-        "restaurant": 1, // Include restaurant name if available
+        "restaurant": 1, // Include restaurant name if available,
+        "likedRestaurant":1
       }
     },
     
