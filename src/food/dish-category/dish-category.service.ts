@@ -39,7 +39,6 @@ export class DishCategoryService {
      return category
     }
     catch(err){
-      console.log(err);
       await session.abortTransaction();
       session.endSession();
 

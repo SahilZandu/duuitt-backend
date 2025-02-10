@@ -1,34 +1,72 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete,Req } from '@nestjs/common';
 import { FoodOrderService } from './food-order.service';
 import { CreateFoodOrderDto } from './dto/create-food-order.dto';
 import { UpdateFoodOrderDto } from './dto/update-food-order.dto';
+import { _500_error } from 'src/common/utilities/500';
 
 @Controller('food-order')
 export class FoodOrderController {
   constructor(private readonly foodOrderService: FoodOrderService) {}
 
   @Post()
-  create(@Body() createFoodOrderDto: CreateFoodOrderDto) {
-    return this.foodOrderService.create(createFoodOrderDto);
+  async create(@Body() createFoodOrderDto: CreateFoodOrderDto,@Req() req:any) {
+    
+      try{
+           let data=await  this.foodOrderService.create(createFoodOrderDto,req.user.id);
+            return {
+                "statusCode":200,
+                data:data,
+                status:"success",
+                message:"Order created successfully"
+            }
+          }
+      catch(err){
+        return _500_error
+      }
+
   }
 
   @Get()
   findAll() {
-    return this.foodOrderService.findAll();
+    try{
+      return this.foodOrderService.findAll();
+    }
+    catch(err){
+      return _500_error
+    }
+
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.foodOrderService.findOne(+id);
+    try{
+      return this.foodOrderService.findOne(+id);
+    }
+    catch(err){
+      return _500_error
+    }
+
   }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateFoodOrderDto: UpdateFoodOrderDto) {
-    return this.foodOrderService.update(+id, updateFoodOrderDto);
+    try{
+      return this.foodOrderService.update(+id, updateFoodOrderDto);
+    }
+    catch(err){
+      return _500_error
+    }
+
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.foodOrderService.remove(+id);
+    try{
+      return this.foodOrderService.remove(+id);
+    }
+    catch(err){
+      return _500_error
+    }
+
   }
 }
