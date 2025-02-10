@@ -72,12 +72,6 @@ export class FoodOrder  extends Document{
         @Prop({type:Date})
         delivery_time: Date;
       
-        @Prop({type:Number})
-        order_type: number;
-      
-        @Prop({type:String})
-        ordered_at: string;
-      
         @Prop({type:Number, default: 0 })
         notified: number;
       

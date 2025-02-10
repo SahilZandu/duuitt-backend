@@ -15,7 +15,10 @@ export class FoodOrderService {
     createFoodOrderDto.restaurant_id=getObjectId(createFoodOrderDto.restaurant_id)
     createFoodOrderDto.cart_items.forEach((data,index)=>{
          data.food_item_id=getObjectId(data.food_item_id)
-         data.varient_id=getObjectId(data.varient_id)
+         if(data.varient_id){
+          data.varient_id=getObjectId(data.varient_id)
+         }
+
 
     })
     try{
@@ -95,4 +98,30 @@ export class FoodOrderService {
     }
 
 }
+ async RepeatOrderList(customer_id){
+  const session=await this.foodOrderModel.db.startSession();
+    session.startTransaction();
+    try{
+       await session.commitTransaction();
+       session.endSession();
+      return await this.foodOrderModel.aggregate([
+        {$match:{"customer_id":getObjectId(customer_id)}},
+        {
+          $lookup:{
+            "from":"dish_item",
+            "localField":"_id",
+            "foreignField":"food_item_id",
+            "as":"food_item"
+          }
+
+        }
+      ])
+
+    }
+    catch(err){
+      await session.abortTransaction();
+      session.endSession();
+      throw new Error();
+    }
+ }
 }

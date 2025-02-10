@@ -35,7 +35,7 @@ export class CartItemDto {
 
 export class CreateFoodOrderDto {
   @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   invoice_no: string;
 
 
@@ -104,13 +104,6 @@ export class CreateFoodOrderDto {
   @IsDateString()
   delivery_time: string;
 
-  @IsOptional()
-  @IsNumber()
-  order_type: number;
-
-  @IsOptional()
-  @IsString()
-  ordered_at: string;
 
   @IsOptional()
   @IsNumber()

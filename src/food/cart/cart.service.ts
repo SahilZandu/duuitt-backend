@@ -16,7 +16,6 @@ export class CartService {
       if(cart){
           return "CART_ALREADY_EXISTS";
       }
-     
     if (!createCartDto.cart_items || createCartDto.cart_items.length === 0) {
       return "EMPTY_CART";
     }
