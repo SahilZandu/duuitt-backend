@@ -54,14 +54,16 @@ export class DishItemsService {
 
   }
 
-  async findOne(id: number) {
+  async findOne(product_id) {
     const session=await this.dishItemModel.db.startSession();
     session.startTransaction()
    try{
-
+    let data= await this.dishItemModel.find({
+      "_id":getObjectId(product_id)
+     }).exec()
      session.commitTransaction();
      session.endSession()
-     return `This action returns a #${id} menuItem`;
+     return data;
    }
    catch(err){
      session.abortTransaction();

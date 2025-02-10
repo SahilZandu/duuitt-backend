@@ -18,8 +18,6 @@ export class FoodOrderService {
          if(data.varient_id){
           data.varient_id=getObjectId(data.varient_id)
          }
-
-
     })
     try{
        

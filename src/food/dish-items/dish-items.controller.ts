@@ -88,9 +88,24 @@ export class DishItemsController {
 
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.menuItemsService.findOne(+id);
+  @Post('/get')
+  async findOne(@Body() body:any) {
+    if(!body.product_id ){
+      return {
+        statusCode:400,
+        status:"success",
+        data:null,
+        message:"Product id is required"
+    }
+
+    }
+    let data= await this.menuItemsService.findOne(body.dish_item_id);
+    return {
+      statusCode:200,
+      status:"success",
+      data:data,
+      message:"Product fetched successfully"
+  }
   }
 
   @Post('update')
