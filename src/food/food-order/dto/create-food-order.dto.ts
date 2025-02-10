@@ -11,18 +11,16 @@ export class CartItemDto {
   food_item_price: number;
 
 
-  @IsNotEmpty()
+  @IsOptional()
   varient_id: any; // MongoDB ObjectId as string
 
-  @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   varient_name: string;
 
-  @IsNumber()
-  @Min(0)
+  @IsOptional()
   varient_price: number;
 
-  @IsString()
+
   @IsOptional()
   add_on: string;
 
