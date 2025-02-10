@@ -28,8 +28,7 @@ export class CartItemDto {
   @Min(1)
   quantity: number;
 
-  @IsNumber()
-  @Min(0)
+  @IsOptional()
   add_on_amount: number;
 }
 

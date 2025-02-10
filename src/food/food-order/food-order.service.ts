@@ -102,18 +102,48 @@ export class FoodOrderService {
     try{
        await session.commitTransaction();
        session.endSession();
-      return await this.foodOrderModel.aggregate([
-        {$match:{"customer_id":getObjectId(customer_id)}},
+       const result = await this.foodOrderModel.aggregate([
         {
-          $lookup:{
-            "from":"dish_item",
-            "localField":"_id",
-            "foreignField":"food_item_id",
-            "as":"food_item"
-          }
+          $match: {
+            customer_id: getObjectId(customer_id),
+          },
+        },
+        {
+          $group: {
+            _id: "$restaurant_id", // Group by restaurant_id
+            orderCount: { $sum: 1 }, // Count the number of orders per restaurant
+            orders: { $push: "$$ROOT" }
+          },
+        },
+        {
+          $match: {
+            orderCount: { $gt: 1 },
+          },
+        },
+        {
+          $project: {
+            "orders":1,
+            restaurant_id: "$_id", // Rename _id to restaurant_id
+            orderCount: 1, // Show the count of orders
+            _id: 0, // Remove the _id field from the result
+          },
+        },
+      ]);
+      
+      return result;
+      
+       // return await this.foodOrderModel.aggregate([
+      //   {$match:{"customer_id":getObjectId(customer_id)}},
+      //   {
+      //     $lookup:{
+      //       "from":"dish_item",
+      //       "localField":"_id",
+      //       "foreignField":"food_item_id",
+      //       "as":"food_item"
+      //     }
 
-        }
-      ])
+      //   }
+      // ])
 
     }
     catch(err){

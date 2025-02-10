@@ -97,7 +97,6 @@ export class DishItemsController {
         data:null,
         message:"Product id is required"
     }
-
     }
     let data= await this.menuItemsService.findOne(body.dish_item_id);
     return {
@@ -149,8 +148,5 @@ export class DishItemsController {
     catch(err){
      return _500_error
     }
-    
   }
-
-
 }

@@ -38,16 +38,16 @@ export class FoodOrderController {
 
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    try{
-      return this.foodOrderService.findOne(+id);
-    }
-    catch(err){
-      return _500_error
-    }
+  // @Get(':id')
+  // findOne(@Param('id') id: string) {
+  //   try{
+  //     return this.foodOrderService.findOne(+id);
+  //   }
+  //   catch(err){
+  //     return _500_error
+  //   }
 
-  }
+  // }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateFoodOrderDto: UpdateFoodOrderDto) {
@@ -76,9 +76,9 @@ export class FoodOrderController {
     let data=await this.foodOrderService.RepeatOrderList(req.user.id)
      return {
       "statusCode":200,
-       status:"success",
-       data:data,
-       message:"Repeated order list"
+      "status":"success",
+      "data":data,
+      "message":"Repeated order list"
      }
   }
   catch(err){
