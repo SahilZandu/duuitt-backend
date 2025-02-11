@@ -35,6 +35,9 @@ export class DefaultRestaurantDto {
   @IsOptional()
   minimum_order_value: number=1;
 
+  @IsOptional()
+  banner: string=""
+
   @IsBoolean()
   @IsOptional()
   @Transform(({ value }) => value === 'true')
