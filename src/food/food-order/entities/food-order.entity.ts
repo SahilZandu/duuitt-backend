@@ -62,6 +62,9 @@ export class FoodOrder  extends Document{
       
         @Prop({type:mongoose.Schema.Types.ObjectId, required: true })
         restaurant_id:any;
+
+        @Prop({type:mongoose.Schema.Types.ObjectId, required: true })
+        cart_id:any;
       
         @Prop({type:String})
         otp: string;

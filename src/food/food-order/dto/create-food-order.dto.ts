@@ -37,6 +37,8 @@ export class CreateFoodOrderDto {
   @IsOptional()
   invoice_no: string;
 
+  @IsNotEmpty()
+  cart_id: any;
 
   @IsOptional()
   customer_id: any;
