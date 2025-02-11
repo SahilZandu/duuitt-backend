@@ -85,5 +85,21 @@ export class FoodOrderController {
    return _500_error
   }
  }
+ @Get('/recomended-items')
+async RecomendedOrder(@Req() req:any){
+    try{
+       let data =await  this.foodOrderService.RecomendedOrder();
+        return {
+           statusCode:200,
+           status:"success",
+           data:data,
+           message:"Recomended orders fetched"
+        }
+      }
+    catch(err){
+      return _500_error
+    }
+}
+
 
 }

@@ -5,11 +5,15 @@ import { _500_error, getObjectId } from 'src/common/utilities/500';
 import { FoodOrder } from './entities/food-order.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { CartSchema,Cart } from '../cart/entities/cart.entity';
+import { Cart } from '../cart/entities/cart.entity';
+import { DishCategory } from '../dish-category/entities/dish-category.entity';
+import { DishItem } from '../dish-items/entities/dish-item.entity';
 @Injectable()
 export class FoodOrderService {
   constructor(@InjectModel('FoodOrder') private readonly foodOrderModel:Model<FoodOrder>,
-    @InjectModel('Cart') private readonly cartModel :Model<Cart>
+    @InjectModel('Cart') private readonly cartModel :Model<Cart>,
+    @InjectModel('DishCategory') private readonly dishCategoryModel :Model<DishCategory>,
+    @InjectModel('DishItem') private readonly dishItemModel :Model<DishItem>
 ){}
   async create(createFoodOrderDto: CreateFoodOrderDto,customer_id) {
     const session=await this.foodOrderModel.db.startSession();
@@ -75,8 +79,9 @@ export class FoodOrderService {
     const session=await this.foodOrderModel.db.startSession();
     session.startTransaction();
     try{
-
        await session.commitTransaction();
+       session.endSession();
+       await session.abortTransaction();
        session.endSession();
     }
     catch(err){
@@ -175,5 +180,44 @@ export class FoodOrderService {
       session.endSession();
       throw new Error();
     }
+ }
+ async RecomendedOrder(){
+  const session=await this.foodOrderModel.db.startSession();
+  session.startTransaction();
+  try{
+     await session.commitTransaction();
+     session.endSession();
+     let data= await this.foodOrderModel.aggregate([
+      {
+        $unwind: "$cart_items" // Unwind the cart_items array
+    },
+    {
+      $group: {
+        _id: "$cart_items.food_item_id", // Group by food_item_id
+        count: { $sum: 1 } // Count occurrences of each food_item_id
+      }
+    },
+    {
+      $sort: { count: -1 } // Optional: Sort by count in descending order
+    },
+    {
+      $lookup: {
+        from: "dish-item", // Collection name for food items
+        localField: "_id", // _id here is cart_items.food_item_id
+        foreignField: "_id", // Matching with the food item's _id
+        as: "items"
+      }
+    }
+     ])
+
+     session.commitTransaction();
+     session.endSession();
+     return data
+  }
+  catch(err){
+    await session.abortTransaction();
+    session.endSession();
+    throw new Error();
+  }
  }
 }
