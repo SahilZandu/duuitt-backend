@@ -147,7 +147,7 @@ export class FoodOrderService {
         },
       ]);
       
-      return result;
+      return result?result[0]:null;
     }
     catch(err){
       await session.abortTransaction();
