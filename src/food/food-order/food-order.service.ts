@@ -132,9 +132,7 @@ export class FoodOrderService {
             "foreignField":"_id",
             "as":"food_item"
           }
-          
         },
-
         {
           $group: {
             _id: "$restaurant_id", // Group by restaurant_id
@@ -147,33 +145,9 @@ export class FoodOrderService {
             orderCount: { $gt: 1 },
           },
         },
-       
-        // {
-        //   $project: {
-        //     "orders":1,
-        //     food_item:1,
-        //     restaurant_id: "$_id", // Rename _id to restaurant_id
-        //     orderCount: 1, // Show the count of orders
-        //     _id: 0, // Remove the _id field from the result
-        //   },
-        // },
       ]);
       
       return result;
-      
-       // return await this.foodOrderModel.aggregate([
-      //   {$match:{"customer_id":getObjectId(customer_id)}},
-      //   {
-      //     $lookup:{
-      //       "from":"dish_item",
-      //       "localField":"_id",
-      //       "foreignField":"food_item_id",
-      //       "as":"food_item"
-      //     }
-
-      //   }
-      // ])
-
     }
     catch(err){
       await session.abortTransaction();
@@ -205,8 +179,11 @@ export class FoodOrderService {
         from: "dish-item", // Collection name for food items
         localField: "_id", // _id here is cart_items.food_item_id
         foreignField: "_id", // Matching with the food item's _id
-        as: "items"
+        as: "item"
       }
+    },
+    {
+       $unwind:"$item"
     }
      ])
 
