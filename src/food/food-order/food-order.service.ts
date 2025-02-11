@@ -127,17 +127,34 @@ export class FoodOrderService {
         },
         {
           $lookup:{
+            "from":"restaurants",
+            "localField":"restaurant_id",
+            "foreignField":"_id",
+            "as":"restaurant"
+          }
+        },
+        {
+          $unwind: {
+            path: "$restaurant", // Ensure it's unwound correctly to access its data
+            preserveNullAndEmptyArrays: true
+          }
+        },
+
+        {
+          $lookup:{
             "from":"dish-item",
             "localField":"cart_items.food_item_id",
             "foreignField":"_id",
             "as":"food_item"
           }
         },
+        
         {
           $group: {
             _id: "$restaurant_id", // Group by restaurant_id
             orderCount: { $sum: 1 }, // Count the number of orders per restaurant
-            orders: { $push: "$$ROOT" }
+            orders: { $push: "$$ROOT" },
+            
           },
         },
         {
@@ -145,6 +162,14 @@ export class FoodOrderService {
             orderCount: { $gt: 1 },
           },
         },
+        {
+          $project:{
+            "_id":1,
+            orderCount:1,
+            orders:1,
+            restaurant:1
+          }
+        }
       ]);
       
       return result?result[0]:null;
