@@ -251,7 +251,7 @@ export class VendorService {
         },{
           new:true
         })
-        vendorWithRestaurant(this.vendorModel,d._id.toString()) 
+        return await vendorWithRestaurant(this.vendorModel,d._id.toString()) 
         //return d;
       }
       else{
