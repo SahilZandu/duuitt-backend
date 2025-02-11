@@ -243,7 +243,7 @@ export class VendorService {
       },{new:true});
       if(d){
         this.restaurantModel.findOneAndUpdate({
-          "vendor_id":d._id.toString()
+          "vendor_id":d._id
         },{
           $set:{
             "name":vendorProfileDto.restaurant_name
@@ -251,7 +251,7 @@ export class VendorService {
         },{
           new:true
         })
-        return await vendorWithRestaurant(this.vendorModel,d._id.toString()) 
+        return await vendorWithRestaurant(this.vendorModel,d._id) 
         //return d;
       }
       else{
