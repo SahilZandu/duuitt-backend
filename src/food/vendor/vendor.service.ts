@@ -239,10 +239,20 @@ export class VendorService {
         date_of_birth:vendorProfileDto.date_of_birth,
         gender:vendorProfileDto.gender,
         is_active:vendorProfileDto.is_active,
-        restaurant_name:vendorProfileDto.restaurant_name
+        //restaurant_name:vendorProfileDto.restaurant_name
       },{new:true});
       if(d){
-        return d;
+        this.restaurantModel.findOneAndUpdate({
+          "vendor_id":d._id.toString()
+        },{
+          $set:{
+            "name":vendorProfileDto.restaurant_name
+          }
+        },{
+          new:true
+        })
+        vendorWithRestaurant(this.vendorModel,d._id.toString()) 
+        //return d;
       }
       else{
         return "ALREADY_EXIST"
@@ -268,7 +278,8 @@ export class VendorService {
       await res.save();
       
       return data1;
-    } 
+    }
+    
   }
   async updateStatus(body){
     return await this.vendorModel.findOneAndUpdate({
