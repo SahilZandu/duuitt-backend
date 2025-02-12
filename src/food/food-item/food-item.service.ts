@@ -117,84 +117,239 @@ updateDishItemDto.addon=JSON.parse(updateDishItemDto.addon)
    });
   }
  async foodItemsOfMenuGroupList(restaurant_id){
-   let data=await this.menuGroup.aggregate([
-      {
-        $match:{
-          "restaurant_id":getObjectId(restaurant_id)
-        }
-      },
+  //  let data=await this.menuGroup.aggregate([
+  //     {
+  //       $match:{
+  //         "restaurant_id":getObjectId(restaurant_id)
+  //       }
+  //     },
       
-      {
-          $lookup:{
-            "from":"menu-food-item",
-            "localField":"_id",
-            "foreignField":"category_id",
-            "as":"menu_food"
-          }
-      },
-      {
-        $unwind: {
-          path: "$menu_food",
-          preserveNullAndEmptyArrays: true // in case the array is empty
-        }
+  //     {
+  //         $lookup:{
+  //           "from":"menu-food-item",
+  //           "localField":"_id",
+  //           "foreignField":"category_id",
+  //           "as":"menu_food"
+  //         }
+  //     },
+  //     {
+  //       $unwind: {
+  //         path: "$menu_food",
+  //         preserveNullAndEmptyArrays: true // in case the array is empty
+  //       }
        
-      },
+  //     },
 
-      {
-        $lookup:{
-         "from":"dish-item",
-         "localField":"menu_food.dish_item_id" ,
-         "foreignField":"_id",
-         "as":"food_items"          
-        }
-      },
-      {
-        $unwind: {
-          path: "$food_items",
-          preserveNullAndEmptyArrays: true // in case the array is empty
-        }
+  //     {
+  //       $lookup:{
+  //        "from":"dish-item",
+  //        "localField":"menu_food.dish_item_id" ,
+  //        "foreignField":"_id",
+  //        "as":"food_items"          
+  //       }
+  //     },
+  //     {
+  //       $unwind: {
+  //         path: "$food_items",
+  //         preserveNullAndEmptyArrays: true // in case the array is empty
+  //       }
        
+  //     },
+  //     {
+  //       $project: {
+  //         name: 1, // The category name
+  //         "food_items": 1, // The array of food items associated with this category
+  //       },
+  //     },
+  //     {
+  //       $group: {
+  //         "_id": '$_id', // Group by category _id
+  //         "name": { $first: '$name' }, // Get the category name
+  //         "expandable": { $first: true },
+  //         "food_items": { $push: '$food_items' }, // Collect all the food items under each category
+  //       },
+  //     },
+  //     // {
+  //     //   $project: {
+  //     //     name: 1,
+  //     //     food_items: 1, // Clean the output structure to show the food items under each category
+  //     //   },
+  //     // },
+  //   ]);
+  let data = await this.menuGroup.aggregate([
+    {
+      $match: {
+        "restaurant_id": getObjectId(restaurant_id)
+      }
+    },
+    {
+      $lookup: {
+        "from": "menu-food-item",
+        "localField": "_id",
+        "foreignField": "category_id",
+        "as": "menu_food"
+      }
+    },
+    {
+      $unwind: {
+        path: "$menu_food",
+        preserveNullAndEmptyArrays: true // in case the array is empty
+      }
+    },
+    {
+      $lookup: {
+        "from": "dish-item",
+        "localField": "menu_food.dish_item_id",
+        "foreignField": "_id",
+        "as": "food_items"
+      }
+    },
+    {
+      $unwind: {
+        path: "$food_items",
+        preserveNullAndEmptyArrays: true // in case the array is empty
+      }
+    },
+    {
+      $addFields: {
+        "food_items.new_id": {
+          $map: {
+            input: { $range: [0, 10] }, // Create an array with 10 elements for a 10-character string
+            as: "i",
+            in: {
+              $substr: [
+                {
+                  $arrayElemAt: [
+                    ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+                     "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", 
+                     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], // Possible characters
+                    {
+                      $floor: { $multiply: [{ $rand: {} }, 62] } // Random number between 0-61 (for 62 possible characters)
+                    }
+                  ]
+                },
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      $addFields: {
+        "food_items.new_id": {
+          $reduce: {
+            input: "$food_items.new_id", // Array of random characters
+            initialValue: "",
+            in: { $concat: ["$$value", "$$this"] } // Concatenate all characters to form the final string
+          }
+        }
+      }
+    },
+    {
+      $project: {
+        name: 1, // The category name
+        "food_items": 1, // The array of food items with the new_id field added
+      },
+    },
+    {
+      $group: {
+        "_id": '$_id', // Group by category _id
+        "name": { $first: '$name' }, // Get the category name
+        "expandable": { $first: true },
+        "food_items": { $push: '$food_items' }, // Collect all the food items under each category
+      },
+    }
+  ]);
+  
+
+  
+    // let data2=  await this.dishItemModel.aggregate([
+    //     {
+    //       $match:{"restaurant_id":getObjectId(restaurant_id)}
+    //     },
+    //     {
+    //       $lookup:{
+    //         "from":"menu-food-item",
+    //         "localField":"_id",
+    //         "foreignField":"food_item_id",
+    //         "as":"other_food_items"
+    //       }
+    //     },
+    //     {
+    //       $match: {
+    //         "other_food_items": { $size: 0 }
+    //       }
+    //     },
+       
+    //   ])
+    let data2 = await this.dishItemModel.aggregate([
+      {
+        $match: {
+          "restaurant_id": getObjectId(restaurant_id)
+        }
       },
       {
-        $project: {
-          name: 1, // The category name
-          "food_items": 1, // The array of food items associated with this category
-        },
+        $lookup: {
+          "from": "menu-food-item",
+          "localField": "_id",
+          "foreignField": "food_item_id",
+          "as": "other_food_items"
+        }
       },
       {
-        $group: {
-          "_id": '$_id', // Group by category _id
-          "name": { $first: '$name' }, // Get the category name
-          "expandable": { $first: true },
-          "food_items": { $push: '$food_items' }, // Collect all the food items under each category
-        },
+        $match: {
+          "other_food_items": { $size: 0 } // Only those items with no associated food items
+        }
+      },
+      {
+        $addFields: {
+          "new_id": {
+            $map: {
+              input: { $range: [0, 10] }, // Create an array with 10 elements for a 10-character string
+              as: "i",
+              in: {
+                $substr: [
+                  {
+                    $arrayElemAt: [
+                      ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+                       "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", 
+                       "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], // Possible characters
+                      {
+                        $floor: { $multiply: [{ $rand: {} }, 62] } // Random number between 0-61 (for 62 possible characters)
+                      }
+                    ]
+                  },
+                  0,
+                  1
+                ]
+              }
+            }
+          }
+        }
+      },
+      {
+        $addFields: {
+          "new_id": {
+            $reduce: {
+              input: "$new_id", // Array of random characters
+              initialValue: "",
+              in: { $concat: ["$$value", "$$this"] } // Concatenate all characters to form the final string
+            }
+          }
+        }
       },
       // {
       //   $project: {
-      //     name: 1,
-      //     food_items: 1, // Clean the output structure to show the food items under each category
-      //   },
-      // },
+      //     new_id: 1, // Include the new_id field in the output
+      //     // Include other fields as needed, e.g., "name", "_id", etc.
+      //   }
+      // }
     ]);
-    let data2=  await this.dishItemModel.aggregate([
-        {
-          $match:{"restaurant_id":getObjectId(restaurant_id)}
-        },
-        {
-          $lookup:{
-            "from":"menu-food-item",
-            "localField":"_id",
-            "foreignField":"food_item_id",
-            "as":"other_food_items"
-          }
-        },
-        {
-          $match: {
-            "other_food_items": { $size: 0 }
-          }
-        },
-       
-      ])
+    
+    //console.log(data2); // The result now contains a random `new_id` in each `dish_item`
+    
       let obj={
         "_id":"123",
         "name":"other_food_items",
