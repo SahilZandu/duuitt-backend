@@ -118,8 +118,7 @@ export class FoodOrderService {
   const session=await this.foodOrderModel.db.startSession();
     session.startTransaction();
     try{
-       await session.commitTransaction();
-       session.endSession();
+       
        const result = await this.foodOrderModel.aggregate([
         {
           $match: {
@@ -145,6 +144,41 @@ export class FoodOrderService {
             path: "$restaurant", // Ensure it's unwound correctly to access its data
             preserveNullAndEmptyArrays: true
           }
+        },
+        {
+          $lookup:{
+            from:"customer-like-restaurant",
+            let: { "restaurant_id": "$restaurant._id", customer_id: getObjectId(customer_id) },
+            pipeline:[
+               {
+                 $match:{
+                   $expr:{
+                     $and: [
+                       { $eq: ["$customer_id", "$$customer_id"] }, // Match customer_id
+                       { $eq: ["$restaurant_id", "$$restaurant_id"] }
+                     ]
+                   }
+                 }              
+               }
+    
+            ],
+            as: "likedRestaurant"
+          }
+        }, 
+   
+         {
+           $addFields: {
+            "restaurant.likedRestaurant": {
+               $cond: {
+                 if: { $gt: [{ $size: "$likedRestaurant" }, 0] }, // If likedRestaurant array size > 0
+                 then: true, // If the customer has liked the restaurant
+                 else: false // Otherwise, false
+               }
+             }
+           }
+         },
+         {
+          $unset: "likedRestaurant" // Correct way to remove the array field
         },
 
         {
@@ -174,14 +208,17 @@ export class FoodOrderService {
             "_id":1,
             orderCount:1,
             orders:1,
-            restaurant:1
+            restaurant:1,
+            
           }
         }
       ]);
-      
+      await session.commitTransaction();
+       session.endSession();
       return result?result[0]:null;
     }
     catch(err){
+      console.log(err)
       await session.abortTransaction();
       session.endSession();
       throw new Error();
