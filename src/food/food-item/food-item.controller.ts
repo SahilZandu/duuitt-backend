@@ -98,8 +98,6 @@ export class FoodItemController {
      catch(err){
        return _500_error
      }
-
-
   }
   @Post('/get')
   async findOne(@Body() body:{restaurant_id:any,dish_item_id:any}) {
@@ -115,7 +113,6 @@ export class FoodItemController {
     catch(err){
      return _500_error
     }
-
   }
   @Post('/update')
   @UseInterceptors(
