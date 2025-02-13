@@ -253,6 +253,8 @@ export class FoodOrderService {
     },
     {
        $unwind:"$item"
+    },{
+      $addFields:{"item.quantity":1}
     }
      ])
 

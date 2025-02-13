@@ -233,7 +233,8 @@ updateDishItemDto.addon=JSON.parse(updateDishItemDto.addon)
               ]
             }
           }
-        }
+        },
+        
       }
     },
     {
@@ -244,9 +245,11 @@ updateDishItemDto.addon=JSON.parse(updateDishItemDto.addon)
             initialValue: "",
             in: { $concat: ["$$value", "$$this"] } // Concatenate all characters to form the final string
           }
-        }
+        },
+       
       }
     },
+    
     {
       $project: {
         name: 1, // The category name
