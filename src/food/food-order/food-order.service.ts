@@ -75,14 +75,21 @@ export class FoodOrderService {
 
   }
 
-  async  update(id: number, updateFoodOrderDto: UpdateFoodOrderDto) {
+  async  update(updateFoodOrderDto: UpdateFoodOrderDto) {
     const session=await this.foodOrderModel.db.startSession();
     session.startTransaction();
     try{
+ 
+       let data =await this.foodOrderModel.findOneAndUpdate({
+        "_id":getObjectId(updateFoodOrderDto.food_order_id)
+       },{
+        $set:{...updateFoodOrderDto}
+       },{
+        new:true
+       })
        await session.commitTransaction();
        session.endSession();
-       await session.abortTransaction();
-       session.endSession();
+       return data
     }
     catch(err){
       await session.abortTransaction();

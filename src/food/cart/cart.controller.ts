@@ -72,7 +72,6 @@ export class CartController {
 
 
   }
-
   @Post('/update')
   async update( @Body() updateCartDto: UpdateCartDto) {
     try{
@@ -98,7 +97,6 @@ export class CartController {
     }
 
   }
-
   @Post('/delete')
   async remove(@Body() body:any) {
     try{

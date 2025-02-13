@@ -49,12 +49,19 @@ export class FoodOrderController {
 
   // }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateFoodOrderDto: UpdateFoodOrderDto) {
+  @Post('/update')
+  async update(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
     try{
-      return this.foodOrderService.update(+id, updateFoodOrderDto);
+      let data=await  this.foodOrderService.update(updateFoodOrderDto);
+       return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Food order updated"
+       }
     }
     catch(err){
+      console.log(err);
       return _500_error
     }
 
@@ -100,6 +107,7 @@ async RecomendedOrder(@Req() req:any){
       return _500_error
     }
 }
+
 
 
 }

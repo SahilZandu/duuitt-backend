@@ -1,4 +1,4 @@
-import { IsArray, IsDateString, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CartItemDto {
@@ -43,7 +43,9 @@ export class CreateFoodOrderDto {
   @IsOptional()
   customer_id: any;
 
-  @IsEnum(['waiting_for_confirmation', 'cooking', 'packing_processing', 'ready_to_pickup', 'declined', 'completed'])
+  @IsIn(['waiting_for_confirmation', 'cooking', 'packing_processing', 'ready_to_pickup', 'declined', 'completed'], {
+    message: 'Order status must be one of the following: waiting_for_confirmation, cooking, packing_processing, ready_to_pickup, declined, completed',
+  })
   status: string;
 
   @IsOptional()

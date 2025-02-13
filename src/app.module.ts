@@ -43,6 +43,7 @@ import { CartModule } from './food/cart/cart.module';
 import { AddonModule } from './food/addon/addon.module';
 import { DishesModule } from './food/dishes/dishes.module';
 import { FoodOrderModule } from './food/food-order/food-order.module';
+import { CuisineModule } from './food/cuisine/cuisine.module';
 
 
 
@@ -106,7 +107,8 @@ import { FoodOrderModule } from './food/food-order/food-order.module';
     CartModule,
     AddonModule,
     DishesModule,
-    FoodOrderModule
+    FoodOrderModule,
+    CuisineModule
     
   
 
