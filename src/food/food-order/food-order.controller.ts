@@ -52,8 +52,33 @@ export class FoodOrderController {
     catch(err){
       return _500_error
     }
-
   }
+
+  @Post('/get-tracking-order')
+  async trackingOrder(@Body() body:any) {
+   if(!body.restaurant_id){
+    return {
+      statusCode:400,
+      status:"success",
+      data:null,
+      message:"Restaurant id is required"
+   }
+   }
+    try{
+      let data= await this.foodOrderService.getTrackingOrder(body.restaurant_id);
+      return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Order fetched succefully"
+      }
+    }
+    catch(err){
+      console.log(err);
+      return _500_error
+    }
+  }
+
 
   @Post('/update')
   async update(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
