@@ -84,7 +84,7 @@ export class FoodOrderService {
           { "restaurant_id": getObjectId(restaurant_id) },  // Convert restaurant_id to ObjectId
           { "status": { $nin: ['declined', 'completed'] } }  // Exclude 'declined' and 'completed' statuses
         ]
-      }).limit(10);
+      }).limit(10).sort({ "createdAt": -1 });
        await session.commitTransaction();
        session.endSession();
        return data
