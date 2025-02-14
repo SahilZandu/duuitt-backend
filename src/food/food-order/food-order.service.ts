@@ -59,13 +59,14 @@ export class FoodOrderService {
 
   }
 
-  async findOne(id: number) {
+  async findOne(food_item_id) {
     const session=await this.foodOrderModel.db.startSession();
     session.startTransaction();
     try{
-
+       let data= await this.foodOrderModel.findOne({"_id":getObjectId(food_item_id)}) 
        await session.commitTransaction();
        session.endSession();
+       return data
     }
     catch(err){
       await session.abortTransaction();

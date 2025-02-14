@@ -38,16 +38,22 @@ export class FoodOrderController {
 
   }
 
-  // @Get(':id')
-  // findOne(@Param('id') id: string) {
-  //   try{
-  //     return this.foodOrderService.findOne(+id);
-  //   }
-  //   catch(err){
-  //     return _500_error
-  //   }
+  @Post('/get')
+  async findOne(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
+    try{
+      let data= await this.foodOrderService.findOne(updateFoodOrderDto.food_order_id);
+      return {
+         statusCode:200,
+         status:"success",
+         data:data,
+         message:"Order fetched succefully"
+      }
+    }
+    catch(err){
+      return _500_error
+    }
 
-  // }
+  }
 
   @Post('/update')
   async update(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
