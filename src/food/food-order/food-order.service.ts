@@ -79,12 +79,25 @@ export class FoodOrderService {
     const session=await this.foodOrderModel.db.startSession();
     session.startTransaction();
     try{
-       let data= await this.foodOrderModel.find({
-        $and: [
-          { "customer_id": getObjectId(user_id) },  // Convert restaurant_id to ObjectId
-          { "status": { $nin: ['declined', 'completed'] } }  // Exclude 'declined' and 'completed' statuses
-        ]
-      }).limit(10).sort({ "createdAt": -1 });
+       let data= await this.foodOrderModel.aggregate([
+        {
+          $match:{
+           $and: [
+             { "customer_id": getObjectId(user_id) },  // Convert restaurant_id to ObjectId
+             { "status": { $nin: ['declined', 'completed'] } }  // Exclude 'declined' and 'completed' statuses
+           ]
+          }
+        },{
+            $lookup:{
+             "from":"restaurants",
+             "foreignField":"restaurant_id",
+             "localField":"_id",
+             "as":"restaurant"
+            }
+        }
+       ]
+      ).limit(10).sort({ "createdAt": -1 })
+
        await session.commitTransaction();
        session.endSession();
        return data
