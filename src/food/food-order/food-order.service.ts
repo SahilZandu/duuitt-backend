@@ -276,7 +276,7 @@ export class FoodOrderService {
     {
        $unwind:"$item"
     },{
-      $addFields:{"item.quantity":1}
+      $addFields:{"item.quantity":0}
     }
      ])
 
