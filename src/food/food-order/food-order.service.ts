@@ -97,8 +97,8 @@ export class FoodOrderService {
         },
         {
           $unwind:{
-            path: "restaurant",
-    preserveNullAndEmptyArrays: true
+            path: "$restaurant",
+            preserveNullAndEmptyArrays: true
           }
         }
        ]
