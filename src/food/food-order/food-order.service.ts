@@ -75,13 +75,13 @@ export class FoodOrderService {
     }
 
   }
-  async getTrackingOrder(restaurant_id) {
+  async getTrackingOrder(user_id) {
     const session=await this.foodOrderModel.db.startSession();
     session.startTransaction();
     try{
        let data= await this.foodOrderModel.find({
         $and: [
-          { "restaurant_id": getObjectId(restaurant_id) },  // Convert restaurant_id to ObjectId
+          { "customer_id": getObjectId(user_id) },  // Convert restaurant_id to ObjectId
           { "status": { $nin: ['declined', 'completed'] } }  // Exclude 'declined' and 'completed' statuses
         ]
       }).limit(10).sort({ "createdAt": -1 });
@@ -102,7 +102,6 @@ export class FoodOrderService {
     const session=await this.foodOrderModel.db.startSession();
     session.startTransaction();
     try{
- 
        let data =await this.foodOrderModel.findOneAndUpdate({
         "_id":getObjectId(updateFoodOrderDto.food_order_id)
        },{

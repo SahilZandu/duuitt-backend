@@ -54,18 +54,10 @@ export class FoodOrderController {
     }
   }
 
-  @Post('/get-tracking-order')
-  async trackingOrder(@Body() body:any) {
-   if(!body.restaurant_id){
-    return {
-      statusCode:400,
-      status:"success",
-      data:null,
-      message:"Restaurant id is required"
-   }
-   }
+  @Get('/get-tracking-order')
+  async trackingOrder(@Body() body:any,@Req() req:any) {
     try{
-      let data= await this.foodOrderService.getTrackingOrder(body.restaurant_id);
+      let data= await this.foodOrderService.getTrackingOrder(req.user.id);
       return {
          statusCode:200,
          status:"success",
@@ -106,7 +98,6 @@ export class FoodOrderController {
     catch(err){
       return _500_error
     }
-
   }
  @Get('/repeated-order-list')
  async RepeatOrder(@Body() body:any,@Req() req:any){
@@ -139,7 +130,4 @@ async RecomendedOrder(@Req() req:any){
       return _500_error
     }
 }
-
-
-
 }

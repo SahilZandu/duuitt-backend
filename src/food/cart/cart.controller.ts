@@ -11,8 +11,8 @@ export class CartController {
   @Post()
   async create(@Body() createCartDto: CreateCartDto, @Req() req:any) {
     try{
-       let data=await this.cartService.create(createCartDto,req.user.id);
-        switch(data){
+       let data:any=await this.cartService.create(createCartDto,req.user.id);
+        switch(data.key){
          case "CART_ALREADY_EXISTS":
           return {
             statusCode:400,
@@ -27,6 +27,14 @@ export class CartController {
             ststus:"success",
             message:"Cart is empty"
           }
+          case "EXPIRED_ITEMS":
+            return {
+              statusCode:400,
+              data:data,
+              ststus:"success",
+              message:"Cart is empty"
+            }
+
           default:
             return{
               statusCode:200,

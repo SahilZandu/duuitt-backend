@@ -5,27 +5,46 @@ import { InjectModel } from '@nestjs/mongoose';
 import {Cart} from "./entities/cart.entity"
 import { Model } from 'mongoose';
 import { getObjectId } from 'src/common/utilities/500';
+import { DishItem } from '../dish-items/entities/dish-item.entity';
 @Injectable()
 export class CartService {
-   constructor(@InjectModel('Cart') private readonly cartModel:Model<Cart> ){}
+   constructor(@InjectModel('Cart') private readonly cartModel:Model<Cart>,
+   @InjectModel('Cart') private readonly dishItemModel:Model<DishItem>
+  ){}
    async create(createCartDto: CreateCartDto,user_id) {
     createCartDto.restaurant_id=getObjectId(createCartDto.restaurant_id)
     createCartDto.user_id=getObjectId(createCartDto.user_id);
     const cart = await this.cartModel.findOne({ user_id: createCartDto.user_id, 
       restaurant_id: createCartDto.restaurant_id }).exec();
       if(cart){
-          return "CART_ALREADY_EXISTS";
+          return {"key":"CART_ALREADY_EXISTS"};
       }
     if (!createCartDto.cart_items || createCartDto.cart_items.length === 0) {
-      return "EMPTY_CART";
+      return {"key":"EMPTY_CART"};
     }
     let itemTotal=0
     createCartDto.cart_items.forEach((item,index) => {
-   itemTotal = itemTotal+(Number(item.food_item_price) + (item.varient_price ? Number(item.varient_price) : 0) +
+    itemTotal = itemTotal+(Number(item.food_item_price) + (item.varient_price ? Number(item.varient_price) : 0) +
     (item.add_on_amount ? Number(item.add_on_amount)  : 0)) * Number(item.quantity);
-    itemTotal=Number(itemTotal);
+      itemTotal=Number(itemTotal);
       createCartDto.cart_items[index].food_item_id=getObjectId(createCartDto.cart_items[index].food_item_id)
     });
+    let expired=[]
+     createCartDto.cart_items.forEach(async (item,index) => {
+      let data=await  this.dishItemModel.findOne({"_id":createCartDto.cart_items[index].food_item_id,
+        "in_strock":true
+      })
+      if(!data){
+        expired.push(createCartDto.cart_items[index].food_item_id);
+      }
+
+    })
+    if(expired && expired.length>0){
+        return {
+          "key":"EXPIRED_ITEMS",
+          "expired_items":expired
+        }
+    }
     createCartDto.sub_total = itemTotal;
     createCartDto.grand_total = itemTotal; 
   let data=new this.cartModel({...createCartDto});
