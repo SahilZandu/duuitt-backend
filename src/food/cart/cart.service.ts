@@ -24,8 +24,8 @@ export class CartService {
     }
     let itemTotal=0
     createCartDto.cart_items.forEach((item,index) => {
-    itemTotal = itemTotal+(Number(item.food_item_price) + (item.varient_price ? Number(item.varient_price) : 0) +
-    (item.add_on_amount ? Number(item.add_on_amount)  : 0)) * Number(item.quantity);
+    itemTotal = (itemTotal+(Number(item.food_item_price) + (item.varient_price ? Number(item.varient_price) : 0) +
+    (item.add_on_amount ? Number(item.add_on_amount)  : 0))) * Number(item.quantity);
       itemTotal=Number(itemTotal);
       createCartDto.cart_items[index].food_item_id=getObjectId(createCartDto.cart_items[index].food_item_id)
     });
@@ -109,8 +109,8 @@ export class CartService {
     }
       let itemTotal=0
       updateCartDto.cart_items.forEach((item,index) => {
-         itemTotal=itemTotal+ (Number(item.food_item_price) + (item.varient_price ? Number(item.varient_price):0) 
-                            + ((item.add_on_amount ? Number(item.add_on_amount)  : 0)) * Number(item.quantity));
+         itemTotal=(itemTotal+ (Number(item.food_item_price) + (item.varient_price ? Number(item.varient_price):0) 
+                            + ((item.add_on_amount ? Number(item.add_on_amount)  : 0)))) * Number(item.quantity);
          updateCartDto.cart_items[index].food_item_id=getObjectId(updateCartDto.cart_items[index].food_item_id)
       });
       itemTotal=Number(itemTotal);

@@ -6,14 +6,14 @@ import { FoodOrder } from './entities/food-order.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Cart } from '../cart/entities/cart.entity';
-import { DishCategory } from '../dish-category/entities/dish-category.entity';
-import { DishItem } from '../dish-items/entities/dish-item.entity';
+// import { DishCategory } from '../dish-category/entities/dish-category.entity';
+// import { DishItem } from '../dish-items/entities/dish-item.entity';
+import { Rider} from 'src/riders/entities/rider.schema';
 @Injectable()
 export class FoodOrderService {
   constructor(@InjectModel('FoodOrder') private readonly foodOrderModel:Model<FoodOrder>,
     @InjectModel('Cart') private readonly cartModel :Model<Cart>,
-    @InjectModel('DishCategory') private readonly dishCategoryModel :Model<DishCategory>,
-    @InjectModel('DishItem') private readonly dishItemModel :Model<DishItem>
+    @InjectModel('Rider') private readonly riderModel:Model<Rider>
 ){}
   async create(createFoodOrderDto: CreateFoodOrderDto,customer_id) {
     const session=await this.foodOrderModel.db.startSession();
