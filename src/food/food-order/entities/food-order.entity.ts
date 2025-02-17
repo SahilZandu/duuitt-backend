@@ -11,7 +11,7 @@ export class FoodOrder  extends Document{
       
         @Prop({
           required: true,
-          enum: ['waiting_for_confirmation', 'cooking', 'packing_processing', 'ready_to_pickup', 'declined', 'completed'],
+          enum: ['waiting_for_confirmation', 'cooking', 'packing_processing', 'ready_to_pickup','picked','declined', 'completed'],
         })
         status: string;
       

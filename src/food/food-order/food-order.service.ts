@@ -28,13 +28,11 @@ export class FoodOrderService {
          }
     })
     try{
-       
        await session.commitTransaction();
        session.endSession();
        let data=new  this.foodOrderModel({...createFoodOrderDto})
        let data2= await data.save();
-       this.cartModel.findOneAndDelete({"_id":createFoodOrderDto.cart_id})
-       
+       this.cartModel.findOneAndDelete({"_id":getObjectId(createFoodOrderDto.cart_id)})
       }
     catch(err){
       await session.abortTransaction();
@@ -42,7 +40,6 @@ export class FoodOrderService {
       throw new Error();
     }
   }
-
   async findAll() {
     const session=await this.foodOrderModel.db.startSession();
     session.startTransaction();
@@ -73,7 +70,6 @@ export class FoodOrderService {
       session.endSession();
       throw new Error();
     }
-
   }
   async getTrackingOrder(user_id) {
     const session=await this.foodOrderModel.db.startSession();
@@ -137,9 +133,7 @@ export class FoodOrderService {
       session.endSession();
       throw new Error();
     }
-
   }
-
   async  remove(id: number) {
     const session=await this.foodOrderModel.db.startSession();
     session.startTransaction();
