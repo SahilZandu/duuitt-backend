@@ -94,6 +94,12 @@ export class FoodOrderService {
              "localField":"restaurant_id",
              "as":"restaurant"
             }
+        },
+        {
+          $unwind:{
+            path: "restaurant",
+    preserveNullAndEmptyArrays: true
+          }
         }
        ]
       ).limit(10).sort({ "createdAt": -1 })
