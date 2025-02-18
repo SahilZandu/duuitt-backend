@@ -66,7 +66,7 @@ export class FoodOrderController {
       }
     }
     catch(err){
-      console.log(err);
+
       return _500_error
     }
   }
@@ -84,7 +84,7 @@ export class FoodOrderController {
        }
     }
     catch(err){
-      console.log(err);
+    
       return _500_error
     }
 
@@ -111,7 +111,7 @@ export class FoodOrderController {
      }
   }
   catch(err){
-    console.log(err)
+   
    return _500_error
   }
  }

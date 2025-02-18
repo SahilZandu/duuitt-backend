@@ -42,7 +42,7 @@ export class CreateCartDto {
   @IsNotEmpty()
   restaurant_id: any;
 
-  @IsNotEmpty()
+  @IsOptional()
   user_id: any;
   
   @IsOptional()

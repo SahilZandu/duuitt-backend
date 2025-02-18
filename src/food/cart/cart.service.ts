@@ -12,8 +12,9 @@ export class CartService {
    @InjectModel('Cart') private readonly dishItemModel:Model<DishItem>
   ){}
    async create(createCartDto: CreateCartDto,user_id) {
+    console.log(user_id);
     createCartDto.restaurant_id=getObjectId(createCartDto.restaurant_id)
-    createCartDto.user_id=getObjectId(createCartDto.user_id);
+    createCartDto.user_id=getObjectId(user_id);
     const cart = await this.cartModel.findOne({ user_id: createCartDto.user_id, 
       restaurant_id: createCartDto.restaurant_id }).exec();
       if(cart){
@@ -32,7 +33,7 @@ export class CartService {
     let expired=[]
      createCartDto.cart_items.forEach(async (item,index) => {
       let data=await  this.dishItemModel.findOne({"_id":createCartDto.cart_items[index].food_item_id,
-        "in_strock":true
+        "in_strock":true,"status":true
       })
       if(!data){
         expired.push(createCartDto.cart_items[index].food_item_id);
@@ -56,7 +57,13 @@ export class CartService {
   }
 
   async findOne(user_id) {
+
      let data= await this.cartModel.aggregate([
+      {
+        $match:{
+          "user_id":getObjectId(user_id)
+        }
+      },
       {
         $lookup:{
           "from":"dish-item",
@@ -82,6 +89,7 @@ export class CartService {
     
 
      ])
+     console.log(data)
      if(data && data[0]){
       let food=data[0].food_item;
       data[0].food_item=[];

@@ -32,7 +32,7 @@ export class CartController {
               statusCode:400,
               data:data,
               ststus:"success",
-              message:"Cart is empty"
+              message:"Cart item is unavailable"
             }
 
           default:
@@ -75,7 +75,7 @@ export class CartController {
         }
       }
      catch(err){
-      console.log(err);
+  
        return _500_error
      }
 

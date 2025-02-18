@@ -32,7 +32,8 @@ export class FoodOrderService {
        session.endSession();
        let data=new  this.foodOrderModel({...createFoodOrderDto})
        let data2= await data.save();
-       this.cartModel.findOneAndDelete({"_id":getObjectId(createFoodOrderDto.cart_id)})
+       await this.cartModel.findOneAndDelete({"_id":getObjectId(createFoodOrderDto.cart_id)})
+       return data2
       }
     catch(err){
       await session.abortTransaction();
@@ -105,10 +106,10 @@ export class FoodOrderService {
        return data
     }
     catch(err){
-      console.log(err);
+     
       await session.abortTransaction();
       session.endSession();
-      //throw new Error();
+      throw new Error();
     }
 
   }
@@ -253,7 +254,7 @@ export class FoodOrderService {
       return result?result[0]:null;
     }
     catch(err){
-      console.log(err)
+     
       await session.abortTransaction();
       session.endSession();
       throw new Error();
