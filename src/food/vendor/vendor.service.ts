@@ -11,16 +11,20 @@ import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&
 import { DefaultRestaurantDto } from '../restaurant/dto/default-restaurant.dto';
 import { instanceToPlain } from 'class-transformer';
 import {getObjectId, transformSpecifiedTimings,vendorWithRestaurant} from "src/common/utilities/500"
+import { MenuGroup } from '../menu-group/entities/menu-group.entity';
 
 @Injectable()
 export class VendorService {
   constructor(
     @InjectModel(Vendor.name)
     private readonly vendorModel: Model<Vendor>,
+    @InjectModel(MenuGroup.name)
+    private readonly menuGroupModel: Model<MenuGroup>,
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     @InjectModel(Restaurant.name)
     private readonly restaurantModel:Model<Restaurant>,
+
 
   ) { }
   async create(createVendorDto: CreateVendorDto) {
@@ -274,9 +278,12 @@ export class VendorService {
       let plain =instanceToPlain(restaurant)
       plain.name=vendorProfileDto.restaurant_name;
       plain.vendor_id=new mongoose.Types.ObjectId(data1._id.toString())
-      let res= new this.restaurantModel(plain); 
-      await res.save();
-      
+      let res:any= new this.restaurantModel(plain); 
+      res=await res.save();
+      let mg:any=new this.menuGroupModel({"name":"complete_your_meal",
+      "restaurant_id":getObjectId(res._id.toString()),
+      "status":true});
+      await mg.save()
       return data1;
     }
     
