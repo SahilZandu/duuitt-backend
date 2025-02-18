@@ -108,7 +108,8 @@ export class MenuGroupService {
   async remove(body) {
     return await this.menuGroupModel.deleteOne({
       "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
-      "_id":new mongoose.Types.ObjectId(body.category_id)
+      "_id":new mongoose.Types.ObjectId(body.category_id),
+      "name":{$neq:"complete_your_meal"}
     }).exec()
   }
   async updateStatus(body){
