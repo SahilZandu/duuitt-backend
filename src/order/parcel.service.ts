@@ -1,15 +1,15 @@
-import { Injectable ,Inject} from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Order } from './schema/order.schema';
-import {Customer} from "src/customer/schemas/customer.schema"
-import {Rider} from "src/riders/entities/rider.schema"
+import { Customer } from 'src/customer/schemas/customer.schema';
+import { Rider } from 'src/riders/entities/rider.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
-import {getDistance} from "src/common/utilities/locationService"
+import { getDistance } from 'src/common/utilities/locationService';
 import { _500_error } from 'src/common/utilities/500';
 import { RidersService } from 'src/riders/riders.service';
-import {RiderAvailableDto} from "src/riders/dto/rider-availability.dto"
-import {generateNumericOtp} from "src/common/utilities/generateOtp"
+import { RiderAvailableDto } from 'src/riders/dto/rider-availability.dto';
+import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { CommonService } from './common.service';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
 const { v4: uuidv4 } = require('uuid');
@@ -20,733 +20,840 @@ export class ParcelService {
   constructor(
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
-    @InjectModel('Order') private readonly Order:Model<Order>,
-    @InjectModel('Customer') private readonly customerModel:Model<Customer>,
-    @InjectModel('Rider') private readonly riderModel:Model<Rider>,
-    private readonly riderService:RidersService,
-    private readonly  commonService:CommonService,
-    private readonly location:LocationGateway
+    @InjectModel('Order') private readonly Order: Model<Order>,
+    @InjectModel('Customer') private readonly customerModel: Model<Customer>,
+    @InjectModel('Rider') private readonly riderModel: Model<Rider>,
+    private readonly riderService: RidersService,
+    private readonly commonService: CommonService,
+    private readonly location: LocationGateway,
   ) {}
   async create(createParcelDto: any, request: any) {
+    let sender_address = createParcelDto.sender_address.geo_location;
+    let receiver_address = createParcelDto.receiver_address.geo_location;
 
-      let sender_address= createParcelDto.sender_address.geo_location;
-      let receiver_address=createParcelDto.receiver_address.geo_location;
-      
-      // let pendingOrder=this.Order.findOne({"customer_id":request.user.id,"status":'pending'})
-      //  if(pendingOrder){
-      //     return "PENDING_ORDER";
-      //  }
-      let distance =await this.getRemainingDistence(sender_address.lat,sender_address.lng,receiver_address.lat,receiver_address.lng);
-        distance=distance/1000;
-      let detail=createParcelDto.billing_detail;
-      let amount=detail.delivery_fee*distance +detail.platform_fee-detail.discount;
-       amount=amount+((amount)*18)/100;
-         createParcelDto.total_amount=Math.round(amount);
-         createParcelDto.distance=distance;
-         const uuid = uuidv4();
-         let hash=crypto.createHash('sha256').update(uuid).digest('hex').substring(0, 16)
-         createParcelDto.order_id= "ORD-"+hash//"ORD-"+nanoid(10);
-        let data:any=await  new this.Order({...createParcelDto,"customer_id":new mongoose.Types.ObjectId(request.user.id)}).save()
-       let parcel=await this.Order.aggregate([
-          {
-            $match:{"_id":new mongoose.Types.ObjectId(data._id)}
-          },
-          {
-            $lookup:{
-              "from":"customers",
-              "localField":"customer_id",
-              "foreignField":"_id",
-              "as":"customer"
-            }
-          },
-          {
-            $unwind: {
-                path: "$customer",
-                preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
-            }
+    // let pendingOrder=this.Order.findOne({"customer_id":request.user.id,"status":'pending'})
+    //  if(pendingOrder){
+    //     return "PENDING_ORDER";
+    //  }
+    let distance = await this.getRemainingDistence(
+      sender_address.lat,
+      sender_address.lng,
+      receiver_address.lat,
+      receiver_address.lng,
+    );
+    distance = distance / 1000;
+    let detail = createParcelDto.billing_detail;
+    let amount =
+      detail.delivery_fee * distance + detail.platform_fee - detail.discount;
+    amount = amount + (amount * 18) / 100;
+    createParcelDto.total_amount = Math.round(amount);
+    createParcelDto.distance = distance;
+    const uuid = uuidv4();
+    let hash = crypto
+      .createHash('sha256')
+      .update(uuid)
+      .digest('hex')
+      .substring(0, 16);
+    createParcelDto.order_id = 'ORD-' + hash; //"ORD-"+nanoid(10);
+    let data: any = await new this.Order({
+      ...createParcelDto,
+      customer_id: new mongoose.Types.ObjectId(request.user.id),
+    }).save();
+    let parcel = await this.Order.aggregate([
+      {
+        $match: { _id: new mongoose.Types.ObjectId(data._id) },
+      },
+      {
+        $lookup: {
+          from: 'customers',
+          localField: 'customer_id',
+          foreignField: '_id',
+          as: 'customer',
         },
-        {
-          $project:{
-            "_id":1,
-            customer_id:1,
-            rider_id:1,
-            sender_address:1,
-            receiver_address:1,
-            billing_detail:1,
-            weight:1,
-            type:1,
-            order_type:1,
-            status:1,
-            total_amount:1,
-            distance:1,
-            order_id:1,
-            payment_mode:1,
-            secure:1,
-            customer: {
-              _id: "$customer._id",   
-              name: "$customer.name",
-              email:"$customer.email",
-              phone:"$customer.phone",
-              current_location:"$customer.current_location",
-              profile_pic:"$customer.profile_pic"  
-          }
-          }
-        }
-        ])
-        return  parcel?parcel[0]:data;
-    
+      },
+      {
+        $unwind: {
+          path: '$customer',
+          preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          customer_id: 1,
+          rider_id: 1,
+          sender_address: 1,
+          receiver_address: 1,
+          billing_detail: 1,
+          weight: 1,
+          type: 1,
+          order_type: 1,
+          status: 1,
+          total_amount: 1,
+          distance: 1,
+          order_id: 1,
+          payment_mode: 1,
+          secure: 1,
+          customer: {
+            _id: '$customer._id',
+            name: '$customer.name',
+            email: '$customer.email',
+            phone: '$customer.phone',
+            current_location: '$customer.current_location',
+            profile_pic: '$customer.profile_pic',
+          },
+        },
+      },
+    ]);
+    return parcel ? parcel[0] : data;
   }
 
   findAll() {
     return `This action returns all parcel`;
   }
 
-  async findOne(id: string,customer_id) {
-    return await this.Order.findById({"_id":new mongoose.Types.ObjectId(id),"id":customer_id})
+  async findOne(id: string, customer_id) {
+    return await this.Order.findById({
+      _id: new mongoose.Types.ObjectId(id),
+      id: customer_id,
+    });
   }
 
-  async update(id,data,customer_id) {
-    let otp1=1234//generateNumericOtp(4);
-    let otp2=1234//generateNumericOtp(4);
-      return  await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(id),
-       "customer_id":new mongoose.Types.ObjectId(customer_id)},
-       {
-        $set:{"status":"find-rider","payment_mode":data.payment_mode,"parcel_otp":{sender_otp:otp1,receiver_otp:otp2}}
-       },{
-        new:true
-       }
-      )
+  async update(id, data, customer_id) {
+    let otp1 = 1234; //generateNumericOtp(4);
+    let otp2 = 1234; //generateNumericOtp(4);
+    return await this.Order.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(id),
+        customer_id: new mongoose.Types.ObjectId(customer_id),
+      },
+      {
+        $set: {
+          status: 'find-rider',
+          payment_mode: data.payment_mode,
+          parcel_otp: { sender_otp: otp1, receiver_otp: otp2 },
+        },
+      },
+      {
+        new: true,
+      },
+    );
   }
 
   remove(id: number) {
     return `This action removes a #${id} parcel`;
   }
-  async detail(id,request){
-    return await this.Order.aggregate([{$match: 
-      { _id:new mongoose.Types.ObjectId(id),customer_id:new mongoose.Types.ObjectId(request.user.id)}},
+  async detail(id, request) {
+    return await this.Order.aggregate([
       {
-        $lookup:{"from":"parcelorders","localField":'_id',"foreignField":'parcel_id',"as":'relatedOrders'}
-      }]).exec();
-     
-  }
-  async ParcelsOfUser(id,type,order_type,limit: number = 10){
-
-    let match: { [key: string]: any } = {
-     };
-    if(type=='customer'){
-      if(order_type!='all'){
-        match.customer_id= new mongoose.Types.ObjectId(id) 
-        match.order_type=order_type
-      }
-      else{
-        match.customer_id= new mongoose.Types.ObjectId(id)
-      }
-
-      return await   this.Order.aggregate([
-        {$match:match},
-        {$lookup:{
-          "from":"riders",
-          "localField":"rider_id",
-          "foreignField":"_id",
-          "as":"rider"
-        }},
-        {
-          $project: {
-            _id: 1,
-            rider_id: 1,
-            weight: 1,
-            customer_id: 1,
-            sender_address: 1, // Assuming you want to keep the Object
-            receiver_address: 1, // Assuming you want to keep the Object
-            billing_detail: 1, // Assuming you want to keep the Object
-            status: 1,
-            total_amount: 1,
-            distance: 1,
-            rating_to_rider: 1,
-            rating_review: 1,
-            payment_mode:1,
-            order_type: 1,
-            createdAt: 1,
-            rider: { $arrayElemAt: ["$rider", 0] },
-            tracking_id:1,
-            order_id:1,
-        }
+        $match: {
+          _id: new mongoose.Types.ObjectId(id),
+          customer_id: new mongoose.Types.ObjectId(request.user.id),
         },
-                {
-          $project: {
-            _id: 1,
-            rider_id: 1,
-            weight: 1,
-            customer_id: 1,
-            sender_address: 1, // Assuming you want to keep the Object
-            receiver_address: 1, // Assuming you want to keep the Object
-            billing_detail: 1, // Assuming you want to keep the Object
-            status: 1,
-            total_amount: 1,
-            distance: 1,
-            rating_to_rider: 1,
-            rating_review: 1,
-            payment_mode:1,
-            order_type: 1,
-            createdAt: 1,
-            rider: { 
-              "first_name":"$rider.first_name",
-              "last_name":"$rider.last_name",
-              "email":"$rider.email",
-              "phone":"$rider.phone",
-              "profile_pic":"$rider.profile_pic",
-              "gender":"$rider.gender"
-
-             },
-            tracking_id:1,
-            order_id:1,
-        }
-        },
-        {
-          $limit:limit
-        }
-      ])
-    }
-    else{
-      if(order_type!='all'){
-        match.rider_id= new mongoose.Types.ObjectId(id) 
-        match.order_type=order_type
-        console.log(match)
-      }
-      else{
-        match.rider_id= new mongoose.Types.ObjectId(id)
-      }
-      return await  this.Order.aggregate([
-        { $match: match},
-        {
-            $lookup: {
-                from: "customers",
-                localField: "customer_id",
-                foreignField: "_id",
-                as: "customer"
-            }
-        },
-        {
-            $project: {
-                _id: 1,
-                rider_id: 1,
-                weight: 1,
-                customer_id: 1,
-                sender_address: 1, // Assuming you want to keep the Object
-                receiver_address: 1, // Assuming you want to keep the Object
-                billing_detail: 1, // Assuming you want to keep the Object
-                status: 1,
-                total_amount: 1,
-                distance: 1,
-                rating_to_rider: 1,
-                rating_review: 1,
-                payment_mode:1,
-                order_type: 1,
-                createdAt:1,
-                tracking_id:1,
-                order_id:1,
-                customer: { $arrayElemAt: ["$customer", 0] } // Get the first customer object directly
-            }
-        },
-        {
-            $project: {
-                _id: 1,
-                rider_id: 1,
-                weight: 1,
-                customer_id: 1,
-                sender_address: 1,
-                receiver_address: 1,
-                billing_detail: 1,
-                status: 1,
-                total_amount: 1,
-                distance: 1,
-                rating_to_rider: 1,
-                rating_review: 1,
-                payment_mode:1,
-                order_type: 1,
-                createdAt:1,
-                customer: {
-                    _id: "$customer._id",
-                    email: "$customer.email",
-                    isDeleted: "$customer.isDeleted",
-                    gender: "$customer.gender",
-                    name: "$customer.name",
-                    profile_pic: "$customer.profile_pic",
-                    phone: "$customer.phone"
-                }
-            }
-        },
-        { $limit: limit }
-    ]);
-    
-    }
-     
-  }
- /*****Rider accepted the order **** */ 
-  async riderAcceptOrder(riderAcceptOrderDto,rider){
-   let rinfo=await this.riderService.getLoggedInRiderInfo(rider.id)
-   if(rinfo.availability_status!='available' || rinfo.is_online==false){
-    return "UNAVAILABLE";
-   }
-
-   let u= await this.Order.findOneAndUpdate(
-    {"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-       "status":"find-rider"
-    },{
-      $set:{"rider_id":new mongoose.Types.ObjectId(rider.id),
-            "status":'accepted',
-           }
-     },
-    {
-      new:true
-    });
-    if(!u){
-       return 'ALREADY_ACCEPTED'
-    }
-    this.location.server.emit('remove-tracking-id', {"user_id":u.rider_id,
-    order_id:u._id
-    });
-    let riderAvailableDto=new RiderAvailableDto();
-    riderAvailableDto.availability_status='occupied'
-    let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,rider.id);
-    let data= await this.Order.aggregate([
-      {$match:{"_id":new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-      }},{
-        $lookup:{
-          "from":"riders",
-          "localField":"rider_id",
-          "foreignField":"_id",
-          "as":"rider"
-        }
       },
       {
-        $lookup:{
-          "from":"customers",
-          "localField":"customer_id",
-          "foreignField":"_id",
-          "as":"customer"
-        }
+        $lookup: {
+          from: 'parcelorders',
+          localField: '_id',
+          foreignField: 'parcel_id',
+          as: 'relatedOrders',
+        },
+      },
+    ]).exec();
+  }
+  async ParcelsOfUser(id, type, order_type, limit: number = 10) {
+    let match: { [key: string]: any } = {};
+    if (type == 'customer') {
+      if (order_type != 'all') {
+        match.customer_id = new mongoose.Types.ObjectId(id);
+        match.order_type = order_type;
+      } else {
+        match.customer_id = new mongoose.Types.ObjectId(id);
+      }
+
+      return await this.Order.aggregate([
+        { $match: match },
+        {
+          $lookup: {
+            from: 'riders',
+            localField: 'rider_id',
+            foreignField: '_id',
+            as: 'rider',
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            rider_id: 1,
+            weight: 1,
+            customer_id: 1,
+            sender_address: 1, // Assuming you want to keep the Object
+            receiver_address: 1, // Assuming you want to keep the Object
+            billing_detail: 1, // Assuming you want to keep the Object
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            rating_to_rider: 1,
+            rating_review: 1,
+            payment_mode: 1,
+            order_type: 1,
+            createdAt: 1,
+            rider: { $arrayElemAt: ['$rider', 0] },
+            tracking_id: 1,
+            order_id: 1,
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            rider_id: 1,
+            weight: 1,
+            customer_id: 1,
+            sender_address: 1, // Assuming you want to keep the Object
+            receiver_address: 1, // Assuming you want to keep the Object
+            billing_detail: 1, // Assuming you want to keep the Object
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            rating_to_rider: 1,
+            rating_review: 1,
+            payment_mode: 1,
+            order_type: 1,
+            createdAt: 1,
+            rider: {
+              first_name: '$rider.first_name',
+              last_name: '$rider.last_name',
+              email: '$rider.email',
+              phone: '$rider.phone',
+              profile_pic: '$rider.profile_pic',
+              gender: '$rider.gender',
+            },
+            tracking_id: 1,
+            order_id: 1,
+          },
+        },
+        {
+          $limit: limit,
+        },
+      ]);
+    } else {
+      if (order_type != 'all') {
+        match.rider_id = new mongoose.Types.ObjectId(id);
+        match.order_type = order_type;
+        console.log(match);
+      } else {
+        match.rider_id = new mongoose.Types.ObjectId(id);
+      }
+      return await this.Order.aggregate([
+        { $match: match },
+        {
+          $lookup: {
+            from: 'customers',
+            localField: 'customer_id',
+            foreignField: '_id',
+            as: 'customer',
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            rider_id: 1,
+            weight: 1,
+            customer_id: 1,
+            sender_address: 1, // Assuming you want to keep the Object
+            receiver_address: 1, // Assuming you want to keep the Object
+            billing_detail: 1, // Assuming you want to keep the Object
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            rating_to_rider: 1,
+            rating_review: 1,
+            payment_mode: 1,
+            order_type: 1,
+            createdAt: 1,
+            tracking_id: 1,
+            order_id: 1,
+            customer: { $arrayElemAt: ['$customer', 0] }, // Get the first customer object directly
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            rider_id: 1,
+            weight: 1,
+            customer_id: 1,
+            sender_address: 1,
+            receiver_address: 1,
+            billing_detail: 1,
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            rating_to_rider: 1,
+            rating_review: 1,
+            payment_mode: 1,
+            order_type: 1,
+            createdAt: 1,
+            customer: {
+              _id: '$customer._id',
+              email: '$customer.email',
+              isDeleted: '$customer.isDeleted',
+              gender: '$customer.gender',
+              name: '$customer.name',
+              profile_pic: '$customer.profile_pic',
+              phone: '$customer.phone',
+            },
+          },
+        },
+        { $limit: limit },
+      ]);
+    }
+  }
+  /*****Rider accepted the order **** */
+  async riderAcceptOrder(riderAcceptOrderDto, rider) {
+    let rinfo = await this.riderService.getLoggedInRiderInfo(rider.id);
+    if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
+      return 'UNAVAILABLE';
+    }
+
+    let u = await this.Order.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+        status: 'find-rider',
+      },
+      {
+        $set: {
+          rider_id: new mongoose.Types.ObjectId(rider.id),
+          status: 'accepted',
+        },
+      },
+      {
+        new: true,
+      },
+    );
+    if (!u) {
+      return 'ALREADY_ACCEPTED';
+    }
+    this.location.server.emit('remove-tracking-id', {
+      user_id: u.rider_id,
+      order_id: u._id,
+    });
+    let riderAvailableDto = new RiderAvailableDto();
+    riderAvailableDto.availability_status = 'occupied';
+    let rider_data = await this.riderService.updateRiderAvailability(
+      riderAvailableDto,
+      rider.id,
+    );
+    let data = await this.Order.aggregate([
+      {
+        $match: {
+          _id: new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+        },
+      },
+      {
+        $lookup: {
+          from: 'riders',
+          localField: 'rider_id',
+          foreignField: '_id',
+          as: 'rider',
+        },
+      },
+      {
+        $lookup: {
+          from: 'customers',
+          localField: 'customer_id',
+          foreignField: '_id',
+          as: 'customer',
+        },
       },
       {
         $unwind: {
-            path: "$rider",
-            preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
-        }
-    },
-    {
-      $unwind: {
-          path: "$customer",
-          preserveNullAndEmptyArrays: true // Optional: keep parcels with no matching riders
-      }
-  },
-    {
-      $project:{
-        "_id":1,
-        customer_id:1,
-        rider_id:1,
-        sender_address:1,
-        receiver_address:1,
-        billing_detail:1,
-        weight:1,
-        type:1,
-        order_type:1,
-        payment_mode:1,
-        status:1,
-        total_amount:1,
-        distance:1,
-        parcel_otp:1,
-        secure:1,
-        rider: {
-          _id: "$rider._id",   
-          name: "$rider.name",
-          email:"$rider.email",
-          phone:"$rider.phone",
-          availability_status:"$rider.availability_status",
-          profile_pic:"$rider.profile_pic",
-          geo_location:"$rider.current_location",
-          vehicle_info:"$rider.vehicle_info" 
+          path: '$rider',
+          preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
+        },
       },
-      customer: {
-        _id: "$customer._id",   
-        name: "$customer.name",
-        email:"$customer.email",
-        phone:"$customer.phone",
-        profile_pic:"$customer.profile_pic",
-        geo_location:"$customer.current_location"  
-    }
-      }
-    }
+      {
+        $unwind: {
+          path: '$customer',
+          preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          customer_id: 1,
+          rider_id: 1,
+          sender_address: 1,
+          receiver_address: 1,
+          billing_detail: 1,
+          weight: 1,
+          type: 1,
+          order_type: 1,
+          payment_mode: 1,
+          status: 1,
+          total_amount: 1,
+          distance: 1,
+          parcel_otp: 1,
+          secure: 1,
+          rider: {
+            _id: '$rider._id',
+            name: '$rider.name',
+            email: '$rider.email',
+            phone: '$rider.phone',
+            availability_status: '$rider.availability_status',
+            profile_pic: '$rider.profile_pic',
+            geo_location: '$rider.current_location',
+            vehicle_info: '$rider.vehicle_info',
+          },
+          customer: {
+            _id: '$customer._id',
+            name: '$customer.name',
+            email: '$customer.email',
+            phone: '$customer.phone',
+            profile_pic: '$customer.profile_pic',
+            geo_location: '$customer.current_location',
+          },
+        },
+      },
     ]);
-    let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data[0].customer_id)})
+    let data2 = await this.customerModel.findOne({
+      _id: new mongoose.Types.ObjectId(data[0].customer_id),
+    });
     // console.log({...data[0],route:"searchingRide"})
-    
-    let ndata=data[0];
-    ndata.route="searchingRide"
+
+    let ndata = data[0];
+    ndata.route = 'searchingRide';
     var message = {
       notification: {
         title: 'Order accepted',
-        body: "Your order is accepted",
+        body: 'Your order is accepted',
       },
-      data:{"notification_data":JSON.stringify(ndata),route:"searchingRide"},
-      token:data2.fcm_token,
-      'android' : {
-        'priority' : 'high',
+      data: {
+        notification_data: JSON.stringify(ndata),
+        route: 'searchingRide',
       },
-    'apns' : { 
-        'headers' : {
-            'apns-priority' : '10',
+      token: data2.fcm_token,
+      android: {
+        priority: 'high',
+      },
+      apns: {
+        headers: {
+          'apns-priority': '10',
         },
-        'payload' : {
-            'aps' : {
-                'alert' : {
-                    'title' : 'Order accepted',
-                    'body' : 'Your order is accepted',
-                },
-                'content-available' : 1, 
-              },
+        payload: {
+          aps: {
+            alert: {
+              title: 'Order accepted',
+              body: 'Your order is accepted',
             },
-    }
+            'content-available': 1,
+          },
+        },
+      },
     };
-//     console.log(message)
+    //     console.log(message)
     await this.firebaseCustomer.messaging().send(message);
-    return data?data[0]:u
+    return data ? data[0] : u;
   }
   /*****Update Order Status by Rider and Customer********** */
-  async UpdateOrderStatus(updateParcelOrderDto,user){
-    if(updateParcelOrderDto.status=='rejected'){
-      let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),},
-      {$addToSet: { "rejected_by_riders": user.id }},{new:true})
-      this.location.server.emit('remove-tracking-id', {"user_id":data.rider_id,
-       order_id:data._id
+  async UpdateOrderStatus(updateParcelOrderDto, user) {
+    if (updateParcelOrderDto.status == 'rejected') {
+      let data = await this.Order.findOneAndUpdate(
+        { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },
+        { $addToSet: { rejected_by_riders: user.id } },
+        { new: true },
+      );
+      this.location.server.emit('remove-tracking-id', {
+        user_id: data.rider_id,
+        order_id: data._id,
       });
-      let riderAvailableDto=new RiderAvailableDto();
-      riderAvailableDto.availability_status='available'
-     let rider= await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
-      return rider
-      }
-      if(user.user_type=='customer' && updateParcelOrderDto.status=='pending'){
-        let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-        status:{$in:["find-rider"]}  
+      let riderAvailableDto = new RiderAvailableDto();
+      riderAvailableDto.availability_status = 'available';
+      let rider = await this.riderService.updateRiderAvailability(
+        riderAvailableDto,
+        user.id,
+      );
+      return rider;
+    }
+    if (
+      user.user_type == 'customer' &&
+      updateParcelOrderDto.status == 'pending'
+    ) {
+      let data = await this.Order.findOneAndUpdate(
+        {
+          _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+          status: { $in: ['find-rider'] },
         },
-        {"status":"pending"},{new:true})
-        return data
-      }
-      if(user.user_type=='customer' && updateParcelOrderDto.status=='deleted'){
-        let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-        status:{$in:["pending","find-rider"]}  
+        { status: 'pending' },
+        { new: true },
+      );
+      return data;
+    }
+    if (
+      user.user_type == 'customer' &&
+      updateParcelOrderDto.status == 'deleted'
+    ) {
+      let data = await this.Order.findOneAndUpdate(
+        {
+          _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+          status: { $in: ['pending', 'find-rider'] },
         },
-        {"status":"deleted"},{new:true})
-        return data
-      }
-      if(user.user_type=='rider' && updateParcelOrderDto.status=='completed'){
-        let riderAvailableDto=new RiderAvailableDto();
-        riderAvailableDto.availability_status='available'
-        let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user.id);
+        { status: 'deleted' },
+        { new: true },
+      );
+      return data;
+    }
+    if (
+      user.user_type == 'rider' &&
+      updateParcelOrderDto.status == 'completed'
+    ) {
+      let riderAvailableDto = new RiderAvailableDto();
+      riderAvailableDto.availability_status = 'available';
+      let rider_data = await this.riderService.updateRiderAvailability(
+        riderAvailableDto,
+        user.id,
+      );
 
-        let data:any= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)},
-        {"status":"completed"},{new:true})
-        this.location.server.emit('remove-tracking-id', {"user_id":data.rider_id,
-    order_id:data._id
-    });
-        let customer=await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id)})
-        data.vehicle_info=rider_data.vehicle_info
-        var message:any = {
-          notification: {
-            title: 'Order delivered',
-            body:"Your order is delivered" ,
+      let data: any = await this.Order.findOneAndUpdate(
+        { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },
+        { status: 'completed' },
+        { new: true },
+      );
+      this.location.server.emit('remove-tracking-id', {
+        user_id: data.rider_id,
+        order_id: data._id,
+      });
+      let customer = await this.customerModel.findOne({
+        _id: new mongoose.Types.ObjectId(data.customer_id),
+      });
+      data.vehicle_info = rider_data.vehicle_info;
+      var message: any = {
+        notification: {
+          title: 'Order delivered',
+          body: 'Your order is delivered',
+        },
+        token: customer.fcm_token,
+        data: { notification_data: JSON.stringify(data), route: 'dropped' },
+        android: {
+          priority: 'high',
+        },
+        apns: {
+          headers: {
+            'apns-priority': '10',
           },
-          token:customer.fcm_token,
-          data:{"notification_data":JSON.stringify(data),route:'dropped'},
-          'android' : {
-            'priority' : 'high',
-          },
-        'apns' : { 
-            'headers' : {
-                'apns-priority' : '10',
+          payload: {
+            aps: {
+              alert: {
+                title: 'Order delivered',
+                body: 'Your order is delivered',
+              },
+              'content-available': 1,
             },
-            'payload' : {
-                'aps' : {
-                    'alert' : {
-                        'title' : 'Order delivered',
-                        'body' : 'Your order is delivered',
-                    },
-                    'content-available' : 1, 
-                  },
-                },
+          },
+        },
+      };
+      await this.firebaseCustomer.messaging().send(message);
+      return data;
+    }
+  }
+  async getRemainingDistence(lat1, lng1, lat2, lng2) {
+    let data = await getDistance(lat1, lng1, lat2, lng2);
+    return Math.round(data);
+  }
+
+  async RateToRider(ratingToRiderDto: any, customer_id) {
+    return await this.Order.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(ratingToRiderDto.parcel_id),
+        customer_id: new mongoose.Types.ObjectId(customer_id),
+        rider_id: new mongoose.Types.ObjectId(ratingToRiderDto.rider_id),
+        rating_to_rider: null,
+      },
+      { $set: { ...ratingToRiderDto } },
+      { new: true },
+    );
+  }
+  async findRiderInRange(findRiderDto) {
+    console.log(findRiderDto);
+    let riders = await this.riderService.allRidersWithoutPagination();
+    let order = await this.Order.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
+      {
+        $set: {
+          payment_mode: findRiderDto.payment_mode,
+          total_amount: findRiderDto.total_amount,
+        },
+      },
+      { new: true },
+    );
+    const output = await Promise.all(
+      riders.map(async (data) => {
+        let dst = this.haversineDistance(
+          findRiderDto.geo_location.lat,
+          findRiderDto.geo_location.lng,
+          data?.current_location?.lat ? data.current_location.lat : '0',
+          data?.current_location?.lng ? data.current_location.lng : '0',
+        );
+        if (dst <= 5 && dst != null) {
+          return {
+            rider_id: data._id,
+            geo_location: data.current_location
+              ? data.current_location
+              : { lat: null, lng: null },
+            total_amount: order.total_amount,
+          };
         }
+      }),
+    );
+
+    const filteredResult = output.filter((data) => {
+      if (data) {
+        // console.log(data);
+        return data;
+      }
+    });
+    //  console.log("filteredResult---",filteredResult)
+
+    //  this.firebaseRider
+    return filteredResult;
+  }
+
+  haversineDistance(
+    lat1: string,
+    lon1: string,
+    lat2: string,
+    lon2: string,
+  ): number {
+    const R = 6371; // Radius of the Earth in km
+    const dLat = this.toRadians(Number(lat2) - Number(lat1));
+    const dLon = this.toRadians(Number(lon2) - Number(lon1));
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(this.toRadians(Number(lat1))) *
+        Math.cos(this.toRadians(Number(lat2))) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c; // Distance in km
+  }
+  toRadians(degrees: number): number {
+    return degrees * (Math.PI / 180);
+  }
+  async OrderInProcess(user) {
+    if (user.user_type == 'customer') {
+      return await this.Order.find({
+        customer_id: new mongoose.Types.ObjectId(user.id),
+        status: { $nin: ['pending', 'completed'] },
+      }).select(
+        '-createdAt -updatedAt -rejected_by_riders -parcel_otp  -reason_of_cancellation -rating_to_rider -rating_review',
+      );
+    }
+    if (user.user_type == 'rider') {
+      return await this.Order.find({
+        rider_id: new mongoose.Types.ObjectId(user.id),
+        status: { $nin: ['pending', 'completed'] },
+      }).select(
+        '-createdAt -updatedAt -rejected_by_riders -parcel_otp  -reason_of_cancellation -rating_to_rider -rating_review',
+      );
+    }
+    return null;
+  }
+  async acceptedParcelInfo(parcel_id, user) {
+    return await this.Order.aggregate([
+      {
+        $match: {
+          _id: new mongoose.Types.ObjectId(parcel_id),
+          customer_id: new mongoose.Types.ObjectId(user),
+          status: 'accepted',
+        },
+      },
+      {
+        $lookup: {
+          from: 'riders',
+          localField: 'rider_id',
+          foreignField: '_id',
+          as: 'rider',
+        },
+      },
+      {
+        $project: {
+          _id: 1,
+          weight: 1,
+          type: 1,
+          quanity: 1,
+          sender_address: 1,
+          receiver_address: 1,
+          billing_detail: 1,
+          total_amount: 1,
+          order_type: 1,
+          rider: {
+            name: 1,
+            email: 1,
+            phone: 1,
+            vehicle_info: 1,
+          },
+        },
+      },
+    ]);
+  }
+  /*****Match otp for sender and receiver and update status of order and rider ******** */
+  async matchOtp(user_id: any, matchOtpDto: any) {
+    if (matchOtpDto.type == 'sender_otp') {
+      let data = await this.Order.findOne({
+        _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+        rider_id: new mongoose.Types.ObjectId(user_id),
+        'parcel_otp.sender_otp': matchOtpDto.otp,
+      });
+      if (!data) {
+        return 'NOT_MATCHED';
+      } else {
+        let data = await this.Order.findOneAndUpdate(
+          {
+            _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+            rider_id: new mongoose.Types.ObjectId(user_id),
+          },
+          {
+            $set: { status: 'picked', tracking_id: uuidv4() },
+          },
+          {
+            new: true,
+          },
+        ).select('-rejected_by_riders -parcel_otp');
+        let data2 = await this.customerModel.findOne({
+          _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
+        });
+        let r = await this.riderModel.findOne({
+          _id: new mongoose.Types.ObjectId(data.rider_id.toString()),
+        });
+
+        let ndata: any = data;
+        ndata.route = 'picked';
+        ndata.vehicle_info = r.vehicle_info;
+        var message = {
+          notification: {
+            title: 'Order picked',
+            body: 'Your order picked by rider',
+          },
+          token: data2.fcm_token,
+          data: { notification_data: JSON.stringify(ndata), route: 'picked' },
+          android: {
+            priority: 'high',
+          },
+          apns: {
+            headers: {
+              'apns-priority': '10',
+            },
+            payload: {
+              aps: {
+                alert: {
+                  title: 'Order picked',
+                  body: 'Your order picked by rider',
+                },
+                'content-available': 1,
+              },
+            },
+          },
         };
         await this.firebaseCustomer.messaging().send(message);
-        return data
+
+        return data;
       }
-   }  
-async getRemainingDistence(lat1,lng1,lat2,lng2){
-
-  let data= await getDistance(lat1,lng1,lat2,lng2)
- return Math.round((data))
-}
-
-async RateToRider(ratingToRiderDto:any,customer_id){
-  return  await this.Order.findOneAndUpdate(
-   {
-   "_id":new mongoose.Types.ObjectId(ratingToRiderDto.parcel_id),
-   "customer_id":new mongoose.Types.ObjectId(customer_id),
-   "rider_id":new mongoose.Types.ObjectId(ratingToRiderDto.rider_id),
-  "rating_to_rider":null
-  },
- { $set:{...ratingToRiderDto}},{new:true});
-   
-}
-async findRiderInRange(findRiderDto){
-  console.log(findRiderDto);
- let riders = await this.riderService.allRidersWithoutPagination();
- let order=await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(findRiderDto.parcel_id)},{
-  $set:{
-        "payment_mode":findRiderDto.payment_mode,
-        "total_amount":findRiderDto.total_amount
-  },
-  
-},  { new: true },  )
-  const output = await Promise.all(
-    riders.map(async (data) => {
-     let dst= this.haversineDistance(findRiderDto.geo_location.lat,findRiderDto.geo_location.lng,
-        data?.current_location?.lat ? data.current_location.lat:"0",
-        data?.current_location?.lng?data.current_location.lng:"0"
-      );
-       if(dst<=5 && dst!=null){
-        return {"rider_id":data._id,
-        "geo_location":data.current_location?data.current_location:{lat:null,lng:null},
-        total_amount:order.total_amount
-      }
-       }
-    })
-  );
-
-  const filteredResult = output.filter((data)=>{
-    if(data){
-      // console.log(data);
-        return data
     }
-  })
-  //  console.log("filteredResult---",filteredResult)
- 
-//  this.firebaseRider
-  return filteredResult;
- 
-}
-
-haversineDistance(lat1: string, lon1: string, lat2: string, lon2: string): number {
-  const R = 6371; // Radius of the Earth in km
-  const dLat = this.toRadians(Number(lat2) - Number(lat1));
-  const dLon = this.toRadians(Number(lon2) - Number(lon1));
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(this.toRadians(Number(lat1))) * Math.cos(this.toRadians(Number(lat2))) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c; // Distance in km
-}
-toRadians(degrees: number): number {
-  return degrees * (Math.PI / 180);
-}
-async OrderInProcess(user){
- 
-  if(user.user_type=='customer'){
-    return await this.Order.find({"customer_id":new mongoose.Types.ObjectId(user.id),
-    status: { $nin: ["pending", "completed"] }
-    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp  -reason_of_cancellation -rating_to_rider -rating_review' )
-  }
-  if(user.user_type=='rider'){
-    return await this.Order.find({"rider_id":new mongoose.Types.ObjectId(user.id),
-    status: { $nin: ["pending", "completed"] }
-    }).select('-createdAt -updatedAt -rejected_by_riders -parcel_otp  -reason_of_cancellation -rating_to_rider -rating_review' )
-  }
-  return null;
-}
-async acceptedParcelInfo(parcel_id,user){
-  
- 
-  return await this.Order.aggregate([
-   {
-     $match:{"_id":new mongoose.Types.ObjectId(parcel_id),
-     "customer_id": new mongoose.Types.ObjectId(user),
-     "status":"accepted"
-     }
-   },{
-    $lookup:{
-      from:"riders",
-      localField:"rider_id",
-      foreignField:"_id",
-      as:"rider"
-    }
-   },
-   {
-    $project:{
-      "_id":1,
-      "weight":1,
-      "type":1,
-      quanity:1,
-      sender_address:1,
-      receiver_address:1,
-      billing_detail:1,
-      total_amount:1,
-      order_type:1,
-      rider:{
-        name:1,
-        email:1,
-        phone:1,
-        vehicle_info:1
-      }
-
-    }
-   }
-
-  ])
-}
-/*****Match otp for sender and receiver and update status of order and rider ******** */
-async matchOtp(user_id:any,matchOtpDto:any) {
-  if(matchOtpDto.type=='sender_otp'){
-  let data=  await this.Order.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-    "rider_id":new mongoose.Types.ObjectId(user_id),  
-    "parcel_otp.sender_otp":matchOtpDto.otp,
-     })
-  if(!data){
-     return "NOT_MATCHED";
-  }
-  else{
-    let data= await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-     "rider_id":new mongoose.Types.ObjectId(user_id)},
-    {
-      $set:{"status":"picked", "tracking_id":uuidv4()}
-    },{
-      new:true
-    }).select('-rejected_by_riders -parcel_otp')
-      let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(data.customer_id.toString())})
-      let r=await this.riderModel.findOne({"_id":new mongoose.Types.ObjectId(data.rider_id.toString())})       
-
-   let ndata:any=data
-   ndata.route='picked'
-   ndata.vehicle_info=r.vehicle_info
-  var message = {
-    notification: {
-      title: 'Order picked',
-      body:"Your order picked by rider" ,
-    },
-    token:data2.fcm_token,
-    data:{"notification_data":JSON.stringify(ndata),route:'picked'},
-    'android' : {
-      'priority' : 'high',
-    },
-  'apns' : { 
-      'headers' : {
-          'apns-priority' : '10',
-      },
-      'payload' : {
-          'aps' : {
-              'alert' : {
-                  'title' : 'Order picked',
-                  'body' : 'Your order picked by rider',
+    if (matchOtpDto.type == 'receiver_otp') {
+      let out = await this.Order.findOne({
+        _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+        rider_id: new mongoose.Types.ObjectId(user_id),
+        'parcel_otp.receiver_otp': matchOtpDto.otp,
+      });
+      if (!out) {
+        return 'NOT_MATCHED';
+      } else {
+        let u = await this.Order.findOneAndUpdate(
+          {
+            _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+            rider_id: new mongoose.Types.ObjectId(user_id),
+          },
+          {
+            $set: { status: 'delivered' },
+          },
+          {
+            new: true,
+          },
+        ).select('-rejected_by_riders -parcel_otp');
+        let riderAvailableDto = new RiderAvailableDto();
+        riderAvailableDto.availability_status = 'available';
+        let rider_data = await this.riderService.updateRiderAvailability(
+          riderAvailableDto,
+          user_id,
+        );
+        let data2 = await this.customerModel.findOne({
+          _id: new mongoose.Types.ObjectId(u.customer_id.toString()),
+        });
+        let ndata: any = u;
+        ndata.route = 'dropped';
+        ndata.vehicle_info = rider_data.vehicle_info;
+        let message = {
+          notification: {
+            title: 'Order delivered',
+            body: 'Your order is delivered',
+          },
+          token: data2.fcm_token,
+          data: { notification_data: JSON.stringify(ndata), route: 'dropped' },
+          android: {
+            priority: 'high',
+          },
+          apns: {
+            headers: {
+              'apns-priority': '10',
+            },
+            payload: {
+              aps: {
+                alert: {
+                  title: 'Order delivered',
+                  body: 'Your order is delivered',
+                },
+                'content-available': 1,
               },
-              'content-available' : 1, 
             },
           },
-  }
-  };
-  await this.firebaseCustomer.messaging().send(message);
-  
-  return data;
-}   
-     
-  }
-  if(matchOtpDto.type=='receiver_otp' ){
-    
-   
-    let out= await this.Order.findOne({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-    "rider_id":new mongoose.Types.ObjectId(user_id),
-    "parcel_otp.receiver_otp":matchOtpDto.otp,
-   })
-   if(!out){
-    return "NOT_MATCHED";
-   }
-   else{
-    let u= await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-    "rider_id":new mongoose.Types.ObjectId(user_id)},
-   {
-     $set:{"status":"delivered"}
-   },{
-    new:true
-   }).select('-rejected_by_riders -parcel_otp')
-   let riderAvailableDto=new RiderAvailableDto();
-   riderAvailableDto.availability_status='available'
-   let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
-   let data2= await this.customerModel.findOne({"_id":new mongoose.Types.ObjectId(u.customer_id.toString())})       
-   let ndata:any=u;
-   ndata.route='dropped' 
-   ndata.vehicle_info=rider_data.vehicle_info  
-   let message = {
-     notification: {
-       title: 'Order delivered',
-       body:"Your order is delivered" ,
-     },
-     token:data2.fcm_token,
-     data:{"notification_data":JSON.stringify(ndata),route:'dropped'},
-     'android' : {
-      'priority' : 'high',
-    },
-  'apns' : { 
-      'headers' : {
-          'apns-priority' : '10',
-      },
-      'payload' : {
-          'aps' : {
-              'alert' : {
-                  'title' : 'Order delivered',
-                  'body' : 'Your order is delivered',
-              },
-              'content-available' : 1, 
-            },
-          },
-  }
-   };
-    await this.firebaseCustomer.messaging().send(message);
-    return u
+        };
+        await this.firebaseCustomer.messaging().send(message);
+        return u;
+      }
 
+      //  else{
+      //   let u= await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+      //   "rider_id":new mongoose.Types.ObjectId(user_id)},
+      //  {
+      //    $set:{"status":"delivered"}
+      //  },{
+      //   new:true
+      //  }).select('-rejected_by_riders -parcel_otp')
+      //  let riderAvailableDto=new RiderAvailableDto();
+      //  riderAvailableDto.availability_status='available'
+      //  let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
+      //   return rider_data
+      // }
+    }
+    return 'WRONG';
   }
-   
-  //  else{
-  //   let u= await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-  //   "rider_id":new mongoose.Types.ObjectId(user_id)},
-  //  {
-  //    $set:{"status":"delivered"}
-  //  },{
-  //   new:true
-  //  }).select('-rejected_by_riders -parcel_otp')
-  //  let riderAvailableDto=new RiderAvailableDto();
-  //  riderAvailableDto.availability_status='available'
-  //  let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
-  //   return rider_data 
+  async updateParcelPrice(order_id, user_id, amount) {
+    return await this.Order.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(order_id),
+        customer_id: new mongoose.Types.ObjectId(user_id),
+      },
+      {
+        $set: { total_amount: amount },
+      },
+      {
+        new: true,
+      },
+    );
+  }
+  // async TrackOrders(user_id, order_id,tracking_id){
+  //    this.Order.find({
+  //     "_id":new mongoose.Types.ObjectId(user_id),
+  //     ""
+  //    })
   // }
-
-   
- }
-  return "WRONG";
-
-} 
-async updateParcelPrice(order_id, user_id,amount){
-  return  await this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(order_id),
-  "customer_id":new mongoose.Types.ObjectId(user_id)},
-  {
-   $set:{"total_amount":amount}
-  },{
-   new:true
-  }
- )
-}
-// async TrackOrders(user_id, order_id,tracking_id){
-//    this.Order.find({
-//     "_id":new mongoose.Types.ObjectId(user_id),
-//     ""
-//    })
-// }
-
-
 }

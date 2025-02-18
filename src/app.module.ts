@@ -10,7 +10,7 @@ import { CustomerModule } from './customer/customer.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
-import {ThrottlerModule ,ThrottlerGuard} from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { logger } from './logger.config';
 import { EmailService } from './common/utilities/send_emails';
 import { OrderModule } from './order/order.module';
@@ -23,13 +23,13 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { Rider, RiderSchema } from './riders/entities/rider.schema';
 import { VendorModule } from './food/vendor/vendor.module';
-import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
+import { VendorSchema, Vendor } from 'src/food/vendor/entities/vendor.schema';
 import { LocationGateway } from './common/gateways/Location.gateway';
 import { FoodItemModule } from './food/food-item/food-item.module';
 import { ChatGateway } from './common/gateways/Chat.gateway';
 import { TestModule } from './test/test.module';
 import { FirebaseModule } from './firebase/firebase-module.module';
-import {Test,TestSchema} from "src/test/entities/test.entity"
+import { Test, TestSchema } from 'src/test/entities/test.entity';
 import { Chat, ChatSchema } from 'src/order/schema/chat.schema';
 import { ManuGroupModule } from './food/menu-group/menu-group.module';
 import { RestaurantModule } from './food/restaurant/restaurant.module';
@@ -37,15 +37,14 @@ import { DishCategoryModule } from './food/dish-category/dish-category.module';
 import { DishItemsModule } from './food/dish-items/dish-items.module';
 import { VendorRequestsModule } from './food/vendor-requests/vendorrequests.module';
 import { AdminModule } from './admin/admin.module';
-import {AdminSchema,Admin} from "./admin/entities/admin.entity"
+import { AdminSchema, Admin } from './admin/entities/admin.entity';
 import { MenuFoodItemModule } from './food/menu-food-item/manu-food-item.module';
 import { CartModule } from './food/cart/cart.module';
 import { AddonModule } from './food/addon/addon.module';
 import { DishesModule } from './food/dishes/dishes.module';
 import { FoodOrderModule } from './food/food-order/food-order.module';
 import { CuisineModule } from './food/cuisine/cuisine.module';
-
-
+import { ReviewModule } from './reviews/review.module';
 
 @Module({
   imports: [
@@ -53,30 +52,31 @@ import { CuisineModule } from './food/cuisine/cuisine.module';
       rootPath: join(__dirname, '../public'), // Path to the public folder
       serveRoot: '/public/', // URL path to access the public folder
     }),
-    ThrottlerModule.forRoot([{
-      ttl: 60000,
-      limit: 100,
-    }]),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
     ConfigModule.forRoot({ isGlobal: true }),
-     MongooseModule.forRootAsync({
-       useFactory: async (configService: ConfigService) => ({
-         uri: configService.get<string>('DB_URL'),
-         useNewUrlParser: true,
-         useUnifiedTopology: true,
-         serverSelectionTimeoutMS: 30000, //
-       }),
-       inject: [ConfigService],
-     }),
-     MongooseModule.forFeature([
-       { name: Customer.name, schema: CustomerSchema },
-       { name: Rider.name, schema: RiderSchema },
-       { name: Vendor.name, schema: VendorSchema },
-       {name:Admin.name,schema:AdminSchema},
-       {name:Test.name,schema:TestSchema},
-       {name:Chat.name,schema:ChatSchema}
+    MongooseModule.forRootAsync({
+      useFactory: async (configService: ConfigService) => ({
+        uri: configService.get<string>('DB_URL'),
+        useNewUrlParser: true,
+        useUnifiedTopology: true,
+        serverSelectionTimeoutMS: 30000, //
+      }),
+      inject: [ConfigService],
+    }),
+    MongooseModule.forFeature([
+      { name: Customer.name, schema: CustomerSchema },
+      { name: Rider.name, schema: RiderSchema },
+      // { name: Vendor.name, schema: VendorSchema },
+      // { name: Admin.name, schema: AdminSchema },
+      { name: Test.name, schema: TestSchema },
+      { name: Chat.name, schema: ChatSchema },
+    ]),
 
-     ]),
-     
     AuthModule,
     CustomerModule,
     OrderModule,
@@ -108,10 +108,8 @@ import { CuisineModule } from './food/cuisine/cuisine.module';
     AddonModule,
     DishesModule,
     FoodOrderModule,
-    CuisineModule
-    
-  
-
+    CuisineModule,
+    ReviewModule,
   ],
   providers: [
     {
@@ -123,18 +121,17 @@ import { CuisineModule } from './food/cuisine/cuisine.module';
       useClass: ResponseInterceptor,
     },
     {
-      provide:APP_GUARD,
-      useClass:ThrottlerGuard
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
     },
     EmailService,
     JwtService,
     LocationGateway,
-    ChatGateway
-    
+    ChatGateway,
   ],
 })
 export class AppModule implements OnModuleInit {
-  constructor() { }
+  constructor() {}
 
   configure(consumer: MiddlewareConsumer) {
     consumer

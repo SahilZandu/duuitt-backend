@@ -5,29 +5,29 @@ import { CustomerService } from './customer.service';
 import { CustomerController } from './customer.controller';
 import { Customer, CustomerSchema } from './schemas/customer.schema';
 import { EmailService } from 'src/common/utilities/send_emails';
-import {AuthModule} from "../auth/auth.module"
+import { AuthModule } from '../auth/auth.module';
 import { JwtService } from '@nestjs/jwt';
 import { RidersService } from 'src/riders/riders.service';
 import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
 import { LocalStrategy } from '../auth/strategies/local.strategy';
 import { JwtStrategy } from '../auth//strategies/jwt.strategy';
-import {AuthService} from "../auth/auth.service"
-import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
+import { AuthService } from '../auth/auth.service';
+import { VendorSchema, Vendor } from 'src/food/vendor/entities/vendor.schema';
 import { VendorService } from 'src/food/vendor/vendor.service';
-import { AdminSchema,Admin } from 'src/admin/entities/admin.entity';
+import { AdminSchema, Admin } from 'src/admin/entities/admin.entity';
 
 @Module({
   imports: [
-      MongooseModule.forFeature([
+    MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
       { name: Vendor.name, schema: VendorSchema },
-      {name:Admin.name,schema:AdminSchema}
+      { name: Admin.name, schema: AdminSchema },
     ]),
     AuthModule,
   ],
   controllers: [CustomerController],
   providers: [CustomerService],
-  exports: [CustomerService],
+  exports: [CustomerService], // Export MongooseModule to make it available for other modules
 })
 export class CustomerModule {}

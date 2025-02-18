@@ -21,6 +21,7 @@ import {FirebaseModule} from "../firebase/firebase-module.module"
   ],
   controllers: [TestController],
   providers: [TestService],
+  exports: [TestService],
 })
 export class TestModule {
   constructor() {

@@ -9,33 +9,34 @@ import {
   Delete,
   HttpStatus,
   Query,
-  UseGuards
+  UseGuards,
 } from '@nestjs/common';
 import { ParcelService } from './parcel.service';
 import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
-import {CancelOrderByRidersDto} from "./dto/cancel-order-by-rider/cancel.dto"
-import {_500_error} from "../common/utilities/500"
-import {Roles} from "../common/decorators/roles/roles.decorator"
-import {Role} from "../common/Enums/role.enum"
-import {RolesGuard} from "../common/guards/roles/roles.guard"
-import {RiderAcceptOrderDto} from "./dto/rider-accept-order.dto"
+import { CancelOrderByRidersDto } from './dto/cancel-order-by-rider/cancel.dto';
+import { _500_error } from '../common/utilities/500';
+import { Roles } from '../common/decorators/roles/roles.decorator';
+import { Role } from '../common/Enums/role.enum';
+import { RolesGuard } from '../common/guards/roles/roles.guard';
+import { RiderAcceptOrderDto } from './dto/rider-accept-order.dto';
 import { CancelOrderDto } from './dto/cancel-parcel-order.dto';
-import {RatingToRiderDto} from "./dto/rating-to-rider.dto"
-import {FindRiderDto} from "./dto/find-rider.dto"
+import { RatingToRiderDto } from './dto/rating-to-rider.dto';
+import { FindRiderDto } from './dto/find-rider.dto';
 import { RidersService } from 'src/riders/riders.service';
-import {MatchOtpDto} from "./dto/match-otp.dto"
-import {AppReviewDto} from "./dto/app-review/app.dto"
-import {AppReviewService} from "./app.service"
+import { MatchOtpDto } from './dto/match-otp.dto';
+import { AppReviewDto } from './dto/app-review/app.dto';
+import { AppReviewService } from './app.service';
 import { RideService } from './ride.service';
 import { CommonService } from './common.service';
 @Controller('orders')
 export class OrderController {
-  constructor(private readonly parcelService: ParcelService,
-    private readonly ridersService:RidersService,
-    private readonly appReviewService:AppReviewService,
-    private readonly rideService:RideService,
-    private readonly commonService:CommonService
+  constructor(
+    private readonly parcelService: ParcelService,
+    private readonly ridersService: RidersService,
+    private readonly appReviewService: AppReviewService,
+    private readonly rideService: RideService,
+    private readonly commonService: CommonService,
   ) {}
   @Post()
   @Roles(Role.CUSTOMER)
@@ -44,97 +45,106 @@ export class OrderController {
     @Body() createParcelDto: CreateParcelDto,
     @Req() request: Request,
   ) {
-      try{
-        let data = await this.parcelService.create(createParcelDto, request);
-        //  if(data=='PENDING_ORDER'){
-        //   return {
-        //     statusCode: 400,
-        //     data: null,
-        //     message:'Your previous order is till not accepted.Please try after some time.',
-        //     status:"success"
-        //   };    
-        //  }
+    try {
+      let data = await this.parcelService.create(createParcelDto, request);
+      //  if(data=='PENDING_ORDER'){
+      //   return {
+      //     statusCode: 400,
+      //     data: null,
+      //     message:'Your previous order is till not accepted.Please try after some time.',
+      //     status:"success"
+      //   };
+      //  }
 
-        return {
-          statusCode: 200,
-          data: data,
-          message:'Parcel created successfully',
-          status:"success"
-        };
-      }
-      catch(error){
-        console.log("eror--",error);
-        return _500_error;
-      }
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Parcel created successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      console.log('eror--', error);
+      return _500_error;
+    }
   }
   @Get()
   findAll() {
     return this.parcelService.findAll();
   }
   @Post('ofuser')
-  async ParcelsOfUser(@Req() request:any, @Body() body:any){
-     try{
-       if(!body.type){
+  async ParcelsOfUser(@Req() request: any, @Body() body: any) {
+    try {
+      if (!body.type) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Type should be customer or rider',
+          status: 'success',
+        };
+      } else {
+        if (body.type != 'customer' && body.type != 'rider') {
           return {
-              statusCode:400,
-              data:null,
-              message:"Type should be customer or rider",
-              status:"success"
-            }
-       }
-       else{
-         if(body.type!='customer' && body.type!='rider'){
+            statusCode: 400,
+            data: null,
+            message: 'Type should be customer or rider',
+            status: 'success',
+          };
+        }
+        if (
+          body.order_type != 'food' &&
+          body.order_type != 'ride' &&
+          body.order_type != 'parcel' &&
+          body.order_type != 'all'
+        ) {
           return {
-            statusCode:400,
-            data:null,
-            message:"Type should be customer or rider",
-            status:"success"
-          }
-         }
-         if(body.order_type != 'food' && body.order_type!='ride' && body.order_type!='parcel' && body.order_type!='all'){
-             return {
-               statusCode:400,
-               data:null,
-               status:"success",
-               message:"order type can be parcel , food , ride , all"
-             }
-         }
-       }
-      let data= await this.parcelService.ParcelsOfUser(request.user.id,body.type,body.order_type,body.limit);
-       return {
-          statusCode:HttpStatus.OK,
-          data:data,
-          status:"success",
-          code:200,
-          message:"Parcels retrieved successfully"
-       } 
+            statusCode: 400,
+            data: null,
+            status: 'success',
+            message: 'order type can be parcel , food , ride , all',
+          };
+        }
+      }
+      let data = await this.parcelService.ParcelsOfUser(
+        request.user.id,
+        body.type,
+        body.order_type,
+        body.limit,
+      );
+      return {
+        statusCode: HttpStatus.OK,
+        data: data,
+        status: 'success',
+        code: 200,
+        message: 'Parcels retrieved successfully',
+      };
+    } catch (error) {
+      return error;
     }
-     catch(error){
-      return error
-     }
-}
+  }
 
   @Get('/info/:id')
-  async findOne(@Param('id') id: string, @Req() request:any) {
-  
-    try{
-       return {
-          statusCode:200,
-          status:"success",
-          message:"Parcel information fetched successfully",
-          data:await this.parcelService.findOne(id,request.user.id)
-       }
-    }
-    catch(error){
-      return _500_error
+  async findOne(@Param('id') id: string, @Req() request: any) {
+    try {
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Parcel information fetched successfully',
+        data: await this.parcelService.findOne(id, request.user.id),
+      };
+    } catch (error) {
+      return _500_error;
     }
   }
 
   @Patch(':id')
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
-  update(@Param('id') id: string, @Body() updateParcelDto: UpdateParcelDto,@Req() request:any) {
-    return this.parcelService.update(+id,updateParcelDto,request.user.id);
+  update(
+    @Param('id') id: string,
+    @Body() updateParcelDto: UpdateParcelDto,
+    @Req() request: any,
+  ) {
+    return this.parcelService.update(+id, updateParcelDto, request.user.id);
   }
 
   @Delete(':id')
@@ -142,75 +152,82 @@ export class OrderController {
     return this.parcelService.remove(+id);
   }
   @Get('detail/:id')
-  async detail(@Param('id') id:string, @Req() request:Request){
-
-     let data= await this.parcelService.detail(id,request);
-     return{
-       statusCode:HttpStatus.OK,
-       "data":data
-     }
+  async detail(@Param('id') id: string, @Req() request: Request) {
+    let data = await this.parcelService.detail(id, request);
+    return {
+      statusCode: HttpStatus.OK,
+      data: data,
+    };
   }
   @Post('/update-order-status/')
   // @Roles(Role.RIDER)
   // @Roles(Role.CUSTOMER)
   // @UseGuards(RolesGuard)
-  async UpdateOrderStatus(@Body() updateParcelOrderDto:RiderAcceptOrderDto,@Req() request:any){
-     try{
-         let data= await this.parcelService.UpdateOrderStatus(updateParcelOrderDto,request.user); 
-         return {
-            statusCode:data?200:400,
-            "status":"success",
-            message:data?"Parcel order's status updated":"Order status not updated",
-            data:data
-         }
-        }
-     catch(error){
-        return _500_error;
-     }
-  
+  async UpdateOrderStatus(
+    @Body() updateParcelOrderDto: RiderAcceptOrderDto,
+    @Req() request: any,
+  ) {
+    try {
+      let data = await this.parcelService.UpdateOrderStatus(
+        updateParcelOrderDto,
+        request.user,
+      );
+      return {
+        statusCode: data ? 200 : 400,
+        status: 'success',
+        message: data
+          ? "Parcel order's status updated"
+          : 'Order status not updated',
+        data: data,
+      };
+    } catch (error) {
+      return _500_error;
     }
- 
+  }
+
   @Post('/rider-accept-order')
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)
-  async  riderAcceptOrder(@Body() riderAcceptOrderDto:RiderAcceptOrderDto,@Req() request:any){
-    try{
-     let data= await this.parcelService.riderAcceptOrder(riderAcceptOrderDto,request.user);
-     let obj={
-      statusCode:200,
-      status:"success",
-      message:"Rider accepted the order",
-      data:null
-   } 
-     if(data=='UNAVAILABLE'){
-       obj.message="Rider is unavailable"
-       obj.statusCode=400
-       return obj
-      } 
-      if(data=='ALREADY_ACCEPTED'){
-        obj.message="Order already accepted by another rider"
-        obj.statusCode=400
-        return obj
+  async riderAcceptOrder(
+    @Body() riderAcceptOrderDto: RiderAcceptOrderDto,
+    @Req() request: any,
+  ) {
+    try {
+      let data = await this.parcelService.riderAcceptOrder(
+        riderAcceptOrderDto,
+        request.user,
+      );
+      let obj = {
+        statusCode: 200,
+        status: 'success',
+        message: 'Rider accepted the order',
+        data: null,
+      };
+      if (data == 'UNAVAILABLE') {
+        obj.message = 'Rider is unavailable';
+        obj.statusCode = 400;
+        return obj;
       }
-      obj.data=data
-      return obj
-    }
-    catch(error){
+      if (data == 'ALREADY_ACCEPTED') {
+        obj.message = 'Order already accepted by another rider';
+        obj.statusCode = 400;
+        return obj;
+      }
+      obj.data = data;
+      return obj;
+    } catch (error) {
       console.log(error);
       return _500_error;
     }
   }
-  @Roles(Role.CUSTOMER,Role.RIDER)
+  @Roles(Role.CUSTOMER, Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('cancel')
-  async cancel(
-    @Body() cancelOrderDto: CancelOrderDto,
-    @Req() request: any,
-  ) {
+  async cancel(@Body() cancelOrderDto: CancelOrderDto, @Req() request: any) {
     try {
-      cancelOrderDto.user_type=request.user.user_type
-      cancelOrderDto.user_id=request.user.id
-      let data=await this.commonService.cancelOrder(cancelOrderDto);
+      cancelOrderDto.user_type = request.user.user_type;
+      cancelOrderDto.user_id = request.user.id;
+      let data = await this.commonService.cancelOrder(cancelOrderDto);
       return {
         statusCode: 200,
         data: data,
@@ -219,308 +236,322 @@ export class OrderController {
         message: 'Order cancelled successfully',
       };
     } catch (error) {
-     return _500_error;
+      return _500_error;
     }
-  } 
+  }
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
   @Post('rate-to-rider')
-  async RateToRider(@Body() ratingToRiderDto:RatingToRiderDto,@Req() request:any){
-    try{
-     let data= await this.parcelService.RateToRider(ratingToRiderDto,request.user.id);
-     return {
-      statusCode: 200,
-      data: data,
-      status: 'success',
-      code: 200,
-      message: 'Rating and review given successfully',
-    };
-    }
-    catch(error){
-     return _500_error;
-    }
-  }  
-  @Post('get-remaining-distance')
-  async getRemainingDistence(@Body() body:{lat1:string,lng1:string,lat2:string,lng2:string}){
-    try{
-         let data=await this.parcelService.getRemainingDistence(body.lat1,body.lng1,body.lat2,body.lng2);  
-         return {
-          statusCode:200,
-          status:"success",
-          data:data,
-          messsage:"Distence difference"
-         }
-        }
-    catch(error){
-      
+  async RateToRider(
+    @Body() ratingToRiderDto: RatingToRiderDto,
+    @Req() request: any,
+  ) {
+    try {
+      let data = await this.parcelService.RateToRider(
+        ratingToRiderDto,
+        request.user.id,
+      );
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        code: 200,
+        message: 'Rating and review given successfully',
+      };
+    } catch (error) {
       return _500_error;
     }
-  
   }
-  
-  @Post('find-rider')
-  async FindRider(@Body() findRiderDto:any,@Req() request:any){
-    try{
-      let data=await this.parcelService.findRiderInRange(findRiderDto);
-       if(!data){
-           return {
-             statusCode:400,
-             status:"success",
-             data:null,
-             message:"No rider avialable within range"
-           }
-       }
-      let data2=await this.parcelService.update(findRiderDto.parcel_id,findRiderDto,request.user.id);
-       return {
-        statusCode:200,
-        data:{"riders":data,"order":data2},
-        status:"success",
-        "message":"success"
-       }
+  @Post('get-remaining-distance')
+  async getRemainingDistence(
+    @Body() body: { lat1: string; lng1: string; lat2: string; lng2: string },
+  ) {
+    try {
+      let data = await this.parcelService.getRemainingDistence(
+        body.lat1,
+        body.lng1,
+        body.lat2,
+        body.lng2,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        messsage: 'Distence difference',
+      };
+    } catch (error) {
+      return _500_error;
     }
-    catch(error){
+  }
+
+  @Post('find-rider')
+  async FindRider(@Body() findRiderDto: any, @Req() request: any) {
+    try {
+      let data = await this.parcelService.findRiderInRange(findRiderDto);
+      if (!data) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'No rider avialable within range',
+        };
+      }
+      let data2 = await this.parcelService.update(
+        findRiderDto.parcel_id,
+        findRiderDto,
+        request.user.id,
+      );
+      return {
+        statusCode: 200,
+        data: { riders: data, order: data2 },
+        status: 'success',
+        message: 'success',
+      };
+    } catch (error) {
       console.log(error);
       return _500_error;
     }
-
   }
 
   @Get('/pending-list')
-  async PendingOrderOfRiderList(@Req() request:any){
-     try{
-         let data= await this.commonService.pendingOrderOfRiderList(request.user.id);
-         return {
-           statusCode:200,
-           status:"success",
-           data:data,
-           message:"Parcel information fetched successfully"
-         }
-        }
-     catch(error){
-      
-       return _500_error;
-     }
+  async PendingOrderOfRiderList(@Req() request: any) {
+    try {
+      let data = await this.commonService.pendingOrderOfRiderList(
+        request.user.id,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Parcel information fetched successfully',
+      };
+    } catch (error) {
+      return _500_error;
+    }
   }
   @Post('pending-for-customer')
-  async PendingOrderOfCustomers(@Req() request:any,@Body() body:any){
-    try{
-      let data=await this.commonService.pendingOrderOfCustomrList(request.user.id,body)
-       return {
-        statusCode:200,
-        data:data,
-        message:"Pending orders of customers fetched successfully",
-        status:"success"
-       }
-    }
-    catch(err){
-       console.log(err)
-      return _500_error
+  async PendingOrderOfCustomers(@Req() request: any, @Body() body: any) {
+    try {
+      let data = await this.commonService.pendingOrderOfCustomrList(
+        request.user.id,
+        body,
+      );
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Pending orders of customers fetched successfully',
+        status: 'success',
+      };
+    } catch (err) {
+      console.log(err);
+      return _500_error;
     }
   }
   @Get('/in-process')
-  async OrderInProcess(@Req() request:any){
-    try{
-      let data= await this.parcelService.OrderInProcess(request.user); 
-       return {
-         statusCode:200,
-         data:data,
-         status:"success",
-         "message":"Order in processing"
-       }
-    }
-    catch(err){
-     return _500_error
+  async OrderInProcess(@Req() request: any) {
+    try {
+      let data = await this.parcelService.OrderInProcess(request.user);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Order in processing',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
 
   @Post('accepted-parcel-info')
-  async AcceptedParcelInfo(@Body() body:any,@Req() request:any){
-     try{
-       if(!body.parcel_id){
-           return {
-            statusCode:400,
-            status:"success",
-            message:"parcel id is required",
-            data:null
-           }           
-       }
-
-        let data=await this.parcelService.acceptedParcelInfo(body.parcel_id,request.user.id);
+  async AcceptedParcelInfo(@Body() body: any, @Req() request: any) {
+    try {
+      if (!body.parcel_id) {
         return {
-          statusCode:200,
-          data:data,
-          status:"success",
-          message:"Accepted parcel information"
-        }
-     }
-     catch(error){
-       return _500_error;
-     }
+          statusCode: 400,
+          status: 'success',
+          message: 'parcel id is required',
+          data: null,
+        };
+      }
+
+      let data = await this.parcelService.acceptedParcelInfo(
+        body.parcel_id,
+        request.user.id,
+      );
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Accepted parcel information',
+      };
+    } catch (error) {
+      return _500_error;
+    }
   }
   @Post('match-order-otp')
-  async matchOtp(@Req() request:any,@Body() body:MatchOtpDto ) {
-     try{
-        let out= await this.parcelService.matchOtp(request.user.id,body)
-         if(out=="NOT_MATCHED"){
-             return {
-              statusCode:400,
-              status:"success",
-              data:null,
-              message:"Otp does not matched."
-             }
-         }
-         if(out=="WRONG"){
-          return {
-            statusCode:400,
-            status:"success",
-            data:null,
-            message:"Something went wrong."
-           }
-         } 
+  async matchOtp(@Req() request: any, @Body() body: MatchOtpDto) {
+    try {
+      let out = await this.parcelService.matchOtp(request.user.id, body);
+      if (out == 'NOT_MATCHED') {
         return {
-          statusCode:200,
-          status:"success",
-          message:"success",
-          data:out
-         }
-     }
-     catch(err){
-       return _500_error
-     }
-  } 
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Otp does not matched.',
+        };
+      }
+      if (out == 'WRONG') {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Something went wrong.',
+        };
+      }
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'success',
+        data: out,
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
 
   @Post('/app-feedback')
-  async feedback(@Req() request:any,@Body() body:AppReviewDto){
-    try{
-       body.user_id=request.user.id;
- 
-       let data=await this.appReviewService.feedback(body,request.user.id,request.user.user_type);
-       if(data=='ALREADY_EXIST'){
-           return {
-            "statusCode":400,
-            data:null,
-            status:"success",
-            "message":"You have already given review to this app"
-           }
-       }
-       return {
-           statusCode:200,
-           data:data,
-           status:"success",
-           message:"Feedback updated successfully"
-        }
+  async feedback(@Req() request: any, @Body() body: AppReviewDto) {
+    try {
+      body.user_id = request.user.id;
+
+      let data = await this.appReviewService.feedback(
+        body,
+        request.user.id,
+        request.user.user_type,
+      );
+      if (data == 'ALREADY_EXIST') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'You have already given review to this app',
+        };
       }
-    catch(err){
-      return _500_error
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Feedback updated successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
   /**** recent order of customer NOT IN USE */
   @Post('/recent-order')
-  async recentRide(@Req() request:any,@Body() body:any){
-     try{
-        let data =await this.commonService.recentOrder(request.user.id,body)
-         return {
-          "statusCode":200,
-          data:data,
-          status:"success",
-          message:"Recent order information fetched successfuly"
-         }
-      }
-     catch(err){
-       return _500_error;
-     }
+  async recentRide(@Req() request: any, @Body() body: any) {
+    try {
+      let data = await this.commonService.recentOrder(request.user.id, body);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Recent order information fetched successfuly',
+      };
+    } catch (err) {
+      return _500_error;
+    }
   }
 
-
-  /****** pending order for rider********/ 
+  /****** pending order for rider********/
   @Post('/recent-pending-order')
-  async recentPendingOrderOfRider(@Req() request:any){
-     
-      try{
-        let data=await this.commonService.recentPendingOrderOfRider(request.user.id)
-        return {
-           statusCode:200,
-           data:data,
-           status:"success",
-           message:"Recent pending order fetched successfully"
-        }
-      }
-      catch(error){
-        return _500_error
-      }
+  async recentPendingOrderOfRider(@Req() request: any) {
+    try {
+      let data = await this.commonService.recentPendingOrderOfRider(
+        request.user.id,
+      );
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Recent pending order fetched successfully',
+      };
+    } catch (error) {
+      return _500_error;
     }
-  /******Update Parcel price  by user *** */  
+  }
+  /******Update Parcel price  by user *** */
   @Post('/update-parcel-price')
-  async updateParcelPrice(@Body() body:any, @Req() req:any){
-    try{
-        if(!body.order_id && !body.amount){
-            return {
-              statusCode:400,
-              data:null,
-              status:"success",
-              message:"Order id/Amount is required"
-            }
-        }
-       return {
-          statusCode:200,
-          data: await this.parcelService.updateParcelPrice(body.order_id, req.user.id,body.amount),
-          status:"success",
-          message:"Order amount updated"
-          }
-    }
-    catch(err){
-      console.log(err)
-      return _500_error
+  async updateParcelPrice(@Body() body: any, @Req() req: any) {
+    try {
+      if (!body.order_id && !body.amount) {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Order id/Amount is required',
+        };
+      }
+      return {
+        statusCode: 200,
+        data: await this.parcelService.updateParcelPrice(
+          body.order_id,
+          req.user.id,
+          body.amount,
+        ),
+        status: 'success',
+        message: 'Order amount updated',
+      };
+    } catch (err) {
+      console.log(err);
+      return _500_error;
     }
   }
   @Get('track-order')
-  async trackOrder(@Req() request:any,@Body() body:any){
-    try{
-      
-       let data =await this.commonService.TrackOrders(request.user.id)
+  async trackOrder(@Req() request: any, @Body() body: any) {
+    try {
+      let data = await this.commonService.TrackOrders(request.user.id);
       return {
-         statusCode:200,
-         data:data,
-         status:"success",
-         message:"Tracking orders list fetched successfully"
-      }
-    }
-    catch(err){
-      return _500_error
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Tracking orders list fetched successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
   /****Order cancelled by riders**** */
   @Post('cancelled-by-riders')
-  async OrderCancelledByRiders(@Req() request:any,@Body() cancelOrderDto: CancelOrderDto){
-    try{
-      cancelOrderDto.user_type=request.user.user_type
-      cancelOrderDto.user_id=request.user.id
-      let data=await this.commonService.cancelOrder(cancelOrderDto);
+  async OrderCancelledByRiders(
+    @Req() request: any,
+    @Body() cancelOrderDto: CancelOrderDto,
+  ) {
+    try {
+      cancelOrderDto.user_type = request.user.user_type;
+      cancelOrderDto.user_id = request.user.id;
+      let data = await this.commonService.cancelOrder(cancelOrderDto);
       return {
         statusCode: 200,
         data: data,
         status: 'success',
         message: 'Order cancelled successfully',
       };
-      }
-    catch(err){
-      return _500_error
+    } catch (err) {
+      return _500_error;
     }
   }
   @Post('order-reached-at-receiver')
-  async orderReachedAtReceiver(@Req() request:any, @Body() body:any){
-    try{
-      
-       return {
-         statusCode:200,
-         data:"",
-         message:"success",
-         status:"success"
-
-       }
-    }
-    catch(err){
-      return _500_error
+  async orderReachedAtReceiver(@Req() request: any, @Body() body: any) {
+    try {
+      return {
+        statusCode: 200,
+        data: '',
+        message: 'success',
+        status: 'success',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
 }
