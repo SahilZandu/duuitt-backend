@@ -266,6 +266,7 @@ export class FoodOrderService {
   try{
      await session.commitTransaction();
      session.endSession();
+
      let data= await this.foodOrderModel.aggregate([
       {
         $unwind: "$cart_items" // Unwind the cart_items array
@@ -289,11 +290,26 @@ export class FoodOrderService {
     },
     {
        $unwind:"$item"
-    },{
+    },
+    {
       $addFields:{"item.quantity":0}
+    },
+    {
+      $lookup:{
+        "from":"restaurants",
+        "foreignField":"_id",
+        "localField":"item.restaurant_id",
+        "as":"restaurant"
+      }
+    },
+    {
+      $unwind: {
+        path: "$restaurant",
+        preserveNullAndEmptyArrays:true  // Optional
+      }
     }
      ])
-
+        
      session.commitTransaction();
      session.endSession();
      return data

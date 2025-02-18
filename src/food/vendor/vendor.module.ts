@@ -6,16 +6,15 @@ import { MongooseModule } from '@nestjs/mongoose';
 import {AuthModule} from "../../auth/auth.module"
 import { Vendor } from './entities/vendor.schema';
 import { EmailService } from 'src/common/utilities/send_emails';
-import { AuthService } from 'src/auth/auth.service';
 import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
 import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
-import { JwtService } from '@nestjs/jwt';
 import { TeamService } from './team.service';
 import { TeamSchema ,Team} from './entities/team.schema';
 import { Restaurant,RestaurantSchema } from '../restaurant/entities/restaurant.entity';
 import { KycService } from './kycservice.service';
 import { AdminSchema,Admin } from 'src/admin/entities/admin.entity';
 import { VendorRequest,VendorRequestSchema } from '../vendor-requests/entities/vendorrequest.entity';
+import { MenuGroup,MenuGroupSchema } from '../menu-group/entities/menu-group.entity';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -24,6 +23,7 @@ import { VendorRequest,VendorRequestSchema } from '../vendor-requests/entities/v
       { name: Vendor.name, schema: VendorSchema },
       {name:Admin.name,schema:AdminSchema},
       {name:Team.name,schema:TeamSchema},
+      {name:MenuGroup.name,schema:MenuGroupSchema},
       {name:Restaurant.name,schema:RestaurantSchema},
       {name:VendorRequest.name,schema:VendorRequestSchema}
   ]),
