@@ -500,4 +500,168 @@ export class FoodItemService {
     return { food_items: [...data, ...[obj]] };
     //return {"food-items":data,"other-food-items":data2}
   }
+  async completeYourMealItems(restaurant_id){
+    let g="Complete your meal"
+    let data = await this.menuGroup.aggregate([
+      {
+        $match: {
+          restaurant_id: getObjectId(restaurant_id),
+          $expr: {
+                    $and: [
+                      {
+                        $eq: [
+                          {
+                            $replaceAll: { input: '$name', find: ' ', replacement: '' },
+                          },
+                          g.replace(/\s+/g, ''),
+                        ],
+                      },
+                      { $eq: ['$restaurant_id', getObjectId(restaurant_id)] },
+                    ],
+                  },
+        },
+      },
+      {
+        $lookup: {
+          from: 'menu-food-item',
+          localField: '_id',
+          foreignField: 'category_id',
+          as: 'menu_food',
+        },
+      },
+      {
+        $unwind: {
+          path: '$menu_food',
+          preserveNullAndEmptyArrays: true, // in case the array is empty
+        },
+      },
+      {
+        $lookup: {
+          from: 'dish-item',
+          localField: 'menu_food.dish_item_id',
+          foreignField: '_id',
+          as: 'food_items',
+        },
+      },
+      {
+        $unwind: {
+          path: '$food_items',
+          preserveNullAndEmptyArrays: true, // in case the array is empty
+        },
+      },
+      {
+        $addFields: {
+          'food_items.new_id': {
+            $map: {
+              input: { $range: [0, 10] }, // Create an array with 10 elements for a 10-character string
+              as: 'i',
+              in: {
+                $substr: [
+                  {
+                    $arrayElemAt: [
+                      [
+                        'A',
+                        'B',
+                        'C',
+                        'D',
+                        'E',
+                        'F',
+                        'G',
+                        'H',
+                        'I',
+                        'J',
+                        'K',
+                        'L',
+                        'M',
+                        'N',
+                        'O',
+                        'P',
+                        'Q',
+                        'R',
+                        'S',
+                        'T',
+                        'U',
+                        'V',
+                        'W',
+                        'X',
+                        'Y',
+                        'Z',
+                        'a',
+                        'b',
+                        'c',
+                        'd',
+                        'e',
+                        'f',
+                        'g',
+                        'h',
+                        'i',
+                        'j',
+                        'k',
+                        'l',
+                        'm',
+                        'n',
+                        'o',
+                        'p',
+                        'q',
+                        'r',
+                        's',
+                        't',
+                        'u',
+                        'v',
+                        'w',
+                        'x',
+                        'y',
+                        'z',
+                        '0',
+                        '1',
+                        '2',
+                        '3',
+                        '4',
+                        '5',
+                        '6',
+                        '7',
+                        '8',
+                        '9',
+                      ], // Possible characters
+                      {
+                        $floor: { $multiply: [{ $rand: {} }, 62] }, // Random number between 0-61 (for 62 possible characters)
+                      },
+                    ],
+                  },
+                  0,
+                  1,
+                ],
+              },
+            },
+          },
+        },
+      },
+      {
+        $addFields: {
+          'food_items.new_id': {
+            $reduce: {
+              input: '$food_items.new_id', // Array of random characters
+              initialValue: '',
+              in: { $concat: ['$$value', '$$this'] }, // Concatenate all characters to form the final string
+            },
+          },
+        },
+      },
+
+      {
+        $project: {
+          name: 1, // The category name
+          food_items: 1, // The array of food items with the new_id field added
+        },
+      },
+      {
+        $group: {
+          _id: '$_id', // Group by category _id
+          name: { $first: '$name' }, // Get the category name
+          expandable: { $first: true },
+          food_items: { $push: '$food_items' }, // Collect all the food items under each category
+        },
+      },
+    ]);
+  }
 }

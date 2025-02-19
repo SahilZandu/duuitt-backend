@@ -237,4 +237,28 @@ async FoodItemsOfMenuGroupList(@Body() body:any){
  }
 }
 
+@Post('/complete-your-meal-items')
+async completeYourMealItems(@Body() body:any){
+  try{
+    if(!body.reataurant_id){
+       return {
+          sttausCode:400,
+          status:"success",
+          data:null,
+          message:"Restaurant id is required"
+       }
+    }
+     let data=await this.foodItemService.completeYourMealItems(body.restaurant_id);
+      return {
+         statusCode:200,
+         data:data,
+         status:"success",
+         message:"Item fetched successfully"
+      }
+    }
+  catch(err){
+       return _500_error
+  }
+}
+
 }

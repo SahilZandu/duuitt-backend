@@ -280,7 +280,7 @@ export class VendorService {
       plain.vendor_id=new mongoose.Types.ObjectId(data1._id.toString())
       let res:any= new this.restaurantModel(plain); 
       res=await res.save();
-      let mg:any=new this.menuGroupModel({"name":"complete_your_meal",
+      let mg:any=new this.menuGroupModel({"name":"Complete your meal",
       "restaurant_id":getObjectId(res._id.toString()),
       "status":true});
       await mg.save()
