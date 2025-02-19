@@ -3,26 +3,32 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { logger } from './logger.config'; // Import your logger configuration
 import { ValidationPipe } from '@nestjs/common';
-import {GlobalFilter} from "./common/filters/global.filter"
+import { GlobalFilter } from './common/filters/global.filter';
 import { LocationGateway } from './common/gateways/Location.gateway';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import helmet from 'helmet';
 import * as multer from 'multer';
 async function bootstrap() {
   try {
-  const app = await NestFactory.create(AppModule);
-  const allowedOrigins = [
-    'http://localhost:3000', // Your React app's URL
-    'http://duuitt.hashsoft.io',     // Any other allowed origin
-];
-  app.enableCors();
-  // app.use(multer().any());
-  app.use(helmet());
-  app.useWebSocketAdapter(new IoAdapter(app));
-  app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true ,forbidNonWhitelisted: true,}));
-  app.useGlobalFilters(new GlobalFilter());  
+    const app = await NestFactory.create(AppModule);
+    const allowedOrigins = [
+      'http://localhost:3000', // Your React app's URL
+      'http://duuitt.hashsoft.io', // Any other allowed origin
+    ];
+    app.enableCors();
+    // app.use(multer().any());
+    app.use(helmet());
+    app.useWebSocketAdapter(new IoAdapter(app));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
+    app.useGlobalFilters(new GlobalFilter());
 
- // app.useWebSocketAdapter(new LocationGateway());
+    // app.useWebSocketAdapter(new LocationGateway());
     // app.useLogger({
     //   log: (message: string, context: string) => {
     //     logger.info(`[${context}] ${message}`);
@@ -38,16 +44,14 @@ async function bootstrap() {
     //   },
     // });
 
-/*********************************************************** */
+    /*********************************************************** */
 
-/******************************************************* */
+    /******************************************************* */
     await app.listen(3001);
   } catch (error) {
-
     logger.error('Error starting the application', error.stack, error);
     process.exit(1);
   }
 }
-
 
 bootstrap();
