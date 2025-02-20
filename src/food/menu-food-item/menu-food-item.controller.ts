@@ -20,7 +20,6 @@ export class ManuFoodItemController {
        } 
     }
      catch(err){
-      console.log(err)
        return _500_error
      }
 
