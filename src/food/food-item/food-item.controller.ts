@@ -240,7 +240,7 @@ async FoodItemsOfMenuGroupList(@Body() body:any){
 @Post('/complete-your-meal-items')
 async completeYourMealItems(@Body() body:any){
   try{
-    if(!body.reataurant_id){
+    if(!body.restaurant_id){
        return {
           sttausCode:400,
           status:"success",
