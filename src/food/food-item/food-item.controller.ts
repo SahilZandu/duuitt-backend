@@ -263,7 +263,7 @@ export class FoodItemController {
     try {
       if (!body.restaurant_id) {
         return {
-          sttausCode: 400,
+          statusCode: 400,
           status: 'success',
           data: null,
           message: 'Restaurant id is required',
