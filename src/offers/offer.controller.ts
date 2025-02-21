@@ -1,0 +1,97 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  Patch,
+  Query,
+} from '@nestjs/common';
+import { OfferService } from './offer.service';
+import { CreateOfferDto } from './dto/create-offer.dto';
+import { UpdateOfferDto } from './dto/update-offer.dto';
+import { _500_error } from 'src/common/utilities/500';
+
+@Controller('offers')
+export class OfferController {
+  constructor(private readonly offerService: OfferService) {}
+
+  @Post()
+  async create(@Body() createOfferDto: CreateOfferDto) {
+    try {
+      const data = await this.offerService.create(createOfferDto);
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Offer created successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return _500_error;
+    }
+  }
+
+  @Get()
+  async findAll(@Query('restaurant') restaurant: boolean) {
+    try {
+      const data = await this.offerService.findAll(restaurant);
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Offers retrieved successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return _500_error;
+    }
+  }
+
+  @Get(':id')
+  async findOne(@Param('id') id: string) {
+    try {
+      const data = await this.offerService.findOne(id);
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Offer retrieved successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return _500_error;
+    }
+  }
+
+  @Patch(':id')
+  async update(
+    @Param('id') id: string,
+    @Body() updateOfferDto: UpdateOfferDto,
+  ) {
+    try {
+      const data = await this.offerService.update(id, updateOfferDto);
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Offer updated successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return _500_error;
+    }
+  }
+
+  @Delete(':id')
+  async delete(@Param('id') id: string) {
+    try {
+      await this.offerService.delete(id);
+      return {
+        statusCode: 200,
+        data: null,
+        message: 'Offer deleted successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return _500_error;
+    }
+  }
+}

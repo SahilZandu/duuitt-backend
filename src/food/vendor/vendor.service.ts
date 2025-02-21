@@ -1,16 +1,23 @@
-import { Injectable,Inject,forwardRef } from '@nestjs/common';
+import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { CreateVendorDto } from './dto/create-vendor.dto';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { Vendor } from './entities/vendor.schema';
-import mongoose,{ Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import { EmailService } from 'src/common/utilities/send_emails';
-import {AuthService} from "../../auth/auth.service"
+import { AuthService } from '../../auth/auth.service';
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
-import {decryptPassword,encryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
+import {
+  decryptPassword,
+  encryptPassword,
+} from 'src/common/utilities/encrypting_&_decrypting_password';
 import { DefaultRestaurantDto } from '../restaurant/dto/default-restaurant.dto';
 import { instanceToPlain } from 'class-transformer';
-import {getObjectId, transformSpecifiedTimings,vendorWithRestaurant} from "src/common/utilities/500"
+import {
+  getObjectId,
+  transformSpecifiedTimings,
+  vendorWithRestaurant,
+} from 'src/common/utilities/500';
 import { MenuGroup } from '../menu-group/entities/menu-group.entity';
 
 @Injectable()
@@ -23,45 +30,46 @@ export class VendorService {
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     @InjectModel(Restaurant.name)
-    private readonly restaurantModel:Model<Restaurant>,
-
-
-  ) { }
+    private readonly restaurantModel: Model<Restaurant>,
+  ) {}
   async create(createVendorDto: CreateVendorDto) {
     let existingVendor: Vendor | null;
-     
+
     if (createVendorDto.phone) {
-      existingVendor = await this.vendorModel.findOne({phone: createVendorDto.phone,is_active: true,}).exec();
+      existingVendor = await this.vendorModel
+        .findOne({ phone: createVendorDto.phone, is_active: true })
+        .exec();
     } else if (createVendorDto.email) {
       if (!createVendorDto.password) {
-          return "NO_PASSWORD";
+        return 'NO_PASSWORD';
       }
-      existingVendor = await this.vendorModel.findOne({email: createVendorDto.email,is_active: true,}).exec();
-    } 
+      existingVendor = await this.vendorModel
+        .findOne({ email: createVendorDto.email, is_active: true })
+        .exec();
+    }
     if (!existingVendor) {
-         return "NOT_FOUND"
-    } 
-    else {
-      const {  email, phone } = createVendorDto;
-      const otp = await this.sendOtp( phone,email)
-      return  otp ;
+      return 'NOT_FOUND';
+    } else {
+      const { email, phone } = createVendorDto;
+      const otp = await this.sendOtp(phone, email);
+      return otp;
     }
   }
   async sendOtp(phone?: number, email?: string) {
     let vendor: Vendor | null;
     let otp: number;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
-    if(phone) {
-        vendor = await this.findOneByPhone(phone);
+    if (phone) {
+      vendor = await this.findOneByPhone(phone);
     } else if (email) {
       vendor = await this.findOneByEmail(email);
-    } 
+    }
     if (vendor) {
       // otp = generateNumericOtp(4);
       otp = 1234;
-      if(phone) {
-         vendor.otp = otp;
-         vendor.otp_expires_at = expiresAt;
+      if (phone) {
+        vendor.otp = otp;
+        vendor.otp_expires_at = expiresAt;
         await vendor.save();
         return { otp };
       } else if (email) {
@@ -79,71 +87,71 @@ export class VendorService {
         return otp;
       }
     } else {
-        return false;
+      return false;
     }
   }
-  async verifyOtp(request:any,phone?: number, email?: string, otp?: number) {
+  async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
     let vendor: Vendor | null;
     if (phone) {
       vendor = await this.findOneByPhone(phone);
     } else if (email) {
       vendor = await this.findOneByEmail(email);
-    } 
-     if(!vendor){
-        return "NOT_EXIST";``
-     }
-    if(vendor.otp==otp && Date.now() > vendor.otp_expires_at.getTime()) {
+    }
+    if (!vendor) {
+      return 'NOT_EXIST';
+      ``;
+    }
+    if (vendor.otp == otp && Date.now() > vendor.otp_expires_at.getTime()) {
       vendor.otp = null;
       vendor.otp_expires_at = null;
       vendor.no_of_tries = 0;
       await vendor.save();
-      return "OTP_EXPIRED"; 
+      return 'OTP_EXPIRED';
     }
-    if(vendor.otp !== otp) {
+    if (vendor.otp !== otp) {
       vendor.no_of_tries += 1;
       if (vendor.no_of_tries >= 3) {
         vendor.otp = null;
         vendor.otp_expires_at = null;
         vendor.no_of_tries = 0;
         await vendor.save();
-        return "LIMIT_REACHED"
+        return 'LIMIT_REACHED';
       } else {
         await vendor.save();
-        return "INVALID_OTP";
+        return 'INVALID_OTP';
       }
     }
-    if(vendor.otp==otp){
+    if (vendor.otp == otp) {
       vendor.otp = null;
       vendor.otp_expires_at = null;
       vendor.no_of_tries = 0;
       await vendor.save();
-     if(request.body.api_type=='update_password'){
-         return "OTP_VERIFIED"
-     } 
-      let req={user:vendor,"body":{"type":"vendor"}}
-      request.user=vendor;
-      request.body.type="vendor"
-      const restaurant=await this.restaurantModel.findOne({"vendor_id":new mongoose.Types.ObjectId(vendor._id.toString())})
-       //console.log("restaurant",restaurant);
-      if(restaurant){
-        request.body.restaurant_id=restaurant._id.toString()
+      if (request.body.api_type == 'update_password') {
+        return 'OTP_VERIFIED';
       }
-      else{
-        request.body.restaurant_id=null
+      let req = { user: vendor, body: { type: 'vendor' } };
+      request.user = vendor;
+      request.body.type = 'vendor';
+      const restaurant = await this.restaurantModel.findOne({
+        vendor_id: new mongoose.Types.ObjectId(vendor._id.toString()),
+      });
+      //console.log("restaurant",restaurant);
+      if (restaurant) {
+        request.body.restaurant_id = restaurant._id.toString();
+      } else {
+        request.body.restaurant_id = null;
       }
-    
-     let user= await this.authService.login(request)
-      
-     user.access_token=request.user.token
-     user.restaurant=restaurant;
-     return transformSpecifiedTimings(user)
-       
+
+      let user = await this.authService.login(request);
+
+      user.access_token = request.user.token;
+      user.restaurant = restaurant;
+      return transformSpecifiedTimings(user);
     }
-   
-    return "faliure";
+
+    return 'faliure';
     //let token=await this.authService.login(request);
     //return { _id: vendor._id, phone: vendor.phone, email: vendor.email, access_token:token };
-    
   }
   async findOneByPhone(phone: number): Promise<Vendor | null> {
     return await this.vendorModel.findOne({ phone, is_deleted: false }).exec();
@@ -151,210 +159,229 @@ export class VendorService {
   async findOneByEmail(email: string): Promise<Vendor | null> {
     return this.vendorModel.findOne({ email, is_deleted: false }).exec();
   }
-  async forgetPassword({email}){
-    let data= await this.findOneByEmail(email)
-      if(data){
-        const otp = await this.sendOtp(null,email)
-        return { otp };
-      }
-      else{
-        return false;
-      }
+  async forgetPassword({ email }) {
+    let data = await this.findOneByEmail(email);
+    if (data) {
+      const otp = await this.sendOtp(null, email);
+      return { otp };
+    } else {
+      return false;
+    }
   }
-  async updatePassword(newPassword,confirmPassword,email,otp,request){
-    request.body.api_type="update_password";
+  async updatePassword(newPassword, confirmPassword, email, otp, request) {
+    request.body.api_type = 'update_password';
 
-    let customer=await this.findOneByEmail(email);
-     if(!customer){
-       return "NOT_EXIST";
-     }
-     else{
-      let decryptedPassword = await decryptPassword(customer.password,newPassword);
-      if(decryptedPassword==newPassword){
-          return "OLD_PASSWORD"
+    let customer = await this.findOneByEmail(email);
+    if (!customer) {
+      return 'NOT_EXIST';
+    } else {
+      let decryptedPassword = await decryptPassword(
+        customer.password,
+        newPassword,
+      );
+      if (decryptedPassword == newPassword) {
+        return 'OLD_PASSWORD';
       }
-     let encPassword= await encryptPassword(newPassword);
-      if(encPassword){
+      let encPassword = await encryptPassword(newPassword);
+      if (encPassword) {
         customer.password = encPassword;
         await customer.save();
-        return "PASSWORD_UPDATED";
+        return 'PASSWORD_UPDATED';
       }
-     }
+    }
   }
   async findAll() {
-   return await this.vendorModel.aggregate([
-    {$lookup:{
-      "from":"restaurants",
-      localField:"_id",
-      foreignField:"vendor_id",
-      as:"restaurant"
-    }}
-   ])
+    return await this.vendorModel.aggregate([
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: '_id',
+          foreignField: 'vendor_id',
+          as: 'restaurant',
+        },
+      },
+    ]);
   }
   async findOne(vendor_id) {
-    
-    return await vendorWithRestaurant(this.vendorModel,vendor_id)
+    return await vendorWithRestaurant(this.vendorModel, vendor_id);
   }
   update(id: number, updateVendorDto: UpdateVendorDto) {
     return `This action updates a #${id} vendor`;
   }
   async remove(vendor_id) {
-   return await this.vendorModel.deleteOne({"_id":new mongoose.Types.ObjectId(vendor_id)}).exec();
+    return await this.vendorModel
+      .deleteOne({ _id: new mongoose.Types.ObjectId(vendor_id) })
+      .exec();
   }
-  async updateProfile(vendorProfileDto,customer_id,user_type){
-      let user= await this.vendorModel.findOne({$and: [
-        { email: { $ne: null } },          // Exclude null
-        { email: { $ne: '' } },            // Exclude empty string
-        { email: vendorProfileDto.email }    // Match the given email
-    ],
-    "_id":{$ne:customer_id}
-   });
-        if(user){
-          return 'EMAIL_EXIST';
-        } 
-       user=await this.vendorModel.findOne({$and: [
-        { phone: { $ne: null } },         // Exclude null
-        { phone: { $ne: '' } },           // Exclude empty string
-        { phone: vendorProfileDto.phone },  // Match the given phone
-    ],
-    "_id":{$ne:customer_id}
-   });
-       if(user){
-        return 'PHONE_EXIST';
-     } 
-      return await this.vendorModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-      {$set:vendorProfileDto},{new:true});      
-    
-
-   }
-
-  async addProfile(vendorProfileDto){
-    let data=await this.vendorModel.findOne({$or:[
-      {email:vendorProfileDto.email},
-      {phone:vendorProfileDto.phone}
-    ]}).exec()
-    if(data){
-      let d= await   this.vendorModel.findOneAndUpdate({ $and:[
-        {email:vendorProfileDto.email,
-        phone:vendorProfileDto.phone
-        }
-      ]
-       },{name:vendorProfileDto.name,
-        date_of_birth:vendorProfileDto.date_of_birth,
-        gender:vendorProfileDto.gender,
-        is_active:vendorProfileDto.is_active,
-        //restaurant_name:vendorProfileDto.restaurant_name
-      },{new:true});
-      if(d){
-        await this.restaurantModel.findOneAndUpdate({
-          "vendor_id":d._id
-        },{
-          $set:{
-            "name":vendorProfileDto.restaurant_name
-          }
-        },{
-          new:true
-        })
-        return await vendorWithRestaurant(this.vendorModel,d._id) 
-        //return d;
-      }
-      else{
-        return "ALREADY_EXIST"
-      }
+  async updateProfile(vendorProfileDto, customer_id, user_type) {
+    let user = await this.vendorModel.findOne({
+      $and: [
+        { email: { $ne: null } }, // Exclude null
+        { email: { $ne: '' } }, // Exclude empty string
+        { email: vendorProfileDto.email }, // Match the given email
+      ],
+      _id: { $ne: customer_id },
+    });
+    if (user) {
+      return 'EMAIL_EXIST';
     }
-    else{
-      let pas:any="";
-      if(vendorProfileDto.password){
-        pas=await encryptPassword(vendorProfileDto.password)
-      }
-      else{
-        pas=await encryptPassword("password")
-      }
-      vendorProfileDto.password=pas
+    user = await this.vendorModel.findOne({
+      $and: [
+        { phone: { $ne: null } }, // Exclude null
+        { phone: { $ne: '' } }, // Exclude empty string
+        { phone: vendorProfileDto.phone }, // Match the given phone
+      ],
+      _id: { $ne: customer_id },
+    });
+    if (user) {
+      return 'PHONE_EXIST';
+    }
+    return await this.vendorModel.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(customer_id) },
+      { $set: vendorProfileDto },
+      { new: true },
+    );
+  }
 
-      let data1=  new this.vendorModel({...vendorProfileDto});
-        data1=await data1.save();
-      let restaurant=new DefaultRestaurantDto();
-      let plain =instanceToPlain(restaurant)
-      plain.name=vendorProfileDto.restaurant_name;
-      plain.vendor_id=new mongoose.Types.ObjectId(data1._id.toString())
-      let res:any= new this.restaurantModel(plain); 
-      res=await res.save();
-      let mg:any=new this.menuGroupModel({"name":"Complete your meal",
-      "restaurant_id":getObjectId(res._id.toString()),
-      "status":true});
-      await mg.save()
+  async addProfile(vendorProfileDto) {
+    let data = await this.vendorModel
+      .findOne({
+        $or: [
+          { email: vendorProfileDto.email },
+          { phone: vendorProfileDto.phone },
+        ],
+      })
+      .exec();
+    if (data) {
+      let d = await this.vendorModel.findOneAndUpdate(
+        {
+          $and: [
+            { email: vendorProfileDto.email, phone: vendorProfileDto.phone },
+          ],
+        },
+        {
+          name: vendorProfileDto.name,
+          date_of_birth: vendorProfileDto.date_of_birth,
+          gender: vendorProfileDto.gender,
+          is_active: vendorProfileDto.is_active,
+          //restaurant_name:vendorProfileDto.restaurant_name
+        },
+        { new: true },
+      );
+      if (d) {
+        await this.restaurantModel.findOneAndUpdate(
+          {
+            vendor_id: d._id,
+          },
+          {
+            $set: {
+              name: vendorProfileDto.restaurant_name,
+            },
+          },
+          {
+            new: true,
+          },
+        );
+        return await vendorWithRestaurant(this.vendorModel, d._id);
+        //return d;
+      } else {
+        return 'ALREADY_EXIST';
+      }
+    } else {
+      let pas: any = '';
+      if (vendorProfileDto.password) {
+        pas = await encryptPassword(vendorProfileDto.password);
+      } else {
+        pas = await encryptPassword('password');
+      }
+      vendorProfileDto.password = pas;
+
+      let data1 = new this.vendorModel({ ...vendorProfileDto });
+      data1 = await data1.save();
+      let restaurant = new DefaultRestaurantDto();
+      let plain = instanceToPlain(restaurant);
+      plain.name = vendorProfileDto.restaurant_name;
+      plain.vendor_id = new mongoose.Types.ObjectId(data1._id.toString());
+      let res: any = new this.restaurantModel(plain);
+      res = await res.save();
+      let mg: any = new this.menuGroupModel({
+        name: 'Complete your meal',
+        restaurant_id: getObjectId(res._id.toString()),
+        status: true,
+      });
+      await mg.save();
       return data1;
     }
-    
   }
-  async updateStatus(body){
-    return await this.vendorModel.findOneAndUpdate({
-      "_id":new mongoose.Types.ObjectId(body.vendor_id)
-    },{
-      is_active:body.status
-    },{new:true})
+  async updateStatus(body) {
+    return await this.vendorModel.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(body.vendor_id),
+      },
+      {
+        is_active: body.status,
+      },
+      { new: true },
+    );
   }
   async changePassword(
     oldPassword: string,
     newPassword: string,
-    confirmPassword:string,
+    confirmPassword: string,
     vendor_id?: string,
   ) {
+    let customer: Vendor | null;
+    let decryptedPassword: string;
+    let encryptedPassword: string;
+    let password_updated: string;
 
-      let customer: Vendor | null;
-      let decryptedPassword: string;
-      let encryptedPassword: string;
-      let password_updated:string;
+    customer = await this.vendorModel.findOne({ _id: getObjectId(vendor_id) });
+    if (!customer) {
+      return 'NOT_EXIST';
+    }
+    decryptedPassword = await decryptPassword(customer.password, newPassword);
 
-        customer = await this.vendorModel.findOne({"_id":getObjectId(vendor_id)});
-         if(!customer){
-            return "NOT_EXIST";
-         }
-        decryptedPassword = await decryptPassword(
-          customer.password,
-          newPassword,
-        );
-     
-        if (decryptedPassword == newPassword) {
-          return 'OLD_PASSWORD';
-        } else {
-          encryptedPassword = await encryptPassword(newPassword);
-          customer.password = encryptedPassword;
-         let output= await customer.save();
-         if(output){
-          return "PASSWORD_UPDATED";
-         }
-         else{
-          return "FALIURE";
-         }
-        }
-      
+    if (decryptedPassword == newPassword) {
+      return 'OLD_PASSWORD';
+    } else {
+      encryptedPassword = await encryptPassword(newPassword);
+      customer.password = encryptedPassword;
+      let output = await customer.save();
+      if (output) {
+        return 'PASSWORD_UPDATED';
+      } else {
+        return 'FALIURE';
+      }
+    }
   }
- async manageProfile(body,vendor_id){
-
-  let vendor= await this.vendorModel.findOne({
-    $and: [
-      { _id: { $ne: getObjectId(vendor_id) } } // Exclude the current vendor by ID
-  ],
-  $or: [
-      { email: body.email },              // Match the given email
-      {phone:body.phone}                 // Match the given name
-    ]
-  }).exec();
-  if(vendor){
-     return "ALREADY_EXIST";
+  async manageProfile(body, vendor_id) {
+    let vendor = await this.vendorModel
+      .findOne({
+        $and: [
+          { _id: { $ne: getObjectId(vendor_id) } }, // Exclude the current vendor by ID
+        ],
+        $or: [
+          { email: body.email }, // Match the given email
+          { phone: body.phone }, // Match the given name
+        ],
+      })
+      .exec();
+    if (vendor) {
+      return 'ALREADY_EXIST';
+    } else {
+      body.name = body.first_name + ' ' + body.last_name;
+      await this.vendorModel.findOneAndUpdate(
+        {
+          _id: getObjectId(vendor_id),
+        },
+        {
+          ...body,
+        },
+        {
+          new: true,
+        },
+      );
+    }
+    return await vendorWithRestaurant(this.vendorModel, vendor_id);
   }
-  else{
-    body.name=body.first_name+ ' '+body.last_name
-   await  this.vendorModel.findOneAndUpdate({
-      "_id":getObjectId(vendor_id),
-    },{
-      ...body
-    },{
-      new:true
-    })
-  }
-  return await vendorWithRestaurant(this.vendorModel,vendor_id)
- }
 }
