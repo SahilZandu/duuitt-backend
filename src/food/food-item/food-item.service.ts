@@ -548,111 +548,111 @@ export class FoodItemService {
           preserveNullAndEmptyArrays: true, // in case the array is empty
         },
       },
-      // {
-      //   $addFields: {
-      //     'food_items.new_id': {
-      //       $map: {
-      //         input: { $range: [0, 10] }, // Create an array with 10 elements for a 10-character string
-      //         as: 'i',
-      //         in: {
-      //           $substr: [
-      //             {
-      //               $arrayElemAt: [
-      //                 [
-      //                   'A',
-      //                   'B',
-      //                   'C',
-      //                   'D',
-      //                   'E',
-      //                   'F',
-      //                   'G',
-      //                   'H',
-      //                   'I',
-      //                   'J',
-      //                   'K',
-      //                   'L',
-      //                   'M',
-      //                   'N',
-      //                   'O',
-      //                   'P',
-      //                   'Q',
-      //                   'R',
-      //                   'S',
-      //                   'T',
-      //                   'U',
-      //                   'V',
-      //                   'W',
-      //                   'X',
-      //                   'Y',
-      //                   'Z',
-      //                   'a',
-      //                   'b',
-      //                   'c',
-      //                   'd',
-      //                   'e',
-      //                   'f',
-      //                   'g',
-      //                   'h',
-      //                   'i',
-      //                   'j',
-      //                   'k',
-      //                   'l',
-      //                   'm',
-      //                   'n',
-      //                   'o',
-      //                   'p',
-      //                   'q',
-      //                   'r',
-      //                   's',
-      //                   't',
-      //                   'u',
-      //                   'v',
-      //                   'w',
-      //                   'x',
-      //                   'y',
-      //                   'z',
-      //                   '0',
-      //                   '1',
-      //                   '2',
-      //                   '3',
-      //                   '4',
-      //                   '5',
-      //                   '6',
-      //                   '7',
-      //                   '8',
-      //                   '9',
-      //                 ], // Possible characters
-      //                 {
-      //                   $floor: { $multiply: [{ $rand: {} }, 62] }, // Random number between 0-61 (for 62 possible characters)
-      //                 },
-      //               ],
-      //             },
-      //             0,
-      //             1,
-      //           ],
-      //         },
-      //       },
-      //     },
-      //   },
-      // },
-      // {
-      //   $addFields: {
-      //     'food_items.new_id': {
-      //       $reduce: {
-      //         input: '$food_items.new_id', // Array of random characters
-      //         initialValue: '',
-      //         in: { $concat: ['$$value', '$$this'] }, // Concatenate all characters to form the final string
-      //       },
-      //     },
-      //   },
-      // },
+      {
+        $addFields: {
+          'food_items.new_id': {
+            $map: {
+              input: { $range: [0, 10] }, // Create an array with 10 elements for a 10-character string
+              as: 'i',
+              in: {
+                $substr: [
+                  {
+                    $arrayElemAt: [
+                      [
+                        'A',
+                        'B',
+                        'C',
+                        'D',
+                        'E',
+                        'F',
+                        'G',
+                        'H',
+                        'I',
+                        'J',
+                        'K',
+                        'L',
+                        'M',
+                        'N',
+                        'O',
+                        'P',
+                        'Q',
+                        'R',
+                        'S',
+                        'T',
+                        'U',
+                        'V',
+                        'W',
+                        'X',
+                        'Y',
+                        'Z',
+                        'a',
+                        'b',
+                        'c',
+                        'd',
+                        'e',
+                        'f',
+                        'g',
+                        'h',
+                        'i',
+                        'j',
+                        'k',
+                        'l',
+                        'm',
+                        'n',
+                        'o',
+                        'p',
+                        'q',
+                        'r',
+                        's',
+                        't',
+                        'u',
+                        'v',
+                        'w',
+                        'x',
+                        'y',
+                        'z',
+                        '0',
+                        '1',
+                        '2',
+                        '3',
+                        '4',
+                        '5',
+                        '6',
+                        '7',
+                        '8',
+                        '9',
+                      ], // Possible characters
+                      {
+                        $floor: { $multiply: [{ $rand: {} }, 62] }, // Random number between 0-61 (for 62 possible characters)
+                      },
+                    ],
+                  },
+                  0,
+                  1,
+                ],
+              },
+            },
+          },
+        },
+      },
+      {
+        $addFields: {
+          'food_items.new_id': {
+            $reduce: {
+              input: '$food_items.new_id', // Array of random characters
+              initialValue: '',
+              in: { $concat: ['$$value', '$$this'] }, // Concatenate all characters to form the final string
+            },
+          },
+        },
+      },
 
-      // {
-      //   $project: {
-      //     name: 1, // The category name
-      //     food_items: 1, // The array of food items with the new_id field added
-      //   },
-      // },
+      {
+        $project: {
+          name: 1, // The category name
+          food_items: 1, // The array of food items with the new_id field added
+        },
+      },
       // {
       //   $group: {
       //     _id: '$_id', // Group by category _id
