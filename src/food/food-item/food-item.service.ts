@@ -500,25 +500,24 @@ export class FoodItemService {
     return { food_items: [...data, ...[obj]] };
     //return {"food-items":data,"other-food-items":data2}
   }
-  async completeYourMealItems(restaurant_id){
-    let g="Complete your meal"
+  async completeYourMealItems(restaurant_id) {
+    let g = 'Complete your meal';
     let data = await this.menuGroup.aggregate([
       {
         $match: {
           restaurant_id: getObjectId(restaurant_id),
           $expr: {
-                    $and: [
-                      {
-                        $eq: [
-                          {
-                            $replaceAll: { input: '$name', find: ' ', replacement: '' },
-                          },
-                          g.replace(/\s+/g, ''),
-                        ],
-                      },
-                      { $eq: ['$restaurant_id', getObjectId(restaurant_id)] },
-                    ],
+            $and: [
+              {
+                $eq: [
+                  {
+                    $replaceAll: { input: '$name', find: ' ', replacement: '' },
                   },
+                  g.replace(/\s+/g, ''),
+                ],
+              },
+            ],
+          },
         },
       },
       {
@@ -663,5 +662,7 @@ export class FoodItemService {
       //   },
       // },
     ]);
+
+    return data;
   }
 }

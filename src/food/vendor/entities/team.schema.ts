@@ -1,35 +1,32 @@
-import {Prop, Schema, SchemaFactory} from "@nestjs/mongoose"
-import mongoose, { Document } from "mongoose"
-@Schema({collection:"team-members",timestamps:true})
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import mongoose, { Document } from 'mongoose';
+@Schema({ collection: 'team-members', timestamps: true })
+export class Team extends Document {
+  @Prop({ type: mongoose.Types.ObjectId })
+  vendor_id?: mongoose.Types.ObjectId;
 
+  @Prop({ type: mongoose.Types.ObjectId })
+  restaurant_id?: mongoose.Types.ObjectId;
 
-export class Team  extends Document{
+  @Prop({ type: String })
+  first_name: string;
 
-    @Prop({type:mongoose.Types.ObjectId})
-    vendor_id?:mongoose.Types.ObjectId
+  @Prop({ type: String })
+  last_name: string;
 
-    @Prop({type:mongoose.Types.ObjectId})
-    restaurant_id?:mongoose.Types.ObjectId
-    
-    @Prop({type:String})
-     first_name:string
+  @Prop({ type: String })
+  email: string;
 
-    @Prop({type:String})
-    last_name:string
+  @Prop({ type: Number })
+  phone: number;
 
-    @Prop({type:String})
-    email:string
+  @Prop({ type: { id: Number, name: String, active: Boolean }, _id: false })
+  roles: { id: number; name: string; active: boolean };
 
-    @Prop({type:Number})
-    phone:number
+  @Prop({ type: [{ id: Number, name: String, active: Boolean }], _id: false })
+  permissions: [{ id: number; name: string; active: boolean }];
 
-    @Prop({type:{id:Number,name:String,active:Boolean,_id:false}})
-    roles:{id:Number,name:String,active:Boolean}
-    
-    @Prop({type:[{id:Number, name:String, active:Boolean}],_id:false})
-    permissions:[{id:number, name:string, active:boolean}]
-    
-    @Prop({type:Boolean})
-    is_active?:boolean
+  @Prop({ type: Boolean })
+  is_active?: boolean;
 }
 export const TeamSchema = SchemaFactory.createForClass(Team);

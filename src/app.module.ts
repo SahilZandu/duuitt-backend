@@ -45,6 +45,7 @@ import { DishesModule } from './food/dishes/dishes.module';
 import { FoodOrderModule } from './food/food-order/food-order.module';
 import { CuisineModule } from './food/cuisine/cuisine.module';
 import { ReviewModule } from './reviews/review.module';
+import { OfferModule } from './offers/offer.module';
 
 @Module({
   imports: [
@@ -79,6 +80,7 @@ import { ReviewModule } from './reviews/review.module';
 
     AuthModule,
     CustomerModule,
+    OfferModule,
     OrderModule,
     RidersModule,
     VendorModule,

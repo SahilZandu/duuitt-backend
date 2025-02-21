@@ -1,4 +1,16 @@
-import {UseInterceptors, Controller, Get, Post, Body, Patch, Param, Delete ,Req,BadRequestException,  UploadedFile} from '@nestjs/common';
+import {
+  UseInterceptors,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Req,
+  BadRequestException,
+  UploadedFile,
+} from '@nestjs/common';
 import { VendorService } from './vendor.service';
 import { CreateVendorDto } from './dto/create-vendor.dto';
 import { CreateTeamDto } from './dto/craete-team.dto';
@@ -13,75 +25,77 @@ import { extname } from 'path';
 import { VendorProfileDto } from './dto/vendor-profile.dto';
 import { TeamService } from './team.service';
 import { KycService } from './kycservice.service';
-import {BankDetailDto} from "./dto/bank-detail.dto"
-import {FssaiDetailDto} from "./dto/fssai-detail.dto"
-import {GstnDetailDto} from "./dto/gstn-detail.dto"
-import {PanDetailDto} from "./dto/pan-detail.dto"
+import { BankDetailDto } from './dto/bank-detail.dto';
+import { FssaiDetailDto } from './dto/fssai-detail.dto';
+import { GstnDetailDto } from './dto/gstn-detail.dto';
+import { PanDetailDto } from './dto/pan-detail.dto';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 
 @Controller('vendor')
 export class VendorController {
-  constructor(private readonly vendorService: VendorService,
-    private readonly teamService:TeamService,
-    private readonly kycService:KycService
+  constructor(
+    private readonly vendorService: VendorService,
+    private readonly teamService: TeamService,
+    private readonly kycService: KycService,
   ) {}
-  getDto(key){
-    switch(key){
+  getDto(key) {
+    switch (key) {
       case 'fssai_detail':
-       return FssaiDetailDto
+        return FssaiDetailDto;
       case 'bank_detail':
-       return BankDetailDto
+        return BankDetailDto;
       case 'gstn_detail':
-      return GstnDetailDto
+        return GstnDetailDto;
       case 'pan_detail':
-      return PanDetailDto
-        return null
+        return PanDetailDto;
+        return null;
     }
-  }   
+  }
   @Public()
   @Post()
   async create(@Body() createVendorDto: CreateVendorDto) {
-    try{
-      if(!createVendorDto.email && !createVendorDto.phone && !createVendorDto.password ){
+    try {
+      if (
+        !createVendorDto.email &&
+        !createVendorDto.phone &&
+        !createVendorDto.password
+      ) {
         return {
-          statusCode:400,
-          data:null,
-          status:"success",
-          message:"Email/phone/password is required"
-        }
-     }
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Email/phone/password is required',
+        };
+      }
 
-
-      let data= await this.vendorService.create(createVendorDto);
-      if(data=="NO_PASSWORD"){
+      let data = await this.vendorService.create(createVendorDto);
+      if (data == 'NO_PASSWORD') {
         return {
-          statusCode:400,
-          data:null,
-          status:"success",
-          message:"Password is required"
-        }
-       }
-       if(data=='NOT_FOUND'){
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Password is required',
+        };
+      }
+      if (data == 'NOT_FOUND') {
         return {
-          statusCode:400,
-          data:null,
-          status:"success",
-          message:"Record not found"
-        }
-       }
-        return {
-          staausCode:200,
-          data:data,
-          status:"success",
-          message:"Otp has been sent successfully"
-        }
-    }
-    catch(err){
-       console.log(err);
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Record not found',
+        };
+      }
+      return {
+        staausCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Otp has been sent successfully',
+      };
+    } catch (err) {
+      console.log(err);
       return _500_error;
     }
-
   }
   @Public()
   @Post('/verify-otp')
@@ -89,95 +103,90 @@ export class VendorController {
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
-    @Req()   request:Request
+    @Req() request: Request,
   ) {
-    try{
-      let data=await this.vendorService.verifyOtp(request,phone, email, otp);
-      let obj= {
-        "statusCode": 400,
-        "data":null ,
-        "status":"success",
-        "message":""
+    try {
+      let data = await this.vendorService.verifyOtp(request, phone, email, otp);
+      let obj = {
+        statusCode: 400,
+        data: null,
+        status: 'success',
+        message: '',
       };
-      if(data=="NOT_EXIST"){
-        obj.message="Customer does not exists";
+      if (data == 'NOT_EXIST') {
+        obj.message = 'Customer does not exists';
         return obj;
       }
-      if(data=="INVALID_OTP"){
-         obj.message="Otp is invalid"
-         return obj;
+      if (data == 'INVALID_OTP') {
+        obj.message = 'Otp is invalid';
+        return obj;
       }
-      if(data=="OTP_EXPIRED"){
-         obj.message="Otp has expired";
-         return obj;
-        }
-      if(data=="LIMIT_REACHED"){
-         obj.message="Maximum otp attempts reached. Please resend OTP"
-         return obj;
-        }
-      if(data=="OTP_VERIFIED"){
-        obj.statusCode=200
-         obj.message='Otp verified.'
-         return obj;
-        }
-      if(data=="faliure"){
-         obj.message="Something went wrong"
+      if (data == 'OTP_EXPIRED') {
+        obj.message = 'Otp has expired';
+        return obj;
       }
-      else{
-        obj.data=data;
-        obj.statusCode=200;
-        obj.message="Logged in successfully"
+      if (data == 'LIMIT_REACHED') {
+        obj.message = 'Maximum otp attempts reached. Please resend OTP';
+        return obj;
+      }
+      if (data == 'OTP_VERIFIED') {
+        obj.statusCode = 200;
+        obj.message = 'Otp verified.';
+        return obj;
+      }
+      if (data == 'faliure') {
+        obj.message = 'Something went wrong';
+      } else {
+        obj.data = data;
+        obj.statusCode = 200;
+        obj.message = 'Logged in successfully';
         return obj;
       }
       return obj;
-    }
-    catch(error){
+    } catch (error) {
       console.log(error);
-     return {
-         "statusCode":500,
-         data:null,
-         status:"faliure",
-         message:"Something went wrong"
-     }
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'faliure',
+        message: 'Something went wrong',
+      };
     }
-
   }
   @Public()
   @Post('/forget-password')
-  async forgetPassword(@Body() body:{email:string}){
-   try{
-     let output ={
-       statusCode:200,
-       data:null,
-       status:"success",
-       message:""
-   }
+  async forgetPassword(@Body() body: { email: string }) {
+    try {
+      let output = {
+        statusCode: 200,
+        data: null,
+        status: 'success',
+        message: '',
+      };
 
-     if(!body.email){
-        output.statusCode=400;
-        output.message="Email is required";
-        output.status="success"
+      if (!body.email) {
+        output.statusCode = 400;
+        output.message = 'Email is required';
+        output.status = 'success';
         return output;
-     }
-     let data=await this.vendorService.forgetPassword(body);
-     if(data){
-       output.data=data;
-       output.message="Otp send successfully";
       }
-      else{
-       output.statusCode=400;
-       output.message="User does not exist"
+      let data = await this.vendorService.forgetPassword(body);
+      if (data) {
+        output.data = data;
+        output.message = 'Otp send successfully';
+      } else {
+        output.statusCode = 400;
+        output.message = 'User does not exist';
       }
       return output;
-   }
-   catch(error){
-     return {
-        statusCode:500,
-        status:"faliure",
-        data:null,
-        messsage:"Something went wrong"
-     }
-   }
+    } catch (error) {
+      return {
+        statusCode: 500,
+        status: 'faliure',
+        data: null,
+        messsage: 'Something went wrong',
+      };
+    }
   }
   @Public()
   @Post('/update-password')
@@ -185,306 +194,137 @@ export class VendorController {
     @Body('newPassword') newPassword: string,
     @Body('confirmPassword') confirmPassword: string,
     @Body('email') email: string = null,
-    @Body('otp') otp:number,
-    @Req() request:any
+    @Body('otp') otp: number,
+    @Req() request: any,
   ) {
-    try{
-      if(!confirmPassword || !newPassword){
-          return {
-            statusCode:200,
-            status:"faliure",
-            data:null,
-            message:"Password and confirm password required"
-          }
-      } 
-      if(!email){
+    try {
+      if (!confirmPassword || !newPassword) {
         return {
-          statusCode:400,
-          status:"faliure",
-          data:null,
-          message:"Email is required"
-        }
+          statusCode: 200,
+          status: 'faliure',
+          data: null,
+          message: 'Password and confirm password required',
+        };
       }
-      if(confirmPassword!=newPassword){
+      if (!email) {
         return {
-          statusCode:400,
-          status:"faliure",
-          data:null,
-          message:"Password and confirm password should be same"
-        }
+          statusCode: 400,
+          status: 'faliure',
+          data: null,
+          message: 'Email is required',
+        };
       }
-      let output=await this.vendorService.updatePassword(newPassword,confirmPassword,email,otp,request);
-     
-      if(output=='NOT_EXIST'){
+      if (confirmPassword != newPassword) {
         return {
-          "statusCode":400,
-          data:null,
-          status:"faliure",
-          message:"Customer does not exist with given email"
-        } 
+          statusCode: 400,
+          status: 'faliure',
+          data: null,
+          message: 'Password and confirm password should be same',
+        };
       }
-      if(output=='OLD_PASSWORD'){
+      let output = await this.vendorService.updatePassword(
+        newPassword,
+        confirmPassword,
+        email,
+        otp,
+        request,
+      );
+
+      if (output == 'NOT_EXIST') {
         return {
-          "statusCode":400,
-          data:null,
-          status:"faliure",
-          message:"You cannot set old password"
-        }
+          statusCode: 400,
+          data: null,
+          status: 'faliure',
+          message: 'Customer does not exist with given email',
+        };
       }
-      if(output=="PASSWORD_UPDATED"){
-           return {
-            statusCode:200,
-            data:null,
-            status:"success",
-            message:"Password updated successfully"
-           }
+      if (output == 'OLD_PASSWORD') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'faliure',
+          message: 'You cannot set old password',
+        };
       }
-    }
-    catch(error){
+      if (output == 'PASSWORD_UPDATED') {
+        return {
+          statusCode: 200,
+          data: null,
+          status: 'success',
+          message: 'Password updated successfully',
+        };
+      }
+    } catch (error) {
       console.log(error);
-     return _500_error
-
+      return _500_error;
+    }
   }
-}
-@Post('/change-password')
-async changePassword(
-  @Body('oldPassword') oldPassword: string,
-  @Body('newPassword') newPassword: string,
-  @Body('confirmPassword') confirmPassword: string,
-  @Req() request:any
-) {
-  try{
-    if(!oldPassword || !newPassword){
+  @Post('/change-password')
+  async changePassword(
+    @Body('oldPassword') oldPassword: string,
+    @Body('newPassword') newPassword: string,
+    @Body('confirmPassword') confirmPassword: string,
+    @Req() request: any,
+  ) {
+    try {
+      if (!oldPassword || !newPassword) {
         return {
-          statusCode:200,
-          status:"faliure",
-          data:null,
-          message:"Old password or new password missing"
-        }
-    }
-    if(confirmPassword!=newPassword){
-      return {
-        statusCode:200,
-        status:"faliure",
-        data:null,
-        message:" Password and confirm password does not matched"
+          statusCode: 200,
+          status: 'faliure',
+          data: null,
+          message: 'Old password or new password missing',
+        };
       }
-    }
-    let output=await this.vendorService.changePassword(oldPassword,newPassword,confirmPassword,request.user.id);
-    if(output=='OLD_PASSWORD'){
-      return {
-        "statusCode":200,
-        data:null,
-        status:"faliure",
-        message:"You can not reset old password"
-      } 
-    }
-    if(output=="PASSWORD_UPDATED"){
-         return {
-          statusCode:200,
-          data:null,
-          status:"success",
-          message:"Password updated successfully"
-         }
-    }
-  }
-  catch(error){
-      return {
-          statusCode:500,
-          data:null,
-          status:"faliure",
-          message:"Something went wrong"
-      }
-
-}
-
-}
-@Post('update-profile')
-@UseInterceptors(
-  FileInterceptor('profile_pic', {
-    storage: diskStorage({
-      destination: (req:any, file, callback) => {
-        const uploadPath = './public/uploads/vendor/'+req.user.id+'/profile';
-        if (!existsSync(uploadPath)) {
-          mkdirSync(uploadPath, { recursive: true });
-        }
-         
-        callback(null, uploadPath);
-      },
-      filename: (req, file, callback) => {
-        const uniqueSuffix =
-          Date.now() + '-' + Math.round(Math.random() * 1e9);
-        const ext = extname(file.originalname);
-        const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-        callback(null, filename);
-      },
-    }),
-    fileFilter: (req, file, callback) => {
-      if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-        return callback(
-          new BadRequestException('Only image files are allowed!'),
-          false,
-        );
-      }
-      callback(null, true);
-    },
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
-  }),
-)
-async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() vendorProfileDto:VendorProfileDto,@Req() request:any){
-  try{
-    vendorProfileDto.profile_pic= file?file.path:null;
-    let data=await this.vendorService.updateProfile(vendorProfileDto,request.user.id,request.user.user_type)
-    let obj= {
-      statusCode:400,
-      message:"",
-      "status":"success",
-      data:null
-     }
-    if(data=="EMAIL_EXIST"){
-       obj.message="Email already exist"
-       return obj
-      } 
-    if(data=="PHONE_EXIST"){
-
-       obj.message="Phone already exist"
-      return obj
-      }
-     obj.message="Profile updated succesfully";
-     obj.data=data;
-     obj.statusCode=200
-     return obj
-  }
-  catch(error){
-    _500_error.data=error
-    return _500_error 
-    console.log(error);
-    return _500_error
-  }
-
-}
-@Post('add-profile')
-async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
-    try{
-      let data =await this.vendorService.addProfile(vendorProfileDto);
-      if(data=='ALREADY_EXIST'){
-      return {
-         statusCode:400,
-         data:null,
-         status:"success",
-         message:"Email/Phone already exist"
-      }
-
-      }
-      return {
-         statusCode:200,
-         data:data,
-         message:"Vendor created successfully",
-         status:"success"
-      }
-    }
-    catch(err){
-      console.log(err);
-     return _500_error 
-    }
-}
-  @Get('/all')
-  async findAll() {
-
-  let data =await this.vendorService.findAll();
-  return {
-      statusCode:200,
-      status:"success",
-      data:data,
-      message:"Vendors list fetched successfully"
-  }  
-}
-
-  @Post('/get')
-  async findOne(@Body() body:{vendor_id:any}) {
-    try{
-      let data =await this.vendorService.findOne(body.vendor_id);
-      return {
-        statusCode:200,
-        status:"success",
-        data:data,
-        message:"Record fetched successfully"
-      }
-    }
-    catch(err){
-     return _500_error
-    }
-  }
-
-  
-  @Post('update-status')
-  async updateStatus(@Body() body:{vendor_id:any,status:boolean}){
-     try{
-       if(!body.vendor_id && (body.status==undefined || body.status==null )){
-          return {
-             
-                statusCode:400,
-                status:"success",
-                data:null,
-                message:"vendor id and status is required"
-             
-          }
-       }
-        let data =await this.vendorService.updateStatus(body);
+      if (confirmPassword != newPassword) {
         return {
-           statusCode:200,
-           data:data,
-           status:"success",
-           message:"Status updated successfully"
-        }
+          statusCode: 200,
+          status: 'faliure',
+          data: null,
+          message: ' Password and confirm password does not matched',
+        };
       }
-     catch(err){
-      return _500_error
-     }
-  }
-  @Post('delete')
-  async remove(@Body() body:{vendor_id:any}  ) {
-    try{
-      let data =await  this.vendorService.remove(body.vendor_id);
+      let output = await this.vendorService.changePassword(
+        oldPassword,
+        newPassword,
+        confirmPassword,
+        request.user.id,
+      );
+      if (output == 'OLD_PASSWORD') {
+        return {
+          statusCode: 200,
+          data: null,
+          status: 'faliure',
+          message: 'You can not reset old password',
+        };
+      }
+      if (output == 'PASSWORD_UPDATED') {
+        return {
+          statusCode: 200,
+          data: null,
+          status: 'success',
+          message: 'Password updated successfully',
+        };
+      }
+    } catch (error) {
       return {
-          statusCode:200,
-          status:"success",
-          data:data,
-          message:"Vendor deleted successfully"
-      }
-    }
-    catch(err){
-      return _500_error
+        statusCode: 500,
+        data: null,
+        status: 'faliure',
+        message: 'Something went wrong',
+      };
     }
   }
-  @Post('update-kyc-detail')
+  @Post('update-profile')
   @UseInterceptors(
-    FileInterceptor('image', {
+    FileInterceptor('profile_pic', {
       storage: diskStorage({
-        destination: (request:any, file, callback) => {
-          const { key, ...data } = request.body;
-          var uploadPath = '';
-          switch(key){
-           case 'fssai_detail':
-            uploadPath = `./public/uploads/vendor/${request.user.id}/documents/fssai/`
-            break;
-          //  case 'bank_detail':
-          //   uploadPath = `./public/uploads/vendor/${request.user.id}/documents/bank/`
-          //  break;
-            case 'gstn_detail':
-            uploadPath = `./public/uploads/vendor/${request.user.id}/documents/gstn/` 
-            break;
-           case 'pan_detail':
-            uploadPath = `./public/uploads/vendor/${request.user.id}/documents/pan/`
-            break;
-            default:
-            uploadPath = `./public/uploads/vendor/documents/${request.user.id}/`;
-          }
-         
+        destination: (req: any, file, callback) => {
+          const uploadPath =
+            './public/uploads/vendor/' + req.user.id + '/profile';
           if (!existsSync(uploadPath)) {
             mkdirSync(uploadPath, { recursive: true });
           }
-           
+
           callback(null, uploadPath);
         },
         filename: (req, file, callback) => {
@@ -507,293 +347,487 @@ async addProfile(@Body() vendorProfileDto:VendorProfileDto,@Req() req:any){
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async updateKycDetail(@UploadedFile() file: Express.Multer.File,
-  @Body() body:any, @Req() req:any)
-  {
-    const { restaurant_id,key, ...data } = body;
-    if(!restaurant_id){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Restaurant id is required",
-        status:"success"
-     }
+  async updateProfile(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() vendorProfileDto: VendorProfileDto,
+    @Req() request: any,
+  ) {
+    try {
+      vendorProfileDto.profile_pic = file ? file.path : null;
+      let data = await this.vendorService.updateProfile(
+        vendorProfileDto,
+        request.user.id,
+        request.user.user_type,
+      );
+      let obj = {
+        statusCode: 400,
+        message: '',
+        status: 'success',
+        data: null,
+      };
+      if (data == 'EMAIL_EXIST') {
+        obj.message = 'Email already exist';
+        return obj;
+      }
+      if (data == 'PHONE_EXIST') {
+        obj.message = 'Phone already exist';
+        return obj;
+      }
+      obj.message = 'Profile updated succesfully';
+      obj.data = data;
+      obj.statusCode = 200;
+      return obj;
+    } catch (error) {
+      _500_error.data = error;
+      return _500_error;
+      console.log(error);
+      return _500_error;
     }
-
-    if(!key){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Kyc document type is required",
-        status:"success"
-     }
-    }
-
-
-    try{
-      const { key, ...data } = body;
-    if(!key){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Kyc document type is required",
-        status:"success"
-     }
-    }
-    if(key=='gstn_detail' && !file){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Gstn document not found",
-        status:"success"
-     }
-    }
-    if(key=='pan_detail' && !file){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Pan document not found",
-        status:"success"
-     }
-    }
-    if(key=='fssai_detail' && !file){
-      return {
-        statusCode:400,
-        data:null,
-        message:"Fssai document not found",
-        status:"success"
-     }
-    }
-      let dto:any=this.getDto(key)
-      if(!dto){
+  }
+  @Post('add-profile')
+  async addProfile(
+    @Body() vendorProfileDto: VendorProfileDto,
+    @Req() req: any,
+  ) {
+    try {
+      let data = await this.vendorService.addProfile(vendorProfileDto);
+      if (data == 'ALREADY_EXIST') {
         return {
-          statusCode:400,
-          data:null,
-          message:"Please send correct key",
-          status:"success"
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Email/Phone already exist',
+        };
+      }
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Vendor created successfully',
+        status: 'success',
+      };
+    } catch (err) {
+      console.log(err);
+      return _500_error;
+    }
+  }
+  @Get('/all')
+  async findAll() {
+    let data = await this.vendorService.findAll();
+    return {
+      statusCode: 200,
+      status: 'success',
+      data: data,
+      message: 'Vendors list fetched successfully',
+    };
+  }
+
+  @Post('/get')
+  async findOne(@Body() body: { vendor_id: any }) {
+    try {
+      let data = await this.vendorService.findOne(body.vendor_id);
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Record fetched successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
+
+  @Post('update-status')
+  async updateStatus(@Body() body: { vendor_id: any; status: boolean }) {
+    try {
+      if (
+        !body.vendor_id &&
+        (body.status == undefined || body.status == null)
+      ) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'vendor id and status is required',
+        };
+      }
+      let data = await this.vendorService.updateStatus(body);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Status updated successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
+  @Post('delete')
+  async remove(@Body() body: { vendor_id: any }) {
+    try {
+      let data = await this.vendorService.remove(body.vendor_id);
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Vendor deleted successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
+  @Post('update-kyc-detail')
+  @UseInterceptors(
+    FileInterceptor('image', {
+      storage: diskStorage({
+        destination: (request: any, file, callback) => {
+          const { key, ...data } = request.body;
+          var uploadPath = '';
+          switch (key) {
+            case 'fssai_detail':
+              uploadPath = `./public/uploads/vendor/${request.user.id}/documents/fssai/`;
+              break;
+            //  case 'bank_detail':
+            //   uploadPath = `./public/uploads/vendor/${request.user.id}/documents/bank/`
+            //  break;
+            case 'gstn_detail':
+              uploadPath = `./public/uploads/vendor/${request.user.id}/documents/gstn/`;
+              break;
+            case 'pan_detail':
+              uploadPath = `./public/uploads/vendor/${request.user.id}/documents/pan/`;
+              break;
+            default:
+              uploadPath = `./public/uploads/vendor/documents/${request.user.id}/`;
+          }
+
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
+
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
         }
-       }
-      let oWithKey:any='';
-      oWithKey= { [key]: data[key]  };
-      oWithKey[key]=JSON.parse(oWithKey[key])
-      if(file){
-        oWithKey[key].image=file.path
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
+  )
+  async updateKycDetail(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body: any,
+    @Req() req: any,
+  ) {
+    const { restaurant_id, key, ...data } = body;
+    if (!restaurant_id) {
+      return {
+        statusCode: 400,
+        data: null,
+        message: 'Restaurant id is required',
+        status: 'success',
+      };
+    }
+
+    if (!key) {
+      return {
+        statusCode: 400,
+        data: null,
+        message: 'Kyc document type is required',
+        status: 'success',
+      };
+    }
+
+    try {
+      const { key, ...data } = body;
+      if (!key) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Kyc document type is required',
+          status: 'success',
+        };
+      }
+      if (key == 'gstn_detail' && !file) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Gstn document not found',
+          status: 'success',
+        };
+      }
+      if (key == 'pan_detail' && !file) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Pan document not found',
+          status: 'success',
+        };
+      }
+      if (key == 'fssai_detail' && !file) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Fssai document not found',
+          status: 'success',
+        };
+      }
+      let dto: any = this.getDto(key);
+      if (!dto) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Please send correct key',
+          status: 'success',
+        };
+      }
+      let oWithKey: any = '';
+      oWithKey = { [key]: data[key] };
+      oWithKey[key] = JSON.parse(oWithKey[key]);
+      if (file) {
+        oWithKey[key].image = file.path;
       }
       // console.log(oWithKey);
 
-      const dtoInstance= plainToInstance(dto, oWithKey);
+      const dtoInstance = plainToInstance(dto, oWithKey);
       const errors = await validate(dtoInstance);
-      if(errors && errors.length>0){
-         const firstConstraintKey =errors[0]&& errors[0].children[0].constraints?errors[0].children[0].constraints:''; 
-          let key=Object.keys(firstConstraintKey)[0];
-         return {
-          statusCode:400,
+      if (errors && errors.length > 0) {
+        const firstConstraintKey =
+          errors[0] && errors[0].children[0].constraints
+            ? errors[0].children[0].constraints
+            : '';
+        let key = Object.keys(firstConstraintKey)[0];
+        return {
+          statusCode: 400,
           data: null,
-          message: firstConstraintKey[key]?firstConstraintKey[key]:"Error" ,
-          status:"success"
-        }
+          message: firstConstraintKey[key] ? firstConstraintKey[key] : 'Error',
+          status: 'success',
+        };
       }
-     let data2=await this.kycService.updateKycDocumentDetail(dtoInstance,req.user.id,key,restaurant_id);             
+      let data2 = await this.kycService.updateKycDocumentDetail(
+        dtoInstance,
+        req.user.id,
+        key,
+        restaurant_id,
+      );
       return {
-        statusCode:200,
-        data:data2 ?data2[0] :null,
-        status:"success",
-        message:"KYC detail updated"
-      }
-    }
-    catch(err){
+        statusCode: 200,
+        data: data2 ? data2[0] : null,
+        status: 'success',
+        message: 'KYC detail updated',
+      };
+    } catch (err) {
       // console.log(err);
       return {
-         statusCode:500,
-         data:err,
-         status:"faliure",
-         message:""
-      }
+        statusCode: 500,
+        data: err,
+        status: 'faliure',
+        message: '',
+      };
     }
-
-
   }
-  @Post('add-team-member') 
-  async addTeamMember(@Req() req:any, @Body() createTeamDto:CreateTeamDto){
-    try{
-      let data=await this.teamService.addTeamMember(createTeamDto, req.user.id);
-       if(data=='ALREADY_EXIST'){
+  @Post('add-team-member')
+  async addTeamMember(@Req() req: any, @Body() createTeamDto: CreateTeamDto) {
+    try {
+      let data = await this.teamService.addTeamMember(
+        createTeamDto,
+        req.user.id,
+      );
+      if (data == 'ALREADY_EXIST') {
         return {
-          statusCode:400,
-          data:null,
-          status:"success",
-          message:"Team member already exist"
-       }
-       }
-       else{
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Team member already exist',
+        };
+      } else {
         return {
-          statusCode:200,
-          data:data,
-          status:"success",
-          message:"Record created successfully"
-       }
-       }
-
-    }
-    catch(err){
+          statusCode: 200,
+          data: data,
+          status: 'success',
+          message: 'Record created successfully',
+        };
+      }
+    } catch (err) {
       console.log(err);
-      return _500_error
+      return _500_error;
     }
-
   }
   @Post('update-team-member')
-   async updateTeamMember(@Body() updateTeamDto:UpdateTeamDto,@Req() req:any){
-    try{
-      
-     let data = await this.teamService.updateTeamMember(updateTeamDto,req.user.id);
-     if(data=='ALREADY_EXIST'){
-      return {
-        statusCode:400,
-        data:null,
-        status:"success",
-        message:"Team member already exist"
-     }
-     }
-     else{
-      return {
-        statusCode:200,
-        data:data,
-        status:"success",
-        message:"Record updated successfully"
-     }
-     }
-    }
-    catch(err){
-      console.log(err)
-     return _500_error
-    }
-
-   }
-   @Post('/get-team-member')
-   async getTeamMember(@Body() body:{team_member_id:any,restaurant_id:any},@Req() req:any){
-    try{
-      let data=await this.teamService.getTeamMember(body,req.user.id);
-      return {
-         statusCode:200,
-         data:data,
-         status:"success",
-         "message":"Record fetched successfully"
-      }
-    }
-    catch(err){
-      return _500_error
-    }
-   }
-   @Post('delete-team-member')
-   async deleteTeamMember(@Req() req:any, @Body() body:{team_member_id:any,restaurant_id:any}){
-    try{
-      let data=await this.teamService.deleteTeamMember(body,req.user.id)
-      return {
-        "statusCode":200,
-        data:data,
-        status:"success",
-        message:"Record deleted successfully"
-      }
-    }
-    catch(err){
-      console.log(err);
-      return _500_error
-    }
-   }
-   @Post('all-team-member')
-   async allTeamMember(@Req() req:any, @Body() body:{restaurant_id:any}){
-    try{
-      let data=await this.teamService.allTeamMember(body.restaurant_id,req.user.id)
-      return {
-        "statusCode":200,
-        data:data,
-        status:"success",
-        message:"Record  successfully"
-      }
-    }
-    catch(err){
-      console.log(err);
-      return _500_error
-    }
-   }
-   @Post('role-with-permission-list')
-   async rolesWithPermissionList(@Body() body:{restaurant_id:any}){
-     try{
-       let data =await this.teamService.rolesWithPermissionList(body.restaurant_id)
-       return {
-         statusCode:200,
-         status:"success",
-         data:data,
-         message:"Role with Permission ist fetched successfully"
-       }
-      }
-     catch(err){
-       return _500_error
-     }
-   }
-   @Post('active-inactive-team-member')
-   async activeInactiveTeamMember(@Body() body:{is_active:boolean,team_member_id:any},@Req() req:any){
-     try{
-       let data =await this.teamService.activeInactiveTeamMember(body.team_member_id,body.is_active,req.user.id);
-     return {
-       statusCode:200,
-       status:"success",
-       data:data,
-       message:"Update team member status"
-     }
-     }
-     catch(err){
-      return _500_error
-     }
-   }
-   @Public()
-   @Post('send-otp')
-   async sendOpt(@Body() body:{email:string,phone:number}){
-     try{
-       if(!body.email && !body.phone){
-          return {
-             statusCode:400,
-             status:"success",
-             message:"Email/phone is required",
-             data:null
-          }
-       }
-        let data=await this.vendorService.sendOtp(body.phone,body.email)
+  async updateTeamMember(
+    @Body() updateTeamDto: UpdateTeamDto,
+    @Req() req: any,
+  ) {
+    try {
+      let data = await this.teamService.updateTeamMember(
+        updateTeamDto,
+        req.user.id,
+      );
+      if (data == 'ALREADY_EXIST') {
         return {
-           statusCode:200,
-           data:data,
-           message:"Otp sent succesfully",
-           status:"success"
-        }
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Team member already exist',
+        };
+      } else {
+        return {
+          statusCode: 200,
+          data: data,
+          status: 'success',
+          message: 'Record updated successfully',
+        };
       }
-     catch(err){
-       return _500_error
-     }
-   }
-
-   @Post('/manage-profile')
-   async manageProfile(@Body() body:any , @Req() req:any){
-     try{
-      let data = await this.vendorService.manageProfile(body,req.user.id);
-       if(data=='ALREADY_EXIST'){
-          return {
-             statusCode:400,
-             status:"success",
-             data:null,
-             message:"Email/phone already exists"
-          }
-       }
-      return {
-         statusCode:200,
-         status:"success",
-         data:data ? data[0]:null,
-         message:"Profile upated successfully"
-      }
+    } catch (err) {
+      console.log(err);
+      return _500_error;
     }
-     catch(err){
-       return _500_error
-     }
-   }
+  }
+  @Post('/get-team-member')
+  async getTeamMember(
+    @Body() body: { team_member_id: any; restaurant_id: any },
+    @Req() req: any,
+  ) {
+    try {
+      let data = await this.teamService.getTeamMember(body, req.user.id);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Record fetched successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
+  @Post('delete-team-member')
+  async deleteTeamMember(
+    @Req() req: any,
+    @Body() body: { team_member_id: any; restaurant_id: any },
+  ) {
+    try {
+      let data = await this.teamService.deleteTeamMember(body, req.user.id);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Record deleted successfully',
+      };
+    } catch (err) {
+      console.log(err);
+      return _500_error;
+    }
+  }
+  @Post('all-team-member')
+  async allTeamMember(@Req() req: any, @Body() body: { restaurant_id: any }) {
+    try {
+      let data = await this.teamService.allTeamMember(
+        body.restaurant_id,
+        req.user.id,
+      );
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Record  successfully',
+      };
+    } catch (err) {
+      console.log(err);
+      return _500_error;
+    }
+  }
+  @Post('role-with-permission-list')
+  async rolesWithPermissionList(@Body() body: { restaurant_id: any }) {
+    try {
+      let data = await this.teamService.rolesWithPermissionList(
+        body.restaurant_id,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Role with Permission ist fetched successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
+  @Post('active-inactive-team-member')
+  async activeInactiveTeamMember(
+    @Body() body: { is_active: boolean; team_member_id: any },
+    @Req() req: any,
+  ) {
+    try {
+      let data = await this.teamService.activeInactiveTeamMember(
+        body.team_member_id,
+        body.is_active,
+        req.user.id,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Update team member status',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
+  @Public()
+  @Post('send-otp')
+  async sendOpt(@Body() body: { email: string; phone: number }) {
+    try {
+      if (!body.email && !body.phone) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          message: 'Email/phone is required',
+          data: null,
+        };
+      }
+      let data = await this.vendorService.sendOtp(body.phone, body.email);
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Otp sent succesfully',
+        status: 'success',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
 
-
+  @Post('/manage-profile')
+  async manageProfile(@Body() body: any, @Req() req: any) {
+    try {
+      let data = await this.vendorService.manageProfile(body, req.user.id);
+      if (data == 'ALREADY_EXIST') {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Email/phone already exists',
+        };
+      }
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data ? data[0] : null,
+        message: 'Profile upated successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
 }
