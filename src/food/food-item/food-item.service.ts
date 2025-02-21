@@ -636,6 +636,9 @@ export class FoodItemService {
         },
       },
       {
+        $addFields: { 'food_items.quantity': 0 },
+      },
+      {
         $addFields: {
           'food_items.new_id': {
             $reduce: {
@@ -647,20 +650,21 @@ export class FoodItemService {
         },
       },
 
+
       {
         $project: {
           name: 1, // The category name
           food_items: 1, // The array of food items with the new_id field added
         },
       },
-      {
-        $group: {
-          _id: '$_id', // Group by category _id
-          name: { $first: '$name' }, // Get the category name
-          expandable: { $first: true },
-          food_items: { $push: '$food_items' }, // Collect all the food items under each category
-        },
-      },
+      // {
+      //   $group: {
+      //     _id: '$_id', // Group by category _id
+      //     name: { $first: '$name' }, // Get the category name
+      //     expandable: { $first: true },
+      //     food_items: { $push: '$food_items' }, // Collect all the food items under each category
+      //   },
+      // },
     ]);
 
     return data;

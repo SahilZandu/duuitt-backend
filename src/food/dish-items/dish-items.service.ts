@@ -35,6 +35,35 @@ export class DishItemsService {
    
   }
 
+  async createMultiple(createDishItemDto) {
+    const session=await this.dishItemModel.db.startSession();
+     session.startTransaction()
+    try{
+      let f=[];
+      createDishItemDto.map(async (item,index)=>{
+        createDishItemDto[index].restaurant_id=getObjectId(createDishItemDto[index].restaurant_id);
+        createDishItemDto[index].dish_category_id=getObjectId(createDishItemDto[index].dish_category_id);
+        createDishItemDto[index].variants=JSON.parse(createDishItemDto[index].variants)
+        createDishItemDto[index].combinations=JSON.parse(createDishItemDto[index].combinations)  
+        createDishItemDto[index].addon=JSON.parse(createDishItemDto[index].addon)
+        createDishItemDto.title=""
+        let data=new this.dishItemModel({...createDishItemDto[index]})
+        data= await data.save()
+        f.push(data)
+      })
+
+      session.commitTransaction();
+      session.endSession()
+      return f;
+    }
+    catch(err){
+      session.abortTransaction();
+      session.endSession();
+      throw Error();
+    }
+   
+  }
+
   async findAll(vendor_id) {
     const session=await this.dishItemModel.db.startSession();
     session.startTransaction()
