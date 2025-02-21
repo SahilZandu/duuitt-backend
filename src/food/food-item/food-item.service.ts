@@ -528,26 +528,26 @@ export class FoodItemService {
           as: 'menu_food',
         },
       },
-      // {
-      //   $unwind: {
-      //     path: '$menu_food',
-      //     preserveNullAndEmptyArrays: true, // in case the array is empty
-      //   },
-      // },
-      // {
-      //   $lookup: {
-      //     from: 'dish-item',
-      //     localField: 'menu_food.dish_item_id',
-      //     foreignField: '_id',
-      //     as: 'food_items',
-      //   },
-      // },
-      // {
-      //   $unwind: {
-      //     path: '$food_items',
-      //     preserveNullAndEmptyArrays: true, // in case the array is empty
-      //   },
-      // },
+      {
+        $unwind: {
+          path: '$menu_food',
+          preserveNullAndEmptyArrays: true, // in case the array is empty
+        },
+      },
+      {
+        $lookup: {
+          from: 'dish-item',
+          localField: 'menu_food.dish_item_id',
+          foreignField: '_id',
+          as: 'food_items',
+        },
+      },
+      {
+        $unwind: {
+          path: '$food_items',
+          preserveNullAndEmptyArrays: true, // in case the array is empty
+        },
+      },
       // {
       //   $addFields: {
       //     'food_items.new_id': {
