@@ -64,7 +64,7 @@ export class DishItemsController {
   }
   @Post('/create-multiple')
   @UseInterceptors(
-    FileInterceptor('image', {
+    FileFieldsInterceptor([{ name: 'files', maxCount: 10 }], {
       storage: diskStorage({
         destination: (req:any, file, callback) => {
           const uploadPath = './public/uploads/vendor/'+req.user.id+'/food-item';
