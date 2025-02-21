@@ -636,6 +636,9 @@ export class FoodItemService {
         },
       },
       {
+        $addFields: { 'food_items.quantity': 0 },
+      },
+      {
         $addFields: {
           'food_items.new_id': {
             $reduce: {
@@ -646,6 +649,7 @@ export class FoodItemService {
           },
         },
       },
+
 
       {
         $project: {
