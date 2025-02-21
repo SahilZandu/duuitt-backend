@@ -78,7 +78,7 @@ export class LocationGateway
     }
   }
   handleDisconnect(client: Socket) {
-    console.log('disconnected');
+
   }
   @SubscribeMessage('update-location')
   async handleUpdateLocation(
