@@ -1,13 +1,20 @@
-import { UseInterceptors,UploadedFile,UploadedFiles,BadRequestException,Controller, Get, Post, Body, Patch, Param, Delete ,Req} from '@nestjs/common';
+import {
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
+  Controller,
+  Post,
+  Body,
+  Req,
+} from '@nestjs/common';
 import { DishItemsService } from './dish-items.service';
 import { CreateDishItemDto } from './dto/create-dish-item.dto';
 import { UpdateDishItemDto } from './dto/update-dish-item.dto';
-import { _500_error,getObjectId } from 'src/common/utilities/500';
-import mongoose from 'mongoose';
+import { _500_error, getObjectId } from 'src/common/utilities/500';
 import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
-import { FileInterceptor,FileFieldsInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @Controller('dish-item')
 export class DishItemsController {
@@ -17,12 +24,13 @@ export class DishItemsController {
   @UseInterceptors(
     FileInterceptor('image', {
       storage: diskStorage({
-        destination: (req:any, file, callback) => {
-          const uploadPath = './public/uploads/vendor/'+req.user.id+'/food-item';
+        destination: (req: any, file, callback) => {
+          const uploadPath =
+            './public/uploads/vendor/' + req.user.id + '/food-item';
           if (!existsSync(uploadPath)) {
             mkdirSync(uploadPath, { recursive: true });
           }
-           
+
           callback(null, uploadPath);
         },
         filename: (req, file, callback) => {
@@ -45,108 +53,114 @@ export class DishItemsController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async create(@UploadedFile() file: Express.Multer.File,@Body() createDishItemDto: CreateDishItemDto,@Req() req:any) {
-     try{
-      createDishItemDto.image= file?file.path:null;
-      createDishItemDto.restaurant_id=getObjectId(createDishItemDto.restaurant_id)
-      createDishItemDto.dish_category_id=getObjectId(createDishItemDto.dish_category_id)
-      let data = await  this.menuItemsService.create(createDishItemDto);       
-       return {
-          statusCode:200,
-          data:data,
-          status:"success",
-          message:"Dish item created successfully"
-       } 
+  async create(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() createDishItemDto: CreateDishItemDto,
+  ) {
+    try {
+      createDishItemDto.image = file ? file.path : null;
+      createDishItemDto.restaurant_id = getObjectId(
+        createDishItemDto.restaurant_id,
+      );
+      createDishItemDto.dish_category_id = getObjectId(
+        createDishItemDto.dish_category_id,
+      );
+      const data = await this.menuItemsService.create(createDishItemDto);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Dish item created successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-     catch(err){
-      return _500_error
-     }
   }
 
   @Post('/all')
- async  findAll(@Body() body:{restaurant_id:any}, @Req() req:any) {
-    try{
-      if(!body.restaurant_id){
-          return {
-             statusCode:400,
-             status:"suceess",
-             data:null,
-             message:"Restaurant id is required"
-          }
+  async findAll(@Body() body: { restaurant_id: any }) {
+    try {
+      if (!body.restaurant_id) {
+        return {
+          statusCode: 400,
+          status: 'suceess',
+          data: null,
+          message: 'Restaurant id is required',
+        };
       }
-     let data =await this.menuItemsService.findAll(body.restaurant_id);      
+      const data = await this.menuItemsService.findAll(body.restaurant_id);
       return {
-          statusCode:200,
-          data:data,
-          status:"success",
-          Message:"Dish Items fetched succssfully"
-      }
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        Message: 'Dish Items fetched succssfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-    catch(err){
-     return _500_error
-    }
-
   }
 
   @Post('/get')
-  async findOne(@Body() body:any) {
-    if(!body.product_id ){
+  async findOne(@Body() body: any) {
+    if (!body.product_id) {
       return {
-        statusCode:400,
-        status:"success",
-        data:null,
-        message:"Product id is required"
+        statusCode: 400,
+        status: 'success',
+        data: null,
+        message: 'Product id is required',
+      };
     }
-    }
-    let data= await this.menuItemsService.findOne(body.dish_item_id);
+    const data = await this.menuItemsService.findOne(body.dish_item_id);
     return {
-      statusCode:200,
-      status:"success",
-      data:data,
-      message:"Product fetched successfully"
-  }
+      statusCode: 200,
+      status: 'success',
+      data: data,
+      message: 'Product fetched successfully',
+    };
   }
 
   @Post('update')
- async  update( @Body() updateDishItemDto: UpdateDishItemDto,@Req() req:any) {
-    try{
-      if(!updateDishItemDto.restaurant_id || !updateDishItemDto.dish_category_id){
+  async update(@Body() updateDishItemDto: UpdateDishItemDto) {
+    try {
+      if (
+        !updateDishItemDto.restaurant_id ||
+        !updateDishItemDto.dish_category_id
+      ) {
         return {
-          statusCode:400,
-          status:"success",
-          data:null,
-          message:"Restaurant Id/ Dish Id is required"
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Restaurant Id/ Dish Id is required',
+        };
       }
-
-      }
-      let data= await this.menuItemsService.update(updateDishItemDto);
+      const data = await this.menuItemsService.update(updateDishItemDto);
       return {
-          statusCode:200,
-          status:"success",
-          data:data,
-          message:"Product updated successfully"
-      }
-    }
-    catch(err){
-      _500_error.data=err;
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Product updated successfully',
+      };
+    } catch (err) {
+      _500_error.data = err;
       return _500_error;
     }
-    
   }
 
   @Post('/delete')
-  async remove(@Body() body:{dish_item_id:string},@Req() req:any) {
-    try{
-      let data= await this.menuItemsService.remove(body.dish_item_id,req.user.restaurant_id);
+  async remove(@Body() body: { dish_item_id: string }, @Req() req: any) {
+    try {
+      const data = await this.menuItemsService.remove(
+        body.dish_item_id,
+        req.user.restaurant_id,
+      );
       return {
-          statusCode:200,
-          status:"success",
-          data:data,
-          messsage:"Menu item deleted successfully"
-      }
-    }
-    catch(err){
-     return _500_error
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        messsage: 'Menu item deleted successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
 }
