@@ -1,5 +1,10 @@
 // src/auth/customer-auth.service.ts
-import { BadRequestException, Injectable ,forwardRef,Inject} from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  forwardRef,
+  Inject,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { InjectModel } from '@nestjs/mongoose';
@@ -7,8 +12,8 @@ import { Model } from 'mongoose';
 import { Customer } from 'src/customer/schemas/customer.schema';
 import { Rider } from 'src/riders/entities/rider.schema';
 import { encryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
-import {Vendor} from "src/food/vendor/entities/vendor.schema"
-import {Admin} from "src/admin/entities/admin.entity"
+import { Vendor } from 'src/food/vendor/entities/vendor.schema';
+import { Admin } from 'src/admin/entities/admin.entity';
 
 @Injectable()
 export class AuthService {
@@ -21,12 +26,13 @@ export class AuthService {
     @InjectModel(Vendor.name)
     private readonly vendorModel: Model<Vendor>,
     @InjectModel(Admin.name)
-    private readonly adminModel:Model<Admin>
-   
+    private readonly adminModel: Model<Admin>,
   ) {}
   async validateCustomerByPhone(type: string, phone: number): Promise<any> {
     if (type === 'customer') {
-      const customer = await this.customerModel.findOne({ phone, isDeleted: false }).exec();;
+      const customer = await this.customerModel
+        .findOne({ phone, isDeleted: false })
+        .exec();
       if (customer) {
         const { password, ...result } = customer;
         return customer;
@@ -35,29 +41,37 @@ export class AuthService {
       const rider = await this.riderModel.findOne({ phone }).exec();
       if (rider) {
         const { password, ...result } = rider;
-         return rider;
+        return rider;
       }
-    }
-    else if(type==='vendor'){
+    } else if (type === 'vendor') {
       const vendor = await this.vendorModel.findOne({ phone }).exec();
       if (vendor) {
         const { password, ...result } = vendor;
-         return vendor;
+        return vendor;
       }
     }
     return null;
   }
-  async validateCustomerByEmail(type: string,email: string,password: string,): Promise<any> {
+  async validateCustomerByEmail(
+    type: string,
+    email: string,
+    password: string,
+  ): Promise<any> {
     if (type === 'customer') {
       //const customer='';
-      const customer = await this.customerModel.findOne({ email, isDeleted: false }).exec();;
-      if (customer &&(await this.validatePassword(customer.password, password))) {
+      const customer = await this.customerModel
+        .findOne({ email, isDeleted: false })
+        .exec();
+      if (
+        customer &&
+        (await this.validatePassword(customer.password, password))
+      ) {
         // Returning the customer without the password
         const { password, ...result } = customer;
         return result;
       }
     } else if (type === 'rider') {
-      const rider = await  this.riderModel.findOne({ email }).exec();
+      const rider = await this.riderModel.findOne({ email }).exec();
       if (rider && (await this.validatePassword(rider.password, password))) {
         // Returning the rider without the password
         const { password, ...result } = rider;
@@ -77,109 +91,107 @@ export class AuthService {
     return providedPassword === decryptedPassword;
   }
   async login(req: any) {
-    
-    try{
-      
+    try {
       if (req.body.type === 'customer') {
-         const customer = req.user._doc ?req.user._doc: req.user;
+        const customer = req.user._doc ? req.user._doc : req.user;
 
-         const payload = {
-           email: customer.email,
-           phone: customer.phone,
-           sub: customer._id.toString(),
-           user_type: req.body.type,
-          
-           
-         };
-         let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
-         token = encryptToken(token);
-        
-         let output =await this.customerModel.updateOne(
-           {
-             [customer.phone ? 'phone' : 'email']:
-               customer.phone || customer.email,
-           },
-           { lastLogin: new Date(),geo_location:req.body.geo_location },
-         );
-         req.user.token = token;
-         req.user_type=payload.user_type
-         return customer;
-       } 
-       else if (req.body.type === 'rider') {
-         const rider =  req.user._doc ?req.user._doc: req.user;
-         const payload = {
-           email: rider.email,
-           phone: rider.phone,
-           sub: rider._id.toString(),
-           id:rider._id.toString(),
-           user_type: req.body.type
-         };
-         let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
-         token = encryptToken(token);
-        let up= await this.riderModel.updateOne(
-           {
-             [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
-           },
-           { lastLogin: new Date(), geo_location:req.body.geo_location },
-         );
-         req.user.token = token;
-         req.user_type=payload.user_type
-         return  rider
-         
-       }
-       else if(req.body.type === 'vendor'){
-        const rider =  req.user._doc ?req.user._doc: req.user;
+        const payload = {
+          email: customer.email,
+          phone: customer.phone,
+          sub: customer._id.toString(),
+          user_type: req.body.type,
+        };
+        let token: string = this.jwtService.sign(payload, {
+          secret: process.env.JWT_SECRET || '1234',
+        });
+        token = encryptToken(token);
+
+        let output = await this.customerModel.updateOne(
+          {
+            [customer.phone ? 'phone' : 'email']:
+              customer.phone || customer.email,
+          },
+          { lastLogin: new Date(), geo_location: req.body.geo_location },
+        );
+        req.user.token = token;
+        req.user_type = payload.user_type;
+        return customer;
+      } else if (req.body.type === 'rider') {
+        const rider = req.user._doc ? req.user._doc : req.user;
         const payload = {
           email: rider.email,
           phone: rider.phone,
           sub: rider._id.toString(),
-          id:rider._id.toString(),
+          id: rider._id.toString(),
           user_type: req.body.type,
-          restaurant_id:req.body.restaurant_id
         };
-        let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
+        let token: string = this.jwtService.sign(payload, {
+          secret: process.env.JWT_SECRET || '1234',
+        });
         token = encryptToken(token);
-       let up= await this.vendorModel.updateOne(
+        let up = await this.riderModel.updateOne(
           {
             [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
           },
-          { lastLogin: new Date(), geo_location:req.body.geo_location },
+          { lastLogin: new Date(), geo_location: req.body.geo_location },
         );
         req.user.token = token;
-        req.user_type=payload.user_type
-        return  rider
-       }
-      else if(req.body.type=='admin'){
-        const admin =  req.user._doc ?req.user._doc: req.user;
+        req.user_type = payload.user_type;
+        return rider;
+      } else if (req.body.type === 'vendor') {
+        const rider = req.user._doc ? req.user._doc : req.user;
+        const payload = {
+          email: rider.email,
+          phone: rider.phone,
+          sub: rider._id.toString(),
+          id: rider._id.toString(),
+          user_type: req.body.type,
+          restaurant_id: req.body.restaurant_id,
+        };
+        let token: string = this.jwtService.sign(payload, {
+          secret: process.env.JWT_SECRET || '1234',
+        });
+        token = encryptToken(token);
+        let up = await this.vendorModel.updateOne(
+          {
+            [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
+          },
+          { lastLogin: new Date(), geo_location: req.body.geo_location },
+        );
+        req.user.token = token;
+        req.user_type = payload.user_type;
+        return rider;
+      } else if (req.body.type == 'admin') {
+        const admin = req.user._doc ? req.user._doc : req.user;
         const payload = {
           email: admin.email,
           phone: admin.phone,
           sub: admin._id.toString(),
-          id:admin._id.toString(),
+          id: admin._id.toString(),
           user_type: req.body.type,
         };
-        let token: string =  this.jwtService.sign(payload,{secret:process.env.JWT_SECRET||'1234'});
+        let token: string = this.jwtService.sign(payload, {
+          secret: process.env.JWT_SECRET || '1234',
+        });
         token = encryptToken(token);
-       let up= await this.adminModel.updateOne(
+        let up = await this.adminModel.updateOne(
           {
-             'email': admin.email,
+            email: admin.email,
           },
-          { lastLogin: new Date(), geo_location:req.body.geo_location },
+          { lastLogin: new Date(), geo_location: req.body.geo_location },
         );
         req.user.token = token;
-        req.user_type=payload.user_type
-        return  admin
-      } 
-    }
-    catch(error){
-      console.log("myerror ",error);
-      return {
-         "statusCode":500,
-         "data":error,
-         "status":"faliure",
-         "message":error
+        req.user_type = payload.user_type;
+        return admin;
       }
+    } catch (error) {
+      console.log('myerror ', error);
+      return {
+        statusCode: 500,
+        data: error,
+        status: 'faliure',
+        message: error,
+      };
     }
-
   }
 }

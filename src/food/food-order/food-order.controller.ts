@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Body,
-  Patch,
   Param,
   Delete,
   Req,
@@ -23,7 +22,7 @@ export class FoodOrderController {
     @Req() req: any,
   ) {
     try {
-      let data = await this.foodOrderService.create(
+      const data = await this.foodOrderService.create(
         createFoodOrderDto,
         req.user.id,
       );
@@ -50,7 +49,7 @@ export class FoodOrderController {
   @Post('/get')
   async findOne(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
     try {
-      let data = await this.foodOrderService.findOne(
+      const data = await this.foodOrderService.findOne(
         updateFoodOrderDto.food_order_id,
       );
       return {
@@ -67,7 +66,7 @@ export class FoodOrderController {
   @Get('/get-tracking-order')
   async trackingOrder(@Body() body: any, @Req() req: any) {
     try {
-      let data = await this.foodOrderService.getTrackingOrder(req.user.id);
+      const data = await this.foodOrderService.getTrackingOrder(req.user.id);
       return {
         statusCode: 200,
         status: 'success',
@@ -82,7 +81,7 @@ export class FoodOrderController {
   @Post('/update')
   async update(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
     try {
-      let data = await this.foodOrderService.update(updateFoodOrderDto);
+      const data = await this.foodOrderService.update(updateFoodOrderDto);
       return {
         statusCode: 200,
         status: 'success',
@@ -105,7 +104,7 @@ export class FoodOrderController {
   @Get('/repeated-order-list')
   async RepeatOrder(@Body() body: any, @Req() req: any) {
     try {
-      let data = await this.foodOrderService.RepeatOrderList(req.user.id);
+      const data = await this.foodOrderService.RepeatOrderList(req.user.id);
       return {
         statusCode: 200,
         status: 'success',
@@ -117,14 +116,14 @@ export class FoodOrderController {
     }
   }
   @Get('/recomended-items')
-  async RecomendedOrder(@Req() req: any) {
+  async RecomendedOrder() {
     try {
-      let data = await this.foodOrderService.RecomendedOrder();
+      const data = await this.foodOrderService.RecomendedOrder();
       return {
         statusCode: 200,
         status: 'success',
         data: data,
-        message: 'Recomended orders fetched',
+        message: 'Recommended orders fetched',
       };
     } catch (err) {
       return _500_error;

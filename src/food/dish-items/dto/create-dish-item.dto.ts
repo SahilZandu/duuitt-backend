@@ -1,71 +1,68 @@
-import { IsNotEmpty,IsOptional,IsEnum ,IsBoolean} from "class-validator";
+import { IsNotEmpty, IsOptional, IsEnum, IsBoolean } from 'class-validator';
 import { Transform } from 'class-transformer';
 export class CreateDishItemDto {
+  @IsOptional()
+  vendor_id?: string;
 
-     @IsOptional()
-     vendor_id?:string
+  @IsNotEmpty()
+  restaurant_id?: any;
 
-     @IsNotEmpty()
-     restaurant_id?: any;
- 
-     @IsOptional()
-     dish_category_id?: any;
- 
-     @IsNotEmpty()
-     name: string;
- 
-     @IsOptional()
-     title: string;
+  @IsOptional()
+  dish_category_id?: any;
 
-     @IsOptional()
-     image?:string
+  @IsNotEmpty()
+  name: string;
 
-     @IsOptional()
-     veg_nonveg: string
+  @IsOptional()
+  title: string;
 
-     @IsNotEmpty()
-     description: string;
- 
-     @IsNotEmpty()
-     base_price: string;
- 
-     @IsNotEmpty()
-     selling_price: string;
- 
-     @IsOptional()
-     @IsEnum(['full_time', 'partial_time'])
-     product_timing: string;
- 
-     @IsOptional()
-     @IsEnum(['simple', 'variable'])
-     product_type: string;
- 
-     @IsNotEmpty()
-//     @IsEnum(['active', 'inactive'])
-     status: boolean;
+  @IsOptional()
+  image?: string;
 
-     @IsOptional()
-     tag:string
+  @IsOptional()
+  veg_nonveg: string;
 
-     @IsOptional()
-     default_quantity:number
+  @IsNotEmpty()
+  description: string;
 
-     @IsOptional()
-     recomended:string
+  @IsNotEmpty()
+  base_price: string;
 
-     @IsOptional()
-     @IsBoolean()
-     @Transform(({ value }) => value === 'true')
-     in_stock:boolean
+  @IsNotEmpty()
+  selling_price: string;
 
-     @IsOptional()
-     variants:any
+  @IsOptional()
+  @IsEnum(['full_time', 'partial_time'])
+  product_timing: string;
 
-     @IsOptional()
-     addon:any
+  @IsOptional()
+  @IsEnum(['simple', 'variable'])
+  product_type: string;
 
-     @IsOptional()
-     combinations:any
+  @IsNotEmpty()
+  //     @IsEnum(['active', 'inactive'])
+  status: boolean;
 
-     
+  @IsOptional()
+  tag: string;
+
+  @IsOptional()
+  default_quantity: number;
+
+  @IsOptional()
+  recomended: string;
+
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true')
+  in_stock: boolean;
+
+  @IsOptional()
+  variants: any;
+
+  @IsOptional()
+  addon: any;
+
+  @IsOptional()
+  combinations: any;
 }
