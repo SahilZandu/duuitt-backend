@@ -6,6 +6,7 @@ import {
   Post,
   Body,
   Req,
+  UploadedFiles,
 } from '@nestjs/common';
 import { DishItemsService } from './dish-items.service';
 import { CreateDishItemDto } from './dto/create-dish-item.dto';
@@ -14,7 +15,10 @@ import { _500_error, getObjectId } from 'src/common/utilities/500';
 import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
-import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  FileFieldsInterceptor,
+  FileInterceptor,
+} from '@nestjs/platform-express';
 
 @Controller('dish-item')
 export class DishItemsController {
@@ -80,12 +84,13 @@ export class DishItemsController {
   @UseInterceptors(
     FileFieldsInterceptor([{ name: 'files', maxCount: 10 }], {
       storage: diskStorage({
-        destination: (req:any, file, callback) => {
-          const uploadPath = './public/uploads/vendor/'+req.user.id+'/food-item';
+        destination: (req: any, file, callback) => {
+          const uploadPath =
+            './public/uploads/vendor/' + req.user.id + '/food-item';
           if (!existsSync(uploadPath)) {
             mkdirSync(uploadPath, { recursive: true });
           }
-           
+
           callback(null, uploadPath);
         },
         filename: (req, file, callback) => {
@@ -108,26 +113,29 @@ export class DishItemsController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async createMultiple(@UploadedFiles() files,@Body() createDishItemDto: CreateDishItemDto[],@Req() req:any) {
-     try{
+  async createMultiple(
+    @UploadedFiles() files,
+    @Body() createDishItemDto: CreateDishItemDto[],
+    @Req() req: any,
+  ) {
+    try {
       // createDishItemDto.image= file?file.path:null;
-      if(files && files.files) {
-         files.map((item,index)=>{
-           createDishItemDto[index].image=item?item.path:null
-         })
+      if (files && files.files) {
+        files.map((item, index) => {
+          createDishItemDto[index].image = item ? item.path : null;
+        });
       }
 
-      let data = await  this.menuItemsService.createMultiple(createDishItemDto);       
-       return {
-          statusCode:200,
-          data:data,
-          status:"success",
-          message:"Dish item created successfully"
-       } 
+      let data = await this.menuItemsService.createMultiple(createDishItemDto);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Dish item created successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-     catch(err){
-      return _500_error
-     }
   }
 
   @Post('/all')
