@@ -114,10 +114,7 @@ export class CartService {
       //                   input: '$$item.addon',
       //                   as: 'addon',
       //                   cond: {
-      //                     $in: [
-      //                       '$$addon.name',
-      //                       { $ifNull: ['$$item.selected_add_on', []] },
-      //                     ],
+      //                     $in: ['$$addon.name', { $ifNull: ['$$item.selected_add_on', []] }],
       //                   },
       //                 },
       //               },
@@ -159,32 +156,38 @@ export class CartService {
       }
     }
     let itemTotal = 0;
-    updateCartDto.cart_items.forEach((item, index) => {
-      itemTotal =
-        (itemTotal +
-          (Number(item.food_item_price) +
-            (item.varient_price ? Number(item.varient_price) : 0) +
-            (item.add_on_amount ? Number(item.add_on_amount) : 0))) *
+    for (const item of updateCartDto.cart_items) {
+      itemTotal +=
+        (Number(item.food_item_price) +
+          (item.varient_price ? Number(item.varient_price) : 0) +
+          (item.add_on_amount ? Number(item.add_on_amount) : 0)) *
         Number(item.quantity);
-      updateCartDto.cart_items[index].food_item_id = getObjectId(
-        updateCartDto.cart_items[index].food_item_id,
-      );
-    });
+      item.food_item_id = getObjectId(item.food_item_id);
+
+      // Update the selected_add_on in the DishItem schema
+      await this.dishItemModel
+        .findByIdAndUpdate(item.food_item_id, {
+          $set: { selected_add_on: item.selected_add_on || [] },
+        })
+        .exec();
+    }
     itemTotal = Number(itemTotal);
     updateCartDto.sub_total = itemTotal;
     updateCartDto.grand_total = itemTotal;
-    return await this.cartModel.findOneAndUpdate(
-      {
-        restaurant_id: getObjectId(updateCartDto.restaurant_id),
-        _id: getObjectId(updateCartDto.cart_id),
-      },
-      {
-        $set: { ...updateCartDto },
-      },
-      {
-        new: true,
-      },
-    );
+    return await this.cartModel
+      .findOneAndUpdate(
+        {
+          restaurant_id: getObjectId(updateCartDto.restaurant_id),
+          _id: getObjectId(updateCartDto.cart_id),
+        },
+        {
+          $set: { ...updateCartDto },
+        },
+        {
+          new: true,
+        },
+      )
+      .exec();
   }
 
   async remove(cart_id: string) {

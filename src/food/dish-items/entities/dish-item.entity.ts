@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+
 @Schema({ collection: 'dish-item', timestamps: true })
 export class DishItem {
   @Prop({ type: mongoose.Types.ObjectId })
@@ -73,6 +74,7 @@ export class DishItem {
       variant: [{ name: string; position: number; id: string }];
     },
   ];
+
   @Prop({ type: [] })
   combinations: [];
 
@@ -98,10 +100,14 @@ export class DishItem {
     },
   ];
 
+  @Prop({ type: [String], default: [] })
+  selected_add_on: string[];
+
   @Prop({ type: Date, default: Date.now })
   createdAt: Date;
 
   @Prop({ type: Date, default: Date.now })
   updatedAt: Date;
 }
+
 export const DishItemSchema = SchemaFactory.createForClass(DishItem);

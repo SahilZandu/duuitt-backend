@@ -28,8 +28,9 @@ class CartItemDto {
   varient_price: number;
 
   @IsOptional()
+  @IsArray()
   @Transform(({ value }) => value ?? [])
-  selected_add_on: any[];
+  selected_add_on: string[];
 
   @IsOptional()
   add_on?: string;
@@ -39,9 +40,7 @@ class CartItemDto {
   quantity: number;
 
   @IsOptional()
-  @Validate(GlobalValidation, ['IsNumber'], {
-    message: 'Add on amount number should be number',
-  })
+  @IsNumber()
   @Transform(({ value }) => Number(value))
   add_on_amount: number;
 }
@@ -57,20 +56,16 @@ export class CreateCartDto {
   cart_id: any;
 
   @IsArray()
-  @Type(() => CartItemDto)
+  @Transform(({ value }) => value ?? [])
   cart_items: CartItemDto[];
 
   @IsOptional()
+  @IsNumber()
   @Transform(({ value }) => Number(value))
-  @Validate(GlobalValidation, ['IsNumber'], {
-    message: 'Sub total  should be number',
-  })
   sub_total: number;
 
   @IsOptional()
+  @IsNumber()
   @Transform(({ value }) => Number(value))
-  @Validate(GlobalValidation, ['IsNumber'], {
-    message: 'Grand total  should be number',
-  })
   grand_total: number;
 }
