@@ -6,13 +6,15 @@ import { Cart } from './entities/cart.entity';
 import { Model } from 'mongoose';
 import { getObjectId } from 'src/common/utilities/500';
 import { DishItem } from '../dish-items/entities/dish-item.entity';
+
 @Injectable()
 export class CartService {
   constructor(
     @InjectModel('Cart') private readonly cartModel: Model<Cart>,
-    @InjectModel('Cart') private readonly dishItemModel: Model<DishItem>,
+    @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
   ) {}
-  async create(createCartDto: CreateCartDto, user_id) {
+
+  async create(createCartDto: CreateCartDto, user_id: string) {
     console.log(user_id);
     createCartDto.restaurant_id = getObjectId(createCartDto.restaurant_id);
     createCartDto.user_id = getObjectId(user_id);
@@ -42,16 +44,16 @@ export class CartService {
       );
     });
     let expired = [];
-    createCartDto.cart_items.forEach(async (item, index) => {
+    for (const item of createCartDto.cart_items) {
       let data = await this.dishItemModel.findOne({
-        _id: createCartDto.cart_items[index].food_item_id,
-        in_strock: true,
+        _id: item.food_item_id,
+        in_stock: true,
         status: true,
       });
       if (!data) {
-        expired.push(createCartDto.cart_items[index].food_item_id);
+        expired.push(item.food_item_id);
       }
-    });
+    }
     if (expired && expired.length > 0) {
       return {
         key: 'EXPIRED_ITEMS',
@@ -68,7 +70,7 @@ export class CartService {
     return `This action returns all cart`;
   }
 
-  async findOne(user_id) {
+  async findOne(user_id: string) {
     let data = await this.cartModel.aggregate([
       {
         $match: {
@@ -94,9 +96,38 @@ export class CartService {
       {
         $unwind: {
           path: '$restaurant',
-          preserveNullAndEmptyArrays: true, // Includes documents where 'tags' is null or empty
+          preserveNullAndEmptyArrays: true,
         },
       },
+      // {
+      //   $addFields: {
+      //     food_item: {
+      //       $map: {
+      //         input: '$food_item',
+      //         as: 'item',
+      //         in: {
+      //           $mergeObjects: [
+      //             '$$item',
+      //             {
+      //               addon: {
+      //                 $filter: {
+      //                   input: '$$item.addon',
+      //                   as: 'addon',
+      //                   cond: {
+      //                     $in: [
+      //                       '$$addon.name',
+      //                       { $ifNull: ['$$item.selected_add_on', []] },
+      //                     ],
+      //                   },
+      //                 },
+      //               },
+      //             },
+      //           ],
+      //         },
+      //       },
+      //     },
+      //   },
+      // },
     ]);
     console.log(data);
     if (data && data[0]) {
@@ -146,7 +177,6 @@ export class CartService {
       {
         restaurant_id: getObjectId(updateCartDto.restaurant_id),
         _id: getObjectId(updateCartDto.cart_id),
-        //"user_id":createCartDto.user_id
       },
       {
         $set: { ...updateCartDto },
@@ -157,7 +187,7 @@ export class CartService {
     );
   }
 
-  async remove(cart_id) {
+  async remove(cart_id: string) {
     return await this.cartModel
       .findOneAndDelete({ _id: getObjectId(cart_id) })
       .exec();

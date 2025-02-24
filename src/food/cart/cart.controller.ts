@@ -82,6 +82,7 @@ export class CartController {
         message: 'Cart fetched successfully',
       };
     } catch (err) {
+      console.log('🚀 ~ CartController ~ findOne ~ err:', err);
       return _500_error;
     }
   }

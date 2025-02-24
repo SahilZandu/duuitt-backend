@@ -3,7 +3,6 @@ import { CreateCartDto } from './create-cart.dto';
 import { IsNotEmpty } from 'class-validator';
 
 export class UpdateCartDto extends PartialType(CreateCartDto) {
-
-    @IsNotEmpty()
-    cart_id:any
+  @IsNotEmpty()
+  cart_id: any;
 }
