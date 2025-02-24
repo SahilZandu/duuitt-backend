@@ -74,10 +74,7 @@ export class CartController {
       //      message:"Restaurant Id is required"
       //    }
       // }
-      let data = await this.cartService.findOne(
-        req.user.id,
-        body.selectedAddOns,
-      );
+      let data = await this.cartService.findOne(req.user.id);
       return {
         statusCode: 200,
         data: data,
