@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete,Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Req,
+} from '@nestjs/common';
 import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
@@ -9,44 +18,43 @@ export class CartController {
   constructor(private readonly cartService: CartService) {}
 
   @Post()
-  async create(@Body() createCartDto: CreateCartDto, @Req() req:any) {
-    try{
-       let data:any=await this.cartService.create(createCartDto,req.user.id);
-        switch(data.key){
-         case "CART_ALREADY_EXISTS":
+  async create(@Body() createCartDto: CreateCartDto, @Req() req: any) {
+    try {
+      let data: any = await this.cartService.create(createCartDto, req.user.id);
+      switch (data.key) {
+        case 'CART_ALREADY_EXISTS':
           return {
-            statusCode:400,
-            data:null,
-            ststus:"success",
-            message:"Cart already exist"
-          }
-         case "EMPTY_CART":
+            statusCode: 400,
+            data: null,
+            ststus: 'success',
+            message: 'Cart already exist',
+          };
+        case 'EMPTY_CART':
           return {
-            statusCode:400,
-            data:null,
-            ststus:"success",
-            message:"Cart is empty"
-          }
-          case "EXPIRED_ITEMS":
-            return {
-              statusCode:400,
-              data:data,
-              ststus:"success",
-              message:"Cart item is unavailable"
-            }
+            statusCode: 400,
+            data: null,
+            ststus: 'success',
+            message: 'Cart is empty',
+          };
+        case 'EXPIRED_ITEMS':
+          return {
+            statusCode: 400,
+            data: data,
+            ststus: 'success',
+            message: 'Cart item is unavailable',
+          };
 
-          default:
-            return{
-              statusCode:200,
-              status:"success",
-              data:data,
-              message:"Cart created successfully"
-            } 
-        } 
+        default:
+          return {
+            statusCode: 200,
+            status: 'success',
+            data: data,
+            message: 'Cart created successfully',
+          };
       }
-    catch(err){
-      _500_error.data=err
-      return _500_error
+    } catch (err) {
+      _500_error.data = err;
+      return _500_error;
     }
   }
 
@@ -56,70 +64,63 @@ export class CartController {
   }
 
   @Post('/get')
- async  findOne(@Body() body:any, @Req() req:any) {
-     try{
-          // if(!body.restaurant_id){
-          //    return {
-          //      statusCode:400,
-          //      data:null,
-          //      status:"success",
-          //      message:"Restaurant Id is required"
-          //    }
-          // }
-        let data= await  this.cartService.findOne(req.user.id);
-        return {
-           statusCode:200,
-           data:data,
-           status:"success",
-           message:"Cart fetched successfully"
-        }
-      }
-     catch(err){
-  
-       return _500_error
-     }
-
-
+  async findOne(@Body() body: any, @Req() req: any) {
+    try {
+      // if(!body.restaurant_id){
+      //    return {
+      //      statusCode:400,
+      //      data:null,
+      //      status:"success",
+      //      message:"Restaurant Id is required"
+      //    }
+      // }
+      let data = await this.cartService.findOne(
+        req.user.id,
+        body.selectedAddOns,
+      );
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Cart fetched successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
   }
   @Post('/update')
-  async update( @Body() updateCartDto: UpdateCartDto) {
-    try{
-      let data= await this.cartService.update( updateCartDto);
-      if(data=='CART_DELETED'){
+  async update(@Body() updateCartDto: UpdateCartDto) {
+    try {
+      let data = await this.cartService.update(updateCartDto);
+      if (data == 'CART_DELETED') {
         return {
-          statusCode:200,
-          status:"success",
-          data:data,
-          message:"Cart deleted successfully"
-        }  
+          statusCode: 200,
+          status: 'success',
+          data: data,
+          message: 'Cart deleted successfully',
+        };
       }
-       return {
-         statusCode:200,
-         status:"success",
-         data:data,
-         message:"Cart updated successfully"
-       }
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Cart updated successfully',
+      };
+    } catch (err) {
+      _500_error.data = err;
+      return _500_error;
     }
-    catch(err){
-    _500_error.data=err
-    return _500_error
-    }
-
   }
   @Post('/delete')
-  async remove(@Body() body:any) {
-    try{
-       let data =await this.cartService.remove(body.cart_id);
-        return {
-           statusCode:200,
-           status:"success",
-           data:data,
-           message:"cart deleted successfully"
-        }
-      }
-    catch(err){
-
-    }
-
+  async remove(@Body() body: any) {
+    try {
+      let data = await this.cartService.remove(body.cart_id);
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'cart deleted successfully',
+      };
+    } catch (err) {}
   }
 }
