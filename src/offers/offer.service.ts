@@ -9,17 +9,42 @@ import { Offer } from './schemas/offer.schema';
 export class OfferService {
   constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>) {}
 
-  async create(createOfferDto: CreateOfferDto): Promise<Offer> {
-    const createdOffer = new this.offerModel(createOfferDto);
-    return createdOffer.save();
+  async create(createOfferDto: CreateOfferDto) {
+    const session=this.offerModel.startSession();
+     (await session).startTransaction();
+    try{
+      const createdOffer = new this.offerModel(createOfferDto);
+       (await session).commitTransaction();
+      return createdOffer.save();
+    }
+    catch(err){
+     (await session).abortTransaction();
+    }
+    finally{
+      (await session).endSession();
+    }
+
   }
 
-  async findAll(restaurant: boolean = false): Promise<Offer[]> {
-    const aggregation = !restaurant
+  async findAll(restaurant: boolean = false) {
+    let session=this.offerModel.startSession();
+    (await session).startTransaction();
+    try{
+      const aggregation = !restaurant
       ? [{ $match: { status: 'active' } }]
       : [{ $match: { status: { $in: ['active', 'inactive'] } } }];
     const offers = await this.offerModel.aggregate(aggregation).exec();
+    (await session).commitTransaction();
     return offers;
+    }
+    catch(err){
+     (await session).abortTransaction();
+    }
+    finally{
+     (await session).endSession();
+    }
+
+
   }
 
   async findOne(id: string): Promise<Offer> {

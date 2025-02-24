@@ -57,6 +57,7 @@ export class DishItemsService {
       return f;
     }
     catch(err){
+      console.log(err);
       session.abortTransaction();
       session.endSession();
       throw Error();
@@ -99,7 +100,6 @@ export class DishItemsService {
      session.endSession();
      throw Error();
    }
-    
   }
 
   async update(data) {
