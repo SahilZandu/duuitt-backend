@@ -9,28 +9,64 @@ import { Offer } from './schemas/offer.schema';
 export class OfferService {
   constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>) {}
 
-  async create(createOfferDto: CreateOfferDto): Promise<Offer> {
-    const createdOffer = new this.offerModel(createOfferDto);
-    return createdOffer.save();
+  async create(createOfferDto: CreateOfferDto) {
+    const session=this.offerModel.startSession();
+     (await session).startTransaction();
+    try{
+      const createdOffer = new this.offerModel(createOfferDto);
+       (await session).commitTransaction();
+      return createdOffer.save();
+    }
+    catch(err){
+     (await session).abortTransaction();
+    }
+    finally{
+      (await session).endSession();
+    }
+
   }
 
-  async findAll(restaurant: boolean = false): Promise<Offer[]> {
-    const aggregation = !restaurant
+  async findAll(restaurant: boolean = false) {
+    let session=this.offerModel.startSession();
+    (await session).startTransaction();
+    try{
+      const aggregation = !restaurant
       ? [{ $match: { status: 'active' } }]
       : [{ $match: { status: { $in: ['active', 'inactive'] } } }];
     const offers = await this.offerModel.aggregate(aggregation).exec();
+    (await session).commitTransaction();
     return offers;
-  }
-
-  async findOne(id: string): Promise<Offer> {
-    const offer = await this.offerModel.findById(id).exec();
-    if (!offer) {
-      throw new Error('Offer not found');
     }
-    return offer;
+    catch(err){
+     (await session).abortTransaction();
+    }
+    finally{
+     (await session).endSession();
+    }
+
+
   }
 
-  async update(id: string, updateOfferDto: UpdateOfferDto): Promise<Offer> {
+  async findOne(id: string){
+   const session=this.offerModel.startSession();
+    try{
+      (await session).startTransaction();
+      const offer = await this.offerModel.findById(id).exec();
+      if (!offer) {
+        throw new Error('Offer not found');
+      }
+      (await session).commitTransaction();
+      return offer;
+    }
+    catch(err){
+      (await session).abortTransaction();
+    }
+    finally{
+    (await session).endSession();
+    }
+  }
+
+  async update(id: string, updateOfferDto: UpdateOfferDto){
     const updatedOffer = await this.offerModel
       .findByIdAndUpdate(id, updateOfferDto, { new: true })
       .exec();
@@ -40,7 +76,7 @@ export class OfferService {
     return updatedOffer;
   }
 
-  async delete(id: string): Promise<Offer> {
+  async delete(id: string) {
     const deletedOffer = await this.offerModel.findByIdAndDelete(id).exec();
     if (!deletedOffer) {
       throw new Error('Offer not found or could not be deleted');

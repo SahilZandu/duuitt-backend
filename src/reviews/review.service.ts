@@ -46,8 +46,11 @@ export class ReviewService {
     }
   }
 
-  async findAll(): Promise<any[]> {
-    return await this.reviewModel
+  async findAll(){
+    const  session = await this.reviewModel.db.startSession();
+    session.startTransaction();
+    try{
+      let data= await this.reviewModel
       .aggregate([
         {
           $lookup: {
@@ -124,10 +127,23 @@ export class ReviewService {
         },
       ])
       .exec();
+      session.commitTransaction();
+      session.endSession();
+
+    }
+    catch(error){
+      session.abortTransaction();
+      session.endSession();   
+    }
+    
   }
 
-  async findOne(id: string): Promise<any> {
-    const reviews = await this.reviewModel
+  async findOne(id: string){
+    let session= await this.reviewModel.startSession();
+    session.startTransaction();
+  try{
+
+   const reviews = await this.reviewModel
       .aggregate([
         { $match: { _id: getObjectId(id) } },
         {
@@ -205,7 +221,14 @@ export class ReviewService {
         },
       ])
       .exec();
-
+     session.commitTransaction();
     return reviews.length > 0 ? reviews[0] : null;
+  } 
+  catch(err){
+   session.abortTransaction();
+   }
+  finally{
+    session.endSession();
+  }   
   }
 }
