@@ -240,4 +240,52 @@ export class ReviewService {
     session.endSession();
   }   
   }
+
+
+  async getRestaurantReview(restaurant_id){
+    let session= await this.reviewModel.startSession();
+    session.startTransaction();
+  try{
+   const reviews = await this.reviewModel
+      .aggregate([
+        { $match: { restaurant_id: getObjectId(restaurant_id) } },
+        {
+          $lookup: {
+            from: 'restaurants',
+            localField: 'restaurant_id',
+            foreignField: '_id',
+            as: 'restaurant_info',
+          },
+        },
+        {
+          $unwind: {
+            path: '$restaurant_info',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+
+        {
+          $project: {
+            _id: 1,
+            feedback: 1,
+            type: 1,
+            rating: 1,
+            userId: 1,
+            order_id: 1,
+            review:1,
+            restaurant_info: 1,
+          },
+        },
+      ])
+      .exec();
+     session.commitTransaction();
+    return reviews.length > 0 ? reviews[0] : null;
+  } 
+  catch(err){
+   session.abortTransaction();
+   }
+  finally{
+    session.endSession();
+  }   
+  }
 }

@@ -76,4 +76,27 @@ export class ReviewController {
       return _500_error;
     }
   }
+
+  @Post('/restaurant-review')
+  async getRestaurantReview(@Body() body:any) {
+    try {
+      if(!body.restaurant_id){
+          return {
+            statusCode:400,
+            status:"success",
+            data:null,
+            message:"Restaurant id is required"
+          }
+      }
+      const data = await this.reviewService.getRestaurantReview(body.restaurant_id);
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Review retrieved successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return _500_error;
+    }
+  }
 }
