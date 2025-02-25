@@ -47,15 +47,26 @@ export class OfferService {
 
   }
 
-  async findOne(id: string): Promise<Offer> {
-    const offer = await this.offerModel.findById(id).exec();
-    if (!offer) {
-      throw new Error('Offer not found');
+  async findOne(id: string){
+   const session=this.offerModel.startSession();
+    try{
+      (await session).startTransaction();
+      const offer = await this.offerModel.findById(id).exec();
+      if (!offer) {
+        throw new Error('Offer not found');
+      }
+      (await session).commitTransaction();
+      return offer;
     }
-    return offer;
+    catch(err){
+      (await session).abortTransaction();
+    }
+    finally{
+    (await session).endSession();
+    }
   }
 
-  async update(id: string, updateOfferDto: UpdateOfferDto): Promise<Offer> {
+  async update(id: string, updateOfferDto: UpdateOfferDto){
     const updatedOffer = await this.offerModel
       .findByIdAndUpdate(id, updateOfferDto, { new: true })
       .exec();
@@ -65,7 +76,7 @@ export class OfferService {
     return updatedOffer;
   }
 
-  async delete(id: string): Promise<Offer> {
+  async delete(id: string) {
     const deletedOffer = await this.offerModel.findByIdAndDelete(id).exec();
     if (!deletedOffer) {
       throw new Error('Offer not found or could not be deleted');

@@ -1,4 +1,4 @@
-import { UploadedFiles,Controller, Get, Post, Body, Patch, Param, Delete,Req,UseInterceptors,BadRequestException } from '@nestjs/common';
+import { UploadedFiles,UploadedFile,Controller, Get, Post, Body, Patch, Param, Delete,Req,UseInterceptors,BadRequestException } from '@nestjs/common';
 import { RestaurantService } from './restaurant.service';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
@@ -157,7 +157,7 @@ export class RestaurantController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async update(@UploadedFiles() files,@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
+  async update(@UploadedFiles() files,@UploadedFile() banner: Express.Multer.File, @Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
       try{
        
         if(files && files.files) {
@@ -167,6 +167,10 @@ export class RestaurantController {
         }
         if (files && files.banner && files.banner.length > 0) {
           const bannerFile = files.banner[0]; // Get the first banner file
+          updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
+        }
+        if (banner) {
+          const bannerFile = banner; // Get the first banner file
           updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
         }
       let user_id=null;
