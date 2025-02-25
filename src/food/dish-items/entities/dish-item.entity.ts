@@ -100,9 +100,6 @@ export class DishItem {
     },
   ];
 
-  @Prop({ type: [String], default: [] })
-  selected_add_on: string[];
-
   @Prop({ type: Date, default: Date.now })
   createdAt: Date;
 
