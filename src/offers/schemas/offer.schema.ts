@@ -17,6 +17,9 @@ export class Offer extends Document {
 
   @Prop({ required: true })
   restaurant_id: string;
+
+  @Prop({ required: true, enum: ['recommended', 'activated'] })
+  type: string;
 }
 
 export const OfferSchema = SchemaFactory.createForClass(Offer);
