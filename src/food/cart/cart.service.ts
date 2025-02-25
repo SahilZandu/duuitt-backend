@@ -141,6 +141,25 @@ export class CartService {
 
     const totals = this.calculateTotals(processedCartItems);
 
+    // Remove empty add-on items
+    if (updateCartDto.selected_add_on) {
+      updateCartDto.selected_add_on = updateCartDto.selected_add_on.filter(
+        (item) => item.add_on_items.length > 0,
+      );
+
+      // If no add-ons remain, remove the field
+      if (updateCartDto.selected_add_on.length === 0) {
+        delete updateCartDto.selected_add_on;
+      }
+    }
+
+    const expiredItems = await this.validateCartItems(updateCartDto.cart_items);
+    if (expiredItems.length > 0) {
+      throw new Error(
+        `The following items are expired or out of stock: ${expiredItems.join(', ')}`,
+      );
+    }
+
     return await this.cartModel
       .findOneAndUpdate(
         {
@@ -150,6 +169,9 @@ export class CartService {
         {
           $set: {
             ...updateCartDto,
+            selected_add_on: updateCartDto.selected_add_on
+              ? updateCartDto.selected_add_on
+              : [],
             cart_items: processedCartItems,
             ...totals,
           },
