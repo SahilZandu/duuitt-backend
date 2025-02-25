@@ -1,5 +1,6 @@
-import { IsNotEmpty, IsOptional, IsEnum, IsBoolean } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsEnum, IsBoolean, IsArray } from 'class-validator';
 import { Transform } from 'class-transformer';
+
 export class CreateDishItemDto {
   @IsOptional()
   vendor_id?: string;
@@ -40,7 +41,7 @@ export class CreateDishItemDto {
   product_type: string;
 
   @IsNotEmpty()
-  //     @IsEnum(['active', 'inactive'])
+  @IsEnum(['active', 'inactive'])
   status: boolean;
 
   @IsOptional()
@@ -65,4 +66,9 @@ export class CreateDishItemDto {
 
   @IsOptional()
   combinations: any;
+
+  @IsOptional()
+  @IsArray()
+  @Transform(({ value }) => value ?? [])
+  selected_add_on: string[];
 }

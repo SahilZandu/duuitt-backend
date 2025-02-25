@@ -1,10 +1,17 @@
-import { IsArray, IsMongoId,Validate, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
-import { Type,Transform} from 'class-transformer';
+import {
+  IsArray,
+  IsMongoId,
+  Validate,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+} from 'class-validator';
+import { Type, Transform } from 'class-transformer';
 import mongoose from 'mongoose';
 import { GlobalValidation } from '../../../common/validations/validations';
 
-class CartItemDto {
-
+export class CartItemDto {
   @IsNotEmpty()
   food_item_id: any;
 
@@ -20,22 +27,22 @@ class CartItemDto {
   @IsOptional()
   varient_price: number;
 
- 
   @IsOptional()
   add_on?: string;
-
-
 
   @IsNumber()
   @Transform(({ value }) => Number(value))
   quantity: number;
 
   @IsOptional()
-  @Validate(GlobalValidation,['IsNumber'],{"message":"Add on amount number should be number"})
+  @IsNumber()
   @Transform(({ value }) => Number(value))
   add_on_amount: number;
 
-
+  @IsOptional()
+  @IsArray()
+  @Transform(({ value }) => value ?? [])
+  selected_add_on?: string[];
 }
 
 export class CreateCartDto {
@@ -44,21 +51,22 @@ export class CreateCartDto {
 
   @IsOptional()
   user_id: any;
-  
+
   @IsOptional()
-  cart_id:any
+  cart_id: any;
 
   @IsArray()
   @Type(() => CartItemDto)
+  @Transform(({ value }) => value ?? [])
   cart_items: CartItemDto[];
 
   @IsOptional()
+  @IsNumber()
   @Transform(({ value }) => Number(value))
-  @Validate(GlobalValidation,['IsNumber'],{"message":"Sub total  should be number"})
   sub_total: number;
 
   @IsOptional()
+  @IsNumber()
   @Transform(({ value }) => Number(value))
-  @Validate(GlobalValidation,['IsNumber'],{"message":"Grand total  should be number"})
   grand_total: number;
 }

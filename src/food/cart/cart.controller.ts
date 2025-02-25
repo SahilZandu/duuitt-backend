@@ -74,10 +74,7 @@ export class CartController {
       //      message:"Restaurant Id is required"
       //    }
       // }
-      let data = await this.cartService.findOne(
-        req.user.id,
-        body.selectedAddOns,
-      );
+      let data = await this.cartService.findOne(req.user.id);
       return {
         statusCode: 200,
         data: data,
@@ -107,6 +104,7 @@ export class CartController {
         message: 'Cart updated successfully',
       };
     } catch (err) {
+      console.log('🚀 ~ CartController ~ update ~ err:', err);
       _500_error.data = err;
       return _500_error;
     }
