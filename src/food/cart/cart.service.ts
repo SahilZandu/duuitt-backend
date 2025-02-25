@@ -15,73 +15,54 @@ export class CartService {
   ) {}
 
   async create(createCartDto: CreateCartDto, user_id: string) {
-    console.log(user_id);
-    createCartDto.restaurant_id = getObjectId(createCartDto.restaurant_id);
-    createCartDto.user_id = getObjectId(user_id);
-    const cart = await this.cartModel
-      .findOne({
-        user_id: createCartDto.user_id,
-        restaurant_id: createCartDto.restaurant_id,
-      })
-      .exec();
-    if (cart) {
+    const userId = getObjectId(user_id);
+    const restaurantId = getObjectId(createCartDto.restaurant_id);
+
+    const existingCart = await this.cartModel.findOne({
+      user_id: userId,
+      restaurant_id: restaurantId,
+    });
+
+    if (existingCart) {
       return { key: 'CART_ALREADY_EXISTS' };
     }
-    if (!createCartDto.cart_items || createCartDto.cart_items.length === 0) {
+
+    if (!createCartDto.cart_items?.length) {
       return { key: 'EMPTY_CART' };
     }
-    let itemTotal = 0;
-    createCartDto.cart_items.forEach((item, index) => {
-      itemTotal =
-        (itemTotal +
-          (Number(item.food_item_price) +
-            (item.varient_price ? Number(item.varient_price) : 0) +
-            (item.add_on_amount ? Number(item.add_on_amount) : 0))) *
-        Number(item.quantity);
-      itemTotal = Number(itemTotal);
-      createCartDto.cart_items[index].food_item_id = getObjectId(
-        createCartDto.cart_items[index].food_item_id,
-      );
-    });
-    let expired = [];
-    for (const item of createCartDto.cart_items) {
-      let data = await this.dishItemModel.findOne({
-        _id: item.food_item_id,
-        in_stock: true,
-        status: true,
-      });
-      if (!data) {
-        expired.push(item.food_item_id);
-      }
-    }
-    if (expired && expired.length > 0) {
+
+    const processedCartItems = createCartDto.cart_items.map((item) => ({
+      ...item,
+      food_item_id: getObjectId(item.food_item_id),
+    }));
+
+    const expiredItems = await this.validateCartItems(processedCartItems);
+    if (expiredItems.length) {
       return {
         key: 'EXPIRED_ITEMS',
-        expired_items: expired,
+        expired_items: expiredItems,
       };
     }
-    createCartDto.sub_total = itemTotal;
-    createCartDto.grand_total = itemTotal;
 
-    // Update the selected_add_on in the DishItem schema
-    for (const item of createCartDto.cart_items) {
-      await this.dishItemModel
-        .findByIdAndUpdate(item.food_item_id, {
-          $set: { selected_add_on: item.selected_add_on || [] },
-        })
-        .exec();
-    }
+    const totals = this.calculateTotals(processedCartItems);
 
-    let data = new this.cartModel({ ...createCartDto });
-    return await data.save();
+    const cart = new this.cartModel({
+      ...createCartDto,
+      user_id: userId,
+      restaurant_id: restaurantId,
+      cart_items: processedCartItems,
+      ...totals,
+    });
+
+    return await cart.save();
   }
 
-  findAll() {
-    return `This action returns all cart`;
+  async findAll() {
+    return 'this metod is not implemented yet';
   }
 
   async findOne(user_id: string) {
-    let data = await this.cartModel.aggregate([
+    const data = await this.cartModel.aggregate([
       {
         $match: {
           user_id: getObjectId(user_id),
@@ -111,67 +92,74 @@ export class CartService {
       },
     ]);
 
-    if (data && data[0]) {
-      let food = data[0].food_item;
-      data[0].food_item = [];
+    // const modifiedData = this.replaceAddOnItems(data?.[0]);
 
-      for (let i = 0; i < data[0].cart_items.length; i++) {
-        for (let j = 0; j < food.length; j++) {
-          if (
-            data[0].cart_items[i].food_item_id.toString() ==
-            food[j]._id.toString()
-          ) {
-            food[j].quantity = data[0].cart_items[i].quantity;
+    return data?.[0] || null;
+  }
 
-            // Process selected addons
-            if (food[j].selected_add_on && food[j].selected_add_on.length > 0) {
-              food[j].selected_add_on_data = food[j].addon.flatMap(
-                (addonGroup) =>
-                  addonGroup.addon.filter((addon) =>
-                    food[j].selected_add_on.includes(addon._id.toString()),
-                  ),
-              );
-            }
-
-            data[0].food_item.push(food[j]);
-            break;
-          }
-        }
-      }
+  private replaceAddOnItems(cartData) {
+    if (!cartData?.selected_add_on || !cartData?.food_item) {
+      return cartData; // Return unchanged if necessary is missing
     }
 
-    return data ? data[0] : null;
+    // Create a map of addon items by their _id for quick lookup
+    const addOnMap = new Map();
+
+    cartData.food_item.forEach((foodItem) => {
+      if (foodItem.addon) {
+        foodItem.addon.forEach((group) => {
+          group.addon.forEach((addOn) => {
+            addOnMap.set(addOn._id, { name: addOn.name, price: addOn.price });
+          });
+        });
+      }
+    });
+
+    // Replace add_on_items inside selected_add_on
+    cartData.selected_add_on = cartData.selected_add_on.map((selected) => {
+      return {
+        ...selected,
+        add_on_items: selected.add_on_items.map((id) => addOnMap.get(id) || id),
+      };
+    });
+
+    return cartData;
   }
 
   async update(updateCartDto: UpdateCartDto) {
-    console.log('🚀 ~ CartService ~ update ~ updateCartDto:', updateCartDto);
-    if (updateCartDto?.cart_items?.length < 1) {
-      let cart = await this.cartModel
+    if (!updateCartDto?.cart_items?.length) {
+      const cart = await this.cartModel
         .findOneAndDelete({ _id: getObjectId(updateCartDto.cart_id) })
         .exec();
-      if (cart) {
-        return 'CART_DELETED';
+      return cart ? 'CART_DELETED' : null;
+    }
+
+    const processedCartItems = updateCartDto.cart_items.map((item) => ({
+      ...item,
+      food_item_id: getObjectId(item.food_item_id),
+    }));
+
+    const totals = this.calculateTotals(processedCartItems);
+
+    // Remove empty add-on items
+    if (updateCartDto.selected_add_on) {
+      updateCartDto.selected_add_on = updateCartDto.selected_add_on.filter(
+        (item) => item.add_on_items.length > 0,
+      );
+
+      // If no add-ons remain, remove the field
+      if (updateCartDto.selected_add_on.length === 0) {
+        delete updateCartDto.selected_add_on;
       }
     }
-    let itemTotal = 0;
-    for (const item of updateCartDto.cart_items) {
-      itemTotal +=
-        (Number(item.food_item_price) +
-          (item.varient_price ? Number(item.varient_price) : 0) +
-          (item.add_on_amount ? Number(item.add_on_amount) : 0)) *
-        Number(item.quantity);
-      item.food_item_id = getObjectId(item.food_item_id);
 
-      // Update the selected_add_on in the DishItem schema
-      await this.dishItemModel
-        .findByIdAndUpdate(item.food_item_id, {
-          $set: { selected_add_on: item.selected_add_on || [] },
-        })
-        .exec();
+    const expiredItems = await this.validateCartItems(updateCartDto.cart_items);
+    if (expiredItems.length > 0) {
+      throw new Error(
+        `The following items are expired or out of stock: ${expiredItems.join(', ')}`,
+      );
     }
-    itemTotal = Number(itemTotal);
-    updateCartDto.sub_total = itemTotal;
-    updateCartDto.grand_total = itemTotal;
+
     return await this.cartModel
       .findOneAndUpdate(
         {
@@ -179,13 +167,49 @@ export class CartService {
           _id: getObjectId(updateCartDto.cart_id),
         },
         {
-          $set: { ...updateCartDto },
+          $set: {
+            ...updateCartDto,
+            selected_add_on: updateCartDto.selected_add_on
+              ? updateCartDto.selected_add_on
+              : [],
+            cart_items: processedCartItems,
+            ...totals,
+          },
         },
-        {
-          new: true,
-        },
+        { new: true },
       )
       .exec();
+  }
+
+  private calculateTotals(cartItems: any[]) {
+    const total = cartItems.reduce((sum, item) => {
+      const itemTotal =
+        (Number(item.food_item_price) +
+          (item.varient_price ? Number(item.varient_price) : 0) +
+          (item.add_on_amount ? Number(item.add_on_amount) : 0)) *
+        Number(item.quantity);
+      return sum + itemTotal;
+    }, 0);
+
+    return {
+      sub_total: total,
+      grand_total: total,
+    };
+  }
+
+  private async validateCartItems(cartItems: any[]) {
+    const expiredItems = [];
+    for (const item of cartItems) {
+      const isValid = await this.dishItemModel.findOne({
+        _id: item.food_item_id,
+        in_stock: true,
+        status: true,
+      });
+      if (!isValid) {
+        expiredItems.push(item.food_item_id);
+      }
+    }
+    return expiredItems;
   }
 
   async remove(cart_id: string) {

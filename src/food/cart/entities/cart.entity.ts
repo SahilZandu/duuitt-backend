@@ -1,4 +1,4 @@
-import mongoose, { Document } from 'mongoose';
+import mongoose, { Document, Mongoose } from 'mongoose';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 @Schema({ collection: 'cart', timestamps: true })
 export class Cart extends Document {
@@ -41,5 +41,25 @@ export class Cart extends Document {
 
   @Prop({ type: Number })
   grand_total: number;
+
+  @Prop({
+    type: [
+      {
+        food_item_id: mongoose.Schema.Types.ObjectId,
+        add_on_items: [
+          { name: String, price: Number, _id: mongoose.Schema.Types.ObjectId },
+        ],
+      },
+    ],
+    default: [],
+  })
+  selected_add_on: {
+    food_item_id: mongoose.Schema.Types.ObjectId;
+    add_on_items: {
+      name: string;
+      price: number;
+      _id: mongoose.Schema.Types.ObjectId;
+    }[];
+  }[];
 }
 export const CartSchema = SchemaFactory.createForClass(Cart);
