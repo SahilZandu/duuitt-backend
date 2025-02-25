@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import { CreateOfferDto } from './dto/create-offer.dto';
 import { UpdateOfferDto } from './dto/update-offer.dto';
 import { Offer } from './schemas/offer.schema';
+import { getObjectId } from 'src/common/utilities/500';
 
 @Injectable()
 export class OfferService {
@@ -20,6 +21,7 @@ export class OfferService {
         [
           {
             ...createOfferDto,
+            restaurant_id: getObjectId(createOfferDto.restaurant_id),
             expiresAt,
           },
         ],
@@ -38,18 +40,33 @@ export class OfferService {
     }
   }
 
-  async findAll(restaurant: boolean = false) {
+  async findAll(restaurant: boolean = false, restaurant_id: string = '') {
+    console.log('restaurant:', restaurant, 'restaurant_id:', restaurant_id);
     const session = this.offerModel.startSession();
     (await session).startTransaction();
     try {
-      const aggregation = !restaurant
-        ? [{ $match: { status: 'active' } }]
-        : [{ $match: { status: { $in: ['active', 'inactive'] } } }];
+      let aggregation = [];
+
+      if (restaurant) {
+        if (!restaurant_id) {
+          throw new Error('Restaurant ID is required when restaurant is true');
+        }
+        aggregation = [
+          {
+            $match: { restaurant_id, status: { $in: ['active', 'inactive'] } },
+          },
+        ];
+      } else {
+        aggregation = [{ $match: { status: 'active' } }];
+      }
+
       const offers = await this.offerModel.aggregate(aggregation).exec();
       (await session).commitTransaction();
+      console.log('offers -- ', offers);
       return offers;
     } catch (err) {
       (await session).abortTransaction();
+      throw err;
     } finally {
       (await session).endSession();
     }

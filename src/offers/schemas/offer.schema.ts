@@ -20,6 +20,9 @@ export class Offer extends Document {
 
   @Prop({ required: true, enum: ['recommended', 'activated'] })
   type: string;
+
+  @Prop({ required: true, enum: ['percentage', 'rate'] })
+  discount_type: string;
 }
 
 export const OfferSchema = SchemaFactory.createForClass(Offer);

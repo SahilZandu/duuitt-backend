@@ -33,9 +33,12 @@ export class OfferController {
   }
 
   @Get()
-  async findAll(@Query('restaurant') restaurant: boolean) {
+  async findAll(
+    @Query('restaurant') restaurant: boolean,
+    @Query('restaurant_id') restaurant_id: string,
+  ) {
     try {
-      const data = await this.offerService.findAll(restaurant);
+      const data = await this.offerService.findAll(restaurant, restaurant_id);
       return {
         statusCode: 200,
         data: data,
