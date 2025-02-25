@@ -33,6 +33,7 @@ export class CartService {
 
     const processedCartItems = createCartDto.cart_items.map((item) => ({
       ...item,
+      selected_add_on: item.selected_add_on || [],
       food_item_id: getObjectId(item.food_item_id),
     }));
 
@@ -129,7 +130,10 @@ export class CartService {
   async update(updateCartDto: UpdateCartDto) {
     if (!updateCartDto?.cart_items?.length) {
       const cart = await this.cartModel
-        .findOneAndDelete({ _id: getObjectId(updateCartDto.cart_id) })
+        .findOneAndDelete({
+          user_id: getObjectId(updateCartDto.user_id),
+          restaurant_id: getObjectId(updateCartDto.restaurant_id),
+        })
         .exec();
       return cart ? 'CART_DELETED' : null;
     }
