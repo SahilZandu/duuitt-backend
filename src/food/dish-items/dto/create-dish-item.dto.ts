@@ -41,7 +41,6 @@ export class CreateDishItemDto {
   product_type: string;
 
   @IsNotEmpty()
-  @IsEnum(['active', 'inactive'])
   status: boolean;
 
   @IsOptional()
