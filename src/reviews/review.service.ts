@@ -23,13 +23,13 @@ export class ReviewService {
       session = await this.reviewModel.db.startSession();
       session.startTransaction();
       if(createReviewDto.restaurant_id){
-      // let data=await this.reviewModel.findOne({
-      //     "user_id":getObjectId(user_id),
-      //     "order_id":getObjectId(createReviewDto.order_id)
-      //   })
-      //   if(data){
-      //      return "ALREADY_EXIST";
-      //   }
+      let data=await this.reviewModel.findOne({
+          "user_id":getObjectId(user_id),
+          "order_id":getObjectId(createReviewDto.order_id)
+        })
+        if(data){
+           return "ALREADY_EXIST";
+        }
       }
 
       const createdReview = new this.reviewModel({

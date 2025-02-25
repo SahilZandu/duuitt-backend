@@ -20,14 +20,14 @@ export class ReviewController {
        }       
     }
     const data = await this.reviewService.createReview(createReviewDto,req.user.id);
-    //  if(data=="ALREADY_EXIST"){
-    //     return {
-    //       statusCode:400,
-    //       "status":"success",
-    //       data:null,
-    //       message:"User already give review to this order"
-    //     }
-    //  }  
+     if(data=="ALREADY_EXIST"){
+        return {
+          statusCode:400,
+          "status":"success",
+          data:null,
+          message:"User already give review to this order"
+        }
+     }  
     return {
         statusCode: 200,
         data: data,
