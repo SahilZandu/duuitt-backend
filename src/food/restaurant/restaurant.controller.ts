@@ -211,8 +211,9 @@ export class RestaurantController {
             fs.unlink(file.path, (err) => {});
           });
         }
-        if (files && files.banner) {
-          fs.unlink(files.banner[0].path, (err) => {});
+        if (banner) {
+          
+          fs.unlink(banner.path, (err) => {});
         }
          return {
             status:"faliure",
