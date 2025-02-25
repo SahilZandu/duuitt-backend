@@ -16,4 +16,9 @@ export class CreateOfferDto {
   @IsNotEmpty()
   @IsString()
   restaurant_id: string;
+
+  @IsEnum(['recommended', 'activated'])
+  type: string;
+
+  expiresAt: Date;
 }

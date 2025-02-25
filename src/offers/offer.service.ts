@@ -10,46 +10,54 @@ export class OfferService {
   constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>) {}
 
   async create(createOfferDto: CreateOfferDto) {
-    const session=this.offerModel.startSession();
-     (await session).startTransaction();
-    try{
-      const createdOffer = new this.offerModel(createOfferDto);
-       (await session).commitTransaction();
-      return createdOffer.save();
-    }
-    catch(err){
-     (await session).abortTransaction();
-    }
-    finally{
-      (await session).endSession();
-    }
+    // const session = await this.offerModel.startSession();
+    // session.startTransaction();
+    try {
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7);
 
+      const createdOffer = await this.offerModel.create(
+        [
+          {
+            ...createOfferDto,
+            expiresAt,
+          },
+        ],
+        // { session },
+      );
+
+      // await session.commitTransaction();
+      // session.endSession();
+
+      console.log('✅ Offer created successfully:', createdOffer[0]);
+      return createdOffer[0];
+    } catch (err) {
+      // await session.abortTransaction();
+      // session.endSession();
+      throw err;
+    }
   }
 
   async findAll(restaurant: boolean = false) {
-    let session=this.offerModel.startSession();
+    const session = this.offerModel.startSession();
     (await session).startTransaction();
-    try{
+    try {
       const aggregation = !restaurant
-      ? [{ $match: { status: 'active' } }]
-      : [{ $match: { status: { $in: ['active', 'inactive'] } } }];
-    const offers = await this.offerModel.aggregate(aggregation).exec();
-    (await session).commitTransaction();
-    return offers;
+        ? [{ $match: { status: 'active' } }]
+        : [{ $match: { status: { $in: ['active', 'inactive'] } } }];
+      const offers = await this.offerModel.aggregate(aggregation).exec();
+      (await session).commitTransaction();
+      return offers;
+    } catch (err) {
+      (await session).abortTransaction();
+    } finally {
+      (await session).endSession();
     }
-    catch(err){
-     (await session).abortTransaction();
-    }
-    finally{
-     (await session).endSession();
-    }
-
-
   }
 
-  async findOne(id: string){
-   const session=this.offerModel.startSession();
-    try{
+  async findOne(id: string) {
+    const session = this.offerModel.startSession();
+    try {
       (await session).startTransaction();
       const offer = await this.offerModel.findById(id).exec();
       if (!offer) {
@@ -57,16 +65,14 @@ export class OfferService {
       }
       (await session).commitTransaction();
       return offer;
-    }
-    catch(err){
+    } catch (err) {
       (await session).abortTransaction();
-    }
-    finally{
-    (await session).endSession();
+    } finally {
+      (await session).endSession();
     }
   }
 
-  async update(id: string, updateOfferDto: UpdateOfferDto){
+  async update(id: string, updateOfferDto: UpdateOfferDto) {
     const updatedOffer = await this.offerModel
       .findByIdAndUpdate(id, updateOfferDto, { new: true })
       .exec();
