@@ -23,6 +23,9 @@ export class Review extends Document {
 
   @Prop({ required: true, type: mongoose.Types.ObjectId })
   rider_id: mongoose.Types.ObjectId;
+
+  @Prop({type:Boolean})
+  review_to_rider:boolean
 }
 
 export const ReviewSchema = SchemaFactory.createForClass(Review);

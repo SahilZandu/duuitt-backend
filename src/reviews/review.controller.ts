@@ -10,13 +10,25 @@ export class ReviewController {
   @Post()
   async createReview(@Body() createReviewDto: CreateReviewDto, @Req() req) {
     try {
-      const user_id = req.user.id;
-      createReviewDto.user_id = user_id;
-      const data = await this.reviewService.createReview(
-        createReviewDto,
-        user_id,
-      );
-      return {
+    if((createReviewDto.review_to_rider==null || createReviewDto.review_to_rider==false) 
+      && createReviewDto.type=='FOOD' && !createReviewDto.restaurant_id){
+       return {
+        "statusCode":400,
+        status:"success",
+        data:null,
+        message:"Restaurant id is required"
+       }       
+    }
+    const data = await this.reviewService.createReview(createReviewDto,req.user.id);
+     if(data=="ALREADY_EXIST"){
+        return {
+          statusCode:400,
+          "status":"success",
+          data:null,
+          message:"User already give review to this order"
+        }
+     }  
+    return {
         statusCode: 200,
         data: data,
         message: 'Review submitted successfully',
@@ -42,10 +54,18 @@ export class ReviewController {
     }
   }
 
-  @Get(':id')
-  async getReviewById(@Param('id') id: string) {
+  @Post('/get')
+  async getReviewById(@Body() body:any) {
     try {
-      const data = await this.reviewService.findOne(id);
+      if(!body.order_id){
+          return {
+            statusCode:400,
+            status:"success",
+            data:null,
+            message:"Order id is required"
+          }
+      }
+      const data = await this.reviewService.findOne(body.order_id);
       return {
         statusCode: 200,
         data: data,
