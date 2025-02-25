@@ -20,5 +20,8 @@ export class CreateOfferDto {
   @IsEnum(['recommended', 'activated'])
   type: string;
 
+  @IsEnum(['percentage', 'rate'])
+  discount_type: string;
+
   expiresAt: Date;
 }
