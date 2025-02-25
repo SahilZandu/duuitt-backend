@@ -17,14 +17,24 @@ export class ReviewService {
     @InjectModel(DishItem.name) private dishItemModel: Model<DishItem>,
   ) {}
 
-  async createReview(createReviewDto: CreateReviewDto, userId: string) {
+  async createReview(createReviewDto: CreateReviewDto, user_id) {
     let session;
     try {
       session = await this.reviewModel.db.startSession();
       session.startTransaction();
+      if(createReviewDto.restaurant_id){
+      let data=await this.reviewModel.findOne({
+          "user_id":getObjectId(user_id),
+          "order_id":getObjectId(createReviewDto.order_id)
+        })
+        if(data){
+           return "ALREADY_EXIST";
+        }
+      }
+
       const createdReview = new this.reviewModel({
         ...createReviewDto,
-        user_id: getObjectId(userId),
+        user_id: getObjectId(user_id),
         rider_id: getObjectId(createReviewDto.rider_id),
         restaurant_id: createReviewDto.restaurant_id
           ? getObjectId(createReviewDto.restaurant_id)
@@ -138,14 +148,13 @@ export class ReviewService {
     
   }
 
-  async findOne(id: string){
+  async findOne(order_id){
     let session= await this.reviewModel.startSession();
     session.startTransaction();
   try{
-
    const reviews = await this.reviewModel
       .aggregate([
-        { $match: { _id: getObjectId(id) } },
+        { $match: { order_id: getObjectId(order_id) } },
         {
           $lookup: {
             from: 'orders',

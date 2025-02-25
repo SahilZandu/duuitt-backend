@@ -35,4 +35,7 @@ export class CreateReviewDto {
 
   @IsOptional()
   restaurant_id: any;
+
+  @IsNotEmpty()
+  review_to_rider:any
 }
