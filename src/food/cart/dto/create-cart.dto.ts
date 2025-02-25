@@ -11,7 +11,7 @@ import { Type, Transform } from 'class-transformer';
 import mongoose from 'mongoose';
 import { GlobalValidation } from '../../../common/validations/validations';
 
-class CartItemDto {
+export class CartItemDto {
   @IsNotEmpty()
   food_item_id: any;
 
@@ -28,11 +28,6 @@ class CartItemDto {
   varient_price: number;
 
   @IsOptional()
-  @IsArray()
-  @Transform(({ value }) => value ?? [])
-  selected_add_on: string[];
-
-  @IsOptional()
   add_on?: string;
 
   @IsNumber()
@@ -43,6 +38,11 @@ class CartItemDto {
   @IsNumber()
   @Transform(({ value }) => Number(value))
   add_on_amount: number;
+
+  @IsOptional()
+  @IsArray()
+  @Transform(({ value }) => value ?? [])
+  selected_add_on?: string[];
 }
 
 export class CreateCartDto {
@@ -56,6 +56,7 @@ export class CreateCartDto {
   cart_id: any;
 
   @IsArray()
+  @Type(() => CartItemDto)
   @Transform(({ value }) => value ?? [])
   cart_items: CartItemDto[];
 

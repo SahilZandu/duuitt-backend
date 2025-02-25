@@ -82,7 +82,6 @@ export class CartController {
         message: 'Cart fetched successfully',
       };
     } catch (err) {
-      console.log('🚀 ~ CartController ~ findOne ~ err:', err);
       return _500_error;
     }
   }
@@ -105,6 +104,7 @@ export class CartController {
         message: 'Cart updated successfully',
       };
     } catch (err) {
+      console.log('🚀 ~ CartController ~ update ~ err:', err);
       _500_error.data = err;
       return _500_error;
     }

@@ -62,6 +62,16 @@ export class CartService {
     }
     createCartDto.sub_total = itemTotal;
     createCartDto.grand_total = itemTotal;
+
+    // Update the selected_add_on in the DishItem schema
+    for (const item of createCartDto.cart_items) {
+      await this.dishItemModel
+        .findByIdAndUpdate(item.food_item_id, {
+          $set: { selected_add_on: item.selected_add_on || [] },
+        })
+        .exec();
+    }
+
     let data = new this.cartModel({ ...createCartDto });
     return await data.save();
   }
@@ -99,37 +109,12 @@ export class CartService {
           preserveNullAndEmptyArrays: true,
         },
       },
-      // {
-      //   $addFields: {
-      //     food_item: {
-      //       $map: {
-      //         input: '$food_item',
-      //         as: 'item',
-      //         in: {
-      //           $mergeObjects: [
-      //             '$$item',
-      //             {
-      //               addon: {
-      //                 $filter: {
-      //                   input: '$$item.addon',
-      //                   as: 'addon',
-      //                   cond: {
-      //                     $in: ['$$addon.name', { $ifNull: ['$$item.selected_add_on', []] }],
-      //                   },
-      //                 },
-      //               },
-      //             },
-      //           ],
-      //         },
-      //       },
-      //     },
-      //   },
-      // },
     ]);
-    console.log(data);
+
     if (data && data[0]) {
       let food = data[0].food_item;
       data[0].food_item = [];
+
       for (let i = 0; i < data[0].cart_items.length; i++) {
         for (let j = 0; j < food.length; j++) {
           if (
@@ -137,17 +122,30 @@ export class CartService {
             food[j]._id.toString()
           ) {
             food[j].quantity = data[0].cart_items[i].quantity;
+
+            // Process selected addons
+            if (food[j].selected_add_on && food[j].selected_add_on.length > 0) {
+              food[j].selected_add_on_data = food[j].addon.flatMap(
+                (addonGroup) =>
+                  addonGroup.addon.filter((addon) =>
+                    food[j].selected_add_on.includes(addon._id.toString()),
+                  ),
+              );
+            }
+
             data[0].food_item.push(food[j]);
             break;
           }
         }
       }
     }
+
     return data ? data[0] : null;
   }
 
   async update(updateCartDto: UpdateCartDto) {
-    if (updateCartDto.cart_items.length < 1) {
+    console.log('🚀 ~ CartService ~ update ~ updateCartDto:', updateCartDto);
+    if (updateCartDto?.cart_items?.length < 1) {
       let cart = await this.cartModel
         .findOneAndDelete({ _id: getObjectId(updateCartDto.cart_id) })
         .exec();
