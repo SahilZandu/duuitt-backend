@@ -113,9 +113,9 @@ export class DishItemsService {
       data.dish_category_id = getObjectId(data.dish_category_id);
       data.dish_item_id = getObjectId(data.dish_item_id);
       data.restaurant_id = getObjectId(data.restaurant_id);
-      data.variants = JSON.parse(data.variants);
-      data.combinations = JSON.parse(data.combinations);
-      data.addon = JSON.parse(data.addon);
+      data.variants = data.variants ? JSON.parse(data.variants):[];
+      data.combinations = data.combinations ? JSON.parse(data.combinations):[];
+      data.addon = data.addon ? JSON.parse(data.addon):[];
       let output = await this.dishItemModel.findOneAndUpdate(
         {
           _id: data.dish_item_id,
