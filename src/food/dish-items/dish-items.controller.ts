@@ -206,7 +206,6 @@ export class DishItemsController {
       return _500_error;
     }
   }
-
   @Post('/delete')
   async remove(@Body() body: { dish_item_id: string }, @Req() req: any) {
     try {

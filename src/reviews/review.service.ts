@@ -251,15 +251,43 @@ export class ReviewService {
         { $match: { restaurant_id: getObjectId(restaurant_id) } },
         {
           $lookup: {
-            from: 'restaurants',
-            localField: 'restaurant_id',
+            from: 'customers',
+            localField: 'user_id',
             foreignField: '_id',
-            as: 'restaurant_info',
+            as: 'customer_info',
           },
         },
         {
           $unwind: {
-            path: '$restaurant_info',
+            path: '$customer_info',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $lookup: {
+            from: 'food-order',
+            localField: 'order_id',
+            foreignField: '_id',
+            as: 'food_order_info',
+          },
+        },
+        {
+          $unwind: {
+            path: '$food_order_info',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $lookup: {
+            from: 'dish-item',
+            localField: 'food_order_info.cart_items.food_item_id',
+            foreignField: '_id',
+            as: 'dish_items',
+          },
+        },
+        {
+          $unwind: {
+            path: '$dish_items',
             preserveNullAndEmptyArrays: true,
           },
         },
@@ -273,13 +301,15 @@ export class ReviewService {
             userId: 1,
             order_id: 1,
             review:1,
-            restaurant_info: 1,
+            customer_info: 1,
+            dish_items:1,
+            food_order_info:1
           },
         },
       ])
       .exec();
      session.commitTransaction();
-    return reviews.length > 0 ? reviews[0] : null;
+    return reviews;
   } 
   catch(err){
    session.abortTransaction();
