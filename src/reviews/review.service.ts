@@ -22,7 +22,7 @@ export class ReviewService {
     try {
       session = await this.reviewModel.db.startSession();
       session.startTransaction();
-      if(createReviewDto.restaurant_id){
+      if(createReviewDto.review_to_rider==true){
       let data=await this.reviewModel.findOne({
           "user_id":getObjectId(user_id),
           "order_id":getObjectId(createReviewDto.order_id)
