@@ -46,6 +46,13 @@ export class CartItemDto {
   @IsNumber()
   @Transform(({ value }) => Number(value))
   add_on_amount?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SelectedAddOnDto)
+  @Transform(({ value }) => value ?? [])
+  selected_add_on?: SelectedAddOnDto[];
 }
 
 export class AddOnItemDto {
@@ -98,11 +105,4 @@ export class CreateCartDto {
   @IsNumber()
   @Transform(({ value }) => Number(value))
   grand_total?: number;
-
-  @IsOptional()
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => SelectedAddOnDto)
-  @Transform(({ value }) => value ?? [])
-  selected_add_on?: SelectedAddOnDto[];
 }
