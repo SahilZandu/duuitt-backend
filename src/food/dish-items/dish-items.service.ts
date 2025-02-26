@@ -61,6 +61,7 @@ export class DishItemsService {
       session.endSession();
       return f;
     } catch (err) {
+      console.log(err)
       await session.abortTransaction();
       session.endSession();
       throw Error();
