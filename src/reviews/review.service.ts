@@ -285,12 +285,12 @@ export class ReviewService {
             as: 'dish_items',
           },
         },
-        {
-          $unwind: {
-            path: '$dish_items',
-            preserveNullAndEmptyArrays: true,
-          },
-        },
+        // {
+        //   $unwind: {
+        //     path: '$dish_items',
+        //     preserveNullAndEmptyArrays: true,
+        //   },
+        // },
 
         {
           $project: {

@@ -134,6 +134,7 @@ export class DishItemsController {
         message: 'Dish item created successfully',
       };
     } catch (err) {
+      console.log(err);
       return _500_error;
     }
   }
