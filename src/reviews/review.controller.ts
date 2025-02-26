@@ -19,6 +19,7 @@ export class ReviewController {
         message:"Restaurant id is required"
        }       
     }
+   
     const data = await this.reviewService.createReview(createReviewDto,req.user.id);
      if(data=="ALREADY_EXIST"){
         return {
@@ -55,7 +56,7 @@ export class ReviewController {
   }
 
   @Post('/get')
-  async getReviewById(@Body() body:any) {
+  async getReviewById(@Body() body:any,@Req() req:any) {
     try {
       if(!body.order_id){
           return {
@@ -65,6 +66,7 @@ export class ReviewController {
             message:"Order id is required"
           }
       }
+
       const data = await this.reviewService.findOne(body.order_id);
       return {
         statusCode: 200,
@@ -78,7 +80,7 @@ export class ReviewController {
   }
 
   @Post('/restaurant-review')
-  async getRestaurantReview(@Body() body:any) {
+  async getRestaurantReview(@Body() body:any,@Req() req:any) {
     try {
       if(!body.restaurant_id){
           return {
@@ -88,7 +90,10 @@ export class ReviewController {
             message:"Restaurant id is required"
           }
       }
-      const data = await this.reviewService.getRestaurantReview(body.restaurant_id);
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 10;
+      const skip = (page - 1) * limit;
+      const data = await this.reviewService.getRestaurantReview(body.restaurant_id,page,limit,skip);
       return {
         statusCode: 200,
         data: data,
