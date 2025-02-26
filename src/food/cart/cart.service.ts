@@ -28,6 +28,7 @@ export class CartService {
       return { key: 'EMPTY_CART' };
     }
     let itemTotal = 0;
+    let totalAddOnPrice = 0;
     createCartDto.cart_items.forEach((item, index) => {
       itemTotal =
         (itemTotal +
@@ -41,12 +42,13 @@ export class CartService {
       );
     });
 
-    let totalAddOnPrice = 0;
+    
     createCartDto.cart_items.forEach((item: any) => {
       item?.selected_add_on?.forEach((addOn) => {
-        totalAddOnPrice += addOn.addon_price;
+        totalAddOnPrice = totalAddOnPrice + Number(addOn.addon_price);
       });
     });
+
     itemTotal += totalAddOnPrice;
 
     let expired = [];
