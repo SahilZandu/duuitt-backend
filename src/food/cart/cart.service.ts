@@ -174,17 +174,32 @@ export class CartService {
     }
 
     const modifiedPayload = updateCartDto?.cart_items?.map((item: any) => {
+      let selectedAddOn;
+
+      if (item._id) {
+        // If item has _id, use its own selected_add_on
+        selectedAddOn = item.selected_add_on;
+      } else if (
+        updateCartDto.selected_add_on &&
+        item.food_item_id.toString() ===
+          updateCartDto.selected_add_on.food_item_id
+      ) {
+        // If food_item_id matches with selected_add_on in payload
+        selectedAddOn = updateCartDto.selected_add_on.add_on_items;
+      } else {
+        // Get existing selected_add_on from DB
+        const existingItem = existingCart?.cart_items?.find(
+          (cartItem) =>
+            cartItem.food_item_id.toString() === item.food_item_id.toString(),
+        );
+        selectedAddOn = existingItem?.selected_add_on;
+      }
+
       return {
         food_item_id: item.food_item_id,
         food_item_price: item.food_item_price,
         quantity: item.quantity,
-        selected_add_on: item?.selected_add_on
-          ? item?.selected_add_on
-          : existingCart?.cart_items?.find(
-              (cartItem) =>
-                cartItem.food_item_id.toString() ===
-                item.food_item_id.toString(),
-            )?.selected_add_on,
+        selected_add_on: selectedAddOn,
       };
     });
 
