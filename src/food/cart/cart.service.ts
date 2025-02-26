@@ -129,7 +129,13 @@ export class CartService {
           item.selected_add_on = addOn.selected_add_on;
         }
       });
-      return item;
+      return {
+        ...item,
+        selling_price: data[0]?.cart_items?.find(
+          (cartItem) =>
+            cartItem.food_item_id.toString() === item._id.toString(),
+        ).food_item_price,
+      };
     });
     const modifiedData = {
       ...data?.[0],
