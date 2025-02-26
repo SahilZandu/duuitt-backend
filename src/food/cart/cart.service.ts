@@ -147,6 +147,7 @@ export class CartService {
         return 'CART_DELETED';
       }
     }
+
     let itemTotal = 0;
     updateCartDto.cart_items.forEach((item, index) => {
       itemTotal =
@@ -159,17 +160,45 @@ export class CartService {
         updateCartDto.cart_items[index].food_item_id,
       );
     });
+
     itemTotal = Number(itemTotal);
     updateCartDto.sub_total = itemTotal;
     updateCartDto.grand_total = itemTotal;
+
+    const existingCart = await this.cartModel.findOne({
+      _id: getObjectId(updateCartDto.cart_id),
+    });
+
+    if (!existingCart) {
+      return 'CART_NOT_FOUND';
+    }
+
+    const modifiedPayload = updateCartDto?.cart_items?.map((item: any) => {
+      return {
+        food_item_id: item.food_item_id,
+        food_item_price: item.food_item_price,
+        quantity: item.quantity,
+        selected_add_on: item?.selected_add_on
+          ? item?.selected_add_on
+          : existingCart?.cart_items?.find(
+              (cartItem) =>
+                cartItem.food_item_id.toString() ===
+                item.food_item_id.toString(),
+            )?.selected_add_on,
+      };
+    });
+
     return await this.cartModel.findOneAndUpdate(
       {
         restaurant_id: getObjectId(updateCartDto.restaurant_id),
         _id: getObjectId(updateCartDto.cart_id),
-        //"user_id":createCartDto.user_id
       },
       {
-        $set: { ...updateCartDto },
+        $set: {
+          cart_items: modifiedPayload,
+          sub_total: updateCartDto.sub_total,
+          grand_total: updateCartDto.grand_total,
+        },
       },
       {
         new: true,

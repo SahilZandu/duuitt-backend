@@ -96,6 +96,13 @@ export class CartController {
           data: data,
           message: 'Cart deleted successfully',
         };
+      } else if (data == 'CART_NOT_FOUND') {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: data,
+          message: 'Cart not found',
+        };
       }
       return {
         statusCode: 200,
@@ -104,6 +111,7 @@ export class CartController {
         message: 'Cart updated successfully',
       };
     } catch (err) {
+      console.log('🚀 ~ CartController ~ update ~ err:', err);
       _500_error.data = err;
       return _500_error;
     }
