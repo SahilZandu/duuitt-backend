@@ -102,9 +102,9 @@ export class FoodItemService {
     }
 
     //return updateDishItemDto
-    updateDishItemDto.variants = JSON.parse(updateDishItemDto.variants);
-    updateDishItemDto.combinations = JSON.parse(updateDishItemDto.combinations);
-    updateDishItemDto.addon = JSON.parse(updateDishItemDto.addon);
+    updateDishItemDto.variants = updateDishItemDto.variants ? JSON.parse(updateDishItemDto.variants):[];
+    updateDishItemDto.combinations = updateDishItemDto.combinations ? JSON.parse(updateDishItemDto.combinations):[];
+    updateDishItemDto.addon = updateDishItemDto.addon ? JSON.parse(updateDishItemDto.addon):[];
     return await this.dishItemModel.findOneAndUpdate(
       {
         restaurant_id: updateDishItemDto.restaurant_id,

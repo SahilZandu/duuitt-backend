@@ -171,7 +171,7 @@ export class FoodItemController {
     @Body() updateDishItemDto: UpdateDishItemDto,
   ) {
     try {
-      updateDishItemDto.image = file ? file.path : null;
+      updateDishItemDto.image = file ? file.path : updateDishItemDto.image;
       let data = await this.foodItemService.update(updateDishItemDto);
       if (data == 'ALREADY_EXIST') {
         return {
