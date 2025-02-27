@@ -320,6 +320,7 @@ export class FoodOrderService {
   async OrderOfRestaurant(restaurant_id){
    const session=this.foodOrderModel.db.startSession();
    try{
+    (await session).startTransaction();
      let data=await this.foodOrderModel.aggregate([
       {
         $match:{
@@ -329,8 +330,8 @@ export class FoodOrderService {
       {
         $lookup:{
           "from":"restaurants",
-          "foreignField":"restaurant_id",
-          "localField":"_id",
+          "foreignField":"_id",
+          "localField":"restaurant_id",
           "as":"restaurant"
         }
      },
@@ -339,7 +340,29 @@ export class FoodOrderService {
         path: '$restaurant',
         preserveNullAndEmptyArrays: true, // Optional
       },
-    }
+    },
+    {
+      $lookup:{
+        "from":"customers",
+          "foreignField":"_id",
+          "localField":"customer_id",
+          "as":"customer"
+      }
+    },
+    {
+      $unwind: {
+        path: '$customer',
+        preserveNullAndEmptyArrays: true, // Optional
+      },
+    },
+    {
+      $lookup: {
+        from: 'dish-item',
+        localField: 'cart_items.food_item_id',
+        foreignField: '_id',
+        as: 'food_item',
+      },
+    },
   ]);
      (await session).commitTransaction();
      return data;
