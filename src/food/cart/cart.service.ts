@@ -209,7 +209,7 @@ export class CartService {
           totalAddOnPrice += Number(addOn.addon_price);
         });
       }
-      return 'Ok';
+
       existingCart.cart_items.forEach((item) => {
         if (item?.selected_add_on && item?.selected_add_on?.length > 0) {
           item.selected_add_on.forEach((addOn) => {
