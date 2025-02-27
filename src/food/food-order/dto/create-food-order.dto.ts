@@ -1,6 +1,12 @@
-import { IsArray, IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
+import { IsObject,IsArray, IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+class GeoLocation{
+  @IsNotEmpty()
+  lat:string
 
+  @IsNotEmpty()
+  lng:string
+}
 export class CartItemDto {
 
   @IsNotEmpty()
@@ -31,6 +37,31 @@ export class CartItemDto {
   @IsOptional()
   add_on_amount: number;
 }
+class AddressDto{
+
+  @IsNotEmpty()
+  address:string
+
+  @IsOptional()
+  address_detail:string;
+  
+  @IsOptional()
+   landmark?:string
+
+  @IsOptional()
+  name?:string;
+
+  @IsOptional()
+  phone:number
+
+ @IsObject()
+ @ValidateNested()
+ @Type(() => GeoLocation) // Use class-transformer to convert plain object to GeoLocationDto
+ geo_location: GeoLocation;
+
+
+
+ }
 
 export class CreateFoodOrderDto {
   @IsString()
@@ -156,4 +187,17 @@ export class CreateFoodOrderDto {
   @ValidateNested({ each: true })
   @Type(() => CartItemDto)
   cart_items: CartItemDto[];
+
+  @IsObject({ message: "Receiver's address must be an object" })
+  @ValidateNested()
+  @Type(()=>AddressDto)
+  delivery_address:AddressDto
+
+  @IsOptional()
+  addon_notes:string
+
+  @IsOptional()
+  delivery_instructions:{
+    audio:string,
+    instructions:[]}
 }
