@@ -10,7 +10,7 @@ import { DishItem } from '../dish-items/entities/dish-item.entity';
 export class CartService {
   constructor(
     @InjectModel('Cart') private readonly cartModel: Model<Cart>,
-    @InjectModel('Cart') private readonly dishItemModel: Model<DishItem>,
+    @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
   ) {}
 
   async create(createCartDto: CreateCartDto, user_id) {
