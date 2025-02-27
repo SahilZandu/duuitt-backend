@@ -45,7 +45,22 @@ export class FoodOrderController {
       return _500_error;
     }
   }
-
+@Post('/orders-of-restaurant')
+async OrderOfRestaurant(@Body() body:any){
+   try{
+     let data=await  this.foodOrderService.OrderOfRestaurant(body.restaurant_id); 
+      return {
+        statusCode:200,
+        status:"success",
+        data:data,
+        message:"Order fetched successfully"
+      }
+     
+    }
+   catch(err){
+     return _500_error;
+   }
+}
   @Post('/get')
   async findOne(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
     try {

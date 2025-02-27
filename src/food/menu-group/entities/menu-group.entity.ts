@@ -12,5 +12,7 @@ export class MenuGroup  extends Document{
  @Prop({type:Boolean})
  status:boolean
 
+ @Prop({type:Date})
+ deletedAt:Date
 }
 export const MenuGroupSchema = SchemaFactory.createForClass(MenuGroup);

@@ -317,4 +317,20 @@ export class FoodOrderService {
       throw new Error();
     }
   }
+  async OrderOfRestaurant(restaurant_id){
+   const session=this.foodOrderModel.db.startSession();
+   try{
+     let data=await this.foodOrderModel.find({
+      "restaurant_id":getObjectId(restaurant_id)
+     });
+     (await session).commitTransaction();
+     return data;
+   }
+   catch(err){
+     (await session).abortTransaction();
+   }
+   finally{
+    (await session).endSession();
+   }
+  }
 }
