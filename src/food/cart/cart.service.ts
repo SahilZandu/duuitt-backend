@@ -174,79 +174,81 @@ export class CartService {
         }
       }
 
-      let itemTotal = 0;
-      updateCartDto.cart_items.forEach((item, index) => {
-        itemTotal =
-          (itemTotal +
-            (Number(item.food_item_price) +
-              (item.varient_price ? Number(item.varient_price) : 0) +
-              (item.add_on_amount ? Number(item.add_on_amount) : 0))) *
-          Number(item.quantity);
-        updateCartDto.cart_items[index].food_item_id = getObjectId(
-          updateCartDto.cart_items[index].food_item_id,
-        );
+      // Get full dish items data
+      const dishItems = await this.dishItemModel.find({
+        _id: {
+          $in: updateCartDto.cart_items.map((item) =>
+            getObjectId(item.food_item_id),
+          ),
+        },
       });
 
-      let totalAddOnPrice = 0;
-
-      updateCartDto?.cart_items?.forEach((item: any) => {
-        if (item?._id) {
-          item?.selected_add_on?.forEach((addOn) => {
-            totalAddOnPrice += Number(addOn.addon_price);
-          });
-        } else if (
-          updateCartDto?.selected_add_on &&
-          item.food_item_id.toString() ===
-            updateCartDto.selected_add_on.food_item_id
-        ) {
-          updateCartDto.selected_add_on.add_on_items.forEach((addOn) => {
-            totalAddOnPrice += Number(addOn.addon_price);
-          });
-        } else {
-          const existingItem = existingCart?.cart_items?.find(
-            (cartItem) =>
-              cartItem.food_item_id.toString() === item.food_item_id.toString(),
+      // Format cart items with full dish data
+      const formattedCartItems = updateCartDto.cart_items.map(
+        (cartItem: any) => {
+          const dishItem = dishItems.find(
+            (dish) => dish._id.toString() === cartItem.food_item_id.toString(),
           );
-          existingItem?.selected_add_on?.forEach((addOn) => {
-            totalAddOnPrice += Number(addOn.addon_price);
+
+          let selectedAddOn;
+          if (cartItem._id) {
+            selectedAddOn = cartItem.selected_add_on;
+          } else if (
+            updateCartDto.selected_add_on &&
+            cartItem.food_item_id.toString() ===
+              updateCartDto.selected_add_on.food_item_id
+          ) {
+            selectedAddOn = updateCartDto.selected_add_on.add_on_items;
+          } else {
+            const existingItem = existingCart?.cart_items?.find(
+              (item) =>
+                item.food_item_id.toString() ===
+                cartItem.food_item_id.toString(),
+            );
+            selectedAddOn = existingItem?.selected_add_on;
+          }
+
+          return {
+            food_item_id: getObjectId(cartItem.food_item_id),
+            food_item_price: cartItem.food_item_price,
+            quantity: Number(cartItem.quantity),
+            selected_add_on: selectedAddOn,
+            dish_data: dishItem,
+          };
+        },
+      );
+
+      // Calculate totals
+      let grandTotal = 0;
+      formattedCartItems.forEach((item) => {
+        // Base price calculation
+        const basePrice = Number(item.food_item_price) * item.quantity;
+
+        // Add-on price calculation
+        let addOnTotal = 0;
+        if (item.selected_add_on && item.selected_add_on.length > 0) {
+          item.selected_add_on.forEach((addOn) => {
+            addOnTotal += Number(addOn.addon_price);
+            console.log(
+              '🚀 ~ CartService ~ addOnTotal=item.selected_add_on.forEach ~ addOn:',
+              addOn.addon_price,
+            );
           });
         }
+
+        console.log('basePrice -- ', basePrice);
+        console.log('addOnTotal -- ', addOnTotal);
+
+        grandTotal += basePrice + addOnTotal;
       });
 
-      itemTotal = Number(itemTotal);
-      console.log('itemTotal', itemTotal, 'totalAddOnPrice', totalAddOnPrice);
-      updateCartDto.sub_total = itemTotal + totalAddOnPrice;
-      updateCartDto.grand_total = itemTotal + totalAddOnPrice;
-
-      const modifiedPayload = updateCartDto?.cart_items?.map((item: any) => {
-        let selectedAddOn;
-
-        if (item._id) {
-          // If item has _id, use its own selected_add_on
-          selectedAddOn = item.selected_add_on;
-        } else if (
-          updateCartDto.selected_add_on &&
-          item.food_item_id.toString() ===
-            updateCartDto.selected_add_on.food_item_id
-        ) {
-          // If food_item_id matches with selected_add_on in payload
-          selectedAddOn = updateCartDto.selected_add_on.add_on_items;
-        } else {
-          // Get existing selected_add_on from DB
-          const existingItem = existingCart?.cart_items?.find(
-            (cartItem) =>
-              cartItem.food_item_id.toString() === item.food_item_id.toString(),
-          );
-          selectedAddOn = existingItem?.selected_add_on;
-        }
-
-        return {
-          food_item_id: item.food_item_id,
-          food_item_price: item.food_item_price,
-          quantity: item.quantity,
-          selected_add_on: selectedAddOn,
-        };
-      });
+      // Prepare final cart items for update
+      const finalCartItems = formattedCartItems.map((item) => ({
+        food_item_id: item.food_item_id,
+        food_item_price: item.food_item_price,
+        quantity: item.quantity,
+        selected_add_on: item.selected_add_on,
+      }));
 
       return await this.cartModel.findOneAndUpdate(
         {
@@ -255,9 +257,9 @@ export class CartService {
         },
         {
           $set: {
-            cart_items: modifiedPayload,
-            sub_total: updateCartDto.sub_total,
-            grand_total: updateCartDto.grand_total,
+            cart_items: finalCartItems,
+            sub_total: grandTotal,
+            grand_total: grandTotal,
           },
         },
         {
