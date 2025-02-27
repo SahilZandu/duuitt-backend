@@ -156,6 +156,14 @@ export class CartService {
   }
 
   async update(updateCartDto: UpdateCartDto) {
+    const existingCart = await this.cartModel.findOne({
+      _id: getObjectId(updateCartDto.cart_id),
+    });
+
+    if (!existingCart) {
+      return 'CART_NOT_FOUND';
+    }
+
     if (updateCartDto.cart_items.length < 1) {
       const cart = await this.cartModel
         .findOneAndDelete({ _id: getObjectId(updateCartDto.cart_id) })
@@ -190,28 +198,28 @@ export class CartService {
     });
     itemTotal += totalAddOnPrice;
 
-    if (updateCartDto.selected_add_on) {
+    if (
+      updateCartDto.selected_add_on &&
+      updateCartDto.selected_add_on.add_on_items
+    ) {
+      // checking if selected_add_on is not a blank object
       const addOnItems = updateCartDto.selected_add_on.add_on_items;
       addOnItems.forEach((addOn) => {
         totalAddOnPrice += Number(addOn.addon_price);
       });
     }
-    console.log(
-      '🚀 ~ CartService ~ update ~ totalAddOnPrice:',
-      totalAddOnPrice,
-    );
+
+    existingCart.cart_items.forEach((item) => {
+      if (item?.selected_add_on && item?.selected_add_on?.length > 0) {
+        item.selected_add_on.forEach((addOn) => {
+          totalAddOnPrice += Number(addOn.addon_price);
+        });
+      }
+    });
 
     itemTotal = Number(itemTotal);
     updateCartDto.sub_total = itemTotal + totalAddOnPrice;
     updateCartDto.grand_total = itemTotal + totalAddOnPrice;
-
-    const existingCart = await this.cartModel.findOne({
-      _id: getObjectId(updateCartDto.cart_id),
-    });
-
-    if (!existingCart) {
-      return 'CART_NOT_FOUND';
-    }
 
     const modifiedPayload = updateCartDto?.cart_items?.map((item: any) => {
       let selectedAddOn;
