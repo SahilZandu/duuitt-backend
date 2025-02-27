@@ -22,6 +22,24 @@ export class FoodOrder extends Document {
   })
   status: string;
 
+  @Prop({ type: {} })
+  delivery_address: {
+    address: string;
+    address_detail: string;
+    landmark: string;
+    name: string;
+    phone: number;
+    geo_location: { lat: string; lng: string };
+  };
+
+  @Prop({type:String})
+  addon_notes:string
+
+  @Prop({type:{}})
+  delivery_instructions:{
+    audio:'',
+    instructions:[]
+  }
   // @Prop({ required: true })
   // ip_address: string;
 
