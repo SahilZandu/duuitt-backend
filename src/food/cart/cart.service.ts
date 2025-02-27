@@ -28,6 +28,7 @@ export class CartService {
       return { key: 'EMPTY_CART' };
     }
     let itemTotal = 0;
+    let totalAddOnPrice = 0;
     createCartDto.cart_items.forEach((item, index) => {
       itemTotal =
         (itemTotal +
@@ -40,6 +41,16 @@ export class CartService {
         createCartDto.cart_items[index].food_item_id,
       );
     });
+
+    
+    createCartDto.cart_items.forEach((item: any) => {
+      item?.selected_add_on?.forEach((addOn) => {
+        totalAddOnPrice = totalAddOnPrice + Number(addOn.addon_price);
+      });
+    });
+
+    itemTotal += totalAddOnPrice;
+
     let expired = [];
     createCartDto.cart_items.forEach(async (item, index) => {
       let data = await this.dishItemModel.findOne({
@@ -57,8 +68,9 @@ export class CartService {
         expired_items: expired,
       };
     }
-    createCartDto.sub_total = itemTotal;
-    createCartDto.grand_total = itemTotal;
+    console.log('itemTotal -- ', itemTotal);
+    createCartDto.sub_total = itemTotal ;
+    createCartDto.grand_total = itemTotal ;
     let data = new this.cartModel({ ...createCartDto });
     return await data.save();
   }
