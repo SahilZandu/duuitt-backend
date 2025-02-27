@@ -242,7 +242,7 @@ export class ReviewService {
   }
 
 
-  async getRestaurantReview(restaurant_id,page,limit,skip){
+  async getRestaurantReview(restaurant_id,limit){
     let session= await this.reviewModel.startSession();
     session.startTransaction();
   try{
@@ -308,7 +308,7 @@ export class ReviewService {
           },
         },
         { $sort: { createdAt: -1 } }, // Order by createdAt descending
-        { $skip: skip }, // Pagination: skip records
+    //    { $skip: skip }, // Pagination: skip records
         { $limit: limit }, 
       ])
       .exec();

@@ -93,7 +93,7 @@ export class ReviewController {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 10;
       const skip = (page - 1) * limit;
-      const data = await this.reviewService.getRestaurantReview(body.restaurant_id,page,limit,skip);
+      const data = await this.reviewService.getRestaurantReview(body.restaurant_id,limit);
       return {
         statusCode: 200,
         data: data,
