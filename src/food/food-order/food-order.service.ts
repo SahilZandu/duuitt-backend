@@ -320,9 +320,27 @@ export class FoodOrderService {
   async OrderOfRestaurant(restaurant_id){
    const session=this.foodOrderModel.db.startSession();
    try{
-     let data=await this.foodOrderModel.find({
-      "restaurant_id":getObjectId(restaurant_id)
-     });
+     let data=await this.foodOrderModel.aggregate([
+      {
+        $match:{
+          "restaurant_id":getObjectId(restaurant_id)
+        }
+      },
+      {
+        $lookup:{
+          "from":"restaurants",
+          "foreignField":"restaurant_id",
+          "localField":"_id",
+          "as":"restaurant"
+        }
+     },
+     {
+      $unwind: {
+        path: '$restaurant',
+        preserveNullAndEmptyArrays: true, // Optional
+      },
+    }
+  ]);
      (await session).commitTransaction();
      return data;
    }
