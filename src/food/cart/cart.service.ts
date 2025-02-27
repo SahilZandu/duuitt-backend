@@ -188,37 +188,33 @@ export class CartService {
       });
 
       let totalAddOnPrice = 0;
-      updateCartDto.cart_items.forEach((item: any) => {
-        item?.selected_add_on?.forEach((addOn) => {
-          console.log(
-            '🚀 ~ CartService ~ item?.selected_add_on?.forEach ~ addOn:',
-            addOn,
+
+      updateCartDto?.cart_items?.forEach((item: any) => {
+        if (item?._id) {
+          item?.selected_add_on?.forEach((addOn) => {
+            totalAddOnPrice += Number(addOn.addon_price);
+          });
+        } else if (
+          updateCartDto?.selected_add_on &&
+          item.food_item_id.toString() ===
+            updateCartDto.selected_add_on.food_item_id
+        ) {
+          updateCartDto.selected_add_on.add_on_items.forEach((addOn) => {
+            totalAddOnPrice += Number(addOn.addon_price);
+          });
+        } else {
+          const existingItem = existingCart?.cart_items?.find(
+            (cartItem) =>
+              cartItem.food_item_id.toString() === item.food_item_id.toString(),
           );
-          totalAddOnPrice += Number(addOn.addon_price);
-        });
-      });
-      itemTotal += totalAddOnPrice;
-
-      if (
-        updateCartDto.selected_add_on &&
-        updateCartDto.selected_add_on.add_on_items
-      ) {
-        // checking if selected_add_on is not a blank object
-        const addOnItems = updateCartDto.selected_add_on.add_on_items;
-        addOnItems.forEach((addOn) => {
-          totalAddOnPrice += Number(addOn.addon_price);
-        });
-      }
-
-      existingCart.cart_items.forEach((item) => {
-        if (item?.selected_add_on && item?.selected_add_on?.length > 0) {
-          item.selected_add_on.forEach((addOn) => {
+          existingItem?.selected_add_on?.forEach((addOn) => {
             totalAddOnPrice += Number(addOn.addon_price);
           });
         }
       });
 
       itemTotal = Number(itemTotal);
+      console.log('itemTotal', itemTotal, 'totalAddOnPrice', totalAddOnPrice);
       updateCartDto.sub_total = itemTotal + totalAddOnPrice;
       updateCartDto.grand_total = itemTotal + totalAddOnPrice;
 
