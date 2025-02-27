@@ -12,6 +12,7 @@ export class CartService {
     @InjectModel('Cart') private readonly cartModel: Model<Cart>,
     @InjectModel('Cart') private readonly dishItemModel: Model<DishItem>,
   ) {}
+
   async create(createCartDto: CreateCartDto, user_id) {
     createCartDto.restaurant_id = getObjectId(createCartDto.restaurant_id);
     createCartDto.user_id = getObjectId(user_id);
@@ -28,7 +29,6 @@ export class CartService {
       return { key: 'EMPTY_CART' };
     }
     let itemTotal = 0;
-    let totalAddOnPrice = 0;
     createCartDto.cart_items.forEach((item, index) => {
       itemTotal =
         (itemTotal +
@@ -42,18 +42,17 @@ export class CartService {
       );
     });
 
-    
+    let totalAddOnPrice = 0;
     createCartDto.cart_items.forEach((item: any) => {
       item?.selected_add_on?.forEach((addOn) => {
-        totalAddOnPrice = totalAddOnPrice + Number(addOn.addon_price);
+        totalAddOnPrice += Number(addOn.addon_price);
       });
     });
-
     itemTotal += totalAddOnPrice;
 
-    let expired = [];
+    const expired = [];
     createCartDto.cart_items.forEach(async (item, index) => {
-      let data = await this.dishItemModel.findOne({
+      const data = await this.dishItemModel.findOne({
         _id: createCartDto.cart_items[index].food_item_id,
         in_strock: true,
         status: true,
@@ -69,9 +68,9 @@ export class CartService {
       };
     }
     console.log('itemTotal -- ', itemTotal);
-    createCartDto.sub_total = itemTotal ;
-    createCartDto.grand_total = itemTotal ;
-    let data = new this.cartModel({ ...createCartDto });
+    createCartDto.sub_total = itemTotal;
+    createCartDto.grand_total = itemTotal;
+    const data = new this.cartModel({ ...createCartDto });
     return await data.save();
   }
 
@@ -80,7 +79,7 @@ export class CartService {
   }
 
   async findOne(user_id) {
-    let data = await this.cartModel.aggregate([
+    const data = await this.cartModel.aggregate([
       {
         $match: {
           user_id: getObjectId(user_id),
@@ -110,7 +109,7 @@ export class CartService {
       },
     ]);
     if (data && data[0]) {
-      let food = data[0].food_item;
+      const food = data[0].food_item;
       data[0].food_item = [];
       for (let i = 0; i < data[0].cart_items.length; i++) {
         for (let j = 0; j < food.length; j++) {
@@ -158,7 +157,7 @@ export class CartService {
 
   async update(updateCartDto: UpdateCartDto) {
     if (updateCartDto.cart_items.length < 1) {
-      let cart = await this.cartModel
+      const cart = await this.cartModel
         .findOneAndDelete({ _id: getObjectId(updateCartDto.cart_id) })
         .exec();
       if (cart) {
@@ -179,9 +178,32 @@ export class CartService {
       );
     });
 
+    let totalAddOnPrice = 0;
+    updateCartDto.cart_items.forEach((item: any) => {
+      item?.selected_add_on?.forEach((addOn) => {
+        console.log(
+          '🚀 ~ CartService ~ item?.selected_add_on?.forEach ~ addOn:',
+          addOn,
+        );
+        totalAddOnPrice += Number(addOn.addon_price);
+      });
+    });
+    itemTotal += totalAddOnPrice;
+
+    if (updateCartDto.selected_add_on) {
+      const addOnItems = updateCartDto.selected_add_on.add_on_items;
+      addOnItems.forEach((addOn) => {
+        totalAddOnPrice += Number(addOn.addon_price);
+      });
+    }
+    console.log(
+      '🚀 ~ CartService ~ update ~ totalAddOnPrice:',
+      totalAddOnPrice,
+    );
+
     itemTotal = Number(itemTotal);
-    updateCartDto.sub_total = itemTotal;
-    updateCartDto.grand_total = itemTotal;
+    updateCartDto.sub_total = itemTotal + totalAddOnPrice;
+    updateCartDto.grand_total = itemTotal + totalAddOnPrice;
 
     const existingCart = await this.cartModel.findOne({
       _id: getObjectId(updateCartDto.cart_id),
