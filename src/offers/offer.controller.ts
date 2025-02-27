@@ -31,14 +31,18 @@ export class OfferController {
       return _500_error;
     }
   }
-
-  @Get()
-  async findAll(
-    @Query('restaurant') restaurant: boolean,
-    @Query('restaurant_id') restaurant_id: string,
-  ) {
+  @Post('/all')
+  async findAll(@Body() body:any) {
     try {
-      const data = await this.offerService.findAll(restaurant, restaurant_id);
+      if(!body.restaurant_id){
+         return {
+          statusCode:400,
+          status:'success',
+          data:null,
+          message:"Restaurant id is required"
+         }
+      }
+      const data = await this.offerService.findAll(body.restaurant_id);
       return {
         statusCode: 200,
         data: data,

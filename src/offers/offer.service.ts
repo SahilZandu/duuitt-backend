@@ -11,61 +11,41 @@ export class OfferService {
   constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>) {}
 
   async create(createOfferDto: CreateOfferDto) {
-    // const session = await this.offerModel.startSession();
-    // session.startTransaction();
+    const session = await this.offerModel.startSession();
+    session.startTransaction();
     try {
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7);
-
-      const createdOffer = await this.offerModel.create(
-        [
-          {
-            ...createOfferDto,
-            restaurant_id: getObjectId(createOfferDto.restaurant_id),
-            expiresAt,
-          },
-        ],
-        // { session },
-      );
-
-      // await session.commitTransaction();
-      // session.endSession();
-
-      console.log('✅ Offer created successfully:', createdOffer[0]);
-      return createdOffer[0];
+      createOfferDto.restaurant_id=getObjectId(createOfferDto.restaurant_id);
+      createOfferDto.expiresAt=expiresAt
+      let  createdOffer = new this.offerModel({...createOfferDto});
+      createdOffer=await createdOffer.save()
+      await session.commitTransaction();
+      session.endSession();
+      return createdOffer;
     } catch (err) {
-      // await session.abortTransaction();
-      // session.endSession();
+      await session.abortTransaction();
+      session.endSession();
       throw err;
     }
   }
-
-  async findAll(restaurant: boolean = false, restaurant_id: string = '') {
-    console.log('restaurant:', restaurant, 'restaurant_id:', restaurant_id);
+  async findAll(restaurant_id) {
     const session = this.offerModel.startSession();
     (await session).startTransaction();
     try {
-      let aggregation = [];
-
-      if (restaurant) {
-        if (!restaurant_id) {
-          throw new Error('Restaurant ID is required when restaurant is true');
+      const offers = await this.offerModel.aggregate([
+        {
+          $match:{
+            "restaurant_id":getObjectId(restaurant_id)
+          }
         }
-        aggregation = [
-          {
-            $match: { restaurant_id, status: { $in: ['active', 'inactive'] } },
-          },
-        ];
-      } else {
-        aggregation = [{ $match: { status: 'active' } }];
-      }
-
-      const offers = await this.offerModel.aggregate(aggregation).exec();
+      ]).exec();
       (await session).commitTransaction();
-      console.log('offers -- ', offers);
+      (await session).endSession();     
       return offers;
     } catch (err) {
       (await session).abortTransaction();
+      (await session).endSession();
       throw err;
     } finally {
       (await session).endSession();

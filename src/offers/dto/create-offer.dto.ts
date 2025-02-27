@@ -1,6 +1,8 @@
-import { IsString, IsNumber, IsEnum, IsNotEmpty } from 'class-validator';
+import { IsString, IsNumber, IsEnum, IsNotEmpty,IsOptional } from 'class-validator';
 
 export class CreateOfferDto {
+
+
   @IsString()
   title: string;
 
@@ -14,8 +16,8 @@ export class CreateOfferDto {
   status: string;
 
   @IsNotEmpty()
-  @IsString()
-  restaurant_id: string;
+ 
+  restaurant_id:any;
 
   @IsEnum(['recommended', 'activated'])
   type: string;

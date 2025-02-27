@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import mongoose,{ Document } from 'mongoose';
 
 @Schema()
 export class Offer extends Document {
@@ -16,7 +16,7 @@ export class Offer extends Document {
   status: string;
 
   @Prop({ required: true })
-  restaurant_id: string;
+  restaurant_id: mongoose.Schema.Types.ObjectId;
 
   @Prop({ required: true, enum: ['recommended', 'activated'] })
   type: string;
