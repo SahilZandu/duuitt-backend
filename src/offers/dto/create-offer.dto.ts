@@ -1,29 +1,35 @@
-import { IsString, IsNumber, IsEnum, IsNotEmpty,IsOptional } from 'class-validator';
+import { IsBoolean,IsNotEmpty, IsEnum, IsOptional, IsString, IsNumber, IsMongoId } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class CreateOfferDto {
-
-
   @IsString()
   title: string;
 
   @IsString()
   description: string;
 
-  @IsNumber()
-  discount: number;
-
-  @IsEnum(['active', 'inactive'])
-  status: string;
-
   @IsNotEmpty()
- 
-  restaurant_id:any;
+  @IsEnum(['percentage', 'price'])
+  discount_type: 'percentage' | 'price';
 
-  @IsEnum(['recommended', 'activated'])
-  type: string;
+  @IsOptional()
+  discount_price?: number;
 
-  @IsEnum(['percentage', 'rate'])
-  discount_type: string;
+  @IsOptional()
+  discount_percentage?: number;
 
-  expiresAt: Date;
+  @IsOptional()
+  referral_code?: string;
+
+  @IsBoolean()
+  status: boolean;
+  
+  @IsOptional()
+  restaurant_id: any;
+
+  @IsOptional()
+  recomended: boolean;
+
+  @IsOptional()
+  expiresAt:Date
 }
