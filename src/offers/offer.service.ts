@@ -69,14 +69,33 @@ export class OfferService {
     }
   }
 
-  async update(id: string, updateOfferDto: UpdateOfferDto) {
-    const updatedOffer = await this.offerModel
-      .findByIdAndUpdate(id, updateOfferDto, { new: true })
+  async update(updateOfferDto: UpdateOfferDto) {
+
+    let session=this.offerModel.db.startSession();
+    try{
+      const updatedOffer = await this.offerModel
+      .findByIdAndUpdate({
+        "_id":getObjectId(updateOfferDto.offer_id)
+      },{
+        ...UpdateOfferDto
+      },{
+        new:true
+      })
       .exec();
-    if (!updatedOffer) {
-      throw new Error('Offer not found or could not be updated');
+      (await session).commitTransaction();
+      (await session).endSession();
+      return updatedOffer;
     }
-    return updatedOffer;
+    catch(err){
+
+      (await session).abortTransaction();
+      (await session).endSession();
+      throw new Error();
+    }
+    finally{
+      (await session).endSession();
+    }
+
   }
 
   async delete(id: string) {

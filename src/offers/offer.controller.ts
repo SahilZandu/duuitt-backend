@@ -69,13 +69,20 @@ export class OfferController {
     }
   }
 
-  @Patch(':id')
+  @Post('/update')
   async update(
-    @Param('id') id: string,
     @Body() updateOfferDto: UpdateOfferDto,
   ) {
     try {
-      const data = await this.offerService.update(id, updateOfferDto);
+      if(!updateOfferDto.offer_id){
+          return {
+             statusCode:400,
+             status:"success",
+             data:null,
+             message:"Offer id is required"
+            }
+      }
+      const data = await this.offerService.update(updateOfferDto);
       return {
         statusCode: 200,
         data: data,
