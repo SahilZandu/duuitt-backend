@@ -19,7 +19,7 @@ export class Offer extends Document {
   discount_percentage: number;
 
   @Prop()
-  referal_code: string;
+  referral_code: string;
 
 
   @Prop({ required: true,status:Boolean})
