@@ -1,12 +1,28 @@
-import { UploadedFiles,UploadedFile,Controller, Get, Post, Body, Patch, Param, Delete,Req,UseInterceptors,BadRequestException } from '@nestjs/common';
+import {
+  UploadedFiles,
+  UploadedFile,
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  Req,
+  UseInterceptors,
+  BadRequestException,
+} from '@nestjs/common';
 import { RestaurantService } from './restaurant.service';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
-import{DefaultRestaurantDto} from "./dto/default-restaurant.dto"
+import { DefaultRestaurantDto } from './dto/default-restaurant.dto';
 import { _500_error } from 'src/common/utilities/500';
-import { FileInterceptor,FileFieldsInterceptor } from '@nestjs/platform-express';
+import {
+  FileInterceptor,
+  FileFieldsInterceptor,
+} from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import fs ,{ existsSync, mkdirSync } from 'fs';
+import fs, { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
 import { Prop } from '@nestjs/mongoose';
 import { Public } from 'src/common/decorators/public.decorator';
@@ -15,175 +31,187 @@ export class RestaurantController {
   constructor(private readonly restaurantService: RestaurantService) {}
 
   @Post()
-  async create(@Body() createRestaurantDto: CreateRestaurantDto,@Req() req:any) {
-
-     try{
-      let data= await this.restaurantService.create(createRestaurantDto,req.user.id);
-       if(data=='ALREADY_EXIST'){
+  async create(
+    @Body() createRestaurantDto: CreateRestaurantDto,
+    @Req() req: any,
+  ) {
+    try {
+      let data = await this.restaurantService.create(
+        createRestaurantDto,
+        req.user.id,
+      );
+      if (data == 'ALREADY_EXIST') {
         return {
-          statusCode:400,
-          data:data,
-          status:"success",
-          message:"Name/phone/email already exists"
-      }        
-       }
-      return {
-          statusCode:200,
-          data:data,
-          status:"success",
-          message:"Restaurant registered successfully"
+          statusCode: 400,
+          data: data,
+          status: 'success',
+          message: 'Name/phone/email already exists',
+        };
       }
-     }
-     catch(err){
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Restaurant registered successfully',
+      };
+    } catch (err) {
       console.log(err);
-      return _500_error
-     }
+      return _500_error;
+    }
   }
 
   @Post('update-online-status')
- async  updateOnline(@Req() request:any,@Body() body:any){
- 
-  if(!body.restaurant_id){
+  async updateOnline(@Req() request: any, @Body() body: any) {
+    if (!body.restaurant_id) {
       return {
-        statusCode:400,
-        message:"Restaurant id is required",
-        data:null,
-        status:"success"
-     }
+        statusCode: 400,
+        message: 'Restaurant id is required',
+        data: null,
+        status: 'success',
+      };
     }
-    let user_id=null;
-    if(body.vendor_id)//work for admin
-      {
-        user_id=body.vendor_id
+    let user_id = null;
+    if (body.vendor_id) {
+      //work for admin
+      user_id = body.vendor_id;
+    } else {
+      user_id = request.user.id;
     }
-    else{
-      user_id=request.user.id
+    if (typeof body.is_online == 'boolean') {
+      try {
+        let data = await this.restaurantService.updateRestaurantOnlineStatus(
+          user_id,
+          body,
+        );
+        return {
+          statusCode: 200,
+          status: 'success',
+          data: data ? data[0] : null,
+          message: 'Restarant online status updated',
+        };
+      } catch (err) {
+        return _500_error;
+      }
+    } else {
+      return {
+        statusCode: 400,
+        message: 'Restaurant online status is required',
+        data: null,
+        status: 'success',
+      };
     }
-    if(typeof body.is_online=='boolean'){
-       try{
-         let data = await this.restaurantService.updateRestaurantOnlineStatus(user_id,body)
-         return {
-          statusCode:200,
-          "status":"success",
-          data:data?data[0]:null,
-          message:"Restarant online status updated"
-         }
-        }
-       catch(err){
-        return _500_error
-       }
-    }
-    else{
-       return {
-          statusCode:400,
-          message:"Restaurant online status is required",
-          data:null,
-          status:"success"
-       }
-    }
-
   }
 
   @Post('/all')
-  async findAll(@Body() body:any,@Req() req:any) {
-    try{
-     let data=await this.restaurantService.findAll(body,req.user.id);
+  async findAll(@Body() body: any, @Req() req: any) {
+    try {
+      let data = await this.restaurantService.findAll(body, req.user.id);
       return {
-         statusCode:200,
-         status:"success",
-         data:data,
-         message:"Restaurants fetched successfully"
-      }
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Restaurants fetched successfully',
+      };
+    } catch (err) {
+      console.log(err);
+      return _500_error;
     }
-    catch(err){
-       console.log(err)
-     return _500_error
-    }
-
   }
 
   @Post('/get')
-  async findOne(@Body() body:{restaurant_id:any}) {
-    try{
-      let data=await this.restaurantService.findOne(body.restaurant_id);
+  async findOne(@Body() body: { restaurant_id: any }) {
+    try {
+      let data = await this.restaurantService.findOne(body.restaurant_id);
       return {
-         statusCode:200,
-         status:"success",
-         data:data,
-         message:"Record fetched successfully"
-      }
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Record fetched successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-    catch(err){
-      return _500_error
-    }
-
   }
 
   @Patch(':id')
-  update1(@Param('id') id: string, @Body() updateRestaurantDto: UpdateRestaurantDto) {
-    
-  }
+  update1(
+    @Param('id') id: string,
+    @Body() updateRestaurantDto: UpdateRestaurantDto,
+  ) {}
 
   @Post('update')
   @UseInterceptors(
-    FileFieldsInterceptor([{ name: 'files', maxCount: 10 },{ name: 'banner', maxCount: 1 }], {
-      storage: diskStorage({
-        destination: (req:any, file, callback) => {
-          const uploadPath = './public/uploads/restaurants/'+req.user.id+'/assets';
-          
-          if (!existsSync(uploadPath)) {
-            mkdirSync(uploadPath, { recursive: true });
+    FileFieldsInterceptor(
+      [
+        { name: 'files', maxCount: 10 },
+        { name: 'banner', maxCount: 1 },
+      ],
+      {
+        storage: diskStorage({
+          destination: (req: any, file, callback) => {
+            const uploadPath =
+              './public/uploads/restaurants/' + req.user.id + '/assets';
+
+            if (!existsSync(uploadPath)) {
+              mkdirSync(uploadPath, { recursive: true });
+            }
+
+            callback(null, uploadPath);
+          },
+          filename: (req, file, callback) => {
+            const uniqueSuffix =
+              Date.now() + '-' + Math.round(Math.random() * 1e9);
+            const ext = extname(file.originalname);
+            const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+            callback(null, filename);
+          },
+        }),
+        fileFilter: (req, file, callback) => {
+          if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+            return callback(
+              new BadRequestException('Only image files are allowed!'),
+              false,
+            );
           }
-           
-          callback(null, uploadPath);
+          callback(null, true);
         },
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-          callback(null, filename);
-        },
-      }),
-      fileFilter: (req, file, callback) => {
-        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-          return callback(
-            new BadRequestException('Only image files are allowed!'),
-            false,
-          );
-        }
-        callback(null, true);
+        limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
       },
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
-    }),
+    ),
   )
-  async update(@UploadedFiles() files,@UploadedFile() banner: Express.Multer.File, @Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
-      try{
-       
-        if(files && files.files) {
-          files.files.forEach(file => {
-            updateRestaurantDto.assets.push(file.path);
-          });
-        }
-        if (files && files.banner && files.banner.length > 0) {
-          const bannerFile = files.banner[0]; // Get the first banner file
-          updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
-        }
-        if (banner) {
-          const bannerFile = banner; // Get the first banner file
-          updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
-        }
-      let user_id=null;
-        if(req.body.vendor_id){
-            user_id=req.body.vendor_id
+  async update(
+    @UploadedFiles() files,
+    @UploadedFile() banner: Express.Multer.File,
+    @Body() updateRestaurantDto: UpdateRestaurantDto,
+    @Req() req: any,
+  ) {
+    try {
+      if (files && files.files) {
+        files.files.forEach((file) => {
+          updateRestaurantDto.assets.push(file.path);
+        });
       }
-      else{
-        user_id=req.user.id;
+      if (files && files.banner && files.banner.length > 0) {
+        const bannerFile = files.banner[0]; // Get the first banner file
+        updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
       }
-      let data =await  this.restaurantService.update(updateRestaurantDto,user_id);
-      if(data=='ALREADY_EXIST'){
+      if (banner) {
+        const bannerFile = banner; // Get the first banner file
+        updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
+      }
+      let user_id = null;
+      if (req.body.vendor_id) {
+        user_id = req.body.vendor_id;
+      } else {
+        user_id = req.user.id;
+      }
+      let data = await this.restaurantService.update(
+        updateRestaurantDto,
+        user_id,
+      );
+      if (data == 'ALREADY_EXIST') {
         if (files && files.files) {
-          files.files.forEach(file => {
+          files.files.forEach((file) => {
             fs.unlink(file.path, (err) => {});
           });
         }
@@ -191,153 +219,167 @@ export class RestaurantController {
           fs.unlink(files.banner[0].path, (err) => {});
         }
         return {
-          statusCode:400,
-          data:data,
-          status:"success",
-          message:"Name/phone/email already exists"
-      }        
-       }
-      return {
-         statusCode:200,
-         status:"success",
-         message:"Restaurant profile updated successfully",
-         data:data
-      }  
-    }
-      catch(err){
-        console.log(err);
-        if (files && files.files) {
-          files.files.forEach(file => {
-            fs.unlink(file.path, (err) => {});
-          });
-        }
-        if (banner) {
-          
-          fs.unlink(banner.path, (err) => {});
-        }
-         return {
-            status:"faliure",
-            data:err,
-            statusCode:500,
-            message:"Something went wrong"
-         }
-        return _500_error
+          statusCode: 400,
+          data: data,
+          status: 'success',
+          message: 'Name/phone/email already exists',
+        };
       }
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Restaurant profile updated successfully',
+        data: data,
+      };
+    } catch (err) {
+      console.log(err);
+      if (files && files.files) {
+        files.files.forEach((file) => {
+          fs.unlink(file.path, (err) => {});
+        });
+      }
+      if (banner) {
+        fs.unlink(banner.path, (err) => {});
+      }
+      return {
+        status: 'faliure',
+        data: err,
+        statusCode: 500,
+        message: 'Something went wrong',
+      };
+      return _500_error;
+    }
   }
-@Post('add-restaurant-timings')
-async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
+  @Post('add-restaurant-timings')
+  async addRestaurantTimings(
+    @Body() updateRestaurantDto: UpdateRestaurantDto,
+    @Req() req: any,
+  ) {
+    try {
+      if (!updateRestaurantDto.timings && !updateRestaurantDto.vendor_id) {
+        return {
+          sttausCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Restaurant timings required',
+        };
+      }
+      let vendor_id = updateRestaurantDto.vendor_id;
+      let data = await this.restaurantService.addRestaurantTimings(
+        updateRestaurantDto.restaurant_id,
+        updateRestaurantDto.timings,
+        vendor_id,
+      );
 
-  try{
-    if(!updateRestaurantDto.timings && !updateRestaurantDto.vendor_id ){
-       return {
-         sttausCode:400,
-         status:"success",
-         data:null,
-         message:"Restaurant timings required"
-       }
-    }
-   let vendor_id=updateRestaurantDto.vendor_id
-    let data=await this.restaurantService.addRestaurantTimings(updateRestaurantDto.restaurant_id,updateRestaurantDto.timings,vendor_id);
-    
-    if(data=='OVERLAP_FOUND'){
-      return {
-        statusCode:422,
-        status:"success",
-        data:null,
-        message:"Restaurant timings overlaped"
+      if (data == 'OVERLAP_FOUND') {
+        return {
+          statusCode: 422,
+          status: 'success',
+          data: null,
+          message: 'Restaurant timings overlaped',
+        };
       }
-     }
-    return {
-      statusCode:200,
-      data:data,
-      status:"success",
-      message:"Restaurant updated successfully"
-   }
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Restaurant updated successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
   }
-  catch(err){
-   return _500_error
-  }
-}
   @Delete(':id')
   softDelete(@Param('id') id: string) {
     return this.restaurantService.remove(+id);
   }
 
   @Post('/update-restaurant-timings')
-  async updateRestaurantTimings(@Body() body: {
-    restaurant_id: string;
-    is_all_day: boolean;
-    day_of_week: number;
-    index: number;
-    item: { is_edit_delete: boolean; open_times: string; close_time: string };
-  },@Req() req:any){
-    
-    try{
-     let data =await  this.restaurantService.updateRestaurantTimings(body,req.user.id);
-     if(data=='OVERLAP_FOUND'){
+  async updateRestaurantTimings(
+    @Body()
+    body: {
+      restaurant_id: string;
+      is_all_day: boolean;
+      day_of_week: number;
+      index: number;
+      item: { is_edit_delete: boolean; open_times: string; close_time: string };
+    },
+    @Req() req: any,
+  ) {
+    try {
+      let data = await this.restaurantService.updateRestaurantTimings(
+        body,
+        req.user.id,
+      );
+      if (data == 'OVERLAP_FOUND') {
+        return {
+          sttausCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Restaurant timings overlaped',
+        };
+      }
       return {
-        sttausCode:400,
-        status:"success",
-        data:null,
-        message:"Restaurant timings overlaped"
-      }
-     }
-     return {
-         statusCode:200,
-         status:"success",
-         data:data,
-         message:"Record updated successfully"
-      }
-    }
-    catch(err){
-     console.log(err);
-       return _500_error
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Record updated successfully',
+      };
+    } catch (err) {
+      console.log(err);
+      return _500_error;
     }
   }
 
   @Post('/update-online-status-of-specified-day')
-  async updateOnlineStatusOfSpecifiedDay(@Body() body:{restaurant_id:any,status:boolean,day:any},
- @Req() req:any
-){
-    try{
-        let data =await this.restaurantService.updateOnlineStatusOfSpecifiedDay(body,req.user.id);
-        return {
-            statusCode:200,
-            data:data?data[0]:null,
-            status:"success",
-            message:"Day online status updated"
-        }
-      }
-    catch(err){
-      return _500_error
+  async updateOnlineStatusOfSpecifiedDay(
+    @Body() body: { restaurant_id: any; status: boolean; day: any },
+    @Req() req: any,
+  ) {
+    try {
+      let data = await this.restaurantService.updateOnlineStatusOfSpecifiedDay(
+        body,
+        req.user.id,
+      );
+      return {
+        statusCode: 200,
+        data: data ? data[0] : null,
+        status: 'success',
+        message: 'Day online status updated',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
 
   @Post('/delete-restaurant-timings')
-  async deleteRestaurantTimings(@Body() body:any,@Req() req:any){
-    try{
-    let  data=await this.restaurantService.deleteRestaurantTimings(body,req.user.id)
+  async deleteRestaurantTimings(@Body() body: any, @Req() req: any) {
+    try {
+      let data = await this.restaurantService.deleteRestaurantTimings(
+        body,
+        req.user.id,
+      );
       return {
-         statusCode:200,
-         data:data,
-         status:"success",
-         message:"Record deleted successfully"
-      }
-    }
-    catch(err){
-      return _500_error
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Record deleted successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
   @UseInterceptors(
     FileFieldsInterceptor([{ name: 'files', maxCount: 10 }], {
       storage: diskStorage({
-        destination: (req:any, file, callback) => {
-          const uploadPath = './public/uploads/restaurants/'+req.user.id+'/extras';
-          
+        destination: (req: any, file, callback) => {
+          const uploadPath =
+            './public/uploads/restaurants/' + req.user.id + '/extras';
+
           if (!existsSync(uploadPath)) {
             mkdirSync(uploadPath, { recursive: true });
           }
-           
+
           callback(null, uploadPath);
         },
         filename: (req, file, callback) => {
@@ -361,123 +403,144 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
     }),
   )
   @Post('extra-assets')
-  async addExtraAssets(@UploadedFiles() files,@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
-    try{
-     
-      if( !Array.isArray(updateRestaurantDto.extras)){
-        updateRestaurantDto.extras=[];
+  async addExtraAssets(
+    @UploadedFiles() files,
+    @Body() updateRestaurantDto: UpdateRestaurantDto,
+    @Req() req: any,
+  ) {
+    try {
+      if (!Array.isArray(updateRestaurantDto.extras)) {
+        updateRestaurantDto.extras = [];
       }
-      if(files && files.files) {
-        files.files.forEach(file => {
+      if (files && files.files) {
+        files.files.forEach((file) => {
           updateRestaurantDto.extras.push(file.path);
         });
       }
 
-        
-      let data =await this.restaurantService.addExtraAssets(updateRestaurantDto,req.user.id)
+      let data = await this.restaurantService.addExtraAssets(
+        updateRestaurantDto,
+        req.user.id,
+      );
       return {
-        statusCode:200,
-        status:"success",
-        data:data,
-        messasge:"Assets uploaded successfully"
-      }
-    }
-    catch(err){
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        messasge: 'Assets uploaded successfully',
+      };
+    } catch (err) {
       if (files && files.files) {
-        files.files.forEach(file => {
+        files.files.forEach((file) => {
           fs.unlink(file.path, (err) => {});
         });
       }
-      return _500_error
+      return _500_error;
     }
   }
   @Post('customer-like-dislike')
-  async CustomerLikeDislikeRestaurant(@Body() body:any , @Req() req:any){
-    try{
-     
-        if(!body.restaurant_id){
-
-            return {
-               statusCode:400,
-               data:null,
-               status:"success",
-               message:"Restaurant id is required"
-            }
-        }      
-      let data = await this.restaurantService.customerLikeDislikeCustomer(body.restaurant_id,body.is_like,req.user.id);
-       return {
-         statusCode:200,
-         status:"success",
-         data:data,
-         message:""
-       }
-    }
-    catch(err){
-      return _500_error
+  async CustomerLikeDislikeRestaurant(@Body() body: any, @Req() req: any) {
+    try {
+      if (!body.restaurant_id) {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Restaurant id is required',
+        };
+      }
+      let data = await this.restaurantService.customerLikeDislikeCustomer(
+        body.restaurant_id,
+        body.is_like,
+        req.user.id,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: '',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
   @Post('/restaurant-list-for-dish-category')
-  async itemList(@Body() body:any,@Req() req:any){
-     try{
-      if( !body.dish_name){
-         return {
-           statusCode:400,
-           status:"success",
-           data:null,
-           message:"Dish name is required"
-         } 
-      }
-        let data =await this.restaurantService.itemList(body,req.user.id)
+  async itemList(@Body() body: any, @Req() req: any) {
+    try {
+      if (!body.dish_name) {
         return {
-            statusCode:200,
-            data:data,
-            status:"success",
-            message:"Restaurant fetched successfully"
-        }
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Dish name is required',
+        };
       }
-     catch(err){
-       console.log(err);
-       return _500_error
-     }
+      let data = await this.restaurantService.itemList(body, req.user.id);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Restaurant fetched successfully',
+      };
+    } catch (err) {
+      console.log(err);
+      return _500_error;
+    }
   }
   @Post('/menu-item-under-menu-group')
-  async MenuItemsUnderGroup(@Body() body:any){
-      
-    if(!body.restaurant_id){
+  async MenuItemsUnderGroup(@Body() body: any) {
+    if (!body.restaurant_id) {
       return {
-        statusCode:400,
-        status:"success",
-        data:null,
-        message:"Restaurant id is required"
-      } 
-   }
-    try{
-     let data=await this.restaurantService.menuItemsUnderGroup(body.restaurant_id);
-      return {
-        statusCode:200,
-        status:"success",
-        data:data,
-        message:"Menu group items fetched"
-      }
+        statusCode: 400,
+        status: 'success',
+        data: null,
+        message: 'Restaurant id is required',
+      };
     }
-    catch(err){
-      return _500_error
+    try {
+      let data = await this.restaurantService.menuItemsUnderGroup(
+        body.restaurant_id,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Menu group items fetched',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
   @Get('liked-by-customer')
-  async CustomerLikedRestaurant(@Body() body:any , @Req() req:any){
-    try{
-      let data = await this.restaurantService.customerLikedRestaurants(req.user.id);
-       return {
-         statusCode:200,
-         status:"success",
-         data:data,
-         message:"Restaurant list fetched"
-       }
-    }
-    catch(err){
-      return _500_error
+  async CustomerLikedRestaurant(@Body() body: any, @Req() req: any) {
+    try {
+      let data = await this.restaurantService.customerLikedRestaurants(
+        req.user.id,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Restaurant list fetched',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
-  
+  @Post('latest-order')
+  async latestOrder(@Body() body: any) {
+    try {
+      const data = await this.restaurantService.getLatestRestaurantOrders(
+        body.restaurant_id,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Latest restaurant orders fetched',
+      };
+    } catch (err) {
+      console.error('Error fetching latest restaurant orders:', err);
+      return _500_error;
+    }
+  }
 }
