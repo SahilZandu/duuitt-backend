@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable ,Inject} from '@nestjs/common';
 import { CreateFoodOrderDto } from './dto/create-food-order.dto';
 import { UpdateFoodOrderDto } from './dto/update-food-order.dto';
 import { _500_error, getObjectId } from 'src/common/utilities/500';
@@ -16,6 +16,8 @@ import { RidersService } from 'src/riders/riders.service';
 @Injectable()
 export class FoodOrderService {
   constructor(
+    @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
+    @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
     @InjectModel('Cart') private readonly cartModel: Model<Cart>,
     @InjectModel('Rider') private readonly riderModel: Model<Rider>,
@@ -524,7 +526,7 @@ export class FoodOrderService {
       },
     };
     //     console.log(message)
-//    await this.firebaseCustomer.messaging().send(message);
+    await this.firebaseCustomer.messaging().send(message);
     return data ? data[0] : u;
   }
 }
