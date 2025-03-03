@@ -228,7 +228,7 @@ export class RestaurantController {
 async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req() req:any){
 
   try{
-    if(!updateRestaurantDto.timings){
+    if(!updateRestaurantDto.timings && !updateRestaurantDto.vendor_id ){
        return {
          sttausCode:400,
          status:"success",
@@ -236,8 +236,8 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
          message:"Restaurant timings required"
        }
     }
- 
-    let data=await this.restaurantService.addRestaurantTimings(updateRestaurantDto.restaurant_id,updateRestaurantDto.timings,req.user.id);
+   let vendor_id=updateRestaurantDto.vendor_id
+    let data=await this.restaurantService.addRestaurantTimings(updateRestaurantDto.restaurant_id,updateRestaurantDto.timings,vendor_id);
     
     if(data=='OVERLAP_FOUND'){
       return {
