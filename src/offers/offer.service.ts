@@ -36,7 +36,30 @@ export class OfferService {
       const offers = await this.offerModel.aggregate([
         {
           $match:{
-            "restaurant_id":getObjectId(restaurant_id)
+            "restaurant_id":getObjectId(restaurant_id),
+          }
+        }
+      ]).exec();
+      (await session).commitTransaction();
+      (await session).endSession();     
+      return offers;
+    } catch (err) {
+      (await session).abortTransaction();
+      (await session).endSession();
+      throw err;
+    } finally {
+      (await session).endSession();
+    }
+  }
+  async recomendedOffer(restaurant_id) {
+    const session = this.offerModel.startSession();
+    (await session).startTransaction();
+    try {
+      const offers = await this.offerModel.aggregate([
+        {
+          $match:{
+            "restaurant_id":getObjectId(restaurant_id),
+            "recomended":true
           }
         }
       ]).exec();
@@ -105,4 +128,6 @@ export class OfferService {
     }
     return deletedOffer;
   }
+
+
 }
