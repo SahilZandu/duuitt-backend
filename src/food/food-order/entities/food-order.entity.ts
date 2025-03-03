@@ -8,6 +8,9 @@ export class FoodOrder extends Document {
   @Prop({ type: mongoose.Schema.Types.ObjectId })
   customer_id: any;
 
+  @Prop({ type: mongoose.Schema.Types.ObjectId })
+  rider_id: any;
+
   @Prop({
     required: true,
     enum: [
@@ -22,8 +25,20 @@ export class FoodOrder extends Document {
   })
   status: string;
 
+  @Prop({type:{}})
+  status_timing?:{
+      'waiting_for_confirmation':Date|null,
+      'cooking':Date|null,
+      'packing_processing':Date|null,
+      'ready_to_pickup':Date|null,
+      'picked':Date|null,
+      'declined':Date|null,
+      'completed':Date|null,
+  }
   @Prop({ type: {} })
   delivery_address: {
+    title:string
+    location_id:any
     address: string;
     address_detail: string;
     landmark: string;

@@ -39,9 +39,17 @@ export class CartItemDto {
 }
 class AddressDto{
 
+  @IsOptional()
+  title:string
+
+  @IsOptional()
+  location_id:any
+  
   @IsNotEmpty()
   address:string
 
+
+  
   @IsOptional()
   address_detail:string;
   

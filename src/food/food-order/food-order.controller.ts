@@ -10,6 +10,7 @@ import {
 import { FoodOrderService } from './food-order.service';
 import { CreateFoodOrderDto } from './dto/create-food-order.dto';
 import { UpdateFoodOrderDto } from './dto/update-food-order.dto';
+import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
 import { _500_error } from 'src/common/utilities/500';
 
 @Controller('food-order')
@@ -142,6 +143,38 @@ async OrderOfRestaurant(@Body() body:any){
         message: 'Recommended orders fetched',
       };
     } catch (err) {
+      return _500_error;
+    }
+  }
+  async riderAcceptOrder(
+    @Body() riderAcceptOrderDto: RiderAcceptOrderDto,
+    @Req() request: any,
+  ) {
+    try {
+      let data = await this.foodOrderService.riderAcceptOrder(
+        riderAcceptOrderDto,
+        request.user,
+      );
+      let obj = {
+        statusCode: 200,
+        status: 'success',
+        message: 'Rider accepted the order',
+        data: null,
+      };
+      if (data == 'UNAVAILABLE') {
+        obj.message = 'Rider is unavailable';
+        obj.statusCode = 400;
+        return obj;
+      }
+      if (data == 'ALREADY_ACCEPTED') {
+        obj.message = 'Order already accepted by another rider';
+        obj.statusCode = 400;
+        return obj;
+      }
+      obj.data = data;
+      return obj;
+    } catch (error) {
+      console.log(error);
       return _500_error;
     }
   }
