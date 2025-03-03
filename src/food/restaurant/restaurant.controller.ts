@@ -241,7 +241,7 @@ async addRestaurantTimings(@Body() updateRestaurantDto: UpdateRestaurantDto,@Req
     
     if(data=='OVERLAP_FOUND'){
       return {
-        sttausCode:400,
+        statusCode:422,
         status:"success",
         data:null,
         message:"Restaurant timings overlaped"
