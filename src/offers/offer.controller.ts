@@ -53,6 +53,28 @@ export class OfferController {
       return _500_error;
     }
   }
+  @Post('/recomended-offer')
+  async recomendedOffer(@Body() body:any) {
+    try {
+      if(!body.restaurant_id){
+         return {
+          statusCode:400,
+          status:'success',
+          data:null,
+          message:"Restaurant id is required"
+         }
+      }
+      const data = await this.offerService.recomendedOffer(body.restaurant_id);
+      return {
+        statusCode: 200,
+        data: data,
+        message: 'Offers retrieved successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return _500_error;
+    }
+  }
 
   @Get(':id')
   async findOne(@Param('id') id: string) {
