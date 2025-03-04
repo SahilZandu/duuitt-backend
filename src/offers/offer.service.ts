@@ -144,8 +144,8 @@ export class OfferService {
             { "discount_type": { $regex: body.search, $options: 'i' } },
             { "description": { $regex: body.search, $options: 'i' } },
             ...(isNumberSearch ? [
-                { "discount_price": searchNumber }, // Exact match for discount_price
-                { "discount_percentage": searchNumber } // Exact match for discount_percentage
+                { "discount_price": { $regex: searchNumber, $options: 'i' } }, // Exact match for discount_price
+                { "discount_percentage": { $regex: searchNumber, $options: 'i' } } // Exact match for discount_percentage
             ] : [])
         ],
         "recomended": body.recomended,
@@ -161,8 +161,8 @@ export class OfferService {
             { "discount_type": { $regex: body.search, $options: 'i' } },
             { "description": { $regex: body.search, $options: 'i' } },
             ...(isNumberSearch ? [
-                { "discount_price": searchNumber }, // Exact match for discount_price
-                { "discount_percentage": searchNumber } // Exact match for discount_percentage
+                { "discount_price": { $regex: searchNumber, $options: 'i' } }, // Exact match for discount_price
+                { "discount_percentage": { $regex: searchNumber, $options: 'i' } } // Exact match for discount_percentage
             ] : [])
         ],
       
