@@ -130,39 +130,50 @@ export class OfferService {
   async search(body){
     const session= await this.offerModel.db.startSession();
     await session.startTransaction()
+    let data:any=[];
     try{
-      let input:any={};
+   
+
       if(body.recomended){
-        input={
-          $or: [
+   
+        const searchNumber = Number(body.search);
+        const isNumberSearch = !isNaN(searchNumber); 
+      data= await this.offerModel.find({ 
+        $or: [
             { "title": { $regex: body.search, $options: 'i' } },
             { "discount_type": { $regex: body.search, $options: 'i' } },
             { "description": { $regex: body.search, $options: 'i' } },
-            { "discount_price": { $regex: body.search, $options: 'i' } },
-            { "discount_percentage": { $regex: body.search, $options: 'i' } }
-          ],
-          "recomended":body.recomended,
-          "restaurant_id":getObjectId(body.restaurant_id)
-        }
+            ...(isNumberSearch ? [
+                { "discount_price": searchNumber }, // Exact match for discount_price
+                { "discount_percentage": searchNumber } // Exact match for discount_percentage
+            ] : [])
+        ],
+        "recomended": body.recomended,
+        "restaurant_id": getObjectId(body.restaurant_id)
+    });
       }
       else{
-       input= {
-          $or: [
+        const searchNumber = Number(body.search);
+        const isNumberSearch = !isNaN(searchNumber); 
+       data= await this.offerModel.find( {
+        $or: [
             { "title": { $regex: body.search, $options: 'i' } },
             { "discount_type": { $regex: body.search, $options: 'i' } },
             { "description": { $regex: body.search, $options: 'i' } },
-            { "discount_price": { $regex: body.search, $options: 'i' } },
-            { "discount_percentage": { $regex: body.search, $options: 'i' } }
-          ],
-          "restaurant_id":getObjectId(body.restaurant_id)
-        }
-      }
-      let data = await this.offerModel.find(input);
-
-      await session.commitTransaction();
-      await session.endSession();
-      return data
+            ...(isNumberSearch ? [
+                { "discount_price": searchNumber }, // Exact match for discount_price
+                { "discount_percentage": searchNumber } // Exact match for discount_percentage
+            ] : [])
+        ],
+      
+        "restaurant_id": getObjectId(body.restaurant_id)
+    })
     }
+    await session.commitTransaction();
+    await session.endSession();
+
+    return data?data:[]
+  }
     catch(err){
      await session.abortTransaction();
      await session.endSession();
