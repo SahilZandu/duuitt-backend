@@ -144,9 +144,25 @@ export class OfferService {
             { "discount_type": { $regex: body.search, $options: 'i' } },
             { "description": { $regex: body.search, $options: 'i' } },
             ...(isNumberSearch ? [
-                { "discount_price": { $regex: searchNumber, $options: 'i' } }, // Exact match for discount_price
-                { "discount_percentage": { $regex: searchNumber, $options: 'i' } } // Exact match for discount_percentage
-            ] : [])
+              { 
+                  $expr: { 
+                      $regexMatch: { 
+                          input: { $toString: "$discount_price" }, 
+                          regex: `${searchNumber}`, 
+                          options: "i" 
+                      } 
+                  } 
+              },
+              { 
+                  $expr: { 
+                      $regexMatch: { 
+                          input: { $toString: "$discount_percentage" }, 
+                          regex: `${searchNumber}`, 
+                          options: "i" 
+                      } 
+                  } 
+              }
+          ] : [])
         ],
         "recomended": body.recomended,
         "restaurant_id": getObjectId(body.restaurant_id)
@@ -155,19 +171,35 @@ export class OfferService {
       else{
         const searchNumber = Number(body.search);
         const isNumberSearch = !isNaN(searchNumber); 
-       data= await this.offerModel.find( {
+       data= await this.offerModel.find({
         $or: [
             { "title": { $regex: body.search, $options: 'i' } },
             { "discount_type": { $regex: body.search, $options: 'i' } },
             { "description": { $regex: body.search, $options: 'i' } },
             ...(isNumberSearch ? [
-                { "discount_price": { $regex: searchNumber, $options: 'i' } }, // Exact match for discount_price
-                { "discount_percentage": { $regex: searchNumber, $options: 'i' } } // Exact match for discount_percentage
+                { 
+                    $expr: { 
+                        $regexMatch: { 
+                            input: { $toString: "$discount_price" }, 
+                            regex: `${searchNumber}`, 
+                            options: "i" 
+                        } 
+                    } 
+                },
+                { 
+                    $expr: { 
+                        $regexMatch: { 
+                            input: { $toString: "$discount_percentage" }, 
+                            regex: `${searchNumber}`, 
+                            options: "i" 
+                        } 
+                    } 
+                }
             ] : [])
         ],
-      
         "restaurant_id": getObjectId(body.restaurant_id)
-    })
+    });
+    
     }
     await session.commitTransaction();
     await session.endSession();
