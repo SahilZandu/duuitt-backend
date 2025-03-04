@@ -18,8 +18,8 @@ export class UpdateOfferDto {
   discount?: number;
 
   @IsOptional()
-  @IsEnum(['active', 'inactive'])
-  status?: string;
+  
+  status?: boolean;
 
   @IsOptional()
   restaurant_id?: string;

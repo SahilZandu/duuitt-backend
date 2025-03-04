@@ -131,4 +131,22 @@ export class OfferController {
       return _500_error;
     }
   }
+
+@Post('/search')
+async search(@Body() body:any){
+  try{
+     let data =await this.offerService.search(body)
+     return {
+       statusCode:200,
+       status:"success",
+       data:data,
+       message:"Offers fetched successfully"
+     }
+    }
+  catch(err){
+    return _500_error
+  }
+}
+
+
 }
