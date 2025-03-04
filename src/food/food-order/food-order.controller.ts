@@ -34,35 +34,41 @@ export class FoodOrderController {
         message: 'Order created successfully',
       };
     } catch (err) {
-      console.log(err)
+      console.log(err);
       return _500_error;
     }
   }
 
-  @Get()
-  findAll() {
+  @Post('/fetch_restaurant_orders')
+  async findAll(@Body() body: any) {
     try {
-      return this.foodOrderService.findAll();
+      const data = await this.foodOrderService.findAll(body.restaurant_id);
+      return {
+        statusCode: 200,
+        data,
+        status: 'success',
+        message: 'Fetched restaurant orders successfully',
+      };
     } catch (err) {
       return _500_error;
     }
   }
-@Post('/orders-of-restaurant')
-async OrderOfRestaurant(@Body() body:any){
-   try{
-     let data=await  this.foodOrderService.OrderOfRestaurant(body.restaurant_id); 
+  @Post('/orders-of-restaurant')
+  async OrderOfRestaurant(@Body() body: any) {
+    try {
+      let data = await this.foodOrderService.OrderOfRestaurant(
+        body.restaurant_id,
+      );
       return {
-        statusCode:200,
-        status:"success",
-        data:data,
-        message:"Order fetched successfully"
-      }
-     
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Order fetched successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-   catch(err){
-     return _500_error;
-   }
-}
+  }
   @Post('/get')
   async findOne(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
     try {
