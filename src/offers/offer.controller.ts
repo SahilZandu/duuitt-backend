@@ -76,20 +76,20 @@ export class OfferController {
     }
   }
 
-  @Get(':id')
-  async findOne(@Param('id') id: string) {
-    try {
-      const data = await this.offerService.findOne(id);
-      return {
-        statusCode: 200,
-        data: data,
-        message: 'Offer retrieved successfully',
-        status: 'success',
-      };
-    } catch (error) {
-      return _500_error;
-    }
-  }
+  // @Get(':id')
+  // async findOne(@Param('id') id: string) {
+  //   try {
+  //     const data = await this.offerService.findOne(id);
+  //     return {
+  //       statusCode: 200,
+  //       data: data,
+  //       message: 'Offer retrieved successfully',
+  //       status: 'success',
+  //     };
+  //   } catch (error) {
+  //     return _500_error;
+  //   }
+  // }
 
   @Post('/update')
   async update(
