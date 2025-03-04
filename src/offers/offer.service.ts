@@ -94,7 +94,7 @@ export class OfferService {
 
   async update(updateOfferDto: UpdateOfferDto) {
 
-    let session=  await this.offerModel.db.startSession();
+    //let session=  await this.offerModel.db.startSession();
     try{
       const updatedOffer = await this.offerModel
       .findByIdAndUpdate({
@@ -105,18 +105,18 @@ export class OfferService {
         new:true
       })
       .exec();
-      await session.commitTransaction();
-      await session.endSession();
+      // await session.commitTransaction();
+      // await session.endSession();
       return updatedOffer;
     }
     catch(err){
       return err
-      await session.abortTransaction();
-      await session.endSession();
-      throw new Error();
+      // await session.abortTransaction();
+      // await session.endSession();
+      // throw new Error();
     }
     finally{
-      await session.endSession();
+      // await session.endSession();
     }
 
   }
