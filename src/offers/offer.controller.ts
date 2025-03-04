@@ -112,6 +112,7 @@ export class OfferController {
         status: 'success',
       };
     } catch (error) {
+      _500_error.data=error
       return _500_error;
     }
   }

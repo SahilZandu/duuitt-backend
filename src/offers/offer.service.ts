@@ -110,7 +110,7 @@ export class OfferService {
       return updatedOffer;
     }
     catch(err){
-
+      return err
       await session.abortTransaction();
       await session.endSession();
       throw new Error();
