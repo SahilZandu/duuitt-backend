@@ -290,4 +290,28 @@ export class CartService {
       .findOneAndDelete({ _id: getObjectId(cart_id) })
       .exec();
   }
+
+  async applyCoupen(body){
+  let session= await this.cartModel.db.startSession()
+    try{
+      await session.startTransaction();
+      let data=await this.cartModel.findOneAndUpdate({
+        "_id":getObjectId(body.cart_id)
+      },{
+        $set:{
+          "offer_id":body.offer_id ? getObjectId(body.offer_id):null
+        }
+      },{
+        new:true
+      })
+      await session.commitTransaction();
+      await session.endSession();
+      return data
+    }
+    catch(err){
+     session.abortTransaction();
+     session.endSession();
+     throw new Error();    
+    }
+  }
 }

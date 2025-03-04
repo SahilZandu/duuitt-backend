@@ -62,6 +62,22 @@ export class Cart extends Document {
   @Prop({ type: Number })
   grand_total: number;
 
+  @Prop({ type: Number })
+  platformFree: number
+
+  @Prop({ type: Number })
+  deliveryFree: number
+
+  @Prop({ type: Number })
+  gstRestorentCharges:number
+
+  @Prop({ type: Number })
+  total_pay:number
+
+
+
+
+
 }
 
 export const CartSchema = SchemaFactory.createForClass(Cart);
