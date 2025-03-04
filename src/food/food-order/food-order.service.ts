@@ -1,4 +1,4 @@
-import { Injectable ,Inject} from '@nestjs/common';
+import { Injectable, Inject } from '@nestjs/common';
 import { CreateFoodOrderDto } from './dto/create-food-order.dto';
 import { UpdateFoodOrderDto } from './dto/update-food-order.dto';
 import { _500_error, getObjectId } from 'src/common/utilities/500';
@@ -6,7 +6,7 @@ import { FoodOrder } from './entities/food-order.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Cart } from '../cart/entities/cart.entity';
-import {RiderAvailableDto} from "src/riders/dto/rider-availability.dto"
+import { RiderAvailableDto } from 'src/riders/dto/rider-availability.dto';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
 import { Customer } from 'src/customer/schemas/customer.schema';
 // import { DishCategory } from '../dish-category/entities/dish-category.entity';
@@ -326,65 +326,63 @@ export class FoodOrderService {
       throw new Error();
     }
   }
-  async OrderOfRestaurant(restaurant_id){
-   const session=this.foodOrderModel.db.startSession();
-   try{
-    (await session).startTransaction();
-     let data=await this.foodOrderModel.aggregate([
-      {
-        $match:{
-          "restaurant_id":getObjectId(restaurant_id)
-        }
-      },
-      {
-        $lookup:{
-          "from":"restaurants",
-          "foreignField":"_id",
-          "localField":"restaurant_id",
-          "as":"restaurant"
-        }
-     },
-     {
-      $unwind: {
-        path: '$restaurant',
-        preserveNullAndEmptyArrays: true, // Optional
-      },
-    },
-    {
-      $lookup:{
-        "from":"customers",
-          "foreignField":"_id",
-          "localField":"customer_id",
-          "as":"customer"
-      }
-    },
-    {
-      $unwind: {
-        path: '$customer',
-        preserveNullAndEmptyArrays: true, // Optional
-      },
-    },
-    {
-      $lookup: {
-        from: 'dish-item',
-        localField: 'cart_items.food_item_id',
-        foreignField: '_id',
-        as: 'food_item',
-      },
-    },
-  ]);
-     (await session).commitTransaction();
-     return data;
-   }
-   catch(err){
-     (await session).abortTransaction();
-   }
-   finally{
-    (await session).endSession();
-   }
+  async OrderOfRestaurant(restaurant_id) {
+    const session = this.foodOrderModel.db.startSession();
+    try {
+      (await session).startTransaction();
+      let data = await this.foodOrderModel.aggregate([
+        {
+          $match: {
+            restaurant_id: getObjectId(restaurant_id),
+          },
+        },
+        {
+          $lookup: {
+            from: 'restaurants',
+            foreignField: '_id',
+            localField: 'restaurant_id',
+            as: 'restaurant',
+          },
+        },
+        {
+          $unwind: {
+            path: '$restaurant',
+            preserveNullAndEmptyArrays: true, // Optional
+          },
+        },
+        {
+          $lookup: {
+            from: 'customers',
+            foreignField: '_id',
+            localField: 'customer_id',
+            as: 'customer',
+          },
+        },
+        {
+          $unwind: {
+            path: '$customer',
+            preserveNullAndEmptyArrays: true, // Optional
+          },
+        },
+        {
+          $lookup: {
+            from: 'dish-item',
+            localField: 'cart_items.food_item_id',
+            foreignField: '_id',
+            as: 'food_item',
+          },
+        },
+      ]);
+      (await session).commitTransaction();
+      return data;
+    } catch (err) {
+      (await session).abortTransaction();
+    } finally {
+      (await session).endSession();
+    }
   }
-   /*****Rider accepted the order **** */
-   async riderAcceptOrder(riderAcceptOrderDto, rider) {
+  /*****Rider accepted the order **** */
+  async riderAcceptOrder(riderAcceptOrderDto, rider) {
     let rinfo = await this.riderService.getLoggedInRiderInfo(rider.id);
     if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
       return 'UNAVAILABLE';
@@ -497,7 +495,7 @@ export class FoodOrderService {
 
     let ndata = data[0];
     ndata.route = 'searchingRide';
-    var message = {
+    let message = {
       notification: {
         title: 'Order accepted',
         body: 'Your order is accepted',

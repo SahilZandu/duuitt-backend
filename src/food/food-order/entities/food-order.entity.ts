@@ -25,20 +25,20 @@ export class FoodOrder extends Document {
   })
   status: string;
 
-  @Prop({type:{}})
-  status_timing?:{
-      'waiting_for_confirmation':Date|null,
-      'cooking':Date|null,
-      'packing_processing':Date|null,
-      'ready_to_pickup':Date|null,
-      'picked':Date|null,
-      'declined':Date|null,
-      'completed':Date|null,
-  }
+  @Prop({ type: {} })
+  status_timing?: {
+    waiting_for_confirmation: Date | null;
+    cooking: Date | null;
+    packing_processing: Date | null;
+    ready_to_pickup: Date | null;
+    picked: Date | null;
+    declined: Date | null;
+    completed: Date | null;
+  };
   @Prop({ type: {} })
   delivery_address: {
-    title:string
-    location_id:any
+    title: string;
+    location_id: any;
     address: string;
     address_detail: string;
     landmark: string;
@@ -47,14 +47,14 @@ export class FoodOrder extends Document {
     geo_location: { lat: string; lng: string };
   };
 
-  @Prop({type:String})
-  addon_notes:string
+  @Prop({ type: String })
+  addon_notes: string;
 
-  @Prop({type:{}})
-  delivery_instructions:{
-    audio:'',
-    instructions:[]
-  }
+  @Prop({ type: {} })
+  delivery_instructions: {
+    audio: '';
+    instructions: [];
+  };
   // @Prop({ required: true })
   // ip_address: string;
 

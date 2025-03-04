@@ -1,37 +1,48 @@
 import { Module } from '@nestjs/common';
 import { FoodOrderService } from './food-order.service';
 import { FoodOrderController } from './food-order.controller';
-import { FoodOrderSchema,FoodOrder } from '../food-order/entities/food-order.entity';
+import {
+  FoodOrderSchema,
+  FoodOrder,
+} from '../food-order/entities/food-order.entity';
 import { MongooseModule } from '@nestjs/mongoose';
-import { CartSchema,Cart } from '../cart/entities/cart.entity';
-import { DishCategory,DishCategorySchema } from '../dish-category/entities/dish-category.entity';
-import { DishItem,DishItemSchema } from '../dish-items/entities/dish-item.entity';
-import { Rider,RiderSchema } from 'src/riders/entities/rider.schema';
-import { Customer,CustomerSchema } from 'src/customer/schemas/customer.schema';
-import {FirebaseModule} from "../../firebase/firebase-module.module"
+import { CartSchema, Cart } from '../cart/entities/cart.entity';
+import {
+  DishCategory,
+  DishCategorySchema,
+} from '../dish-category/entities/dish-category.entity';
+import {
+  DishItem,
+  DishItemSchema,
+} from '../dish-items/entities/dish-item.entity';
+import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
+import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
+import { FirebaseModule } from '../../firebase/firebase-module.module';
 import { RidersService } from 'src/riders/riders.service';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
 import { EmailService } from 'src/common/utilities/send_emails';
 import { AuthService } from 'src/auth/auth.service';
-import {RiderRequest,RiderRequestSchema} from "../../riders/entities/rider-request"
+import {
+  RiderRequest,
+  RiderRequestSchema,
+} from '../../riders/entities/rider-request';
 import { JwtService } from '@nestjs/jwt';
-import {Vendor,VendorSchema} from "../vendor/entities/vendor.schema"
-import {Admin,AdminSchema} from "../../admin/entities/admin.entity"
+import { Vendor, VendorSchema } from '../vendor/entities/vendor.schema';
+import { Admin, AdminSchema } from '../../admin/entities/admin.entity';
 @Module({
-  imports:[
+  imports: [
     MongooseModule.forFeature([
       { name: FoodOrder.name, schema: FoodOrderSchema },
-      {name:Cart.name,schema:CartSchema},
-      { name:DishCategory.name,schema:DishCategorySchema},
-      {name:DishItem.name,schema:DishItemSchema},
-      {name:Rider.name,schema:RiderSchema},
-      {name:Customer.name,schema:CustomerSchema},
-      {name:RiderRequest.name,schema:RiderRequestSchema},
-      {name:Vendor.name,schema:VendorSchema},
-      {name:Admin.name,schema:AdminSchema}
-      
+      { name: Cart.name, schema: CartSchema },
+      { name: DishCategory.name, schema: DishCategorySchema },
+      { name: DishItem.name, schema: DishItemSchema },
+      { name: Rider.name, schema: RiderSchema },
+      { name: Customer.name, schema: CustomerSchema },
+      { name: RiderRequest.name, schema: RiderRequestSchema },
+      { name: Vendor.name, schema: VendorSchema },
+      { name: Admin.name, schema: AdminSchema },
     ]),
-        FirebaseModule.forRoot(
+    FirebaseModule.forRoot(
       {
         project_id: process.env.FIREBASE_RIDER_PROJECT_ID,
         client_email: process.env.FIREBASE_RIDER_CLIENT_EMAIL,
@@ -45,6 +56,13 @@ import {Admin,AdminSchema} from "../../admin/entities/admin.entity"
     ),
   ],
   controllers: [FoodOrderController],
-  providers: [FoodOrderService,RidersService,LocationGateway,EmailService,AuthService,JwtService],
+  providers: [
+    FoodOrderService,
+    RidersService,
+    LocationGateway,
+    EmailService,
+    AuthService,
+    JwtService,
+  ],
 })
 export class FoodOrderModule {}
