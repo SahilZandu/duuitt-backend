@@ -16,6 +16,7 @@ export class CartService {
   async create(createCartDto: CreateCartDto, user_id) {
     createCartDto.restaurant_id = getObjectId(createCartDto.restaurant_id);
     createCartDto.user_id = getObjectId(user_id);
+    createCartDto.offer_id = getObjectId(createCartDto.offer_id);
     const cart = await this.cartModel
       .findOne({
         user_id: createCartDto.user_id,
@@ -67,7 +68,6 @@ export class CartService {
         expired_items: expired,
       };
     }
-    console.log('itemTotal -- ', itemTotal);
     createCartDto.sub_total = itemTotal;
     createCartDto.grand_total = itemTotal;
     const data = new this.cartModel({ ...createCartDto });
@@ -107,6 +107,22 @@ export class CartService {
           preserveNullAndEmptyArrays: true, // Includes documents where 'tags' is null or empty
         },
       },
+      {
+        $lookup: {
+          from: 'offers',
+          localField: 'offer_id',
+          foreignField: '_id',
+          as: 'offer',
+        },
+      },
+      {
+        $unwind: {
+          path: '$offer',
+          preserveNullAndEmptyArrays: true, // Includes documents where 'tags' is null or empty
+        },
+      },
+
+
     ]);
     if (data && data[0]) {
       const food = data[0].food_item;
