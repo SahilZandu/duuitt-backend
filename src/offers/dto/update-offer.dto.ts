@@ -23,4 +23,7 @@ export class UpdateOfferDto {
 
   @IsOptional()
   restaurant_id?: string;
+
+  @IsOptional()
+  recomended: boolean;
 }
