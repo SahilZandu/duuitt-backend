@@ -104,7 +104,14 @@ export class FoodOrderController {
   @Post('/update')
   async update(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
     try {
-      const data = await this.foodOrderService.update(updateFoodOrderDto);
+      const data: any = await this.foodOrderService.update(updateFoodOrderDto);
+      if (data.key === 'ORDER_ACCEPTANCE_TIMEOUT') {
+        return {
+          statusCode: 400,
+          status: 'error',
+          message: 'Order acceptance timeout',
+        };
+      }
       return {
         statusCode: 200,
         status: 'success',

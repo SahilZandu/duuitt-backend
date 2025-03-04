@@ -262,11 +262,68 @@ export class FoodOrderService {
     }
   }
 
-  async update(updateFoodOrderDto: UpdateFoodOrderDto) {
+  async update(updateFoodOrderDto: any) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
+
     try {
-      let data = await this.foodOrderModel.findOneAndUpdate(
+      // Find the current order
+      const currentOrder: any = await this.foodOrderModel.findOne({
+        _id: getObjectId(updateFoodOrderDto.food_order_id),
+      });
+
+      if (!currentOrder) {
+        await session.abortTransaction();
+        session.endSession();
+        return 'ORDER_NOT_FOUND';
+      }
+
+      // Special validation for updating from waiting_for_confirmation to cooking
+      if (
+        currentOrder.status === 'waiting_for_confirmation' &&
+        updateFoodOrderDto.status === 'cooking'
+      ) {
+        // Calculate time elapsed since order creation in minutes
+        const creationTime = currentOrder.createdAt;
+        const currentTime = new Date();
+        const timeElapsedMinutes =
+          (currentTime.getTime() - creationTime.getTime()) / (1000 * 60);
+
+        // If more than 5 minutes have passed, reject the status update
+        if (timeElapsedMinutes > 5) {
+          await session.abortTransaction();
+          session.endSession();
+          return 'ORDER_ACCEPTANCE_TIMEOUT';
+        }
+      }
+
+      // Track status change timing
+      if (
+        updateFoodOrderDto.status &&
+        updateFoodOrderDto.status !== currentOrder.status
+      ) {
+        // Initialize status_timing if it doesn't exist
+        if (!currentOrder.status_timing) {
+          currentOrder.status_timing = {
+            waiting_for_confirmation: null,
+            cooking: null,
+            packing_processing: null,
+            ready_to_pickup: null,
+            picked: null,
+            declined: null,
+            completed: null,
+          };
+        }
+
+        // Update the timestamp for the new status
+        currentOrder.status_timing[updateFoodOrderDto.status] = new Date();
+
+        // Add status_timing to the update payload
+        updateFoodOrderDto.status_timing = currentOrder.status_timing;
+      }
+
+      // Process the update
+      const data = await this.foodOrderModel.findOneAndUpdate(
         {
           _id: getObjectId(updateFoodOrderDto.food_order_id),
         },
@@ -277,13 +334,27 @@ export class FoodOrderService {
           new: true,
         },
       );
+
       await session.commitTransaction();
       session.endSession();
+
+      // If status was updated to cooking, you might want to notify the customer
+      if (updateFoodOrderDto.status === 'cooking') {
+        try {
+          // Add notification logic here if needed
+          // For example: this.notificationService.sendOrderStatusUpdate(data);
+        } catch (notificationError) {
+          console.error('Error sending notification:', notificationError);
+          // Continue with the process even if notification fails
+        }
+      }
+
       return data;
     } catch (err) {
       await session.abortTransaction();
       session.endSession();
-      throw new Error();
+      console.error('Error updating order status:', err);
+      throw new Error('Failed to update order status');
     }
   }
   async remove(id: number) {
