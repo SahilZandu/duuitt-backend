@@ -121,8 +121,6 @@ export class CartService {
           preserveNullAndEmptyArrays: true, // Includes documents where 'tags' is null or empty
         },
       },
-
-
     ]);
     if (data && data[0]) {
       const food = data[0].food_item;

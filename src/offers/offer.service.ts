@@ -127,5 +127,34 @@ export class OfferService {
     return deletedOffer;
   }
 
+  async search(body){
+    const session= await this.offerModel.db.startSession();
+    await session.startTransaction()
+    try{
+      let data = await this.offerModel.find({
+        $or: [
+          { "title": { $regex: body.search, $options: 'i' } },
+          { "discount_type": { $regex: body.search, $options: 'i' } },
+          { "referral_code": { $regex: body.search, $options: 'i' } },
+          { "description": { $regex: body.search, $options: 'i' } }
+        ],
+        "recomended":body.recomended,
+        "restaurant_id":getObjectId(body.restaurant_id)
+      });
 
+      await session.commitTransaction();
+      await session.endSession();
+      return data
+    }
+    catch(err){
+     await session.abortTransaction();
+     await session.endSession();
+     return new Error();
+    }
+    finally{
+     session.endSession();
+    }
+
+
+  }
 }
