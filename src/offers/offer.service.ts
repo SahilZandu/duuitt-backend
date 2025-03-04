@@ -131,16 +131,33 @@ export class OfferService {
     const session= await this.offerModel.db.startSession();
     await session.startTransaction()
     try{
-      let data = await this.offerModel.find({
-        $or: [
-          { "title": { $regex: body.search, $options: 'i' } },
-          { "discount_type": { $regex: body.search, $options: 'i' } },
-          { "referral_code": { $regex: body.search, $options: 'i' } },
-          { "description": { $regex: body.search, $options: 'i' } }
-        ],
-        "recomended":body.recomended,
-        "restaurant_id":getObjectId(body.restaurant_id)
-      });
+      let input:any={};
+      if(body.recomended){
+        input={
+          $or: [
+            { "title": { $regex: body.search, $options: 'i' } },
+            { "discount_type": { $regex: body.search, $options: 'i' } },
+            { "description": { $regex: body.search, $options: 'i' } },
+            { "discount_price": { $regex: body.search, $options: 'i' } },
+            { "discount_percentage": { $regex: body.search, $options: 'i' } }
+          ],
+          "recomended":body.recomended,
+          "restaurant_id":getObjectId(body.restaurant_id)
+        }
+      }
+      else{
+       input= {
+          $or: [
+            { "title": { $regex: body.search, $options: 'i' } },
+            { "discount_type": { $regex: body.search, $options: 'i' } },
+            { "description": { $regex: body.search, $options: 'i' } },
+            { "discount_price": { $regex: body.search, $options: 'i' } },
+            { "discount_percentage": { $regex: body.search, $options: 'i' } }
+          ],
+          "restaurant_id":getObjectId(body.restaurant_id)
+        }
+      }
+      let data = await this.offerModel.find(input);
 
       await session.commitTransaction();
       await session.endSession();
