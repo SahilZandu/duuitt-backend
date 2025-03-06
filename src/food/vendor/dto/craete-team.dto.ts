@@ -1,94 +1,94 @@
-
 import {
+  IsOptional,
+  IsEmail,
+  IsNumber,
+  IsNotEmpty,
+  IsArray,
+  IsIn,
+  IsObject,
+  ArrayNotEmpty,
+  ValidateNested,
+  IsBoolean,
+  Validate,
+} from 'class-validator';
+import { Type, Transform } from 'class-transformer';
+import { GlobalValidation } from 'src/common/validations/validations';
+class Permissions {
+  @IsNumber()
+  id: number;
 
-    IsOptional,
-    IsEmail,
-    IsNumber,
-    IsNotEmpty,
-    IsArray,
-    IsIn,
-    IsObject,
-    ArrayNotEmpty,
-    ValidateNested,
-    IsBoolean,
-    Validate
-  } from 'class-validator';
-  import { Type ,Transform} from 'class-transformer';
-  import { GlobalValidation } from 'src/common/validations/validations';
-  class Permissions{
-   
-    @IsNumber()
-    id:number
+  @IsNotEmpty()
+  @IsBoolean()
+  @Transform(({ value }) => value === true)
+  active: boolean;
 
-     
-    @IsNotEmpty()
-    @IsBoolean()
-    @Transform(({ value }) => value === true)
-    active:boolean
-
-    @IsNotEmpty()
-    @IsIn(
-      ['Menu Management','Menu Item in-stock / out of stock',
-        'Store Online / Offline','Manage Team members','Payments',
-        'Orders Management (Accept / Decline)','Orders Management (Status update once accepted)',
-        'Order History','Offers','Business Profile update','Settings (feedback, FSSAI document, bank details, time management etc.)',
-        'Product Management'
-      ]
-    //   ['menu_management', 'store_online_offline', 'manage_team_members', 
-    // 'payments', 'orders_management', 'orders_management', 'order_history', 'offers', 
+  @IsNotEmpty()
+  @IsIn(
+    [
+      'Menu Management',
+      'Menu Item in-stock / out of stock',
+      'Store Online / Offline',
+      'Manage Team members',
+      'Payments',
+      'Orders Management (Accept / Decline)',
+      'Orders Management (Status update once accepted)',
+      'Order History',
+      'Offers',
+      'Business Profile update',
+      'Settings (feedback, FSSAI document, bank details, time management etc.)',
+      'Product Management',
+    ],
+    //   ['menu_management', 'store_online_offline', 'manage_team_members',
+    // 'payments', 'orders_management', 'orders_management', 'order_history', 'offers',
     // 'business_profile_update', 'settings', 'product_management']
-    , { each: true, message: "Please provide correct permission"})
-    name: string;
-  }
-  class Roles{
-    @IsNumber()
-    id:number
+    { each: true, message: 'Please provide correct permission' },
+  )
+  name: string;
+}
+class Roles {
+  @IsNumber()
+  id: number;
 
-    @IsNotEmpty()
-    name:string
-    
-    @IsBoolean()
-    @Transform(({ value }) => value === true)
-    active:boolean
+  @IsNotEmpty()
+  name: string;
 
-  }
+  @IsBoolean()
+  @Transform(({ value }) => value === true)
+  active: boolean;
+}
 export class CreateTeamDto {
-
   @IsOptional()
-   vendor_id:any
+  vendor_id: any;
 
   @IsNotEmpty()
-  restaurant_id:any
-   
+  restaurant_id: any;
+
   @IsNotEmpty()
-    first_name:string;
+  first_name: string;
 
-    @IsNotEmpty()
-    last_name:string;
+  @IsNotEmpty()
+  last_name: string;
 
-    @IsNumber()
-    @IsNotEmpty()
-    phone?: number;
-   
-    @IsNotEmpty()
-    @Validate(GlobalValidation,['IsEmail'],{message:"Email format is wrong"})
-    email?: string;
+  @IsNumber()
+  @IsNotEmpty()
+  phone?: number;
 
-    @IsObject()
-    @ValidateNested()
-    @Type(() => Roles)  
-    roles:Roles
+  @IsNotEmpty()
+  @Validate(GlobalValidation, ['IsEmail'], { message: 'Email format is wrong' })
+  email?: string;
 
-   @IsArray()
-    @ValidateNested()   // Ensures nested validation of the Address object
-    @Type(() => Permissions)  
-    permissions:Permissions
+  @IsObject()
+  @ValidateNested()
+  @Type(() => Roles)
+  roles: Roles;
 
-    
-    @IsNotEmpty()
-    @IsBoolean()
-    @Transform(({ value }) => value === true)
-    is_active:boolean
-      
+  @IsArray()
+  @ValidateNested() // Ensures nested validation of the Address object
+  @Type(() => Permissions)
+  permissions: Permissions;
 
+  @IsNotEmpty()
+  @IsBoolean()
+  @Transform(({ value }) => value === true)
+  is_active: boolean;
 }

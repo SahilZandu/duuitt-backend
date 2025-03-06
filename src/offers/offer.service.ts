@@ -16,10 +16,10 @@ export class OfferService {
     try {
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7);
-      createOfferDto.restaurant_id=getObjectId(createOfferDto.restaurant_id);
-      createOfferDto.expiresAt=expiresAt
-      let  createdOffer = new this.offerModel({...createOfferDto});
-      createdOffer=await createdOffer.save()
+      createOfferDto.restaurant_id = getObjectId(createOfferDto.restaurant_id);
+      createOfferDto.expiresAt = expiresAt;
+      let createdOffer = new this.offerModel({ ...createOfferDto });
+      createdOffer = await createdOffer.save();
       await session.commitTransaction();
       session.endSession();
       return createdOffer;
@@ -33,15 +33,17 @@ export class OfferService {
     const session = this.offerModel.startSession();
     (await session).startTransaction();
     try {
-      const offers = await this.offerModel.aggregate([
-        {
-          $match:{
-            "restaurant_id":getObjectId(restaurant_id),
-          }
-        }
-      ]).exec();
+      const offers = await this.offerModel
+        .aggregate([
+          {
+            $match: {
+              restaurant_id: getObjectId(restaurant_id),
+            },
+          },
+        ])
+        .exec();
       (await session).commitTransaction();
-      (await session).endSession();     
+      (await session).endSession();
       return offers;
     } catch (err) {
       (await session).abortTransaction();
@@ -55,16 +57,18 @@ export class OfferService {
     const session = this.offerModel.startSession();
     (await session).startTransaction();
     try {
-      const offers = await this.offerModel.aggregate([
-        {
-          $match:{
-            "restaurant_id":getObjectId(restaurant_id),
-            "recomended":true
-          }
-        }
-      ]).exec();
+      const offers = await this.offerModel
+        .aggregate([
+          {
+            $match: {
+              restaurant_id: getObjectId(restaurant_id),
+              recomended: true,
+            },
+          },
+        ])
+        .exec();
       (await session).commitTransaction();
-      (await session).endSession();     
+      (await session).endSession();
       return offers;
     } catch (err) {
       (await session).abortTransaction();
@@ -93,32 +97,31 @@ export class OfferService {
   }
 
   async update(updateOfferDto: UpdateOfferDto) {
-
-    let session=this.offerModel.db.startSession();
-    try{
+    const session = this.offerModel.db.startSession();
+    try {
       const updatedOffer = await this.offerModel
-      .findByIdAndUpdate({
-        "_id":getObjectId(updateOfferDto.offer_id)
-      },{
-        ...UpdateOfferDto
-      },{
-        new:true
-      })
-      .exec();
+        .findByIdAndUpdate(
+          {
+            _id: getObjectId(updateOfferDto.offer_id),
+          },
+          {
+            ...UpdateOfferDto,
+          },
+          {
+            new: true,
+          },
+        )
+        .exec();
       (await session).commitTransaction();
       (await session).endSession();
       return updatedOffer;
-    }
-    catch(err){
-
+    } catch (err) {
       (await session).abortTransaction();
       (await session).endSession();
       throw new Error();
-    }
-    finally{
+    } finally {
       (await session).endSession();
     }
-
   }
 
   async delete(id: string) {
@@ -128,6 +131,4 @@ export class OfferService {
     }
     return deletedOffer;
   }
-
-
 }

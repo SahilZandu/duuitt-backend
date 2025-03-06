@@ -32,15 +32,15 @@ export class OfferController {
     }
   }
   @Post('/all')
-  async findAll(@Body() body:any) {
+  async findAll(@Body() body: any) {
     try {
-      if(!body.restaurant_id){
-         return {
-          statusCode:400,
-          status:'success',
-          data:null,
-          message:"Restaurant id is required"
-         }
+      if (!body.restaurant_id) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Restaurant id is required',
+        };
       }
       const data = await this.offerService.findAll(body.restaurant_id);
       return {
@@ -54,15 +54,15 @@ export class OfferController {
     }
   }
   @Post('/recomended-offer')
-  async recomendedOffer(@Body() body:any) {
+  async recomendedOffer(@Body() body: any) {
     try {
-      if(!body.restaurant_id){
-         return {
-          statusCode:400,
-          status:'success',
-          data:null,
-          message:"Restaurant id is required"
-         }
+      if (!body.restaurant_id) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Restaurant id is required',
+        };
       }
       const data = await this.offerService.recomendedOffer(body.restaurant_id);
       return {
@@ -92,17 +92,15 @@ export class OfferController {
   // }
 
   @Post('/update')
-  async update(
-    @Body() updateOfferDto: UpdateOfferDto,
-  ) {
+  async update(@Body() updateOfferDto: UpdateOfferDto) {
     try {
-      if(!updateOfferDto.offer_id){
-          return {
-             statusCode:400,
-             status:"success",
-             data:null,
-             message:"Offer id is required"
-            }
+      if (!updateOfferDto.offer_id) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Offer id is required',
+        };
       }
       const data = await this.offerService.update(updateOfferDto);
       return {

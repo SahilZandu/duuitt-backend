@@ -21,14 +21,14 @@ export class AuthMiddleware implements NestMiddleware {
 
   async use(req: UserRequest, res: Response, next: NextFunction) {
     const authHeader = req.headers.authorization;
-   // console.log('🚀 ~ AuthMiddleware ~ use ~ authHeader:', authHeader);
+    // console.log('🚀 ~ AuthMiddleware ~ use ~ authHeader:', authHeader);
 
     if (!authHeader) {
       throw new UnauthorizedException('No token provided');
     }
 
     const token = authHeader.split(' ')[1];
-    
+
     let decryptedToken: string;
     try {
       decryptedToken = decryptToken(token);
@@ -37,11 +37,10 @@ export class AuthMiddleware implements NestMiddleware {
     }
 
     const jwtSecret = this.configService.get<string>('JWT_SECRET');
-   // console.log('🚀 ~ AuthMiddleware ~ use ~ jwtSecret:', jwtSecret);
+    // console.log('🚀 ~ AuthMiddleware ~ use ~ jwtSecret:', jwtSecret);
     let payload: any;
     try {
       payload = this.jwtService.verify(decryptedToken, { secret: jwtSecret });
-     
     } catch (error) {
       throw new UnauthorizedException('Token verification failed');
     }

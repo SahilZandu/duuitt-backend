@@ -1,4 +1,12 @@
-import { IsBoolean,IsNotEmpty, IsEnum, IsOptional, IsString, IsNumber, IsMongoId } from 'class-validator';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsNumber,
+  IsMongoId,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateOfferDto {
@@ -23,7 +31,7 @@ export class CreateOfferDto {
 
   @IsBoolean()
   status: boolean;
-  
+
   @IsOptional()
   restaurant_id: any;
 
@@ -31,5 +39,5 @@ export class CreateOfferDto {
   recomended: boolean;
 
   @IsOptional()
-  expiresAt:Date
+  expiresAt: Date;
 }

@@ -1,9 +1,14 @@
-import { IsString, IsNumber, IsEnum, IsOptional, IsNotEmpty } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsEnum,
+  IsOptional,
+  IsNotEmpty,
+} from 'class-validator';
 
 export class UpdateOfferDto {
-  
   @IsNotEmpty()
-  offer_id:any
+  offer_id: any;
 
   @IsOptional()
   @IsString()
