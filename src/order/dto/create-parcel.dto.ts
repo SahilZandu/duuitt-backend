@@ -1,59 +1,63 @@
-import {IsNotEmpty,IsOptional,ValidateNested, IsString, Validate,IsEnum,IsObject, IsArray } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsOptional,
+  ValidateNested,
+  IsString,
+  Validate,
+  IsEnum,
+  IsObject,
+  IsArray,
+} from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 import { Type } from 'class-transformer';
-class GeoLocation{
+class GeoLocation {
   @IsNotEmpty()
-  lat:string
+  lat: string;
 
   @IsNotEmpty()
-  lng:string
+  lng: string;
 }
 
-class AddressDto{
+class AddressDto {
+  @IsNotEmpty()
+  address: string;
 
-   @IsNotEmpty()
-   address:string
+  @IsOptional()
+  address_detail: string;
 
-   @IsOptional()
-   address_detail:string;
-   
-   @IsOptional()
-    landmark?:string
+  @IsOptional()
+  landmark?: string;
 
-   @IsOptional()
-   name?:string;
+  @IsOptional()
+  name?: string;
 
-   @IsOptional()
-   phone:number
+  @IsOptional()
+  phone: number;
 
   @IsObject()
   @ValidateNested()
   @Type(() => GeoLocation) // Use class-transformer to convert plain object to GeoLocationDto
   geo_location: GeoLocation;
-
-
-
-  }
-class BillDetail{
-  @IsNotEmpty()
-  delivery_fee:number
-
-  @IsNotEmpty()
-  discount:number
-
-  @IsNotEmpty()
-  platform_fee:number
-
-  @IsNotEmpty()
-  gst:number
-
 }
-class ParcelOtps{
+class BillDetail {
   @IsNotEmpty()
-  sender_otp:number
+  delivery_fee: number;
 
   @IsNotEmpty()
-  receiver_otp:number
+  discount: number;
+
+  @IsNotEmpty()
+  platform_fee: number;
+
+  @IsNotEmpty()
+  gst: number;
+}
+class ParcelOtps {
+  @IsNotEmpty()
+  sender_otp: number;
+
+  @IsNotEmpty()
+  receiver_otp: number;
 }
 export class CreateParcelDto {
   @Validate(GlobalValidation, ['IsEmpty'], {
@@ -64,71 +68,77 @@ export class CreateParcelDto {
   })
   weight: number;
 
-
-
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Sender's address is required",
   })
   @ValidateNested()
   @IsObject({ message: "Sender's address must be an object" })
-  @Type(()=>AddressDto)
-  sender_address:AddressDto
+  @Type(() => AddressDto)
+  sender_address: AddressDto;
 
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: "Receiver's address is required",
   })
   @IsObject({ message: "Receiver's address must be an object" })
   @ValidateNested()
-  @Type(()=>AddressDto)
-  receiver_address:AddressDto
+  @Type(() => AddressDto)
+  receiver_address: AddressDto;
 
- @IsObject({message:"Bill detail should be object"})
- @ValidateNested()
- @Type(()=>BillDetail)
- billing_detail:BillDetail
+  @IsObject({ message: 'Bill detail should be object' })
+  @ValidateNested()
+  @Type(() => BillDetail)
+  billing_detail: BillDetail;
 
-@IsOptional()
-rider_id:string=null 
+  @IsOptional()
+  rider_id: string = null;
 
-@IsNotEmpty()
-@IsEnum(['pending', 'accepted','picked', 'rejected', 'delivered'],{message:"Status must be one of the following values: pending, accepted, picked, rejected, delivered'"})
-status: string='pending';
+  @IsNotEmpty()
+  @IsEnum(['pending', 'accepted', 'picked', 'rejected', 'delivered'], {
+    message:
+      "Status must be one of the following values: pending, accepted, picked, rejected, delivered'",
+  })
+  status: string = 'pending';
 
-@IsOptional()
-amount:number
+  @IsOptional()
+  amount: number;
 
-@IsOptional()
-distance?:number
+  @IsOptional()
+  distance?: number;
 
-@IsOptional()
-@IsEnum(['cash','online'],{message:"Payment mode must be one of the following values: cash , online"})
-payment_mode: string;
+  @IsOptional()
+  @IsEnum(['cash', 'online'], {
+    message: 'Payment mode must be one of the following values: cash , online',
+  })
+  payment_mode: string;
 
-@IsOptional()
-@IsEnum([1,2,3,4,5])
-rating_to_rider?:number
+  @IsOptional()
+  @IsEnum([1, 2, 3, 4, 5])
+  rating_to_rider?: number;
 
-@IsOptional()
-rating_review?:string
+  @IsOptional()
+  rating_review?: string;
 
-@IsOptional()
-tracking_id?:string
+  @IsOptional()
+  tracking_id?: string;
 
-@Validate(GlobalValidation,['IsEmpty'],{message:"Order type is required"})
-@IsEnum(['parcel','ride','food'],{message:"Order can be of type parcel , ride , food"})
-order_type:string
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: 'Order type is required',
+  })
+  @IsEnum(['parcel', 'ride', 'food'], {
+    message: 'Order can be of type parcel , ride , food',
+  })
+  order_type: string;
 
-@IsOptional()
-@IsArray()
-@IsString({ each: true }) // Ensures each element in the array is a string
-rejected_by_riders?: string[];
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true }) // Ensures each element in the array is a string
+  rejected_by_riders?: string[];
 
-@IsOptional()
-@IsObject()
-@ValidateNested()
-parcel_otp:ParcelOtps
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  parcel_otp: ParcelOtps;
 
-@IsNotEmpty()
-secure:boolean
-
+  @IsNotEmpty()
+  secure: boolean;
 }
