@@ -40,6 +40,9 @@ class CartItemDto {
   })
   @Transform(({ value }) => Number(value))
   add_on_amount: number;
+
+
+
 }
 
 export class CreateCartDto {
@@ -69,4 +72,19 @@ export class CreateCartDto {
     message: 'Grand total  should be number',
   })
   grand_total: number;
+
+  @IsOptional()
+  offer_id: any;
+
+  @IsOptional()
+  platform_fee: number
+
+  @IsOptional()
+  delivery_fee: number
+
+  @IsOptional()
+  gst_charges:number
+
+  @IsOptional()
+  total_pay:number
 }

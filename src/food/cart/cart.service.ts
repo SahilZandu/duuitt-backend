@@ -16,6 +16,7 @@ export class CartService {
   async create(createCartDto: CreateCartDto, user_id) {
     createCartDto.restaurant_id = getObjectId(createCartDto.restaurant_id);
     createCartDto.user_id = getObjectId(user_id);
+    createCartDto.offer_id = getObjectId(createCartDto.offer_id);
     const cart = await this.cartModel
       .findOne({
         user_id: createCartDto.user_id,
@@ -67,7 +68,6 @@ export class CartService {
         expired_items: expired,
       };
     }
-    console.log('itemTotal -- ', itemTotal);
     createCartDto.sub_total = itemTotal;
     createCartDto.grand_total = itemTotal;
     const data = new this.cartModel({ ...createCartDto });
@@ -104,6 +104,20 @@ export class CartService {
       {
         $unwind: {
           path: '$restaurant',
+          preserveNullAndEmptyArrays: true, // Includes documents where 'tags' is null or empty
+        },
+      },
+      {
+        $lookup: {
+          from: 'offers',
+          localField: 'offer_id',
+          foreignField: '_id',
+          as: 'offer',
+        },
+      },
+      {
+        $unwind: {
+          path: '$offer',
           preserveNullAndEmptyArrays: true, // Includes documents where 'tags' is null or empty
         },
       },
@@ -275,5 +289,29 @@ export class CartService {
     return await this.cartModel
       .findOneAndDelete({ _id: getObjectId(cart_id) })
       .exec();
+  }
+
+  async applyCoupen(body){
+  let session= await this.cartModel.db.startSession()
+    try{
+      await session.startTransaction();
+      let data=await this.cartModel.findOneAndUpdate({
+        "_id":getObjectId(body.cart_id)
+      },{
+        $set:{
+          "offer_id":body.offer_id ? getObjectId(body.offer_id):null
+        }
+      },{
+        new:true
+      })
+      await session.commitTransaction();
+      await session.endSession();
+      return data
+    }
+    catch(err){
+     session.abortTransaction();
+     session.endSession();
+     throw new Error();    
+    }
   }
 }

@@ -9,6 +9,9 @@ export class Cart extends Document {
   @Prop({ type: mongoose.Schema.Types.ObjectId })
   user_id: mongoose.Schema.Types.ObjectId;
 
+  @Prop({ type: mongoose.Schema.Types.ObjectId })
+  offer_id: mongoose.Schema.Types.ObjectId;
+
   @Prop({
     type: [
       {
@@ -58,6 +61,23 @@ export class Cart extends Document {
 
   @Prop({ type: Number })
   grand_total: number;
+
+  @Prop({ type: Number })
+  platformFree: number
+
+  @Prop({ type: Number })
+  deliveryFree: number
+
+  @Prop({ type: Number })
+  gstRestorentCharges:number
+
+  @Prop({ type: Number })
+  total_pay:number
+
+
+
+
+
 }
 
 export const CartSchema = SchemaFactory.createForClass(Cart);

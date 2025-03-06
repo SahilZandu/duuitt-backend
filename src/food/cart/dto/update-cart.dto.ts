@@ -8,4 +8,19 @@ export class UpdateCartDto extends PartialType(CreateCartDto) {
 
   @IsOptional()
   selected_add_on: any;
+
+  @IsOptional()
+  offer_id: any;
+
+  @IsOptional()
+  platform_fee: number
+
+  @IsOptional()
+  delivery_fee: number
+
+  @IsOptional()
+  gst_charges:number
+
+  @IsOptional()
+  total_pay:number
 }

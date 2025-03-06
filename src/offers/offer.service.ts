@@ -97,6 +97,7 @@ export class OfferService {
   }
 
   async update(updateOfferDto: UpdateOfferDto) {
+<<<<<<< HEAD
     const session = this.offerModel.db.startSession();
     try {
       const updatedOffer = await this.offerModel
@@ -121,6 +122,30 @@ export class OfferService {
       throw new Error();
     } finally {
       (await session).endSession();
+=======
+
+    let session=  await this.offerModel.db.startSession();
+    try{
+      await session.startTransaction()
+      let updatedOffer = await this.offerModel.findOneAndUpdate({
+        "_id":getObjectId(updateOfferDto.offer_id)
+      },{
+        $set:{...updateOfferDto}
+      },{
+        new:true
+      });
+      await session.commitTransaction();
+      await session.endSession();
+      return updatedOffer;
+    }
+    catch(err){
+      await session.abortTransaction();
+      await session.endSession();
+      throw new Error();
+    }
+    finally{
+      await session.endSession();
+>>>>>>> a2c72e84f5fd2838e90527b9b7dc093249c00301
     }
   }
 
@@ -131,4 +156,98 @@ export class OfferService {
     }
     return deletedOffer;
   }
+<<<<<<< HEAD
+=======
+
+  async search(body){
+    const session= await this.offerModel.db.startSession();
+    await session.startTransaction()
+    let data:any=[];
+    try{
+   
+
+      if(body.recomended){
+   
+        const searchNumber = Number(body.search);
+        const isNumberSearch = !isNaN(searchNumber); 
+      data= await this.offerModel.find({ 
+        $or: [
+            { "title": { $regex: body.search, $options: 'i' } },
+            { "discount_type": { $regex: body.search, $options: 'i' } },
+            { "description": { $regex: body.search, $options: 'i' } },
+            ...(isNumberSearch ? [
+              { 
+                  $expr: { 
+                      $regexMatch: { 
+                          input: { $toString: "$discount_price" }, 
+                          regex: `${searchNumber}`, 
+                          options: "i" 
+                      } 
+                  } 
+              },
+              { 
+                  $expr: { 
+                      $regexMatch: { 
+                          input: { $toString: "$discount_percentage" }, 
+                          regex: `${searchNumber}`, 
+                          options: "i" 
+                      } 
+                  } 
+              }
+          ] : [])
+        ],
+        "recomended": body.recomended,
+        "restaurant_id": getObjectId(body.restaurant_id)
+    });
+      }
+      else{
+        const searchNumber = Number(body.search);
+        const isNumberSearch = !isNaN(searchNumber); 
+       data= await this.offerModel.find({
+        $or: [
+            { "title": { $regex: body.search, $options: 'i' } },
+            { "discount_type": { $regex: body.search, $options: 'i' } },
+            { "description": { $regex: body.search, $options: 'i' } },
+            ...(isNumberSearch ? [
+                { 
+                    $expr: { 
+                        $regexMatch: { 
+                            input: { $toString: "$discount_price" }, 
+                            regex: `${searchNumber}`, 
+                            options: "i" 
+                        } 
+                    } 
+                },
+                { 
+                    $expr: { 
+                        $regexMatch: { 
+                            input: { $toString: "$discount_percentage" }, 
+                            regex: `${searchNumber}`, 
+                            options: "i" 
+                        } 
+                    } 
+                }
+            ] : [])
+        ],
+        "restaurant_id": getObjectId(body.restaurant_id)
+    });
+    
+    }
+    await session.commitTransaction();
+    await session.endSession();
+
+    return data?data:[]
+  }
+    catch(err){
+     await session.abortTransaction();
+     await session.endSession();
+     return new Error();
+    }
+    finally{
+     session.endSession();
+    }
+
+
+  }
+>>>>>>> a2c72e84f5fd2838e90527b9b7dc093249c00301
 }

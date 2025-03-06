@@ -42,8 +42,8 @@ export class FoodOrderService {
     try {
       await session.commitTransaction();
       session.endSession();
-      let data = new this.foodOrderModel({ ...createFoodOrderDto });
-      let data2 = await data.save();
+      const data = new this.foodOrderModel({ ...createFoodOrderDto });
+      const data2 = await data.save();
       await this.cartModel.findOneAndDelete({
         _id: getObjectId(createFoodOrderDto.cart_id),
       });
@@ -54,17 +54,154 @@ export class FoodOrderService {
       throw new Error();
     }
   }
-  async findAll() {
+  async findAll(restaurant_id) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
-    try {
-      await session.commitTransaction();
-      session.endSession();
-    } catch (err) {
-      await session.abortTransaction();
-      session.endSession();
-      throw new Error();
+
+    // Calculate start and end of today
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Start of today (midnight)
+
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1); // Start of tomorrow
+
+    // Build match condition
+    const matchCondition: any = {
+      // createdAt: {
+      //   $gte: today,
+      //   $lt: tomorrow,
+      // },
+    };
+
+    // Add restaurant filter if provided
+    if (restaurant_id) {
+      matchCondition.restaurant_id = getObjectId(restaurant_id);
     }
+
+    matchCondition.status = 'waiting_for_confirmation';
+
+    console.log('matchCondition', matchCondition);
+
+    // Fetch today's orders with related data
+    const orders = await this.foodOrderModel.aggregate([
+      {
+        $match: matchCondition,
+      },
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: 'restaurant_id',
+          foreignField: '_id',
+          as: 'restaurant',
+        },
+      },
+      {
+        $unwind: {
+          path: '$restaurant',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: 'customers',
+          localField: 'customer_id',
+          foreignField: '_id',
+          as: 'customer',
+        },
+      },
+      {
+        $unwind: {
+          path: '$customer',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+      {
+        $lookup: {
+          from: 'dish-item',
+          localField: 'cart_items.food_item_id',
+          foreignField: '_id',
+          as: 'food_items',
+        },
+      },
+      {
+        $sort: { createdAt: -1 }, // Sort by most recent first
+      },
+      {
+        $project: {
+          _id: 1,
+          customer_id: 1,
+          restaurant_id: 1,
+          rider_id: 1,
+          cart_id: 1,
+          cart_items: 1,
+          status: 1,
+          payment_mode: 1,
+          payment_status: 1,
+          total_amount: 1,
+          sub_total: 1,
+          discount_amount: 1,
+          tax_amount: 1,
+          delivery_charge: 1,
+          delivery_address: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          restaurant: {
+            _id: 1,
+            name: 1,
+            image: 1,
+            contact_number: 1,
+            address: 1,
+            location: 1,
+          },
+          customer: {
+            _id: 1,
+            name: 1,
+            email: 1,
+            phone: 1,
+            profile_pic: 1,
+          },
+          food_items: 1,
+          // Calculate time elapsed since order creation
+          order_time_elapsed_minutes: {
+            $divide: [
+              { $subtract: [new Date(), '$createdAt'] },
+              60000, // Convert milliseconds to minutes
+            ],
+          },
+        },
+      },
+    ]);
+
+    // Calculate summary statistics
+    const summary = {
+      total_orders: orders.length,
+      total_revenue: orders.reduce(
+        (sum, order) => sum + (order.total_amount || 0),
+        0,
+      ),
+      avg_order_value:
+        orders.length > 0
+          ? orders.reduce((sum, order) => sum + (order.total_amount || 0), 0) /
+            orders.length
+          : 0,
+      orders_by_status: {},
+    };
+
+    // Count orders by status
+    orders.forEach((order) => {
+      const status = order.status || 'unknown';
+      summary.orders_by_status[status] =
+        (summary.orders_by_status[status] || 0) + 1;
+    });
+
+    await session.commitTransaction();
+    session.endSession();
+
+    return {
+      orders,
+      summary,
+      date: today,
+    };
   }
 
   async findOne(food_item_id) {
@@ -125,11 +262,68 @@ export class FoodOrderService {
     }
   }
 
-  async update(updateFoodOrderDto: UpdateFoodOrderDto) {
+  async update(updateFoodOrderDto: any) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
+
     try {
-      let data = await this.foodOrderModel.findOneAndUpdate(
+      // Find the current order
+      const currentOrder: any = await this.foodOrderModel.findOne({
+        _id: getObjectId(updateFoodOrderDto.food_order_id),
+      });
+
+      if (!currentOrder) {
+        await session.abortTransaction();
+        session.endSession();
+        return 'ORDER_NOT_FOUND';
+      }
+
+      // Special validation for updating from waiting_for_confirmation to cooking
+      if (
+        currentOrder.status === 'waiting_for_confirmation' &&
+        updateFoodOrderDto.status === 'cooking'
+      ) {
+        // Calculate time elapsed since order creation in minutes
+        const creationTime = currentOrder.createdAt;
+        const currentTime = new Date();
+        const timeElapsedMinutes =
+          (currentTime.getTime() - creationTime.getTime()) / (1000 * 60);
+
+        // If more than 5 minutes have passed, reject the status update
+        if (timeElapsedMinutes > 5) {
+          await session.abortTransaction();
+          session.endSession();
+          return 'ORDER_ACCEPTANCE_TIMEOUT';
+        }
+      }
+
+      // Track status change timing
+      if (
+        updateFoodOrderDto.status &&
+        updateFoodOrderDto.status !== currentOrder.status
+      ) {
+        // Initialize status_timing if it doesn't exist
+        if (!currentOrder.status_timing) {
+          currentOrder.status_timing = {
+            waiting_for_confirmation: null,
+            cooking: null,
+            packing_processing: null,
+            ready_to_pickup: null,
+            picked: null,
+            declined: null,
+            completed: null,
+          };
+        }
+
+        // Update the timestamp for the new status
+        currentOrder.status_timing[updateFoodOrderDto.status] = new Date();
+
+        // Add status_timing to the update payload
+        updateFoodOrderDto.status_timing = currentOrder.status_timing;
+      }
+
+      // Process the update
+      const data = await this.foodOrderModel.findOneAndUpdate(
         {
           _id: getObjectId(updateFoodOrderDto.food_order_id),
         },
@@ -140,13 +334,27 @@ export class FoodOrderService {
           new: true,
         },
       );
+
       await session.commitTransaction();
       session.endSession();
+
+      // If status was updated to cooking, you might want to notify the customer
+      if (updateFoodOrderDto.status === 'cooking') {
+        try {
+          // Add notification logic here if needed
+          // For example: this.notificationService.sendOrderStatusUpdate(data);
+        } catch (notificationError) {
+          console.error('Error sending notification:', notificationError);
+          // Continue with the process even if notification fails
+        }
+      }
+
       return data;
     } catch (err) {
       await session.abortTransaction();
       session.endSession();
-      throw new Error();
+      console.error('Error updating order status:', err);
+      throw new Error('Failed to update order status');
     }
   }
   async remove(id: number) {

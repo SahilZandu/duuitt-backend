@@ -26,7 +26,6 @@ async function bootstrap() {
         forbidNonWhitelisted: true,
       }),
     );
-
     app.useGlobalFilters(new GlobalFilter());
 
     // app.useWebSocketAdapter(new LocationGateway());

@@ -128,4 +128,29 @@ export class CartController {
       };
     } catch (err) {}
   }
+
+  @Post('/apply-coupon')
+  async applyCoupen(@Body() body:any){
+     try{
+       if(!body.cart_id && !body.offer_id){
+            return {
+               statusCode:400,
+               status:"success",
+               data:null,
+               message:"Cart id and Offer id is required"
+            } 
+       }
+        let data=await this.cartService.applyCoupen(body);
+        return {
+          statusCode:200,
+          status:"success",
+          data:data,
+          message:"Coupon applied successfully"
+        }
+      }
+     catch(err){
+      return _500_error
+     }
+  }
+
 }
