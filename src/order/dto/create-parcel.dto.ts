@@ -32,6 +32,9 @@ class AddressDto {
   name?: string;
 
   @IsOptional()
+  title?: string;
+
+  @IsOptional()
   phone: number;
 
   @IsObject()
