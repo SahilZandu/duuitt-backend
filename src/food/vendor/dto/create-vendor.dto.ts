@@ -34,4 +34,11 @@ export class CreateVendorDto {
 
   @IsOptional()
   geo_location: { lat: string; lng: string };
+
+  @IsOptional()
+  device_id:string
+
+  @IsOptional()
+  fcm_token:string
+
 }

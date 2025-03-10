@@ -150,6 +150,13 @@ export class Vendor extends Document {
   @Prop({ type: Boolean, default: true })
   is_active: boolean;
 
+  @Prop({type:String,default:null})
+  device_id?:string
+
+  @Prop({type:String,default:null})
+  fcm_token:string
+
+
   createdAt: Date;
 
   updatedAt: Date;
