@@ -461,6 +461,33 @@ export class VendorController {
       return _500_error;
     }
   }
+
+  @Post('update')
+  async update(@Body() body: any) {
+    try {
+      if (
+        !body.vendor_id &&
+        (body.status == undefined)
+      ) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'vendor id is required',
+        };
+      }
+      let data = await this.vendorService.update(body);
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Status updated successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
+
   @Post('delete')
   async remove(@Body() body: { vendor_id: any }) {
     try {
