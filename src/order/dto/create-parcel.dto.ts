@@ -36,7 +36,11 @@ class AddressDto {
 
   @IsOptional()
   phone: number;
-
+  
+  @IsOptional()
+  location_id: string;
+  
+ 
   @IsObject()
   @ValidateNested()
   @Type(() => GeoLocation) // Use class-transformer to convert plain object to GeoLocationDto
