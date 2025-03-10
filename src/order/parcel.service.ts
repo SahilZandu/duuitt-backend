@@ -573,7 +573,7 @@ export class ParcelService {
     );
   }
   async findRiderInRange(findRiderDto) {
-    console.log(findRiderDto);
+
     let riders = await this.riderService.allRidersWithoutPagination();
     let order = await this.Order.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },

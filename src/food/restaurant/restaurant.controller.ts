@@ -286,6 +286,7 @@ export class RestaurantController {
         message: 'Restaurant updated successfully',
       };
     } catch (err) {
+      console.log(err);
       return _500_error;
     }
   }

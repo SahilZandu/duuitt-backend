@@ -21,8 +21,6 @@ export class AuthMiddleware implements NestMiddleware {
 
   async use(req: UserRequest, res: Response, next: NextFunction) {
     const authHeader = req.headers.authorization;
-   // console.log('🚀 ~ AuthMiddleware ~ use ~ authHeader:', authHeader);
-
     if (!authHeader) {
       throw new UnauthorizedException('No token provided');
     }
