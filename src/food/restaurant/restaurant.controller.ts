@@ -36,7 +36,7 @@ export class RestaurantController {
     @Req() req: any,
   ) {
     try {
-      let data = await this.restaurantService.create(
+      const data = await this.restaurantService.create(
         createRestaurantDto,
         req.user.id,
       );
@@ -79,7 +79,7 @@ export class RestaurantController {
     }
     if (typeof body.is_online == 'boolean') {
       try {
-        let data = await this.restaurantService.updateRestaurantOnlineStatus(
+        const data = await this.restaurantService.updateRestaurantOnlineStatus(
           user_id,
           body,
         );
@@ -205,7 +205,7 @@ export class RestaurantController {
       } else {
         user_id = req.user.id;
       }
-      let data = await this.restaurantService.update(
+      const data = await this.restaurantService.update(
         updateRestaurantDto,
         user_id,
       );
@@ -250,35 +250,38 @@ export class RestaurantController {
       return _500_error;
     }
   }
+  //
   @Post('add-restaurant-timings')
   async addRestaurantTimings(
     @Body() updateRestaurantDto: UpdateRestaurantDto,
     @Req() req: any,
   ) {
     try {
-      if (!updateRestaurantDto.timings && !updateRestaurantDto.vendor_id) {
+      if (!updateRestaurantDto.timings || !updateRestaurantDto.vendor_id) {
         return {
-          sttausCode: 400,
-          status: 'success',
+          statusCode: 400,
+          status: 'failure',
           data: null,
           message: 'Restaurant timings required',
         };
       }
-      let vendor_id = updateRestaurantDto.vendor_id;
-      let data = await this.restaurantService.addRestaurantTimings(
+
+      const vendor_id = updateRestaurantDto.vendor_id;
+      const data = await this.restaurantService.addRestaurantTimings(
         updateRestaurantDto.restaurant_id,
         updateRestaurantDto.timings,
         vendor_id,
       );
 
-      if (data == 'OVERLAP_FOUND') {
+      if (data === 'OVERLAP_FOUND') {
         return {
           statusCode: 422,
-          status: 'success',
+          status: 'failure',
           data: null,
-          message: 'Restaurant timings overlaped',
+          message: 'Restaurant timings overlapped',
         };
       }
+
       return {
         statusCode: 200,
         data: data,
@@ -286,10 +289,16 @@ export class RestaurantController {
         message: 'Restaurant updated successfully',
       };
     } catch (err) {
-      console.log(err);
-      return _500_error;
+     
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'Something went wrong',
+      };
     }
   }
+
   @Delete(':id')
   softDelete(@Param('id') id: string) {
     return this.restaurantService.remove(+id);

@@ -1,9 +1,6 @@
+import { IsNotEmpty, IsOptional } from 'class-validator';
 
-import {IsNotEmpty,IsOptional} from 'class-validator';
-  
 export class CreateCuisineDto {
-
-
-    @IsNotEmpty()
-    name:string
+  @IsNotEmpty()
+  name: string;
 }

@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import mongoose,{ Document } from 'mongoose';
+import mongoose, { Document } from 'mongoose';
 
 @Schema()
 export class Offer extends Document {
@@ -21,20 +21,17 @@ export class Offer extends Document {
   @Prop()
   referral_code: string;
 
-
-  @Prop({ required: true,status:Boolean})
+  @Prop({ required: true, status: Boolean })
   status: boolean;
 
   @Prop({ required: true })
   restaurant_id: mongoose.Schema.Types.ObjectId;
 
-  @Prop({ required: true, recomended:Boolean})
-  recomended:boolean
+  @Prop({ required: true, recomended: Boolean })
+  recomended: boolean;
 
   @Prop()
-  expiresAt:Date
-
-
+  expiresAt: Date;
 }
 
 export const OfferSchema = SchemaFactory.createForClass(Offer);

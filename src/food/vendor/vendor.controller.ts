@@ -640,7 +640,7 @@ export class VendorController {
   @Post('add-team-member')
   async addTeamMember(@Req() req: any, @Body() createTeamDto: CreateTeamDto) {
     try {
-      let data = await this.teamService.addTeamMember(
+      const data = await this.teamService.addTeamMember(
         createTeamDto,
         req.user.id,
       );
@@ -670,7 +670,7 @@ export class VendorController {
     @Req() req: any,
   ) {
     try {
-      let data = await this.teamService.updateTeamMember(
+      const data = await this.teamService.updateTeamMember(
         updateTeamDto,
         req.user.id,
       );
@@ -700,7 +700,7 @@ export class VendorController {
     @Req() req: any,
   ) {
     try {
-      let data = await this.teamService.getTeamMember(body, req.user.id);
+      const data = await this.teamService.getTeamMember(body, req.user.id);
       return {
         statusCode: 200,
         data: data,
@@ -717,7 +717,7 @@ export class VendorController {
     @Body() body: { team_member_id: any; restaurant_id: any },
   ) {
     try {
-      let data = await this.teamService.deleteTeamMember(body, req.user.id);
+      const data = await this.teamService.deleteTeamMember(body, req.user.id);
       return {
         statusCode: 200,
         data: data,
@@ -732,7 +732,7 @@ export class VendorController {
   @Post('all-team-member')
   async allTeamMember(@Req() req: any, @Body() body: { restaurant_id: any }) {
     try {
-      let data = await this.teamService.allTeamMember(
+      const data = await this.teamService.allTeamMember(
         body.restaurant_id,
         req.user.id,
       );
@@ -750,7 +750,8 @@ export class VendorController {
   @Post('role-with-permission-list')
   async rolesWithPermissionList(@Body() body: { restaurant_id: any }) {
     try {
-      let data = await this.teamService.rolesWithPermissionList(
+      console.log(body.restaurant_id);
+      const data = await this.teamService.rolesWithPermissionList(
         body.restaurant_id,
       );
       return {

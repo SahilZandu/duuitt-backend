@@ -267,7 +267,11 @@ export class RestaurantService {
   remove(id: number) {
     return `This action removes a #${id} restaurant`;
   }
-  async addRestaurantTimings(restaurantId: string, newTimings: any, vendor_id) {
+  async addRestaurantTimings(
+    restaurantId: string,
+    newTimings: any,
+    vendor_id: any,
+  ) {
     // Fetch the existing restaurant timings
     let restaurant = await this.restaurantModel
       .findById(getObjectId(restaurantId))
@@ -300,7 +304,7 @@ export class RestaurantService {
     restaurant = transformSpecifiedTimings(restaurant);
 
     await restaurant.save();
-    let data = await this.vendorModel.aggregate([
+    const data = await this.vendorModel.aggregate([
       {
         $match: { _id: getObjectId(vendor_id) }, // Match by order _id
       },
