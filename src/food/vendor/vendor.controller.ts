@@ -465,10 +465,7 @@ export class VendorController {
   @Post('update')
   async update(@Body() body: any) {
     try {
-      if (
-        !body.vendor_id &&
-        (body.status == undefined)
-      ) {
+      if (!body.vendor_id ) {
         return {
           statusCode: 400,
           status: 'success',
