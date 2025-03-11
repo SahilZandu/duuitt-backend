@@ -129,7 +129,7 @@ export class AuthService {
           secret: process.env.JWT_SECRET || '1234',
         });
         token = encryptToken(token);
-        let up = await this.riderModel.updateOne(
+        const up = await this.riderModel.updateOne(
           {
             [rider.phone ? 'phone' : 'email']: rider.phone || rider.email,
           },

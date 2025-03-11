@@ -14,17 +14,17 @@ import {
   UseGuards,
   UseInterceptors,
   BadRequestException,
-  UploadedFile
+  UploadedFile,
 } from '@nestjs/common';
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
-import {CustomerProfileDto} from "./dto/customer-profile.dto"
+import { CustomerProfileDto } from './dto/customer-profile.dto';
 import { Public } from 'src/common/decorators/public.decorator';
 import { _500_error } from 'src/common/utilities/500';
-import {Roles} from "../common/decorators/roles/roles.decorator"
-import {Role} from "../common/Enums/role.enum"
-import {RolesGuard} from "../common/guards/roles/roles.guard"
+import { Roles } from '../common/decorators/roles/roles.decorator';
+import { Role } from '../common/Enums/role.enum';
+import { RolesGuard } from '../common/guards/roles/roles.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
@@ -35,37 +35,38 @@ export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
   @Public() // This route is accessible without authentication
   @Post()
-  async create(@Body() createCustomerDto: CreateCustomerDto,@Req() request:Request) {
-    try{
-       if(!createCustomerDto.email && !createCustomerDto.phone){
-          return {
-            statusCode:400,
-            data:null,
-            status:"success",
-            message:"Email/phone is required"
-          }
-       }
-       let data=await this.customerService.create(createCustomerDto,request)
-       if(data=="NO_PASSWORD"){
+  async create(
+    @Body() createCustomerDto: CreateCustomerDto,
+    @Req() request: Request,
+  ) {
+    try {
+      if (!createCustomerDto.email && !createCustomerDto.phone) {
         return {
-          statusCode:400,
-          data:null,
-          status:"success",
-          message:"Password is required"
-        }
-       }
-       return {
-        "statusCode":200,
-        "data": data,
-        "status":"success",
-        "message":"Otp has been sent successfully"
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Email/phone is required',
+        };
+      }
+      let data = await this.customerService.create(createCustomerDto, request);
+      if (data == 'NO_PASSWORD') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Password is required',
+        };
+      }
+      return {
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'Otp has been sent successfully',
       };
-    }
-    catch(error){
+    } catch (error) {
       console.log(error);
-      return _500_error
+      return _500_error;
     }
-
   }
 
   @Get()
@@ -93,61 +94,55 @@ export class CustomerController {
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
   async customerInfo(@Req() req: any) {
-    try{
+    try {
       return {
-        statusCode:200,
+        statusCode: 200,
         data: await this.customerService.getLoggedInCustomerInfo(req.user.id),
-        status:"success",
-        message:"Record fetched successfully"
+        status: 'success',
+        message: 'Record fetched successfully',
       };
-    }
-    catch(error){
+    } catch (error) {
       return _500_error;
     }
   }
   @Get('info/:id')
   async findOne(@Param('id') id: string) {
-     try{
+    try {
       return {
         statusCode: 200,
         data: await this.customerService.findOne(id),
-        status:"success",
-        "message":"User fetched successfully"
+        status: 'success',
+        message: 'User fetched successfully',
       };
-     }
-     catch(error){
-        return _500_error;
-     }
-
+    } catch (error) {
+      return _500_error;
+    }
   }
 
   @Post('update')
   async update(
     @Body() updateCustomerDto: UpdateCustomerDto,
-    @Req() request:any
+    @Req() request: any,
   ) {
-    try{
+    try {
       return {
         statusCode: 200,
-        data: await this.customerService.update(updateCustomerDto,request.user.id),
-        status:"success",
-        message:"Customer updated successfully"
+        data: await this.customerService.update(
+          updateCustomerDto,
+          request.user.id,
+        ),
+        status: 'success',
+        message: 'Customer updated successfully',
       };
+    } catch (err) {
+      return _500_error;
     }
-    catch(err){
-      return _500_error
-    }
-
   }
 
   @Delete('info/:id')
   async remove(@Param('id') id: string) {
-    try{
-
-    }
-    catch(error){
-
-    }
+    try {
+    } catch (error) {}
     return {
       statusCode: HttpStatus.OK,
       data: await this.customerService.remove(id),
@@ -160,44 +155,40 @@ export class CustomerController {
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
   ) {
-    try{
-       if(!phone && !email){
-           return {
-             "statusCode":400,
-             status:"success",
-             message:"Please provide either phone number or email",
-             data:null
-           }
-       }
-      let output=await this.customerService.sendOtp(phone, email)
-      if(output){
+    try {
+      if (!phone && !email) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          message: 'Please provide either phone number or email',
+          data: null,
+        };
+      }
+      let output = await this.customerService.sendOtp(phone, email);
+      if (output) {
         return {
           statusCode: 200,
-          data:{otp:output} ,
-          status:"success",
-          message:"Otp sent successfully"
-        }
-      }
-      else{
+          data: { otp: output },
+          status: 'success',
+          message: 'Otp sent successfully',
+        };
+      } else {
         return {
           statusCode: 200,
-          data:null ,
-          status:"success",
-          message:"Customer does not exist"
-        }
+          data: null,
+          status: 'success',
+          message: 'Customer does not exist',
+        };
       }
-
-    }
-    catch(error){
+    } catch (error) {
       console.log(error);
       return {
-         statusCode:500,
-         status:"faliure",
-         data:null,
-         message:"Something went wrong"
-      }
+        statusCode: 500,
+        status: 'faliure',
+        data: null,
+        message: 'Something went wrong',
+      };
     }
-;
   }
   @Public()
   @Post('/verify-otp')
@@ -205,145 +196,146 @@ export class CustomerController {
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
-    @Req()   request:Request
+    @Req() request: Request,
   ) {
-    try{
-      let data=await this.customerService.verifyOtp(request,phone, email, otp);
-      let obj= {
-        "statusCode": 400,
-        "data":null ,
-        "status":"success",
-        "message":""
+    try {
+      let data = await this.customerService.verifyOtp(
+        request,
+        phone,
+        email,
+        otp,
+      );
+      let obj = {
+        statusCode: 400,
+        data: null,
+        status: 'success',
+        message: '',
       };
-      if(data=="NOT_EXIST"){
-        obj.message="Customer does not exists";
+      if (data == 'NOT_EXIST') {
+        obj.message = 'Customer does not exists';
         return obj;
       }
-      if(data=="INVALID_OTP"){
-         obj.message="Otp is invalid"
-         return obj;
+      if (data == 'INVALID_OTP') {
+        obj.message = 'Otp is invalid';
+        return obj;
       }
-      if(data=="OTP_EXPIRED"){
-         obj.message="Otp has expired";
-         return obj;
-        }
-      if(data=="LIMIT_REACHED"){
-         obj.message="Maximum otp attempts reached. Please resend OTP"
-         return obj;
-        }
-      if(data=="OTP_VERIFIED"){
-        obj.statusCode=200
-         obj.message='Otp verified.'
-         return obj;
-        }
-      if(data=="faliure"){
-         obj.message="Something went wrong"
+      if (data == 'OTP_EXPIRED') {
+        obj.message = 'Otp has expired';
+        return obj;
       }
-      else{
-        obj.data=data;
-        obj.statusCode=200;
-        obj.message="Logged in successfully"
+      if (data == 'LIMIT_REACHED') {
+        obj.message = 'Maximum otp attempts reached. Please resend OTP';
+        return obj;
+      }
+      if (data == 'OTP_VERIFIED') {
+        obj.statusCode = 200;
+        obj.message = 'Otp verified.';
+        return obj;
+      }
+      if (data == 'faliure') {
+        obj.message = 'Something went wrong';
+      } else {
+        obj.data = data;
+        obj.statusCode = 200;
+        obj.message = 'Logged in successfully';
         return obj;
       }
       return obj;
-    }
-    catch(error){
-     return {
-         "statusCode":500,
-         data:null,
-         status:"faliure",
-         message:"Something went wrong"
-     }
-    }
-
-  }
- @Public()
- @Post('/forget-password')
- async forgetPassword(@Body() body:{email:string}){
-  try{
-    let output ={
-      statusCode:200,
-      data:null,
-      status:"success",
-      message:""
-  }
-    if(!body.email){
-       output.statusCode=400;
-       output.message="Email is required";
-       output.status="success"
-       return output;
-    }
-    let data=await this.customerService.forgetPassword(body);
-    if(data){
-      output.data=data;
-      output.message="Otp send successfully";
-     }
-     else{
-      output.statusCode=400;
-      output.message="User does not exist"
-     }
-     return output;
-  }
-  catch(error){
-    return {
-       statusCode:500,
-       status:"faliure",
-       data:null,
-       messsage:"Something went wrong"
+    } catch (error) {
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'faliure',
+        message: 'Something went wrong',
+      };
     }
   }
- }
+  @Public()
+  @Post('/forget-password')
+  async forgetPassword(@Body() body: { email: string }) {
+    try {
+      let output = {
+        statusCode: 200,
+        data: null,
+        status: 'success',
+        message: '',
+      };
+      if (!body.email) {
+        output.statusCode = 400;
+        output.message = 'Email is required';
+        output.status = 'success';
+        return output;
+      }
+      let data = await this.customerService.forgetPassword(body);
+      if (data) {
+        output.data = data;
+        output.message = 'Otp send successfully';
+      } else {
+        output.statusCode = 400;
+        output.message = 'User does not exist';
+      }
+      return output;
+    } catch (error) {
+      return {
+        statusCode: 500,
+        status: 'faliure',
+        data: null,
+        messsage: 'Something went wrong',
+      };
+    }
+  }
   @Post('/change-password')
   async changePassword(
     @Body('oldPassword') oldPassword: string,
     @Body('newPassword') newPassword: string,
     @Body('email') email: string = null,
   ) {
-    try{
-      if(!oldPassword || !newPassword){
-          return {
-            statusCode:200,
-            status:"faliure",
-            data:null,
-            message:"Old password or new password missing"
-          }
-      }
-      if(oldPassword!=newPassword){
+    try {
+      if (!oldPassword || !newPassword) {
         return {
-          statusCode:200,
-          status:"faliure",
-          data:null,
-          message:"Old password and new password does not matched"
-        }
+          statusCode: 200,
+          status: 'faliure',
+          data: null,
+          message: 'Old password or new password missing',
+        };
       }
-      let output=await this.customerService.changePassword(oldPassword,newPassword,email);
-      if(output=='OLD_PASSWORD'){
+      if (oldPassword != newPassword) {
         return {
-          "statusCode":200,
-          data:null,
-          status:"faliure",
-          message:"You can not reset old password"
-        } 
+          statusCode: 200,
+          status: 'faliure',
+          data: null,
+          message: 'Old password and new password does not matched',
+        };
       }
-      if(output=="PASSWORD_UPDATED"){
-           return {
-            statusCode:200,
-            data:null,
-            status:"success",
-            message:"Password updated successfully"
-           }
+      let output = await this.customerService.changePassword(
+        oldPassword,
+        newPassword,
+        email,
+      );
+      if (output == 'OLD_PASSWORD') {
+        return {
+          statusCode: 200,
+          data: null,
+          status: 'faliure',
+          message: 'You can not reset old password',
+        };
       }
+      if (output == 'PASSWORD_UPDATED') {
+        return {
+          statusCode: 200,
+          data: null,
+          status: 'success',
+          message: 'Password updated successfully',
+        };
+      }
+    } catch (error) {
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'faliure',
+        message: 'Something went wrong',
+      };
     }
-    catch(error){
-        return {
-            statusCode:500,
-            data:null,
-            status:"faliure",
-            message:"Something went wrong"
-        }
-
-  }
-
   }
   @Public()
   @Post('/update-password')
@@ -352,221 +344,227 @@ export class CustomerController {
     @Body('confirmPassword') confirmPassword: string,
     @Body('email') email: string = null,
   ) {
-    try{
-      if(!confirmPassword || !newPassword){
-          return {
-            statusCode:400,
-            status:"faliure",
-            data:null,
-            message:"Password and confirm password required"
-          }
-      } 
-      if(!email){
+    try {
+      if (!confirmPassword || !newPassword) {
         return {
-          statusCode:400,
-          status:"faliure",
-          data:null,
-          message:"Email is required"
-        }
+          statusCode: 400,
+          status: 'faliure',
+          data: null,
+          message: 'Password and confirm password required',
+        };
       }
-      if(confirmPassword!=newPassword){
+      if (!email) {
         return {
-          statusCode:400,
-          status:"faliure",
-          data:null,
-          message:"Password and confirm password should be same"
-        }
+          statusCode: 400,
+          status: 'faliure',
+          data: null,
+          message: 'Email is required',
+        };
       }
-      let output=await this.customerService.updatePassword(newPassword,confirmPassword,email);
-     
-      if(output=='NOT_EXIST'){
+      if (confirmPassword != newPassword) {
         return {
-          "statusCode":400,
-          data:null,
-          status:"faliure",
-          message:"Customer does not exist with given email"
-        } 
+          statusCode: 400,
+          status: 'faliure',
+          data: null,
+          message: 'Password and confirm password should be same',
+        };
       }
-      if(output=='OLD_PASSWORD'){
-        return {
-          "statusCode":400,
-          data:null,
-          status:"faliure",
-          message:"You cannot set old password"
-        }
-      }
-      if(output=="PASSWORD_UPDATED"){
-           return {
-            statusCode:200,
-            data:null,
-            status:"success",
-            message:"Password updated successfully"
-           }
-      }
-    }
-    catch(error){
-        return {
-            statusCode:500,
-            data:error,
-            status:"faliure",
-            message:"Something went wrong"
-        }
+      let output = await this.customerService.updatePassword(
+        newPassword,
+        confirmPassword,
+        email,
+      );
 
+      if (output == 'NOT_EXIST') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'faliure',
+          message: 'Customer does not exist with given email',
+        };
+      }
+      if (output == 'OLD_PASSWORD') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'faliure',
+          message: 'You cannot set old password',
+        };
+      }
+      if (output == 'PASSWORD_UPDATED') {
+        return {
+          statusCode: 200,
+          data: null,
+          status: 'success',
+          message: 'Password updated successfully',
+        };
+      }
+    } catch (error) {
+      return {
+        statusCode: 500,
+        data: error,
+        status: 'faliure',
+        message: 'Something went wrong',
+      };
+    }
   }
-}
   @Post('address')
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
-  async addAddress(@Body() customerAddressDto:CustomerAddressDto , @Req() request:any){
-    try{
-         
-       let data=await this.customerService.addAddress(customerAddressDto,request.user.id)
-         return data;
-      }
-    catch(error){
-       return _500_error;
+  async addAddress(
+    @Body() customerAddressDto: CustomerAddressDto,
+    @Req() request: any,
+  ) {
+    try {
+      let data = await this.customerService.addAddress(
+        customerAddressDto,
+        request.user.id,
+      );
+      return data;
+    } catch (error) {
+      return _500_error;
     }
   }
   @Post('getDistence')
-  async getDistence( @Body() body: { lat1: number; long1: number; lat2: number; long2: number }){
-
-    if(!body.lat1 || !body.long1 || !body.lat2 || !body.long2){
+  async getDistence(
+    @Body() body: { lat1: number; long1: number; lat2: number; long2: number },
+  ) {
+    if (!body.lat1 || !body.long1 || !body.lat2 || !body.long2) {
       return {
-        statusCode:HttpStatus.BAD_REQUEST,
-        "status":"faliure",
-        message:"Customer/Rider lat/long missing",
-        "data":[]
-      }
-    }
-      let data=await this.customerService.getDistenceFromRider(body);
-    return {
-       "statusCode":HttpStatus.OK,
-       data:data
-    }
-  }
-@Roles(Role.CUSTOMER)
-@UseGuards(RolesGuard)  
-@Post('update-profile')
-@UseInterceptors(
-  FileInterceptor('profile_pic', {
-    storage: diskStorage({
-      destination: (req:any, file, callback) => {
-        const uploadPath = './public/uploads/customer/'+req.user.id+'/profile';
-        if (!existsSync(uploadPath)) {
-          mkdirSync(uploadPath, { recursive: true });
-        }
-         
-        callback(null, uploadPath);
-      },
-      filename: (req, file, callback) => {
-        const uniqueSuffix =
-          Date.now() + '-' + Math.round(Math.random() * 1e9);
-        const ext = extname(file.originalname);
-        const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-        callback(null, filename);
-      },
-    }),
-    fileFilter: (req, file, callback) => {
-      if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-        return callback(
-          new BadRequestException('Only image files are allowed!'),
-          false,
-        );
-      }
-      callback(null, true);
-    },
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
-  }),
-)
-async updateProfile(@UploadedFile() file: Express.Multer.File,@Body() customerProfileDto:CustomerProfileDto,@Req() request:any){
-  try{
-   
-    customerProfileDto.profile_pic= file?file.path:null;
-    let data=await this.customerService.updateProfile(customerProfileDto,request.user.id)
-    let obj= {
-      statusCode:400,
-      message:"",
-      "status":"success",
-      data:null
-     }
-    if(data=="EMAIL_EXIST"){
-       obj.message="Email already exist"
-       return obj
-      } 
-    if(data=="PHONE_EXIST"){
-
-       obj.message="Phone already exist"
-      return obj
-      }
-     obj.message="Profile updated succesfully";
-     obj.data=data;
-     obj.statusCode=200
-     return obj
-  }
-  catch(error){
-    console.log(error)
-    return _500_error
-  }
-
-}
-
-@Roles(Role.CUSTOMER)
-@UseGuards(RolesGuard)  
-@Post('update-profile-image')
-@UseInterceptors(
-  FileInterceptor('profile_pic', {
-    storage: diskStorage({
-      destination: (req:any, file, callback) => {
-        const uploadPath = './uploads/customers/'+req.user.id + 'profile/';
-        if (!existsSync(uploadPath)) {
-          mkdirSync(uploadPath, { recursive: true });
-        }
-         
-        callback(null, uploadPath);
-      },
-      filename: (req, file, callback) => {
-        const uniqueSuffix =
-          Date.now() + '-' + Math.round(Math.random() * 1e9);
-        const ext = extname(file.originalname);
-        const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-        callback(null, filename);
-      },
-    }),
-    fileFilter: (req, file, callback) => {
-      if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-        return callback(
-          new BadRequestException('Only image files are allowed!'),
-          false,
-        );
-      }
-      callback(null, true);
-    },
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
-  }),
-)
-async updateProfileImage(@UploadedFile() file: Express.Multer.File){
-  try{
-    if (!file) {
-      return {
-        statusCode:400,
-        status:"success",
-        data:null,
-        message:"File not found"
-      }
-    }
-    return {
-      statusCode:200,
-      data:{file: file.filename},
-      message: 'File uploaded successfully!',
-      status:"success"
+        statusCode: HttpStatus.BAD_REQUEST,
+        status: 'faliure',
+        message: 'Customer/Rider lat/long missing',
+        data: [],
       };
+    }
+    let data = await this.customerService.getDistenceFromRider(body);
+    return {
+      statusCode: HttpStatus.OK,
+      data: data,
+    };
   }
-  catch(error){
-   return _500_error;
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
+  @Post('update-profile')
+  @UseInterceptors(
+    FileInterceptor('profile_pic', {
+      storage: diskStorage({
+        destination: (req: any, file, callback) => {
+          const uploadPath =
+            './public/uploads/customer/' + req.user.id + '/profile';
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
+
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
+  )
+  async updateProfile(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() customerProfileDto: CustomerProfileDto,
+    @Req() request: any,
+  ) {
+    try {
+      customerProfileDto.profile_pic = file ? file.path : null;
+      let data = await this.customerService.updateProfile(
+        customerProfileDto,
+        request.user.id,
+      );
+      let obj = {
+        statusCode: 400,
+        message: '',
+        status: 'success',
+        data: null,
+      };
+      if (data == 'EMAIL_EXIST') {
+        obj.message = 'Email already exist';
+        return obj;
+      }
+      if (data == 'PHONE_EXIST') {
+        obj.message = 'Phone already exist';
+        return obj;
+      }
+      obj.message = 'Profile updated succesfully';
+      obj.data = data;
+      obj.statusCode = 200;
+      return obj;
+    } catch (error) {
+      console.log(error);
+      return _500_error;
+    }
   }
 
-}
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
+  @Post('update-profile-image')
+  @UseInterceptors(
+    FileInterceptor('profile_pic', {
+      storage: diskStorage({
+        destination: (req: any, file, callback) => {
+          const uploadPath = './uploads/customers/' + req.user.id + 'profile/';
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
 
-
-  
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+    }),
+  )
+  async updateProfileImage(@UploadedFile() file: Express.Multer.File) {
+    try {
+      if (!file) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'File not found',
+        };
+      }
+      return {
+        statusCode: 200,
+        data: { file: file.filename },
+        message: 'File uploaded successfully!',
+        status: 'success',
+      };
+    } catch (error) {
+      return _500_error;
+    }
+  }
 }

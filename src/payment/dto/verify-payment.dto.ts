@@ -7,5 +7,9 @@ export class VerifyPaymentDto {
 
   @IsNotEmpty()
   @IsString()
-  razorpayPayment_id: string;
+  razorpay_payment_id: string;
+
+  @IsNotEmpty()
+  @IsString()
+  razorpay_signature: string;
 }
