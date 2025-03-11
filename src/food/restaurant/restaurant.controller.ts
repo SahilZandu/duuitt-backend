@@ -289,7 +289,7 @@ export class RestaurantController {
         message: 'Restaurant updated successfully',
       };
     } catch (err) {
-      console.error('Error in addRestaurantTimings:', err);
+     
       return {
         statusCode: 500,
         status: 'failure',

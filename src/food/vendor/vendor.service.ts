@@ -205,9 +205,7 @@ export class VendorService {
   async findOne(vendor_id) {
     return await vendorWithRestaurant(this.vendorModel, vendor_id);
   }
-  update(id: number, updateVendorDto: UpdateVendorDto) {
-    return `This action updates a #${id} vendor`;
-  }
+
   async remove(vendor_id) {
     return await this.vendorModel
       .deleteOne({ _id: new mongoose.Types.ObjectId(vendor_id) })
@@ -320,6 +318,18 @@ export class VendorService {
       },
       {
         is_active: body.status,
+      },
+      { new: true },
+    );
+  }
+
+  async update(body) {
+    return await this.vendorModel.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(body.vendor_id),
+      },
+      {
+        $set:{...body}
       },
       { new: true },
     );
