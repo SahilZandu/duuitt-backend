@@ -76,7 +76,11 @@ export class FoodOrderService {
       matchCondition =[{"status":'waiting_for_confirmation'}];
      }
      else if(order_type=='accept_order'){
-      matchCondition =[{"status":'waiting_for_confirmation'}];
+      matchCondition =[{"status":'cooking'},
+      {"status":'packing_processing'},
+      {"status":'ready_to_pickup'},
+      {"status":'picked'}
+      ];
      }
      else{
       matchCondition =[{"status":'waiting_for_confirmation'}];
