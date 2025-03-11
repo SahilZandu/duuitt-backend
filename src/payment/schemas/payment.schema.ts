@@ -5,19 +5,16 @@ export type PaymentDocument = Payment & Document;
 
 @Schema({ timestamps: true })
 export class Payment {
-  @Prop({ required: true })
-  user_id: string;
-
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   order_id: string;
 
-  @Prop({ required: true })
-  razorpayPayment_id: string;
+  @Prop({ type: String, required: true })
+  razorpay_payment_id: string;
 
-  @Prop({ required: true })
+  @Prop({ type: Number, required: true })
   amount: number;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   currency: string;
 
   @Prop({

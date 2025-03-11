@@ -22,20 +22,18 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(req: any, payload: any) {
-  
-
     try {
-        console.log("jwt strategy    paylod---",payload);
-      return { 
-        id: payload.sub ,
-        user_type:payload.user_type,
+      console.log('jwt strategy    paylod---', payload);
+      return {
+        id: payload.sub,
+        user_type: payload.user_type,
         email: payload.email,
         phone: payload.phone,
         sub: payload.sub.toString(),
-        };
+      };
     } catch (error) {
       console.log(error);
-     // console.error('Error validating token:', error);
+      // console.error('Error validating token:', error);
       throw new BadRequestException('Error validating token');
     }
   }
