@@ -38,11 +38,10 @@ export class FoodOrderController {
       return _500_error;
     }
   }
-
   @Post('/fetch_restaurant_orders')
   async findAll(@Body() body: any) {
     try {
-      const data = await this.foodOrderService.findAll(body.restaurant_id);
+      const data = await this.foodOrderService.findAll(body.restaurant_id,body.order_type);
       return {
         statusCode: 200,
         data,
@@ -189,6 +188,30 @@ export class FoodOrderController {
     } catch (error) {
       console.log(error);
       return _500_error;
+    }
+  }
+
+  @Post('decline-order')
+  async declineOrder(@Body() body:any){
+    try{
+      if(body.status!='declined' || !body.order_declined_by || !body.food_order_id){
+        return {
+          statusCode:400,
+          data:null,
+          status:"success",
+          message:"Food order id and Status and Order declined by is required"
+         }     
+       }
+      let data=await this.foodOrderService.declineStatus(body);
+       return {
+        statusCode:200,
+        data:data,
+        status:"success",
+        message:"Order declined successfully"
+       }
+    }
+    catch(err){
+      return _500_error
     }
   }
 }

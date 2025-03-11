@@ -54,7 +54,7 @@ export class FoodOrderService {
       throw new Error();
     }
   }
-  async findAll(restaurant_id) {
+  async findAll(restaurant_id,order_type) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
 
@@ -66,26 +66,28 @@ export class FoodOrderService {
     tomorrow.setDate(tomorrow.getDate() + 1); // Start of tomorrow
 
     // Build match condition
-    const matchCondition: any = {
-      // createdAt: {
-      //   $gte: today,
-      //   $lt: tomorrow,
-      // },
-    };
+    let matchCondition: any = [{ "status":""}];
 
     // Add restaurant filter if provided
     if (restaurant_id) {
       matchCondition.restaurant_id = getObjectId(restaurant_id);
     }
-
-    matchCondition.status = 'waiting_for_confirmation';
-
-    console.log('matchCondition', matchCondition);
+     if(order_type=='new_order'){
+      matchCondition =[{"status":'waiting_for_confirmation'}];
+     }
+     else if(order_type=='accept_order'){
+      matchCondition =[{"status":'waiting_for_confirmation'}];
+     }
+     else{
+      matchCondition =[{"status":'waiting_for_confirmation'}];
+     }
 
     // Fetch today's orders with related data
     const orders = await this.foodOrderModel.aggregate([
       {
-        $match: matchCondition,
+        $match: {
+          $or: matchCondition
+        }
       },
       {
         $lookup: {
@@ -734,5 +736,18 @@ export class FoodOrderService {
     //     console.log(message)
     await this.firebaseCustomer.messaging().send(message);
     return data ? data[0] : u;
+  }
+  async declineStatus(body){
+  
+    return await this.foodOrderModel.findOneAndUpdate({
+      "_id":getObjectId(body.food_order_id)
+    },{
+      $set:{
+        ...body
+      }
+    },{
+      new:true
+    })
+  
   }
 }
