@@ -85,8 +85,8 @@ export class CreateFoodOrderDto {
   @IsOptional()
   customer_id: any;
 
-  @IsIn(['waiting_for_confirmation', 'cooking', 'packing_processing', 'ready_to_pickup', 'declined', 'completed'], {
-    message: 'Order status must be one of the following: waiting_for_confirmation, cooking, packing_processing, ready_to_pickup, declined, completed',
+  @IsIn(['waiting_for_confirmation', 'cooking', 'packing_processing', 'ready_to_pickup', 'picked','declined', 'completed'], {
+    message: 'Order status must be one of the following: waiting_for_confirmation, cooking, packing_processing, ready_to_pickup,picked, declined, completed',
   })
   status: string;
 
