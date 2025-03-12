@@ -306,7 +306,7 @@ export class RestaurantService {
     await restaurant.save();
     const data = await this.vendorModel.aggregate([
       {
-        $match: { _id: getObjectId(vendor_id) }, // Match by order _id
+        $match: { "_id": getObjectId(vendor_id) }, // Match by order _id
       },
       {
         $lookup: {
@@ -324,7 +324,7 @@ export class RestaurantService {
       },
     ]);
 
-    return data[0];
+    return data ? data[0]:{};
   }
   async updateRestaurantTimings(data, vendor_id) {
     const query = { _id: getObjectId(data.restaurant_id) };
