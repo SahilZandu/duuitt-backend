@@ -283,7 +283,7 @@ export class LocationGateway
     });
     await newData.save();
     const notificationPromises = riders.map(async (item) => {
-      if (item) {
+      if (item && item.fcm_token) {
         const newData = new this.testModel({
           feedback: 'if-item==' + item,
         });
