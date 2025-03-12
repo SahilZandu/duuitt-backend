@@ -293,7 +293,7 @@ export class RestaurantController {
       return {
         statusCode: 500,
         status: 'failure',
-        data: null,
+        data: err,
         message: 'Something went wrong',
       };
     }
