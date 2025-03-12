@@ -1,28 +1,34 @@
-import {IsNotEmpty,IsBoolean,IsOptional,IsEnum,ValidateNested,Validate} from 'class-validator';
-import{Transform,Type} from "class-transformer"
+import {
+  IsNotEmpty,
+  IsBoolean,
+  IsOptional,
+  IsEnum,
+  ValidateNested,
+  Validate,
+} from 'class-validator';
+import { Transform, Type } from 'class-transformer';
 import { GlobalValidation } from 'src/common/validations/validations';
 
-class BankDto{
- 
-    @IsNotEmpty()
-    bank_name:string
-    
-    @IsNotEmpty()
-    @Validate(GlobalValidation,['IsAccount'],{message:"Invalid account number format"})
-    account_number:string
+class BankDto {
+  @IsNotEmpty()
+  bank_name: string;
 
-    @IsNotEmpty()
-    @Validate(GlobalValidation,['IsIFSC'],{"message":"Invalid IFSC format"})
-    ifsc_code:string
-    
-    @IsOptional()
-    status:string
+  @IsNotEmpty()
+  @Validate(GlobalValidation, ['IsAccount'], {
+    message: 'Invalid account number format',
+  })
+  account_number: string;
 
+  @IsNotEmpty()
+  @Validate(GlobalValidation, ['IsIFSC'], { message: 'Invalid IFSC format' })
+  ifsc_code: string;
+
+  @IsOptional()
+  status: string;
 }
-export class BankDetailDto  {
-    @IsNotEmpty()
-    @ValidateNested()
-    @Type(()=>BankDto)
-    bank_detail:BankDto
-
+export class BankDetailDto {
+  @IsNotEmpty()
+  @ValidateNested()
+  @Type(() => BankDto)
+  bank_detail: BankDto;
 }

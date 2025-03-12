@@ -46,6 +46,8 @@ import { FoodOrderModule } from './food/food-order/food-order.module';
 import { CuisineModule } from './food/cuisine/cuisine.module';
 import { ReviewModule } from './reviews/review.module';
 import { OfferModule } from './offers/offer.module';
+import { PaymentModule } from './payment/payment.module';
+import { GiftcardModule } from './giftcard/giftcard.module';
 
 @Module({
   imports: [
@@ -112,6 +114,8 @@ import { OfferModule } from './offers/offer.module';
     FoodOrderModule,
     CuisineModule,
     ReviewModule,
+    PaymentModule,
+    GiftcardModule,
   ],
   providers: [
     {

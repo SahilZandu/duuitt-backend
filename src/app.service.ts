@@ -4,9 +4,7 @@ import { Injectable } from '@nestjs/common';
 // import { UserEntity } from './entities/CustomerEntity';
 @Injectable()
 export class AppService {
-  constructor() // @InjectRepository(UserEntity)
-  // private bookRepository: Repository<UserEntity>,
-  {}
+  constructor() {} // private bookRepository: Repository<UserEntity>, // @InjectRepository(UserEntity)
 
   getHello(): string {
     //  this.bookRepository.find().then((res)=>{

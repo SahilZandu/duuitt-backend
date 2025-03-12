@@ -91,6 +91,12 @@ export class CreateFoodOrderDto {
   status: string;
 
   @IsOptional()
+  @IsIn(['vendor','customer'], {
+    message: 'Order can be cancelled by vendor or customer',
+  })
+  order_declined_by:string
+
+  @IsOptional()
   @IsNumber()
   item_sub_total_amount: number;
 

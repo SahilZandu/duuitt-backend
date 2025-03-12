@@ -14,124 +14,126 @@ import {
   UseInterceptors,
   Request,
   UseGuards,
-
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
 import { Public } from 'src/common/decorators/public.decorator';
-import { FileInterceptor ,FileFieldsInterceptor} from '@nestjs/platform-express';
+import {
+  FileInterceptor,
+  FileFieldsInterceptor,
+} from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { existsSync, mkdirSync } from 'fs';
 import { _500_error } from 'src/common/utilities/500';
-import {Roles} from "../common/decorators/roles/roles.decorator"
-import {Role} from "../common/Enums/role.enum"
-import {RolesGuard} from "../common/guards/roles/roles.guard"
-import {RiderProfileDto} from "./dto/rider-profile.dto"
-import {BasicInfoDto} from "./dto/basic-info.dto" 
-import {VehicalInfo} from "./dto/vehical-info.dto"
+import { Roles } from '../common/decorators/roles/roles.decorator';
+import { Role } from '../common/Enums/role.enum';
+import { RolesGuard } from '../common/guards/roles/roles.guard';
+import { RiderProfileDto } from './dto/rider-profile.dto';
+import { BasicInfoDto } from './dto/basic-info.dto';
+import { VehicalInfo } from './dto/vehical-info.dto';
 import { plainToInstance } from 'class-transformer';
-import {VehicleLicenseDto} from "./dto/vehicle-license.dto"
-import {ProfilePicDto} from "./dto/profile-pic.dto"
-import {AadharDto} from "./dto/aadhar-info.dto"
-import{PanDto} from "./dto/pan-info.dto"
+import { VehicleLicenseDto } from './dto/vehicle-license.dto';
+import { ProfilePicDto } from './dto/profile-pic.dto';
+import { AadharDto } from './dto/aadhar-info.dto';
+import { PanDto } from './dto/pan-info.dto';
 import { RcDto } from './dto/rcc.dto';
-import {Pc} from "./dto/pcc.dto"
-import {VehicleInsuranceDto} from "./dto/vehicle-insurance.dto"
-import {CurrentLocation} from "./dto/current-location.dto"
+import { Pc } from './dto/pcc.dto';
+import { VehicleInsuranceDto } from './dto/vehicle-insurance.dto';
+import { CurrentLocation } from './dto/current-location.dto';
 import { BankDetailDto } from './dto/bank-detail.dto';
-
 
 import { validate } from 'class-validator';
 
-
-@Controller("riders")
+@Controller('riders')
 export class RidersController {
   constructor(private readonly ridersService: RidersService) {}
-/**********CREATE RIDER API**************/
-getDto(key){
-  switch(key){
-    case 'vehicle_info':
-     return VehicalInfo
-    case 'vehicle_license':
-     return VehicleLicenseDto
-    case 'profile_pic':
-    return ProfilePicDto
-    case 'aadhar':
-    return AadharDto
-    case 'pan':
-    return PanDto
-    case "rc":
-    return RcDto
-    case "pcc":
-    return Pc
-    case 'vehicle_insurance':
-    return VehicleInsuranceDto  
-    case 'bank_detail':
-    return BankDetailDto
-      return null
+  /**********CREATE RIDER API**************/
+  getDto(key) {
+    switch (key) {
+      case 'vehicle_info':
+        return VehicalInfo;
+      case 'vehicle_license':
+        return VehicleLicenseDto;
+      case 'profile_pic':
+        return ProfilePicDto;
+      case 'aadhar':
+        return AadharDto;
+      case 'pan':
+        return PanDto;
+      case 'rc':
+        return RcDto;
+      case 'pcc':
+        return Pc;
+      case 'vehicle_insurance':
+        return VehicleInsuranceDto;
+      case 'bank_detail':
+        return BankDetailDto;
+        return null;
+    }
   }
-}   
 
- formatValidationErrors(errors) {
-  
-    return errors.map(error => {
+  formatValidationErrors(errors) {
+    return errors.map((error) => {
       // Gather messages from constraints
       const messages = Object.values(error.constraints || {});
-      
+
       // Check for nested errors and recursively format them
-      const children = error.children.length > 0 ? this.formatValidationErrors(error.children) : [];
-      
+      const children =
+        error.children.length > 0
+          ? this.formatValidationErrors(error.children)
+          : [];
+
       return {
         property: error.property,
         messages,
         children, // Include any nested validation errors
       };
     });
-  
-}
-@Public()
+  }
+  @Public()
   @Post()
-   async create(@Body() createRiderDto: CreateRiderDto,@Req() request:Request) {
-    try{
-      let obj={
-        "statusCode":400,
-        data:null,
-        status:"faliure",
-        "message":""
+  async create(
+    @Body() createRiderDto: CreateRiderDto,
+    @Req() request: Request,
+  ) {
+    try {
+      let obj = {
+        statusCode: 400,
+        data: null,
+        status: 'faliure',
+        message: '',
+      };
+
+      if (createRiderDto.email && !createRiderDto.password) {
+        obj.message = 'Password is required';
+        return obj;
       }
-   
-      if(createRiderDto.email && !createRiderDto.password){
-         obj.message= "Password is required";
-         return obj;
-      }
-      if(!createRiderDto.email && !createRiderDto.phone){
-         return {
-           "statusCode":400,
-           "sttaus":"faliure",
-           data:null,
-           message:"Email/Phone is required"
-         }
+      if (!createRiderDto.email && !createRiderDto.phone) {
+        return {
+          statusCode: 400,
+          sttaus: 'faliure',
+          data: null,
+          message: 'Email/Phone is required',
+        };
       }
       return {
-        statusCode:200,
-        data: {"otp":await this.ridersService.create(createRiderDto,request)},
-        message:"Otp has been sent successfully",
-        status:"success"
+        statusCode: 200,
+        data: { otp: await this.ridersService.create(createRiderDto, request) },
+        message: 'Otp has been sent successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return {
+        statusCode: 200,
+        data: null,
+        status: 'faliure',
+        message: 'Something went wrong',
       };
     }
-    catch(error){
-      return {
-        "statusCode":200,
-        data:null,
-        status:"faliure",
-        "message":"Something went wrong"
-      }
-    }
-
   }
-/***********GET ALL RIDERS API***************************/
+  /***********GET ALL RIDERS API***************************/
   @Get()
   async findAll(
     @Query('limit') limit: number = 10,
@@ -155,40 +157,42 @@ getDto(key){
     return {
       statusCode: 200,
       data: await this.ridersService.getLoggedInRiderInfo(req.user.id),
-      status:"success",
-      message:"success" 
+      status: 'success',
+      message: 'success',
     };
   }
- 
+
   @Post('update-basic-info')
-  async UpdateBasicInfo(@Body() basicInfoDto:BasicInfoDto, @Req() request:any){
-    try{
-
-      let data=await this.ridersService.updateBasicInfo(basicInfoDto,request.user.id)
-      if(data=='ALREADY_EXIST'){
-          return {
-            "statusCode":400,
-            "status":"success",
-            data:null,
-            "message":"Email/Phone is already in use"
-
-          }
+  async UpdateBasicInfo(
+    @Body() basicInfoDto: BasicInfoDto,
+    @Req() request: any,
+  ) {
+    try {
+      let data = await this.ridersService.updateBasicInfo(
+        basicInfoDto,
+        request.user.id,
+      );
+      if (data == 'ALREADY_EXIST') {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Email/Phone is already in use',
+        };
       }
       return {
-         statusCode:200,
-         status:"success",
-         data:data,
-         message:"Rider profile updated successfully"
-      }
-    }
-    catch(error){
-      console.log("error",error);
-      return error
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Rider profile updated successfully',
+      };
+    } catch (error) {
+      console.log('error', error);
+      return error;
       return _500_error;
     }
-
   }
-  
+
   @Get('info/:id')
   async findOne(@Param('id') id: string) {
     return {
@@ -198,50 +202,45 @@ getDto(key){
   }
 
   @Post('update')
-  async update(
-    @Body() updateRiderDto: UpdateRiderDto,
-    @Req() request:any
-  ) {
+  async update(@Body() updateRiderDto: UpdateRiderDto, @Req() request: any) {
     return {
       statusCode: HttpStatus.OK,
-      data: await this.ridersService.update( updateRiderDto,request.user.id),
+      data: await this.ridersService.update(updateRiderDto, request.user.id),
     };
   }
   @Public()
   @Post('/forget-password')
-  async forgetPassword(@Body() body:{email:string}){
-   try{
-     let output ={
-       statusCode:200,
-       data:null,
-       status:"success",
-       message:""
-   }
-     if(!body.email){
-        output.statusCode=400;
-        output.message="Email is required";
-        output.status="success"
+  async forgetPassword(@Body() body: { email: string }) {
+    try {
+      let output = {
+        statusCode: 200,
+        data: null,
+        status: 'success',
+        message: '',
+      };
+      if (!body.email) {
+        output.statusCode = 400;
+        output.message = 'Email is required';
+        output.status = 'success';
         return output;
-     }
-     let data=await this.ridersService.forgetPassword(body);
-     if(data){
-       output.data=data;
-       output.message="Otp send successfully";
       }
-      else{
-       output.statusCode=400;
-       output.message="User does not exist"
+      let data = await this.ridersService.forgetPassword(body);
+      if (data) {
+        output.data = data;
+        output.message = 'Otp send successfully';
+      } else {
+        output.statusCode = 400;
+        output.message = 'User does not exist';
       }
       return output;
-   }
-   catch(error){
-     return {
-        statusCode:500,
-        status:"faliure",
-        data:null,
-        messsage:"Something went wrong"
-     }
-   }
+    } catch (error) {
+      return {
+        statusCode: 500,
+        status: 'faliure',
+        data: null,
+        messsage: 'Something went wrong',
+      };
+    }
   }
   @Public()
   @Post('/send-otp')
@@ -249,44 +248,40 @@ getDto(key){
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
   ) {
-    try{
-       if(!phone && !email){
-           return {
-             "statusCode":400,
-             status:"success",
-             message:"Please provide either phone number or email",
-             data:null
-           }
-       }
-      let output=await this.ridersService.sendOtp(phone, email)
-      if(output){
+    try {
+      if (!phone && !email) {
+        return {
+          statusCode: 400,
+          status: 'success',
+          message: 'Please provide either phone number or email',
+          data: null,
+        };
+      }
+      let output = await this.ridersService.sendOtp(phone, email);
+      if (output) {
         return {
           statusCode: 200,
-          data:{otp:output} ,
-          status:"success",
-          message:"Otp sent successfully"
-        }
-      }
-      else{
+          data: { otp: output },
+          status: 'success',
+          message: 'Otp sent successfully',
+        };
+      } else {
         return {
           statusCode: 200,
-          data:null ,
-          status:"success",
-          message:"Customer does not exist"
-        }
+          data: null,
+          status: 'success',
+          message: 'Customer does not exist',
+        };
       }
-
-    }
-    catch(error){
+    } catch (error) {
       console.log(error);
       return {
-         statusCode:500,
-         status:"faliure",
-         data:null,
-         message:"Something went wrong"
-      }
+        statusCode: 500,
+        status: 'faliure',
+        data: null,
+        message: 'Something went wrong',
+      };
     }
-;
   }
   @Public()
   @Post('/verify-otp')
@@ -294,99 +289,95 @@ getDto(key){
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
-    @Req()   request:Request
+    @Req() request: Request,
   ) {
-    try{
-      let obj= {
-        "statusCode": 400,
-        "data":null ,
-        "status":"success",
-        "message":""
+    try {
+      let obj = {
+        statusCode: 400,
+        data: null,
+        status: 'success',
+        message: '',
       };
-      if(!otp){
-         obj.message="Otp is required"
-         return obj;
-        }
-      let data=await this.ridersService.verifyOtp(request,phone, email, otp);
+      if (!otp) {
+        obj.message = 'Otp is required';
+        return obj;
+      }
+      let data = await this.ridersService.verifyOtp(request, phone, email, otp);
 
-      if(data=="NOT_EXIST"){
-        obj.message="Rider does not exists";
+      if (data == 'NOT_EXIST') {
+        obj.message = 'Rider does not exists';
         return obj;
       }
-      if(data=="INVALID_OTP"){
-         obj.message="Otp is invalid"
-         return obj
-      }
-      if(data=="OTP_EXPIRED"){
-         obj.message="Otp has expired";
-         return obj
-        }
-      if(data=="LIMIT_REACHED"){
-         obj.message="Maximum otp attempts reached. Please resend OTP"
-         return obj
-        }
-      if(data=="OTP_VERIFIED"){
-        obj.statusCode=200
-         obj.message='Otp verified.'
-         return obj
-        }
-      if(data=="faliure"){
-         obj.message="Something went wrong"
-         return obj
-        }
-      else{
-        obj.data=data;
-        obj.statusCode=200;
-        obj.message="Logged in successfully"
+      if (data == 'INVALID_OTP') {
+        obj.message = 'Otp is invalid';
         return obj;
       }
-      return obj
-    }
-    catch(error){
+      if (data == 'OTP_EXPIRED') {
+        obj.message = 'Otp has expired';
+        return obj;
+      }
+      if (data == 'LIMIT_REACHED') {
+        obj.message = 'Maximum otp attempts reached. Please resend OTP';
+        return obj;
+      }
+      if (data == 'OTP_VERIFIED') {
+        obj.statusCode = 200;
+        obj.message = 'Otp verified.';
+        return obj;
+      }
+      if (data == 'faliure') {
+        obj.message = 'Something went wrong';
+        return obj;
+      } else {
+        obj.data = data;
+        obj.statusCode = 200;
+        obj.message = 'Logged in successfully';
+        return obj;
+      }
+      return obj;
+    } catch (error) {
       console.log(error);
-     return {
-         "statusCode":500,
-         data:null,
-         status:"faliure",
-         message:"Something went wrong"
-     }
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'faliure',
+        message: 'Something went wrong',
+      };
     }
-
   }
   @Roles(Role.RIDER)
-  @UseGuards(RolesGuard) 
+  @UseGuards(RolesGuard)
   @Post('update-rider')
   @UseInterceptors(
-    FileFieldsInterceptor([ { name: 'front'},{ name: 'back'}], {
+    FileFieldsInterceptor([{ name: 'front' }, { name: 'back' }], {
       storage: diskStorage({
-        destination: (request:any, file, callback) => {
+        destination: (request: any, file, callback) => {
           const { key, ...data } = request.body;
           let uploadPath = '';
-          switch(key){
-           case 'vehicle_license':
-            uploadPath = `./public/uploads/rider/${request.user.id}/documents/license/`
-            break;
-           case 'profile_pic':
-            uploadPath = `./public/uploads/rider/${request.user.id}/profile/`
-           break;
+          switch (key) {
+            case 'vehicle_license':
+              uploadPath = `./public/uploads/rider/${request.user.id}/documents/license/`;
+              break;
+            case 'profile_pic':
+              uploadPath = `./public/uploads/rider/${request.user.id}/profile/`;
+              break;
             case 'aadhaar':
-            uploadPath = `./public/uploads/rider/${request.user.id}/documents/aadhar/` 
-            break;
-           case 'pan':
-            uploadPath = `./public/uploads/rider/${request.user.id}/documents/pan/`
-            break;
+              uploadPath = `./public/uploads/rider/${request.user.id}/documents/aadhar/`;
+              break;
+            case 'pan':
+              uploadPath = `./public/uploads/rider/${request.user.id}/documents/pan/`;
+              break;
             case 'rc':
-              uploadPath = `./public/uploads/rider/${request.user.id}/documents/rc/`
-            break;
-              case 'vehicle_insurance':
-              uploadPath = `./public/uploads/rider/${request.user.id}/documents/insurance/`
-             break
-              case 'pcc':
-              uploadPath = `./public/uploads/rider/${request.user.id}/documents/pcc/`
-             break
-             default:
+              uploadPath = `./public/uploads/rider/${request.user.id}/documents/rc/`;
+              break;
+            case 'vehicle_insurance':
+              uploadPath = `./public/uploads/rider/${request.user.id}/documents/insurance/`;
+              break;
+            case 'pcc':
+              uploadPath = `./public/uploads/rider/${request.user.id}/documents/pcc/`;
+              break;
+            default:
               uploadPath = `./public/uploads/rider/documents/${request.user.id}/`;
-
           }
           if (!existsSync(uploadPath)) {
             mkdirSync(uploadPath, { recursive: true });
@@ -394,109 +385,128 @@ getDto(key){
           callback(null, uploadPath);
         },
         filename: (req, file, callback) => {
-          const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
           const filename = `${file.fieldname}-${uniqueSuffix}${extname(file.originalname)}`;
           callback(null, filename);
         },
       }),
       fileFilter: (req, file, callback) => {
         const { key, ...data } = req.body;
-         
-         if(!file){
-          return callback(new BadRequestException('Image is required'), false);
-         }
-         if(key=='vehicle_insurance'||key=='profile_pic'||key=='pcc'){
 
-         }
+        if (!file) {
+          return callback(new BadRequestException('Image is required'), false);
+        }
+        if (
+          key == 'vehicle_insurance' ||
+          key == 'profile_pic' ||
+          key == 'pcc'
+        ) {
+        }
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-          return callback(new BadRequestException('Only image files are allowed!'), false);
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
         }
         callback(null, true);
       },
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-
-  async updateRider(@UploadedFiles() files,
-         @Body() body: any,@Req() request:any){
-    try{
-       const { key, ...data } = body;
-      if(key=='vehicle_insurance'||key=='profile_pic'||key=='pcc'){
-         if(!files.front){
+  async updateRider(
+    @UploadedFiles() files,
+    @Body() body: any,
+    @Req() request: any,
+  ) {
+    try {
+      const { key, ...data } = body;
+      if (key == 'vehicle_insurance' || key == 'profile_pic' || key == 'pcc') {
+        if (!files.front) {
           return {
             statusCode: 400,
-            status: "failure",
+            status: 'failure',
             data: null,
-            message: "Image  is required",
-          }; 
-         }
-         key=='profile_pic'?data.profile_pic=files.front[0].path: data.front=files.front[0].path
-
+            message: 'Image  is required',
+          };
+        }
+        key == 'profile_pic'
+          ? (data.profile_pic = files.front[0].path)
+          : (data.front = files.front[0].path);
       }
-      if(key=='rc'|| key=='pan'||key=='aadhar'||key=='vehicle_license'){
+      if (
+        key == 'rc' ||
+        key == 'pan' ||
+        key == 'aadhar' ||
+        key == 'vehicle_license'
+      ) {
         const { front, back } = files;
-          
-        if (!front ) {
+
+        if (!front) {
           return {
             statusCode: 400,
-            status: "failure",
+            status: 'failure',
             data: null,
-            message: "Front image  is required",
+            message: 'Front image  is required',
           };
         }
-        if (!back ) {
+        if (!back) {
           return {
             statusCode: 400,
-            status: "failure",
+            status: 'failure',
             data: null,
-            message: "Back image  is required",
+            message: 'Back image  is required',
           };
         }
-        if(front && back ){
-           
-           data.front=front[0].path
-           data.back=back[0].path
+        if (front && back) {
+          data.front = front[0].path;
+          data.back = back[0].path;
         }
       }
-    
 
-     let dto:any=this.getDto(key);
+      let dto: any = this.getDto(key);
 
-      if(!dto){
-       let err=_500_error;
-       err.statusCode=400;
-       return err;
+      if (!dto) {
+        let err = _500_error;
+        err.statusCode = 400;
+        return err;
       }
-        let oWithKey:any='';
-        if(key!="profile_pic"){
-          oWithKey= { [key]:  {...data}  };
-        }
-        else{
-          oWithKey= { [key]: data[key]  };
-        }
+      let oWithKey: any = '';
+      if (key != 'profile_pic') {
+        oWithKey = { [key]: { ...data } };
+      } else {
+        oWithKey = { [key]: data[key] };
+      }
       const dtoInstance = plainToInstance(dto, oWithKey);
 
       const errors = await validate(dtoInstance);
-      if(errors && errors.length>0){
-         const firstConstraintKey = Object.keys(errors[0].children[0].constraints)[0];
+      if (errors && errors.length > 0) {
+        const firstConstraintKey = Object.keys(
+          errors[0].children[0].constraints,
+        )[0];
         return {
-          statusCode:400,
+          statusCode: 400,
           data: null,
-          message:firstConstraintKey ? errors[0].children[0].constraints[firstConstraintKey] : null,
-          status:"faliure"
-        }
+          message: firstConstraintKey
+            ? errors[0].children[0].constraints[firstConstraintKey]
+            : null,
+          status: 'faliure',
+        };
       }
-      let output=await this.ridersService.updateRider(dtoInstance,request.user.id,key)
+      let output = await this.ridersService.updateRider(
+        dtoInstance,
+        request.user.id,
+        key,
+      );
       return {
-        statusCode:200,
-        status:"success",
-        data:output,
-        message:"Vehicle information updated"
-      }
-    }
-    catch(error){
+        statusCode: 200,
+        status: 'success',
+        data: output,
+        message: 'Vehicle information updated',
+      };
+    } catch (error) {
       console.log(error);
-     return _500_error;
+      return _500_error;
     }
   }
   @Public()
@@ -506,68 +516,70 @@ getDto(key){
     @Body('confirmPassword') confirmPassword: string,
     @Body('email') email: string = null,
   ) {
-    try{
-      if(!confirmPassword || !newPassword){
-          return {
-            statusCode:200,
-            status:"faliure",
-            data:null,
-            message:"Password and confirm password required"
-          }
-      } 
-      if(!email){
+    try {
+      if (!confirmPassword || !newPassword) {
         return {
-          statusCode:400,
-          status:"faliure",
-          data:null,
-          message:"Email is required"
-        }
+          statusCode: 200,
+          status: 'faliure',
+          data: null,
+          message: 'Password and confirm password required',
+        };
       }
-      if(confirmPassword!=newPassword){
+      if (!email) {
         return {
-          statusCode:400,
-          status:"faliure",
-          data:null,
-          message:"Password and confirm password should be same"
-        }
+          statusCode: 400,
+          status: 'faliure',
+          data: null,
+          message: 'Email is required',
+        };
       }
-      let output=await this.ridersService.updatePassword(newPassword,confirmPassword,email);
-     
-      if(output=='NOT_EXIST'){
+      if (confirmPassword != newPassword) {
         return {
-          "statusCode":400,
-          data:null,
-          status:"faliure",
-          message:"Customer does not exist with given email"
-        } 
+          statusCode: 400,
+          status: 'faliure',
+          data: null,
+          message: 'Password and confirm password should be same',
+        };
       }
-      if(output=='OLD_PASSWORD'){
-        return {
-          "statusCode":400,
-          data:null,
-          status:"faliure",
-          message:"You cannot set old password"
-        }
-      }
-      if(output=="PASSWORD_UPDATED"){
-           return {
-            statusCode:200,
-            data:null,
-            status:"success",
-            message:"Password updated successfully"
-           }
-      }
-    }
-    catch(error){
-        return {
-            statusCode:500,
-            data:null,
-            status:"faliure",
-            message:"Something went wrong"
-        }
+      let output = await this.ridersService.updatePassword(
+        newPassword,
+        confirmPassword,
+        email,
+      );
 
+      if (output == 'NOT_EXIST') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'faliure',
+          message: 'Customer does not exist with given email',
+        };
+      }
+      if (output == 'OLD_PASSWORD') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'faliure',
+          message: 'You cannot set old password',
+        };
+      }
+      if (output == 'PASSWORD_UPDATED') {
+        return {
+          statusCode: 200,
+          data: null,
+          status: 'success',
+          message: 'Password updated successfully',
+        };
+      }
+    } catch (error) {
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'faliure',
+        message: 'Something went wrong',
+      };
+    }
   }
-}
   @Post('documents/:riderId')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -614,7 +626,7 @@ getDto(key){
     }
 
     return {
-      statusCode:200,
+      statusCode: 200,
       data: await this.ridersService.uploadDocumentFile(
         riderId,
         documentType,
@@ -624,146 +636,151 @@ getDto(key){
     };
   }
   @Post('online')
-  async  online(@Req() request:any,@Body() body:any){
-     try{
-      let data=await  this.ridersService.online(request.user.id,body.is_online);
+  async online(@Req() request: any, @Body() body: any) {
+    try {
+      let data = await this.ridersService.online(
+        request.user.id,
+        body.is_online,
+      );
       return {
-        "statusCode":200,
-        "data":data,
-        "status":"success",
-        "message":""
-      } 
-    }
-     catch(error){
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: '',
+      };
+    } catch (error) {
       console.log(error);
       return _500_error;
-     }
+    }
   }
   @Get('/orders')
-  async AllOrders(@Body() type:string){
-    try{
-      let data=await this.ridersService.AllOrders();
-        return {
-           statusCode:200,
-           data:data,
-           messsage:"success",
-           status:"success"
-        }
-    } 
-    catch(error){
+  async AllOrders(@Body() type: string) {
+    try {
+      let data = await this.ridersService.AllOrders();
       return {
-          statusCode:500,
-          data:null,
-          status:"faliure",
-          message:"Something went wrong"
-      }
-    } 
+        statusCode: 200,
+        data: data,
+        messsage: 'success',
+        status: 'success',
+      };
+    } catch (error) {
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'faliure',
+        message: 'Something went wrong',
+      };
+    }
   }
 
-@Roles(Role.RIDER)
-@UseGuards(RolesGuard)  
+  @Roles(Role.RIDER)
+  @UseGuards(RolesGuard)
+  @Post('update-profile')
+  @UseInterceptors(
+    FileInterceptor('profile_pic', {
+      storage: diskStorage({
+        destination: (req: any, file, callback) => {
+          const uploadPath =
+            './public/uploads/rider/' + req.user.id + '/profile';
+          if (!existsSync(uploadPath)) {
+            mkdirSync(uploadPath, { recursive: true });
+          }
 
-@Post('update-profile')
-@UseInterceptors(
-  FileInterceptor('profile_pic', {
-    storage: diskStorage({
-      destination: (req:any, file, callback) => {
-        const uploadPath = './public/uploads/rider/'+req.user.id+'/profile';
-        if (!existsSync(uploadPath)) {
-          mkdirSync(uploadPath, { recursive: true });
+          callback(null, uploadPath);
+        },
+        filename: (req, file, callback) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+          callback(null, filename);
+        },
+      }),
+      fileFilter: (req, file, callback) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return callback(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
         }
-         
-        callback(null, uploadPath);
+        callback(null, true);
       },
-      filename: (req, file, callback) => {
-        const uniqueSuffix =
-          Date.now() + '-' + Math.round(Math.random() * 1e9);
-        const ext = extname(file.originalname);
-        const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-        callback(null, filename);
-      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
-    fileFilter: (req, file, callback) => {
-      if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-        return callback(
-          new BadRequestException('Only image files are allowed!'),
-          false,
-        );
+  )
+  async updateProfile(
+    @Body() riderProfileDto: RiderProfileDto,
+    @Req() request: any,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    try {
+      riderProfileDto.profile_pic = file ? file.path : null;
+      let data = await this.ridersService.updateProfile(
+        riderProfileDto,
+        request.user.id,
+      );
+      let obj = {
+        statusCode: 400,
+        message: '',
+        status: 'success',
+        data: null,
+      };
+      if (data == 'EMAIL_EXIST') {
+        obj.message = 'Email already exist';
+        return obj;
       }
-      callback(null, true);
-    },
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
-  }),
-)
-async updateProfile(@Body() riderProfileDto:RiderProfileDto,@Req() request:any,
-@UploadedFile() file: Express.Multer.File){
-  try{
-    
-    riderProfileDto.profile_pic= file?file.path:null;
-    let data=await this.ridersService.updateProfile(riderProfileDto,request.user.id)
-       let obj= {
-      statusCode:400,
-      message:"",
-      "status":"success",
-      data:null
-     }
-    if(data=="EMAIL_EXIST"){
-       obj.message="Email already exist"
-       return obj
-      } 
-    if(data=="PHONE_EXIST"){
-
-       obj.message="Phone already exist"
-      return obj
+      if (data == 'PHONE_EXIST') {
+        obj.message = 'Phone already exist';
+        return obj;
       }
-     obj.message="Profile updated succesfully";
-     obj.data=data;
-     obj.statusCode=200
-     return obj
+      obj.message = 'Profile updated succesfully';
+      obj.data = data;
+      obj.statusCode = 200;
+      return obj;
+    } catch (error) {
+      return _500_error;
+    }
   }
-  catch(error){
-    return _500_error
-  }
-
-}
 
   // @Delete(':id')
-  // async remove( @Param('id') id: string) { 
+  // async remove( @Param('id') id: string) {
   //   return await this.ridersService.remove( id);
   // }
   @UseGuards(RolesGuard)
-  @Roles(Role.CUSTOMER,Role.ADMIN)
+  @Roles(Role.CUSTOMER, Role.ADMIN)
   @Get('avaialble')
-  async Available(){
-    try{
-         let data=await this.ridersService.getAvailaleRiders();
-          return {
-            statusCode:200,
-            status:"success",
-            data:data,
-            message:"Available riders"
-          }
-        }
-    catch(error){
+  async Available() {
+    try {
+      let data = await this.ridersService.getAvailaleRiders();
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Available riders',
+      };
+    } catch (error) {
       return _500_error;
     }
   }
 
   @Post('update-current-location')
-  async updateCurrentLocation(@Req() request:any,@Body() currentLocation:CurrentLocation){
-    try{
-      let data =await this.ridersService.updateLocation(request.user.id,currentLocation)
+  async updateCurrentLocation(
+    @Req() request: any,
+    @Body() currentLocation: CurrentLocation,
+  ) {
+    try {
+      let data = await this.ridersService.updateLocation(
+        request.user.id,
+        currentLocation,
+      );
       return {
-        statusCode:200,
-        data:data,
-        status:"success",
-        message:"success"
-      }
-    }
-    catch(err){
-      return _500_error
+        statusCode: 200,
+        data: data,
+        status: 'success',
+        message: 'success',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
-
-
 }

@@ -1,30 +1,37 @@
-import { Module,forwardRef } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { ParcelService } from './parcel.service';
 import { OrderController } from './order.controller';
 import { OrderSchema } from './schema/order.schema';
 import { Customer } from '../customer/schemas/customer.schema';
 import { MongooseModule } from '@nestjs/mongoose';
-import {RidersModule} from "../riders/riders.module"
+import { RidersModule } from '../riders/riders.module';
 import { AppReviewService } from './app.service';
-import { FoodService} from './food.service';
-import {AppReviewSchema} from "./schema/app.schema"
-import {CancelledOrdersSchema} from "./schema/cancelledorders.schema"
+import { FoodService } from './food.service';
+import { AppReviewSchema } from './schema/app.schema';
+import { CancelledOrdersSchema } from './schema/cancelledorders.schema';
 import { RideService } from './ride.service';
 import { CommonService } from './common.service';
-import {RiderSchema} from 'src/riders/entities/rider.schema';
-import {FirebaseModule} from "../firebase/firebase-module.module"
+import { RiderSchema } from 'src/riders/entities/rider.schema';
+import { FirebaseModule } from '../firebase/firebase-module.module';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
 @Module({
   controllers: [OrderController],
-  providers: [ParcelService, AppReviewService, FoodService,RideService,CommonService,LocationGateway],
+  providers: [
+    ParcelService,
+    AppReviewService,
+    FoodService,
+    RideService,
+    CommonService,
+    LocationGateway,
+  ],
   imports: [
     RidersModule,
     MongooseModule.forFeature([
       { name: 'Order', schema: OrderSchema },
       { name: 'Customer', schema: Customer },
-      {name:"App",schema:AppReviewSchema},
-      {name:"CancelledOrders",schema:CancelledOrdersSchema},
-      {name:"Rider",schema:RiderSchema}
+      { name: 'App', schema: AppReviewSchema },
+      { name: 'CancelledOrders', schema: CancelledOrdersSchema },
+      { name: 'Rider', schema: RiderSchema },
     ]),
     FirebaseModule.forRoot(
       {

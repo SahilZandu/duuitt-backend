@@ -7,7 +7,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import mongoose,{ Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import { Customer } from './schemas/customer.schema';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
@@ -17,18 +17,16 @@ import {
   encryptPassword,
 } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
-import { getDistance } from "../common/utilities/locationService"
-import {AuthService} from "../auth/auth.service"
+import { getDistance } from '../common/utilities/locationService';
+import { AuthService } from '../auth/auth.service';
 @Injectable()
 export class CustomerService {
-  
   constructor(
     @InjectModel(Customer.name)
     private readonly customerModel: Model<Customer>,
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
-    
-  ) { }
+  ) {}
   // creating a customer
   async create(createCustomerDto: CreateCustomerDto, request: any) {
     let existingCustomer: Customer | null;
@@ -42,7 +40,7 @@ export class CustomerService {
         .exec();
     } else if (createCustomerDto.email) {
       if (!createCustomerDto.password) {
-          return "NO_PASSWORD";
+        return 'NO_PASSWORD';
       }
       existingCustomer = await this.customerModel
         .findOne({
@@ -50,14 +48,13 @@ export class CustomerService {
           isDeleted: false,
         })
         .exec();
-    } 
+    }
 
     if (!existingCustomer) {
       const newCustomer = new this.customerModel({
         ...createCustomerDto,
         isDeleted: false,
         createdAt: new Date(),
-
       });
 
       if (createCustomerDto.password) {
@@ -65,15 +62,15 @@ export class CustomerService {
           createCustomerDto.password,
         );
       }
-      newCustomer.noOfTries=0;
+      newCustomer.noOfTries = 0;
       await newCustomer.save();
       const { _id, email, lastLogin, phone } = newCustomer;
-      const otp = await this.sendOtp(phone,email)
-      return  otp ;
+      const otp = await this.sendOtp(phone, email);
+      return otp;
     } else {
-      const {  email, phone } = createCustomerDto;
-      const otp = await this.sendOtp( phone,email)
-      return  otp ;
+      const { email, phone } = createCustomerDto;
+      const otp = await this.sendOtp(phone, email);
+      return otp;
     }
   }
 
@@ -105,7 +102,9 @@ export class CustomerService {
 
   // finding specific customer by its _id
   async findOne(_id: string) {
-    const customer = await this.customerModel.findOne({_id,isDeleted: false,}).exec();
+    const customer = await this.customerModel
+      .findOne({ _id, isDeleted: false })
+      .exec();
     if (!customer) {
       throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
@@ -113,10 +112,12 @@ export class CustomerService {
   }
 
   // updating a customer
-  async update(updateCustomerDto: UpdateCustomerDto,user_id) {
-    return  await this.customerModel.
-    findOneAndUpdate({"_id":new mongoose.Types.ObjectId(user_id)},
-  {$set:{...updateCustomerDto,updatedAt: new Date()}},{new:true})
+  async update(updateCustomerDto: UpdateCustomerDto, user_id) {
+    return await this.customerModel.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(user_id) },
+      { $set: { ...updateCustomerDto, updatedAt: new Date() } },
+      { new: true },
+    );
   }
 
   // deleting a customer
@@ -146,9 +147,8 @@ export class CustomerService {
       customer = await this.findOneByPhone(phone);
     } else if (email) {
       customer = await this.findOneByEmail(email);
-    } 
+    }
     if (customer) {
-       
       // otp = generateNumericOtp(4);
       otp = 1234;
       //  console.log(customer);
@@ -160,8 +160,8 @@ export class CustomerService {
         await customer.save();
         return { otp };
       } else if (email) {
-          console.log("email---");
-       customer.otp = otp;
+        console.log('email---');
+        customer.otp = otp;
         customer.otpExpiresAt = expiresAt;
         await customer.save();
         await this.emailService.sendEmail(
@@ -175,27 +175,27 @@ export class CustomerService {
         return otp;
       }
     } else {
-        return false;
+      return false;
     }
   }
 
-  async verifyOtp(request:any,phone?: number, email?: string, otp?: number) {
+  async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
     let customer: Customer | null;
 
     if (phone) {
       customer = await this.findOneByPhone(phone);
     } else if (email) {
       customer = await this.findOneByEmail(email);
-    } 
-     if(!customer){
-        return "NOT_EXIST";
-     }
-    if (customer.otp==otp && Date.now() > customer.otpExpiresAt.getTime()) {
+    }
+    if (!customer) {
+      return 'NOT_EXIST';
+    }
+    if (customer.otp == otp && Date.now() > customer.otpExpiresAt.getTime()) {
       customer.otp = null;
       customer.otpExpiresAt = null;
       customer.noOfTries = 0;
       await customer.save();
-      return "OTP_EXPIRED"; 
+      return 'OTP_EXPIRED';
     }
     if (customer.otp !== otp) {
       customer.noOfTries += 1;
@@ -204,32 +204,31 @@ export class CustomerService {
         customer.otpExpiresAt = null;
         customer.noOfTries = 0;
         await customer.save();
-        return "LIMIT_REACHED"
+        return 'LIMIT_REACHED';
       } else {
         await customer.save();
-        return "INVALID_OTP";
+        return 'INVALID_OTP';
       }
     }
-    if(customer.otp==otp){
+    if (customer.otp == otp) {
       customer.otp = null;
       customer.otpExpiresAt = null;
       customer.noOfTries = 0;
       await customer.save();
-     if(request.body.api_type=='update_password'){
-         return "OTP_VERIFIED"
-     } 
-      let req={user:customer,"body":{"type":"customer"}}
-      request.user=customer;
-      request.body.type="customer"
-     let user= await this.authService.login(request)
-     user.access_token=request.user.token
-       return user;
+      if (request.body.api_type == 'update_password') {
+        return 'OTP_VERIFIED';
+      }
+      let req = { user: customer, body: { type: 'customer' } };
+      request.user = customer;
+      request.body.type = 'customer';
+      let user = await this.authService.login(request);
+      user.access_token = request.user.token;
+      return user;
     }
-   
-  return "faliure";
+
+    return 'faliure';
     //let token=await this.authService.login(request);
     //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
-    
   }
 
   // finding a customer by its phone number
@@ -241,15 +240,14 @@ export class CustomerService {
   async findOneByEmail(email: string): Promise<Customer | null> {
     return this.customerModel.findOne({ email, isDeleted: false }).exec();
   }
-  async forgetPassword({email}){
-    let data= await this.findOneByEmail(email)
-      if(data){
-        const otp = await this.sendOtp(null,email)
-        return { otp };
-      }
-      else{
-        return false;
-      }
+  async forgetPassword({ email }) {
+    let data = await this.findOneByEmail(email);
+    if (data) {
+      const otp = await this.sendOtp(null, email);
+      return { otp };
+    } else {
+      return false;
+    }
   }
   // change password
   async changePassword(
@@ -257,160 +255,171 @@ export class CustomerService {
     newPassword: string,
     email?: string,
   ) {
+    let customer: Customer | null;
+    let decryptedPassword: string;
+    let encryptedPassword: string;
+    let password_updated: string;
+    if (email) {
+      customer = await this.findOneByEmail(email);
+      if (!customer) {
+        return 'NOT_EXIST';
+      }
+      decryptedPassword = await decryptPassword(customer.password, newPassword);
 
-      let customer: Customer | null;
-      let decryptedPassword: string;
-      let encryptedPassword: string;
-      let password_updated:string;
- if(email) {
-        customer = await this.findOneByEmail(email);
-         if(!customer){
-            return "NOT_EXIST";
-         }
-        decryptedPassword = await decryptPassword(
-          customer.password,
-          newPassword,
-        );
-     
-        if (decryptedPassword == newPassword) {
-          return 'OLD_PASSWORD';
+      if (decryptedPassword == newPassword) {
+        return 'OLD_PASSWORD';
+      } else {
+        encryptedPassword = await encryptPassword(newPassword);
+        customer.password = encryptedPassword;
+        let output = await customer.save();
+        if (output) {
+          return 'PASSWORD_UPDATED';
         } else {
-          encryptedPassword = await encryptPassword(newPassword);
-          customer.password = encryptedPassword;
-         let output= await customer.save();
-         if(output){
-          return "PASSWORD_UPDATED";
-         }
-         else{
-          return "FALIURE";
-         }
+          return 'FALIURE';
         }
       }
-      else{
-       return "NOT_EXIST";
-      }
+    } else {
+      return 'NOT_EXIST';
+    }
   }
- async updatePassword(newPassword,confirmPassword,email){
-    let customer=await this.findOneByEmail(email);
-     if(!customer){
-       return "NOT_EXIST";
-     }
-     else{
-      let decryptedPassword = await decryptPassword(customer.password,newPassword);
-      if(decryptedPassword==newPassword){
-          return "OLD_PASSWORD"
+  async updatePassword(newPassword, confirmPassword, email) {
+    let customer = await this.findOneByEmail(email);
+    if (!customer) {
+      return 'NOT_EXIST';
+    } else {
+      let decryptedPassword = await decryptPassword(
+        customer.password,
+        newPassword,
+      );
+      if (decryptedPassword == newPassword) {
+        return 'OLD_PASSWORD';
       }
-     let encPassword= await encryptPassword(newPassword);
-      if(encPassword){
+      let encPassword = await encryptPassword(newPassword);
+      if (encPassword) {
         customer.password = encPassword;
         await customer.save();
-        return "PASSWORD_UPDATED";
+        return 'PASSWORD_UPDATED';
       }
-     }
+    }
   }
-  async addAddress(data,customer_id){
+  async addAddress(data, customer_id) {
     /********** add new address *******************/
-    if(data.type=='add'){
-      let address= await this.customerModel.findOne(
-        {"_id":new mongoose.Types.ObjectId(customer_id), 
+    if (data.type == 'add') {
+      let address = await this.customerModel.findOne({
+        _id: new mongoose.Types.ObjectId(customer_id),
         $or: [
           {
             addresses: {
-              $elemMatch: { location_id: data.location_id }
-            }
+              $elemMatch: { location_id: data.location_id },
+            },
           },
           {
             addresses: {
-              $elemMatch: {address:data.address}
-            }
-          }
-        ]}
-        )
-        if(address){
-          return {
-            "statusCode":400,
-            "data":null,
-            "status":"success",
-            "message":"Address already exist"
-           }
-        }
-        else{
-          let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-          {$push:{"addresses":{name:data.name,phone:data.phone,"title":data.title,'address':data.address,"address_detail":data.address_detail,
-          geo_location:data.geo_location,
-          landmark:data.landmark,
-          location_id:data.location_id
- 
-          }}}, 
-          { returnOriginal: false ,new: true})
+              $elemMatch: { address: data.address },
+            },
+          },
+        ],
+      });
+      if (address) {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Address already exist',
+        };
+      } else {
+        let output = await this.customerModel.findOneAndUpdate(
+          { _id: new mongoose.Types.ObjectId(customer_id) },
+          {
+            $push: {
+              addresses: {
+                name: data.name,
+                phone: data.phone,
+                title: data.title,
+                address: data.address,
+                address_detail: data.address_detail,
+                geo_location: data.geo_location,
+                landmark: data.landmark,
+                location_id: data.location_id,
+              },
+            },
+          },
+          { returnOriginal: false, new: true },
+        );
 
-          return {
-            "statusCode":200,
-            "data":output,
-            "status":"success",
-            "message":"Address updated successfully"
-           }
-        }
-    }
-  /******************************** */
-    if(data.type=='update'){
-    let output= await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)
-        , 'addresses.location_id':data.location_id},
-       {$set:{"addresses.$.address":data.address, "addresses.$.geo_location":data.geo_location,
-       "addresses.$.address_detail":data.address_detail,
-        "addresses.$.landmark":data.landmark,
-        "addresses.$.name":data.name,
-        "addresses.$.phone":data.phone
-       }}, 
-      { new: true ,upsert:true});
-      
-       if(output){
         return {
-          "statusCode":200,
-          "data":output,
-          "status":"success",
-          "message":"Address updated successfully"
-         }
-       }
-       else{
-        return {
-          "statusCode":400,
-          "data":null,
-          "status":"success",
-          "message":"Record does not exist"
-         }
-       }
+          statusCode: 200,
+          data: output,
+          status: 'success',
+          message: 'Address updated successfully',
+        };
+      }
     }
-    if(data.type=='delete'){
-      let output= await this.customerModel.findOneAndUpdate(
-        {"_id":new mongoose.Types.ObjectId(customer_id),
-         "addresses.location_id":data.location_id 
+    /******************************** */
+    if (data.type == 'update') {
+      let output = await this.customerModel.findOneAndUpdate(
+        {
+          _id: new mongoose.Types.ObjectId(customer_id),
+          'addresses.location_id': data.location_id,
         },
-      {$pull:{"addresses":{"location_id":data.location_id}}}, 
-      { returnOriginal: false ,new: true, upsert: true})
-      if(output){
+        {
+          $set: {
+            'addresses.$.address': data.address,
+            'addresses.$.geo_location': data.geo_location,
+            'addresses.$.address_detail': data.address_detail,
+            'addresses.$.landmark': data.landmark,
+            'addresses.$.name': data.name,
+            'addresses.$.phone': data.phone,
+          },
+        },
+        { new: true, upsert: true },
+      );
+
+      if (output) {
         return {
-          "statusCode":200,
-          "data":output,
-          "status":"success",
-          "message":"Address deleted successfully"
-         }
-      }
-      else{
-         console.log(output);
+          statusCode: 200,
+          data: output,
+          status: 'success',
+          message: 'Address updated successfully',
+        };
+      } else {
         return {
-          "statusCode":200,
-          "data":null,
-          "status":"faliure",
-          "message":"Something went wrong"
-         }
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Record does not exist',
+        };
       }
     }
-   
-  
-   }
+    if (data.type == 'delete') {
+      let output = await this.customerModel.findOneAndUpdate(
+        {
+          _id: new mongoose.Types.ObjectId(customer_id),
+          'addresses.location_id': data.location_id,
+        },
+        { $pull: { addresses: { location_id: data.location_id } } },
+        { returnOriginal: false, new: true, upsert: true },
+      );
+      if (output) {
+        return {
+          statusCode: 200,
+          data: output,
+          status: 'success',
+          message: 'Address deleted successfully',
+        };
+      } else {
+        console.log(output);
+        return {
+          statusCode: 200,
+          data: null,
+          status: 'faliure',
+          message: 'Something went wrong',
+        };
+      }
+    }
+  }
   async getLoggedInCustomerInfo(customer_id) {
-     return await this.customerModel.findById(customer_id).exec();
+    return await this.customerModel.findById(customer_id).exec();
   }
 
   async logout(req: any) {
@@ -426,30 +435,36 @@ export class CustomerService {
     return 'Logged out successfully';
   }
   async getDistenceFromRider(body) {
-    return await getDistance(body.lat1, body.long1, body.lat2, body.long2)
+    return await getDistance(body.lat1, body.long1, body.lat2, body.long2);
   }
-  async updateProfile(customerProfileDto,customer_id){
-   let user= await this.customerModel.findOne({$and: [
-    { email: { $ne: null } },          // Exclude null
-    { email: { $ne: '' } },            // Exclude empty string
-    { email: customerProfileDto.email }    // Match the given email
-],"_id":{$ne:customer_id}});
-    if(user){
+  async updateProfile(customerProfileDto, customer_id) {
+    let user = await this.customerModel.findOne({
+      $and: [
+        { email: { $ne: null } }, // Exclude null
+        { email: { $ne: '' } }, // Exclude empty string
+        { email: customerProfileDto.email }, // Match the given email
+      ],
+      _id: { $ne: customer_id },
+    });
+    if (user) {
       return 'EMAIL_EXIST';
-    } 
-   user=await this.customerModel.findOne({$and: [
-    { phone: { $ne: null } },         // Exclude null
-    { phone: { $ne: '' } },           // Exclude empty string
-    { phone: customerProfileDto.phone },  // Match the given phone
-],"_id":{$ne:customer_id}});
-   if(user){
-    return 'PHONE_EXIST';
- } 
-  return await this.customerModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(customer_id)},
-  {$set:customerProfileDto},{new:true});
+    }
+    user = await this.customerModel.findOne({
+      $and: [
+        { phone: { $ne: null } }, // Exclude null
+        { phone: { $ne: '' } }, // Exclude empty string
+        { phone: customerProfileDto.phone }, // Match the given phone
+      ],
+      _id: { $ne: customer_id },
+    });
+    if (user) {
+      return 'PHONE_EXIST';
+    }
+    return await this.customerModel.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(customer_id) },
+      { $set: customerProfileDto },
+      { new: true },
+    );
   }
-  async updateProfileImage(){
-    
-  }
-  
+  async updateProfileImage() {}
 }

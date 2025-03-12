@@ -17,8 +17,8 @@ export function encryptToken(token: string): string {
 }
 
 export function decryptToken(encryptedToken: string): string {
-  if(!encryptedToken){
-      throw new Error("Invalid token");
+  if (!encryptedToken) {
+    throw new Error('Invalid token');
   }
   const textParts = encryptedToken.split(':');
   const iv = Buffer.from(textParts.shift(), 'hex');

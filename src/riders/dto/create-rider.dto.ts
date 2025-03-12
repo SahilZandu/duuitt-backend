@@ -10,17 +10,17 @@ import {
   IsNumber,
   IsNotEmpty,
   Validate,
-  IsEnum
+  IsEnum,
 } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 export class CreateRiderDto {
   @IsOptional()
   @Validate(GlobalValidation, ['IsNumber'], {
-    message: "Phone number should be in number",
+    message: 'Phone number should be in number',
   })
   phone?: number;
   @IsOptional()
-  @Validate(GlobalValidation,['IsEmail'],{message:"Email format is wrong"})
+  @Validate(GlobalValidation, ['IsEmail'], { message: 'Email format is wrong' })
   email?: string;
 
   @IsOptional({ message: 'Password cannot be empty' })
@@ -31,8 +31,8 @@ export class CreateRiderDto {
   @IsInt()
   @IsOptional()
   otp?: number;
-  
-  @IsOptional() 
+
+  @IsOptional()
   @IsBoolean()
   is_otp_verified?: boolean;
 
@@ -42,7 +42,7 @@ export class CreateRiderDto {
 
   @IsOptional()
   @IsBoolean()
-  is_online?: boolean=true;
+  is_online?: boolean = true;
 
   @IsDateString()
   @IsOptional()
@@ -50,40 +50,37 @@ export class CreateRiderDto {
 
   @IsOptional()
   @IsObject()
-  current_location?:{lat:string,long:string}
+  current_location?: { lat: string; long: string };
 
-  @IsEnum(['available','occupied'],{message:"availability_status can be available,occupied"})
-  availability_status:string='available';
-
-  @IsOptional()
-  geo_location:{"lat":string,"lng":string}
-  
-  @IsOptional()
-  @IsBoolean()
-  is_deleted:boolean=false;
+  @IsEnum(['available', 'occupied'], {
+    message: 'availability_status can be available,occupied',
+  })
+  availability_status: string = 'available';
 
   @IsOptional()
-  rating:number=0
-
-  @IsOptional()
-  @IsEnum(['bike','scooty'])
-  vehical_type?:string
-
-  @IsOptional()
-  vehical_number?:string
+  geo_location: { lat: string; lng: string };
 
   @IsOptional()
   @IsBoolean()
-  is_profile_completed?:boolean
+  is_deleted: boolean = false;
 
   @IsOptional()
-  device_id?:string
+  rating: number = 0;
 
   @IsOptional()
-  fcm_token?:string
+  @IsEnum(['bike', 'scooty'])
+  vehical_type?: string;
 
+  @IsOptional()
+  vehical_number?: string;
 
+  @IsOptional()
+  @IsBoolean()
+  is_profile_completed?: boolean;
 
+  @IsOptional()
+  device_id?: string;
 
-
+  @IsOptional()
+  fcm_token?: string;
 }

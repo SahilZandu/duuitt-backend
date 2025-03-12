@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ParcelService } from './parcel.service';
 import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
@@ -29,6 +30,7 @@ import { AppReviewDto } from './dto/app-review/app.dto';
 import { AppReviewService } from './app.service';
 import { RideService } from './ride.service';
 import { CommonService } from './common.service';
+import { AuthGuard } from '@nestjs/passport';
 @Controller('orders')
 export class OrderController {
   constructor(
@@ -40,21 +42,23 @@ export class OrderController {
   ) {}
   @Post()
   @Roles(Role.CUSTOMER)
-  @UseGuards(RolesGuard)
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
   async create(
     @Body() createParcelDto: CreateParcelDto,
     @Req() request: Request,
   ) {
     try {
-      let data = await this.parcelService.create(createParcelDto, request);
-      //  if(data=='PENDING_ORDER'){
-      //   return {
-      //     statusCode: 400,
-      //     data: null,
-      //     message:'Your previous order is till not accepted.Please try after some time.',
-      //     status:"success"
-      //   };
-      //  }
+      console.log('Request User:', request.body); // Debugging line
+      if (!request.body) {
+        return {
+          statusCode: 401,
+          data: null,
+          message: 'Unauthorized - User not found',
+          status: 'failure',
+        };
+      }
+
+      const data = await this.parcelService.create(createParcelDto, request);
 
       return {
         statusCode: 200,
@@ -63,10 +67,43 @@ export class OrderController {
         status: 'success',
       };
     } catch (error) {
-      console.log('eror--', error);
-      return _500_error;
+      console.error('Error:', error);
+      return {
+        statusCode: 500,
+        data: null,
+        message: 'Internal Server Error',
+        status: 'failure',
+      };
     }
   }
+
+  // async create(
+  //   @Body() createParcelDto: CreateParcelDto,
+  //   @Req() request: Request,
+  // ) {
+  //   try {
+  //     const data = await this.parcelService.create(createParcelDto, request);
+  //     //  if(data=='PENDING_ORDER'){
+  //     //   return {
+  //     //     statusCode: 400,
+  //     //     data: null,
+  //     //     message:'Your previous order is till not accepted.Please try after some time.',
+  //     //     status:"success"
+  //     //   };
+  //     //  }
+
+  //     return {
+  //       statusCode: 200,
+  //       data: data,
+  //       message: 'Parcel created successfully',
+  //       status: 'success',
+  //     };
+  //   } catch (error) {
+  //     console.log('eror--', error);
+  //     return _500_error;
+  //   }
+  // }
+
   @Get()
   findAll() {
     return this.parcelService.findAll();

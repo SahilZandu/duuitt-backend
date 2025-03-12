@@ -12,8 +12,8 @@ import { RiderAvailableDto } from 'src/riders/dto/rider-availability.dto';
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { CommonService } from './common.service';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
-const { v4: uuidv4 } = require('uuid');
-const crypto = require('crypto');
+import { v4 as uuidv4 } from 'uuid';
+import crypto from 'crypto';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -27,42 +27,137 @@ export class ParcelService {
     private readonly commonService: CommonService,
     private readonly location: LocationGateway,
   ) {}
-  async create(createParcelDto: any, request: any) {
-    let sender_address = createParcelDto.sender_address.geo_location;
-    let receiver_address = createParcelDto.receiver_address.geo_location;
+  // async create(createParcelDto: any, request: any) {
+  //   const sender_address = createParcelDto.sender_address.geo_location;
+  //   const receiver_address = createParcelDto.receiver_address.geo_location;
 
-    // let pendingOrder=this.Order.findOne({"customer_id":request.user.id,"status":'pending'})
-    //  if(pendingOrder){
-    //     return "PENDING_ORDER";
-    //  }
-    let distance = await this.getRemainingDistence(
-      sender_address.lat,
-      sender_address.lng,
-      receiver_address.lat,
-      receiver_address.lng,
-    );
-    distance = distance / 1000;
-    let detail = createParcelDto.billing_detail;
+  //   // let pendingOrder=this.Order.findOne({"customer_id":request.user.id,"status":'pending'})
+  //   //  if(pendingOrder){
+  //   //     return "PENDING_ORDER";
+  //   //  }
+  //   let distance = await this.getRemainingDistence(
+  //     sender_address.lat,
+  //     sender_address.lng,
+  //     receiver_address.lat,
+  //     receiver_address.lng,
+  //   );
+  //   distance = distance / 1000;
+  //   let detail = createParcelDto.billing_detail;
+  //   let amount =
+  //     detail.delivery_fee * distance + detail.platform_fee - detail.discount;
+  //   amount = amount + (amount * 18) / 100;
+  //   createParcelDto.total_amount = Math.round(amount);
+  //   createParcelDto.distance = distance;
+  //   const uuid = uuidv4();
+  //   let hash = crypto
+  //     .createHash('sha256')
+  //     .update(uuid)
+  //     .digest('hex')
+  //     .substring(0, 16);
+  //   createParcelDto.order_id = 'ORD-' + hash; //"ORD-"+nanoid(10);
+  //   let data: any = await new this.Order({
+  //     ...createParcelDto,
+  //     customer_id: new mongoose.Types.ObjectId(request.user.id),
+  //   }).save();
+  //   let parcel = await this.Order.aggregate([
+  //     {
+  //       $match: { _id: new mongoose.Types.ObjectId(data._id) },
+  //     },
+  //     {
+  //       $lookup: {
+  //         from: 'customers',
+  //         localField: 'customer_id',
+  //         foreignField: '_id',
+  //         as: 'customer',
+  //       },
+  //     },
+  //     {
+  //       $unwind: {
+  //         path: '$customer',
+  //         preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
+  //       },
+  //     },
+  //     {
+  //       $project: {
+  //         _id: 1,
+  //         customer_id: 1,
+  //         rider_id: 1,
+  //         sender_address: 1,
+  //         receiver_address: 1,
+  //         billing_detail: 1,
+  //         weight: 1,
+  //         type: 1,
+  //         order_type: 1,
+  //         status: 1,
+  //         total_amount: 1,
+  //         distance: 1,
+  //         order_id: 1,
+  //         payment_mode: 1,
+  //         secure: 1,
+  //         customer: {
+  //           _id: '$customer._id',
+  //           name: '$customer.name',
+  //           email: '$customer.email',
+  //           phone: '$customer.phone',
+  //           current_location: '$customer.current_location',
+  //           profile_pic: '$customer.profile_pic',
+  //         },
+  //       },
+  //     },
+  //   ]);
+  //   return parcel ? parcel[0] : data;
+  // }
+
+  async create(createParcelDto: any, request: any) {
+    const { sender_address, receiver_address, billing_detail } =
+      createParcelDto;
+
+    // Check if a pending order exists for this customer
+    const pendingOrder = await this.Order.findOne({
+      customer_id: request.user.id,
+      status: 'pending',
+    }).lean();
+
+    if (pendingOrder) {
+      return { message: 'PENDING_ORDER' };
+    }
+
+    // Calculate distance in km
+    const distance =
+      (await this.getRemainingDistence(
+        sender_address.geo_location.lat,
+        sender_address.geo_location.lng,
+        receiver_address.geo_location.lat,
+        receiver_address.geo_location.lng,
+      )) / 1000;
+
+    // Calculate total amount
     let amount =
-      detail.delivery_fee * distance + detail.platform_fee - detail.discount;
-    amount = amount + (amount * 18) / 100;
+      billing_detail.delivery_fee * distance +
+      billing_detail.platform_fee -
+      billing_detail.discount;
+    amount += (amount * 18) / 100; // Adding 18% tax
     createParcelDto.total_amount = Math.round(amount);
     createParcelDto.distance = distance;
-    const uuid = uuidv4();
-    let hash = crypto
-      .createHash('sha256')
-      .update(uuid)
-      .digest('hex')
-      .substring(0, 16);
-    createParcelDto.order_id = 'ORD-' + hash; //"ORD-"+nanoid(10);
-    let data: any = await new this.Order({
+
+    // Generate unique order ID
+    createParcelDto.order_id =
+      'ORD-' +
+      crypto
+        .createHash('sha256')
+        .update(uuidv4())
+        .digest('hex')
+        .substring(0, 16);
+
+    // Save order
+    const order = await new this.Order({
       ...createParcelDto,
       customer_id: new mongoose.Types.ObjectId(request.user.id),
     }).save();
-    let parcel = await this.Order.aggregate([
-      {
-        $match: { _id: new mongoose.Types.ObjectId(data._id) },
-      },
+
+    // Fetch saved order with customer details
+    const parcel = await this.Order.aggregate([
+      { $match: { _id: order._id } },
       {
         $lookup: {
           from: 'customers',
@@ -71,17 +166,11 @@ export class ParcelService {
           as: 'customer',
         },
       },
-      {
-        $unwind: {
-          path: '$customer',
-          preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
-        },
-      },
+      { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
       {
         $project: {
           _id: 1,
           customer_id: 1,
-          rider_id: 1,
           sender_address: 1,
           receiver_address: 1,
           billing_detail: 1,
@@ -104,8 +193,9 @@ export class ParcelService {
           },
         },
       },
-    ]);
-    return parcel ? parcel[0] : data;
+    ]).exec();
+
+    return parcel.length ? parcel[0] : order;
   }
 
   findAll() {
@@ -415,14 +505,14 @@ export class ParcelService {
         },
       },
     ]);
-    let data2 = await this.customerModel.findOne({
+    const data2 = await this.customerModel.findOne({
       _id: new mongoose.Types.ObjectId(data[0].customer_id),
     });
     // console.log({...data[0],route:"searchingRide"})
 
-    let ndata = data[0];
+    const ndata = data[0];
     ndata.route = 'searchingRide';
-    var message = {
+    const message = {
       notification: {
         title: 'Order accepted',
         body: 'Your order is accepted',
@@ -457,7 +547,7 @@ export class ParcelService {
   /*****Update Order Status by Rider and Customer********** */
   async UpdateOrderStatus(updateParcelOrderDto, user) {
     if (updateParcelOrderDto.status == 'rejected') {
-      let data = await this.Order.findOneAndUpdate(
+      const data = await this.Order.findOneAndUpdate(
         { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },
         { $addToSet: { rejected_by_riders: user.id } },
         { new: true },
@@ -573,7 +663,7 @@ export class ParcelService {
     );
   }
   async findRiderInRange(findRiderDto) {
-    console.log(findRiderDto);
+
     let riders = await this.riderService.allRidersWithoutPagination();
     let order = await this.Order.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },

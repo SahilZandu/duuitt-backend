@@ -25,6 +25,9 @@ export class FoodOrder extends Document {
   })
   status: string;
 
+  @Prop({type:String,enum:['vendor','customer']})
+  order_declined_by:string
+
   @Prop({ type: {} })
   status_timing?: {
     waiting_for_confirmation: Date | null;

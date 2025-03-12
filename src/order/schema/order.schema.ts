@@ -85,6 +85,12 @@ export class Order extends Document {
   @Prop({ type: String, default: null })
   rating_review?: string;
 
+  @Prop({ type: String, default: null })
+  name?: string;
+
+  @Prop({ type: String, default: null })
+  title?: string;
+
   @Prop({ type: String, enum: ['ride', 'parcel', 'food'], default: null })
   order_type: string;
 
