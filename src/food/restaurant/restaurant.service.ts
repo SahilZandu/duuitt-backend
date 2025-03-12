@@ -319,12 +319,9 @@ export class RestaurantService {
       {
         $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Flatten the restaurant array
       },
-      {
-        $limit: 10, // Limit to one restaurant
-      },
     ]);
 
-    return data;
+    return data ? data[0]:{};
   }
   async updateRestaurantTimings(data, vendor_id) {
     const query = { _id: getObjectId(data.restaurant_id) };
