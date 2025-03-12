@@ -54,160 +54,294 @@ export class FoodOrderService {
       throw new Error();
     }
   }
-  async findAll(restaurant_id,order_type) {
+  async findAll(restaurant_id, order_type) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
 
-    // Calculate start and end of today
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Start of today (midnight)
+    try {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Start of today (midnight)
 
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1); // Start of tomorrow
+      const tomorrow = new Date(today);
+      tomorrow.setDate(tomorrow.getDate() + 1); // Start of tomorrow
 
-    // Build match condition
-    let matchCondition: any = [{ "status":""}];
+      const matchCondition: any = {
+        createdAt: {
+          $gte: today,
+          $lt: tomorrow,
+        },
+      };
 
-    // Add restaurant filter if provided
-    if (restaurant_id) {
-      matchCondition.restaurant_id = getObjectId(restaurant_id);
+      // if (order_type == 'new_order') {
+      //   matchCondition = [{ status: 'waiting_for_confirmation' }];
+      // } else if (order_type == 'accept_order') {
+      //   matchCondition = [
+      //     { status: 'cooking' },
+      //     { status: 'packing_processing' },
+      //     { status: 'ready_to_pickup' },
+      //     { status: 'picked' },
+      //   ];
+      // } else {
+      //   matchCondition = [{ status: 'waiting_for_confirmation' }];
+      // }
+
+      // // Fetch today's orders with related data
+      // const orders = await this.foodOrderModel.aggregate([
+      //   {
+      //     $match: {
+      //       $or: matchCondition,
+      //     },
+      //   },
+      //   {
+      //     $lookup: {
+      //       from: 'restaurants',
+      //       localField: 'restaurant_id',
+      //       foreignField: '_id',
+      //       as: 'restaurant',
+      //     },
+      //   },
+      //   {
+      //     $unwind: {
+      //       path: '$restaurant',
+      //       preserveNullAndEmptyArrays: true,
+      //     },
+      //   },
+      //   {
+      //     $lookup: {
+      //       from: 'customers',
+      //       localField: 'customer_id',
+      //       foreignField: '_id',
+      //       as: 'customer',
+      //     },
+      //   },
+      //   {
+      //     $unwind: {
+      //       path: '$customer',
+      //       preserveNullAndEmptyArrays: true,
+      //     },
+      //   },
+      //   {
+      //     $lookup: {
+      //       from: 'dish-item',
+      //       localField: 'cart_items.food_item_id',
+      //       foreignField: '_id',
+      //       as: 'food_items',
+      //     },
+      //   },
+      //   {
+      //     $sort: { createdAt: -1 }, // Sort by most recent first
+      //   },
+      //   {
+      //     $project: {
+      //       _id: 1,
+      //       customer_id: 1,
+      //       restaurant_id: 1,
+      //       rider_id: 1,
+      //       cart_id: 1,
+      //       cart_items: 1,
+      //       status: 1,
+      //       payment_mode: 1,
+      //       payment_status: 1,
+      //       total_amount: 1,
+      //       sub_total: 1,
+      //       discount_amount: 1,
+      //       tax_amount: 1,
+      //       delivery_charge: 1,
+      //       delivery_address: 1,
+      //       createdAt: 1,
+      //       updatedAt: 1,
+      //       restaurant: {
+      //         _id: 1,
+      //         name: 1,
+      //         image: 1,
+      //         contact_number: 1,
+      //         address: 1,
+      //         location: 1,
+      //       },
+      //       customer: {
+      //         _id: 1,
+      //         name: 1,
+      //         email: 1,
+      //         phone: 1,
+      //         profile_pic: 1,
+      //       },
+      //       food_items: 1,
+      //       // Calculate time elapsed since order creation
+      //       order_time_elapsed_minutes: {
+      //         $divide: [
+      //           { $subtract: [new Date(), '$createdAt'] },
+      //           60000, // Convert milliseconds to minutes
+      //         ],
+      //       },
+      //     },
+      //   },
+      // ]);
+
+      // // Calculate summary statistics
+      // const summary = {
+      //   total_orders: orders.length,
+      //   total_revenue: orders.reduce(
+      //     (sum, order) => sum + (order.total_amount || 0),
+      //     0,
+      //   ),
+      //   avg_order_value:
+      //     orders.length > 0
+      //       ? orders.reduce((sum, order) => sum + (order.total_amount || 0), 0) /
+      //         orders.length
+      //       : 0,
+      //   orders_by_status: {},
+      // };
+
+      // // Count orders by status
+      // orders.forEach((order) => {
+      //   const status = order.status || 'unknown';
+      //   summary.orders_by_status[status] =
+      //     (summary.orders_by_status[status] || 0) + 1;
+      // });
+
+      // await session.commitTransaction();
+      // session.endSession();
+
+      // return {
+      //   orders,
+      //   summary,
+      //   date: today,
+      // };
+
+      if (restaurant_id) {
+        matchCondition.restaurant_id = getObjectId(restaurant_id);
+      }
+
+      if (order_type === 'new_order') {
+        matchCondition.status = 'waiting_for_confirmation';
+      } else if (order_type === 'accept_order') {
+        matchCondition.status = {
+          $nin: ['waiting_for_confirmation', 'declined', 'completed'],
+        };
+      }
+
+      const orders = await this.foodOrderModel.aggregate([
+        {
+          $match: matchCondition,
+        },
+        {
+          $lookup: {
+            from: 'restaurants',
+            localField: 'restaurant_id',
+            foreignField: '_id',
+            as: 'restaurant',
+          },
+        },
+        {
+          $unwind: {
+            path: '$restaurant',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $lookup: {
+            from: 'customers',
+            localField: 'customer_id',
+            foreignField: '_id',
+            as: 'customer',
+          },
+        },
+        {
+          $unwind: {
+            path: '$customer',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $lookup: {
+            from: 'dish-item',
+            localField: 'cart_items.food_item_id',
+            foreignField: '_id',
+            as: 'food_items',
+          },
+        },
+        {
+          $sort: { createdAt: -1 }, // Sort by most recent first
+        },
+        {
+          $project: {
+            _id: 1,
+            customer_id: 1,
+            restaurant_id: 1,
+            rider_id: 1,
+            cart_id: 1,
+            cart_items: 1,
+            status: 1,
+            payment_mode: 1,
+            payment_status: 1,
+            total_amount: 1,
+            sub_total: 1,
+            discount_amount: 1,
+            tax_amount: 1,
+            delivery_charge: 1,
+            delivery_address: 1,
+            createdAt: 1,
+            updatedAt: 1,
+            restaurant: {
+              _id: 1,
+              name: 1,
+              image: 1,
+              contact_number: 1,
+              address: 1,
+              location: 1,
+            },
+            customer: {
+              _id: 1,
+              name: 1,
+              email: 1,
+              phone: 1,
+              profile_pic: 1,
+            },
+            food_items: 1,
+            order_time_elapsed_minutes: {
+              $divide: [{ $subtract: [new Date(), '$createdAt'] }, 60000],
+            },
+          },
+        },
+      ]);
+
+      const summary = {
+        total_orders: orders.length,
+        total_revenue: orders.reduce(
+          (sum, order) => sum + (order.total_amount || 0),
+          0,
+        ),
+        avg_order_value:
+          orders.length > 0
+            ? orders.reduce(
+                (sum, order) => sum + (order.total_amount || 0),
+                0,
+              ) / orders.length
+            : 0,
+        orders_by_status: {},
+      };
+
+      // Count orders by status
+      orders.forEach((order) => {
+        const status = order.status || 'unknown';
+        summary.orders_by_status[status] =
+          (summary.orders_by_status[status] || 0) + 1;
+      });
+
+      await session.commitTransaction();
+      session.endSession();
+
+      return {
+        orders,
+        summary,
+        date: today,
+      };
+    } catch (error) {
+      await session.abortTransaction();
+      session.endSession();
+      console.error('Error fetching orders:', error);
+      throw new Error('Failed to fetch orders');
     }
-     if(order_type=='new_order'){
-      matchCondition =[{"status":'waiting_for_confirmation'}];
-     }
-     else if(order_type=='accept_order'){
-      matchCondition =[{"status":'cooking'},
-      {"status":'packing_processing'},
-      {"status":'ready_to_pickup'},
-      {"status":'picked'}
-      ];
-     }
-     else{
-      matchCondition =[{"status":'waiting_for_confirmation'}];
-     }
-
-    // Fetch today's orders with related data
-    const orders = await this.foodOrderModel.aggregate([
-      {
-        $match: {
-          $or: matchCondition
-        }
-      },
-      {
-        $lookup: {
-          from: 'restaurants',
-          localField: 'restaurant_id',
-          foreignField: '_id',
-          as: 'restaurant',
-        },
-      },
-      {
-        $unwind: {
-          path: '$restaurant',
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-      {
-        $lookup: {
-          from: 'customers',
-          localField: 'customer_id',
-          foreignField: '_id',
-          as: 'customer',
-        },
-      },
-      {
-        $unwind: {
-          path: '$customer',
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-      {
-        $lookup: {
-          from: 'dish-item',
-          localField: 'cart_items.food_item_id',
-          foreignField: '_id',
-          as: 'food_items',
-        },
-      },
-      {
-        $sort: { createdAt: -1 }, // Sort by most recent first
-      },
-      {
-        $project: {
-          _id: 1,
-          customer_id: 1,
-          restaurant_id: 1,
-          rider_id: 1,
-          cart_id: 1,
-          cart_items: 1,
-          status: 1,
-          payment_mode: 1,
-          payment_status: 1,
-          total_amount: 1,
-          sub_total: 1,
-          discount_amount: 1,
-          tax_amount: 1,
-          delivery_charge: 1,
-          delivery_address: 1,
-          createdAt: 1,
-          updatedAt: 1,
-          restaurant: {
-            _id: 1,
-            name: 1,
-            image: 1,
-            contact_number: 1,
-            address: 1,
-            location: 1,
-          },
-          customer: {
-            _id: 1,
-            name: 1,
-            email: 1,
-            phone: 1,
-            profile_pic: 1,
-          },
-          food_items: 1,
-          // Calculate time elapsed since order creation
-          order_time_elapsed_minutes: {
-            $divide: [
-              { $subtract: [new Date(), '$createdAt'] },
-              60000, // Convert milliseconds to minutes
-            ],
-          },
-        },
-      },
-    ]);
-
-    // Calculate summary statistics
-    const summary = {
-      total_orders: orders.length,
-      total_revenue: orders.reduce(
-        (sum, order) => sum + (order.total_amount || 0),
-        0,
-      ),
-      avg_order_value:
-        orders.length > 0
-          ? orders.reduce((sum, order) => sum + (order.total_amount || 0), 0) /
-            orders.length
-          : 0,
-      orders_by_status: {},
-    };
-
-    // Count orders by status
-    orders.forEach((order) => {
-      const status = order.status || 'unknown';
-      summary.orders_by_status[status] =
-        (summary.orders_by_status[status] || 0) + 1;
-    });
-
-    await session.commitTransaction();
-    session.endSession();
-
-    return {
-      orders,
-      summary,
-      date: today,
-    };
   }
 
   async findOne(food_item_id) {
@@ -741,17 +875,19 @@ export class FoodOrderService {
     await this.firebaseCustomer.messaging().send(message);
     return data ? data[0] : u;
   }
-  async declineStatus(body){
-  
-    return await this.foodOrderModel.findOneAndUpdate({
-      "_id":getObjectId(body.food_order_id)
-    },{
-      $set:{
-        ...body
-      }
-    },{
-      new:true
-    })
-  
+  async declineStatus(body) {
+    return await this.foodOrderModel.findOneAndUpdate(
+      {
+        _id: getObjectId(body.food_order_id),
+      },
+      {
+        $set: {
+          ...body,
+        },
+      },
+      {
+        new: true,
+      },
+    );
   }
 }
