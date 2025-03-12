@@ -311,8 +311,8 @@ export class RestaurantService {
       {
         $lookup: {
           from: 'restaurants',
-          localField: '_id',
-          foreignField: 'vendor_id',
+          localField: 'vendor_id',
+          foreignField: '_id',
           as: 'restaurant',
         },
       },
