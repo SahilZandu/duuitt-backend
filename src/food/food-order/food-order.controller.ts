@@ -42,7 +42,10 @@ export class FoodOrderController {
   @Post('/fetch_restaurant_orders')
   async findAll(@Body() body: any) {
     try {
-      const data = await this.foodOrderService.findAll(body.restaurant_id);
+      const data = await this.foodOrderService.findAll(
+        body.restaurant_id,
+        body.order_type,
+      );
       return {
         statusCode: 200,
         data,
