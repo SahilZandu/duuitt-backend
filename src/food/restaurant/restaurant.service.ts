@@ -324,7 +324,7 @@ export class RestaurantService {
       },
     ]);
 
-    return data ? data[0]:{};
+    return data;
   }
   async updateRestaurantTimings(data, vendor_id) {
     const query = { _id: getObjectId(data.restaurant_id) };
