@@ -516,7 +516,6 @@ export class ParcelService {
       notification: {
         title: 'Order accepted',
         body: 'Your order is accepted',
-        icon: 'ic_launcher'
       },
       data: {
         notification_data: JSON.stringify(ndata),
@@ -525,6 +524,10 @@ export class ParcelService {
       token: data2.fcm_token,
       android: {
         priority: 'high',
+        notification: {
+          icon: 'ic_launcher',
+          color: '#FF5733',  // Optional, sets the color of the icon
+        },
       },
       apns: {
         headers: {
@@ -535,11 +538,6 @@ export class ParcelService {
             alert: {
               title: 'Order accepted',
               body: 'Your order is accepted',
-              icon: 'ic_launcher',
-              data: {
-                notification_data: JSON.stringify(ndata),
-                route: 'searchingRide',
-              },
             },
             'content-available': 1,
           },

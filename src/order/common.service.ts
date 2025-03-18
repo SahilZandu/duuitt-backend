@@ -537,13 +537,16 @@ export class CommonService {
           notification: {
             title: 'Order cancelled',
             body: 'Your order cancelled by user',
-            icon: 'ic_launcher',
             //"notification_data":JSON.stringify(ndata)
           },
           token: data2.fcm_token,
           data: { notification_data: JSON.stringify(ndata), route: 'home' },
           android: {
             priority: 'high',
+            notification: {
+              icon: 'ic_launcher',
+              color: '#FF5733',  // Optional, sets the color of the icon
+            },
           },
           apns: {
             headers: {
@@ -554,8 +557,6 @@ export class CommonService {
                 alert: {
                   title: 'Order cancelled',
                   body: 'Your order cancelled by user',
-                  icon: 'ic_launcher',
-                  data: { notification_data: JSON.stringify(ndata), route: 'home' },
                 },
                 'content-available': 1,
               },
