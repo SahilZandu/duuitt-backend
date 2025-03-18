@@ -40,18 +40,64 @@ export class FoodOrderService {
       }
     });
     try {
-      await session.commitTransaction();
-      session.endSession();
-      const data = new this.foodOrderModel({ ...createFoodOrderDto, status: 'find-rider' });
-      const data2 = await data.save();
+      //create the food order
+      const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto, status: 'find-rider' });
+      const savedOrder = await foodOrder.save({session});
+
+      //delete the cart after order creation
       await this.cartModel.findOneAndDelete({
         _id: getObjectId(createFoodOrderDto.cart_id),
+      },{session});
+
+      //find availabel riders near the restaurant
+      const availableRiders = await this.riderModel.find({
+        availability_status: 'available',
+        is_online: true,
+        //current_location: {
+          // $near: {
+          //   $geometry: createFoodOrderDto.restaurant_location,
+          //   $maxDistance: 5000, // Find riders within 5km radius
+          // },
       });
-      return data2;
+      // Send notification to available riders
+    for (const rider of availableRiders) {
+      const message = {
+        notification: {
+          title: 'New Order Available',
+          body: 'A new food delivery order is waiting for acceptance!',
+        },
+        data: {
+          order_id: savedOrder._id.toString(),
+          route: 'newOrder',
+        },
+        token: rider.fcm_token, 
+        android: {
+          priority: 'high',
+        },
+        apns: {
+          headers: {
+            'apns-priority': '10',
+          },
+          payload: {
+            aps: {
+              alert: {
+                title: 'New Order Available',
+                body: 'A new food delivery order is waiting for acceptance!',
+              },
+              'content-available': 1,
+            },
+          },
+        },
+      };
+      await this.firebaseRider.messaging().send(message);
+    }
+      await session.commitTransaction();
+      session.endSession();
+      return savedOrder;
     } catch (err) {
       await session.abortTransaction();
       session.endSession();
-      throw new Error();
+      throw new Error('Order Creatio Failed');
     }
   }
   async findAll(restaurant_id, order_type) {
