@@ -13,6 +13,7 @@ import { Customer } from 'src/customer/schemas/customer.schema';
 // import { DishItem } from '../dish-items/entities/dish-item.entity';
 import { Rider } from 'src/riders/entities/rider.schema';
 import { RidersService } from 'src/riders/riders.service';
+import { log } from 'console';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -28,78 +29,97 @@ export class FoodOrderService {
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
-    createFoodOrderDto.customer_id = getObjectId(customer_id);
-    createFoodOrderDto.cart_id = getObjectId(createFoodOrderDto.cart_id);
-    createFoodOrderDto.restaurant_id = getObjectId(
-      createFoodOrderDto.restaurant_id,
-    );
-    createFoodOrderDto.cart_items.forEach((data, index) => {
-      data.food_item_id = getObjectId(data.food_item_id);
-      if (data.varient_id) {
-        data.varient_id = getObjectId(data.varient_id);
-      }
-    });
+  
     try {
-      //create the food order
-      const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto, status: 'find-rider' });
-      const savedOrder = await foodOrder.save({session});
-
-      //delete the cart after order creation
-      await this.cartModel.findOneAndDelete({
-        _id: getObjectId(createFoodOrderDto.cart_id),
-      },{session});
-
-      //find availabel riders near the restaurant
-      const availableRiders = await this.riderModel.find({
-        availability_status: 'available',
-        is_online: true,
-        //current_location: {
-          // $near: {
-          //   $geometry: createFoodOrderDto.restaurant_location,
-          //   $maxDistance: 5000, // Find riders within 5km radius
-          // },
+      createFoodOrderDto.customer_id = getObjectId(customer_id);
+      createFoodOrderDto.cart_id = getObjectId(createFoodOrderDto.cart_id);
+      createFoodOrderDto.restaurant_id = getObjectId(createFoodOrderDto.restaurant_id);
+  
+      createFoodOrderDto.cart_items.forEach((data) => {
+        data.food_item_id = getObjectId(data.food_item_id);
+        if (data.varient_id) {
+          data.varient_id = getObjectId(data.varient_id);
+        }
       });
+  
+      // Create and save the food order
+      const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto });
+      const savedOrder = await foodOrder.save({ session });
+      console.log("✅ Saved Order:", savedOrder);
+  
+      // Delete the cart after order creation
+      await this.cartModel.findOneAndDelete(
+        { _id: getObjectId(createFoodOrderDto.cart_id) },
+        { session }
+      );
+  
+      // Find available riders near the restaurant
+      const availableRiders = await this.riderModel.find({
+        availability_status: "available",
+        is_online: true,
+        fcm_token: { $ne: null },
+      });
+
+      // Filter out invalid or empty FCM tokens
+      const validRiders = availableRiders.filter(rider => rider.fcm_token && rider.fcm_token.trim() !== '');
+      console.log("Valid Riders for Notification:", validRiders.length);
+
+        if (validRiders.length === 0) {
+          console.warn("No valid FCM tokens found. Skipping notification.");
+          return savedOrder;
+        }
+  
       // Send notification to available riders
-    for (const rider of availableRiders) {
-      const message = {
-        notification: {
-          title: 'New Order Available',
-          body: 'A new food delivery order is waiting for acceptance!',
-        },
-        data: {
-          order_id: savedOrder._id.toString(),
-          route: 'newOrder',
-        },
-        token: rider.fcm_token, 
-        android: {
-          priority: 'high',
-        },
-        apns: {
-          headers: {
-            'apns-priority': '10',
+      for (const rider of availableRiders) {
+        if (!rider.fcm_token) {
+          console.warn(`⚠️ Skipping rider ${rider._id} due to missing FCM token`);
+          continue;
+        }
+  
+        const message = {
+          notification: {
+            title: "New Order Available",
+            body: "A new food delivery order is waiting for acceptance!",
           },
-          payload: {
-            aps: {
-              alert: {
-                title: 'New Order Available',
-                body: 'A new food delivery order is waiting for acceptance!',
+          data: {
+            order_id: savedOrder._id.toString(),
+            route: "newOrder",
+          },
+          token: rider.fcm_token,
+          android: { priority: "high" },
+          apns: {
+            headers: { "apns-priority": "10" },
+            payload: {
+              aps: {
+                alert: {
+                  title: "New Order Available",
+                  body: "A new food delivery order is waiting for acceptance!",
+                },
+                "content-available": 1,
               },
-              'content-available': 1,
             },
           },
-        },
-      };
-      await this.firebaseRider.messaging().send(message);
-    }
+        };
+  
+        try {
+          await this.firebaseRider.messaging().send(message);
+          console.log(`📩 Notification sent to rider ${rider._id}`);
+        } catch (error) {
+          console.error(`❌ Failed to send notification to rider ${rider._id}:`, error.message);
+        }
+      }
+  
       await session.commitTransaction();
       session.endSession();
       return savedOrder;
     } catch (err) {
       await session.abortTransaction();
       session.endSession();
-      throw new Error('Order Creatio Failed');
+      console.error("❌ Order Creation Failed:", err.message);
+      throw new Error("Order Creation Failed");
     }
   }
+  
   async findAll(restaurant_id, order_type) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
