@@ -502,7 +502,7 @@ export class RidersController {
         statusCode: 200,
         status: 'success',
         data: output,
-        message: 'Vehicle information updated',
+        message: key === 'profile_pic'? 'Profile picture updated' : 'Vehicle information updated',
       };
     } catch (error) {
       console.log(error);

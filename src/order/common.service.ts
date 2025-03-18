@@ -537,6 +537,7 @@ export class CommonService {
           notification: {
             title: 'Order cancelled',
             body: 'Your order cancelled by user',
+            icon: 'ic_launcher',
             //"notification_data":JSON.stringify(ndata)
           },
           token: data2.fcm_token,
@@ -553,6 +554,8 @@ export class CommonService {
                 alert: {
                   title: 'Order cancelled',
                   body: 'Your order cancelled by user',
+                  icon: 'ic_launcher',
+                  data: { notification_data: JSON.stringify(ndata), route: 'home' },
                 },
                 'content-available': 1,
               },

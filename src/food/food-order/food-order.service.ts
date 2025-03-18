@@ -42,7 +42,7 @@ export class FoodOrderService {
     try {
       await session.commitTransaction();
       session.endSession();
-      const data = new this.foodOrderModel({ ...createFoodOrderDto });
+      const data = new this.foodOrderModel({ ...createFoodOrderDto, status: 'find-rider' });
       const data2 = await data.save();
       await this.cartModel.findOneAndDelete({
         _id: getObjectId(createFoodOrderDto.cart_id),
@@ -847,6 +847,7 @@ export class FoodOrderService {
       notification: {
         title: 'Order accepted',
         body: 'Your order is accepted',
+        icon: "ic_launcher"
       },
       data: {
         notification_data: JSON.stringify(ndata),
@@ -865,6 +866,7 @@ export class FoodOrderService {
             alert: {
               title: 'Order accepted',
               body: 'Your order is accepted',
+              icon: 'ic_launcher'
             },
             'content-available': 1,
           },

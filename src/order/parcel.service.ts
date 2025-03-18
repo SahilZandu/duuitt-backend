@@ -516,6 +516,7 @@ export class ParcelService {
       notification: {
         title: 'Order accepted',
         body: 'Your order is accepted',
+        icon: 'ic_launcher'
       },
       data: {
         notification_data: JSON.stringify(ndata),
@@ -534,6 +535,11 @@ export class ParcelService {
             alert: {
               title: 'Order accepted',
               body: 'Your order is accepted',
+              icon: 'ic_launcher',
+              data: {
+                notification_data: JSON.stringify(ndata),
+                route: 'searchingRide',
+              },
             },
             'content-available': 1,
           },
