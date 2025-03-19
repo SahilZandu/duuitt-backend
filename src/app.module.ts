@@ -48,6 +48,9 @@ import { ReviewModule } from './reviews/review.module';
 import { OfferModule } from './offers/offer.module';
 import { PaymentModule } from './payment/payment.module';
 import { GiftcardModule } from './giftcard/giftcard.module';
+import { WalletController } from './wallet/wallet.controller';
+import { WalletService } from './wallet/wallet.service';
+import { WalletModule } from './wallet/wallet.module';
 
 @Module({
   imports: [
@@ -116,6 +119,7 @@ import { GiftcardModule } from './giftcard/giftcard.module';
     ReviewModule,
     PaymentModule,
     GiftcardModule,
+    WalletModule,
   ],
   providers: [
     {
@@ -134,7 +138,9 @@ import { GiftcardModule } from './giftcard/giftcard.module';
     JwtService,
     LocationGateway,
     ChatGateway,
+    WalletService,
   ],
+  controllers: [WalletController],
 })
 export class AppModule implements OnModuleInit {
   constructor() {}
