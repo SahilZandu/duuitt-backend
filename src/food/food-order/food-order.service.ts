@@ -14,6 +14,7 @@ import { Customer } from 'src/customer/schemas/customer.schema';
 import { Rider } from 'src/riders/entities/rider.schema';
 import { RidersService } from 'src/riders/riders.service';
 import { log } from 'console';
+import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -65,7 +66,9 @@ export class FoodOrderService {
       console.log("Valid Riders for Notification:", validRiders.length);
 
         if (validRiders.length === 0) {
-          console.warn("No valid FCM tokens found. Skipping notification.");
+          console.warn("⚠️ No available riders. Skipping notification.");
+          await session.commitTransaction();
+          session.endSession();
           return savedOrder;
         }
   
@@ -78,11 +81,12 @@ export class FoodOrderService {
   
         const message = {
           notification: {
-            title: "New Order Available",
+            title: "New order from custromer",
             body: "A new food delivery order is waiting for acceptance!",
           },
           data: {
             order_id: savedOrder._id.toString(),
+            customer_id: customer_id.toString(),
             route: "newOrder",
           },
           token: rider.fcm_token,
@@ -92,7 +96,7 @@ export class FoodOrderService {
             payload: {
               aps: {
                 alert: {
-                  title: "New Order Available",
+                  title: "New Order From Customer",
                   body: "A new food delivery order is waiting for acceptance!",
                 },
                 "content-available": 1,
@@ -796,15 +800,17 @@ export class FoodOrderService {
     }
   }
   /*****Rider accepted the order **** */
-  async riderAcceptOrder(riderAcceptOrderDto, rider) {
+  async riderAcceptOrder(riderAcceptOrderDto: RiderAcceptOrderDto, rider: any) {
     let rinfo = await this.riderService.getLoggedInRiderInfo(rider.id);
+    // console.log("Rider Info :--",rinfo);
     if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
       return 'UNAVAILABLE';
     }
+    
 
     let u = await this.foodOrderModel.findOneAndUpdate(
       {
-        _id: getObjectId(riderAcceptOrderDto.food_order_id),
+        _id: getObjectId(riderAcceptOrderDto.parcel_id),
         status: 'find-rider',
       },
       {
@@ -817,9 +823,11 @@ export class FoodOrderService {
         new: true,
       },
     );
+    // console.log("Update Food order model:",u);
     if (!u) {
       return 'ALREADY_ACCEPTED';
     }
+
     this.location.server.emit('remove-tracking-id', {
       user_id: u.rider_id,
       order_id: u._id,

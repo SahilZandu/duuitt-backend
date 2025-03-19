@@ -7,6 +7,9 @@ import {
   Param,
   Delete,
   Req,
+  NotFoundException,
+  BadRequestException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { CreateAdminDto } from './dto/create-admin.dto';
@@ -22,23 +25,20 @@ export class AdminController {
   async create(@Body() createAdminDto: CreateAdminDto, @Req() req: any) {
     try {
       let data = await this.adminService.create(createAdminDto, req);
-      if (data == 'ALREADY_EXIST') {
-        return {
-          statusCode: 400,
-          status: 'success',
-          message: 'Record already exists',
-          data: null,
-        };
+
+      if (data === 'ALREADY_EXIST') {
+        throw new BadRequestException('Record already exists');
       }
+
       return {
-        statusCode: 200,
+        statusCode: 201,
         status: 'success',
+        message: 'Admin registered successfully',
         data: data,
-        message: 'Admin Registered successfully',
       };
     } catch (err) {
-      console.log(err);
-      return _500_error;
+      console.error('Create Admin Error:', err);
+      throw new InternalServerErrorException('Something went wrong');
     }
   }
 
@@ -50,31 +50,24 @@ export class AdminController {
   ) {
     try {
       let data = await this.adminService.login(body.email, body.password, req);
-      if (data == 'NOT_FOUND') {
-        return {
-          statusCode: 400,
-          status: 'success',
-          data: null,
-          message: 'Record not found',
-        };
+console.log(data,' yserbdshfshdafusdhui');
+      if (data === 'NOT_FOUND') {
+        throw new NotFoundException('Admin not found');
       }
-      if (data == 'PASSWORD_NOT_FOUND') {
-        return {
-          statusCode: 400,
-          status: 'success',
-          data: null,
-          message: 'Password mismatched',
-        };
+
+      if (data === 'PASSWORD_NOT_FOUND') {
+        throw new BadRequestException('Incorrect password');
       }
+
       return {
         statusCode: 200,
         status: 'success',
+        message: 'Admin logged in successfully',
         data: data,
-        message: 'Admin login successfully',
       };
     } catch (err) {
-      console.log(err);
-      return _500_error;
+      console.error('Login Error:', err);
+      throw new InternalServerErrorException('Something went wrong');
     }
   }
   @Get()

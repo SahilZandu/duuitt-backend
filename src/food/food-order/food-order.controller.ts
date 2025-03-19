@@ -161,11 +161,14 @@ export class FoodOrderController {
       return _500_error;
     }
   }
+  
+  @Post('/accept-order')
   async riderAcceptOrder(
     @Body() riderAcceptOrderDto: RiderAcceptOrderDto,
     @Req() request: any,
   ) {
     try {
+      console.log("hittt ----/accept route");
       let data = await this.foodOrderService.riderAcceptOrder(
         riderAcceptOrderDto,
         request.user,

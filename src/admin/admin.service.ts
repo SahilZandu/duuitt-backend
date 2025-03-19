@@ -17,7 +17,8 @@ export class AdminService {
     private readonly authService: AuthService,
   ) {}
   async create(createAdminDto: CreateAdminDto, request) {
-    let admin = await this.adminModel.findOne({});
+    console.log(request, ' this isthe data');
+    let admin = await this.adminModel.findOne({ email: 'admin@example.com' }).exec();
     if (admin) {
       return 'ALREADY_EXIST';
     } else {
