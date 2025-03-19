@@ -12,11 +12,11 @@ async function bootstrap() {
   try {
     const app = await NestFactory.create(AppModule);
     const allowedOrigins = [
-      'http://localhost:3000', // Your React app's URL
-      'http://duuitt.hashsoft.io',
+      'http://localhost:3000/', // Your React app's URL
+      'http://duuitt.hashsoft.io/',
       'http://localhost:5173', // Any other allowed origin
     ];
-    app.enableCors({ origin: allowedOrigins });
+    app.enableCors();
     // app.use(multer().any());
     app.use(helmet());
     app.useWebSocketAdapter(new IoAdapter(app));
