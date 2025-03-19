@@ -801,6 +801,7 @@ export class FoodOrderService {
   }
   /*****Rider accepted the order **** */
   async riderAcceptOrder(riderAcceptOrderDto: RiderAcceptOrderDto, rider: any) {
+    console.log("riderAcceptOrderDto",riderAcceptOrderDto);
     let rinfo = await this.riderService.getLoggedInRiderInfo(rider.id);
     // console.log("Rider Info :--",rinfo);
     if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
@@ -823,7 +824,7 @@ export class FoodOrderService {
         new: true,
       },
     );
-    // console.log("Update Food order model:",u);
+    console.log("Update Food order model:",u);
     if (!u) {
       return 'ALREADY_ACCEPTED';
     }

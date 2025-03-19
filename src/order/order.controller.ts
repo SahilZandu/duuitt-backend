@@ -60,11 +60,12 @@ export class OrderController {
 
       const data = await this.parcelService.create(createParcelDto, request);
 
+      // Ensure correct response is returned
       return {
-        statusCode: 200,
-        data: data,
-        message: 'Parcel created successfully',
-        status: 'success',
+        statusCode: data.statusCode,
+        data: data.data,
+        message: data.message,
+        status: data.status,
       };
     } catch (error) {
       console.error('Error:', error);

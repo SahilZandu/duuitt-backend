@@ -145,7 +145,7 @@ export class CreateParcelDto {
 
   @IsOptional()
   @IsObject()
-  @ValidateNested()
+  // @ValidateNested()
   parcel_otp: ParcelOtps;
 
   @IsNotEmpty()

@@ -109,13 +109,16 @@ export class ParcelService {
   // }
 
   async create(createParcelDto: any, request: any) {
-    const { sender_address, receiver_address, billing_detail } =
+    const { sender_address, receiver_address, billing_detail, order_type } =
       createParcelDto;
 
-    // Check if a pending order exists for this customer
+    const customerId = new mongoose.Types.ObjectId(request.user.id);
+
+    // Check if a pending order exists for this customer with the same order_type
     const pendingOrder = await this.Order.findOne({
-      customer_id: request.user.id,
+      customer_id: customerId,
       status: 'pending',
+      order_type: order_type, // Ensuring same request type is checked
     }).lean();
 
     if (pendingOrder) {
@@ -145,14 +148,14 @@ export class ParcelService {
       'ORD-' +
       crypto
         .createHash('sha256')
-        .update(uuidv4())
+        .update(uuidv4() + Date.now().toString()) // Added timestamp for extra uniqueness
         .digest('hex')
         .substring(0, 16);
 
     // Save order
     const order = await new this.Order({
       ...createParcelDto,
-      customer_id: new mongoose.Types.ObjectId(request.user.id),
+      customer_id: customerId,
     }).save();
 
     // Fetch saved order with customer details
@@ -526,7 +529,7 @@ export class ParcelService {
         priority: 'high',
         notification: {
           icon: 'ic_launcher',
-          color: '#FF5733',  // Optional, sets the color of the icon
+          color: '#FF5733', // Optional, sets the color of the icon
         },
       },
       apns: {
@@ -667,7 +670,6 @@ export class ParcelService {
     );
   }
   async findRiderInRange(findRiderDto) {
-
     let riders = await this.riderService.allRidersWithoutPagination();
     let order = await this.Order.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
