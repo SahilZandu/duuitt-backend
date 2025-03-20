@@ -12,6 +12,9 @@ export class UpdateWalletDto {
   @IsEnum(['credit', 'debit'])
   type: 'credit' | 'debit';
 
+  @IsEnum(['recharge', 'completeride'])
+  status: 'recharge' | 'completeride';
+
   @IsString()
   reason: string;
 }

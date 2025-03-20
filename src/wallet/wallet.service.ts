@@ -1,69 +1,72 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Wallet, WalletDocument } from './entities/wallet.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { Wallet, WalletDocument } from './entities/wallet.schema';
 import { UpdateWalletDto } from './dto/wallet.dto';
 
 @Injectable()
 export class WalletService {
-    constructor(
-        @InjectModel(Wallet.name) private readonly walletModel: Model<WalletDocument>,
-      ) {}
-    
-    // Get Wallet Details
-  async getWallet(rider_id: string): Promise<Wallet> {
-    const wallet = await this.walletModel.findOne({where: { rider_id }});
+  private readonly MAX_FREE_RIDES = 3;
+  private readonly MIN_BALANCE_REQUIRED = 50;
+
+  constructor(
+    @InjectModel(Wallet.name) private readonly walletModel: Model<WalletDocument>,
+  ) {}
+  // get wallet details (if not find create a new cart)
+  async getWallet(rider_id: string): Promise<WalletDocument> {
+    let wallet = await this.walletModel.findOne({ rider_id }).exec();
+
     if (!wallet) {
-      const wallet = await this.walletModel.create({rider_id, balance:0})
-      return wallet;
+      wallet = new this.walletModel({ rider_id, balance: 0, free_rides_used: 0, total_earnings_today: 0 });
+      await wallet.save();
     }
+
     return wallet;
   }
+ 
+  //update balance according to the business logic
+  async updateBalance(dto: UpdateWalletDto): Promise<WalletDocument> {
+    const { rider_id, amount, type, status, reason } = dto;
+    const wallet = await this.getWallet(rider_id);
 
-  // // Create or Update Wallet
-  // async createOrUpdateWallet(rider_id: string): Promise<Wallet> {
-  //   let wallet = await this.walletModel.findOne({ rider_id });
-  //   if (!wallet) {
-  //     wallet = new this.walletModel({ rider_id, balance: 0 });
-  //     await wallet.save();
-  //   }
-  //   return wallet;
-  // }
-
-  // Update Wallet Balance (Credit or Debit)
-  async updateBalance(dto: UpdateWalletDto): Promise<Wallet> {
-    const { rider_id, amount, type, reason } = dto;
-
-    const wallet = await this.walletModel.findOne({ rider_id });
-    if (!wallet) throw new NotFoundException('Wallet not found');
-
-    if (type === 'debit' && wallet.balance < amount) {
-      throw new BadRequestException('Insufficient balance');
+    if (type === 'debit') {
+      if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
+        wallet.free_rides_used++;
+      } else if (wallet.balance - amount < -this.MIN_BALANCE_REQUIRED) {
+        throw new BadRequestException(
+          `Insufficient balance. Maintain at least ₹${this.MIN_BALANCE_REQUIRED} to accept more rides.`,
+        );
+      } else {
+        wallet.balance -= amount;
+      }
     }
 
-    // Update balance
-    wallet.balance = type === 'credit' 
-  ? Math.floor(wallet.balance + amount) 
-  : Math.floor(wallet.balance - amount);
+    if (type === 'credit') {
+      wallet.balance += amount;
+      if (status === 'completeride') {
+        wallet.total_earnings_today += amount;
+      }
+    }
 
-    // Add to transaction history
-    wallet.transaction_history.push({
-      amount,
-      type,
-      reason,
-      timestamp: new Date(),
-    });
-
+    wallet.transaction_history.push({ amount, type, status, reason, timestamp: new Date() });
     await wallet.save();
     return wallet;
   }
-
-  // Check if Rider Can Accept Ride
+ 
+  //logi for can Accept ride
   async canAcceptRide(rider_id: string): Promise<boolean> {
     const wallet = await this.getWallet(rider_id);
-    return wallet.balance >= wallet.minimum_balance;
+    if (wallet.free_rides_used < this.MAX_FREE_RIDES) return true;
+    return wallet.balance >= this.MIN_BALANCE_REQUIRED;
+  }
+
+  //get total earning based on the completed ride status 
+  async getTotalEarnings(rider_id: string): Promise<number> {
+    const wallet = await this.getWallet(rider_id);
+    return wallet.total_earnings_today;
   }
 }
+
 
 
 

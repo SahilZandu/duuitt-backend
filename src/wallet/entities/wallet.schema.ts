@@ -8,16 +8,23 @@ export class Wallet {
   @Prop({ required: true, unique: true })
   rider_id: string;
 
-  @Prop({ default: 0 }) 
-  balance: number; // Wallet balance (points)
+  @Prop({ default: 0 })
+  balance: number;
 
-  @Prop({ default: 50 }) 
-  minimum_balance: number; // Minimum balance required to accept a ride
+  @Prop({ default: 50 })
+  minimum_balance: number;
+
+  @Prop({ default: 0 })
+  free_rides_used: number;
+
+  @Prop({ default: 0 })
+  total_earnings_today: number;
 
   @Prop({ default: [] })
   transaction_history: {
     amount: number;
     type: 'credit' | 'debit';
+    status: 'recharge' | 'completeride';
     reason: string;
     timestamp: Date;
   }[];

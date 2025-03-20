@@ -52,4 +52,16 @@ export class WalletController {
       message: canAccept ? 'Rider can accept ride' : 'Insufficient balance to accept ride',
     };
   }
+
+  @Get('total-earnings/:rider_id')
+  async getTotalEarnings(@Param('rider_id') rider_id: string) {
+    const earnings = await this.walletService.getTotalEarnings(rider_id);
+
+    return {
+      statusCode: 200,
+      data: { totalEarnings: earnings },
+      status: 'success',
+      message: 'Total earnings retrieved successfully',
+    };
+  }
 }

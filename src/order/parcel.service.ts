@@ -217,9 +217,9 @@ export class ParcelService {
         },
       ]).exec();
 
-      const successMessage = `${request.order_type} created successfully`;
+      const successMessage = `${order_type || 'Order'} created successfully`;
       return {
-        statusCode: 201,
+        statusCode: 200,
         data: parcel.length ? parcel[0] : order,
         message:
           successMessage.charAt(0).toUpperCase() + successMessage.slice(1),
