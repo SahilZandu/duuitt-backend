@@ -26,7 +26,7 @@ export class WalletService {
  
   //update balance according to the business logic
   async updateBalance(dto: UpdateWalletDto): Promise<WalletDocument> {
-    const { rider_id, amount, type, status, reason } = dto;
+    const { rider_id, amount, type, status, reason, payment_id } = dto;
     const wallet = await this.getWallet(rider_id);
 
     if (type === 'debit') {
@@ -48,7 +48,7 @@ export class WalletService {
       }
     }
 
-    wallet.transaction_history.push({ amount, type, status, reason, timestamp: new Date() });
+    wallet.transaction_history.push({ amount, payment_id, type, status, reason, timestamp: new Date() });
     await wallet.save();
     return wallet;
   }

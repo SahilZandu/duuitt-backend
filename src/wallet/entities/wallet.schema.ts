@@ -23,6 +23,7 @@ export class Wallet {
   @Prop({ default: [] })
   transaction_history: {
     amount: number;
+    payment_id: string;
     type: 'credit' | 'debit';
     status: 'recharge' | 'completeride';
     reason: string;

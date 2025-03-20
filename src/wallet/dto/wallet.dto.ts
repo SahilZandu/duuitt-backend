@@ -15,6 +15,10 @@ export class UpdateWalletDto {
   @IsEnum(['recharge', 'completeride'])
   status: 'recharge' | 'completeride';
 
+  @IsNotEmpty()
+  @IsString()
+  payment_id:string;
+
   @IsString()
   reason: string;
 }

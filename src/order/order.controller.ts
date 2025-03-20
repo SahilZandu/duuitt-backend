@@ -10,6 +10,7 @@ import {
   HttpStatus,
   Query,
   UseGuards,
+  BadRequestException,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ParcelService } from './parcel.service';
@@ -254,10 +255,20 @@ export class OrderController {
       obj.data = data;
       return obj;
     } catch (error) {
+      if (error instanceof BadRequestException) {
+        return error.getResponse();
+      }
       console.log(error);
-      return _500_error;
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error',
+      };
     }
   }
+  
+
+
   @Roles(Role.CUSTOMER, Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('cancel')

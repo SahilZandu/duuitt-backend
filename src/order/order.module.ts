@@ -14,6 +14,8 @@ import { CommonService } from './common.service';
 import { RiderSchema } from 'src/riders/entities/rider.schema';
 import { FirebaseModule } from '../firebase/firebase-module.module';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
+import { WalletModule } from 'src/wallet/wallet.module';
+
 @Module({
   controllers: [OrderController],
   providers: [
@@ -25,6 +27,7 @@ import { LocationGateway } from 'src/common/utilities/locationGateway';
     LocationGateway,
   ],
   imports: [
+    WalletModule,
     RidersModule,
     MongooseModule.forFeature([
       { name: 'Order', schema: OrderSchema },

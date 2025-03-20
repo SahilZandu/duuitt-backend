@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Order } from './schema/order.schema';
 import { Customer } from 'src/customer/schemas/customer.schema';
@@ -14,6 +14,7 @@ import { CommonService } from './common.service';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
 import { v4 as uuidv4 } from 'uuid';
 import crypto from 'crypto';
+import { WalletService } from 'src/wallet/wallet.service';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -26,6 +27,7 @@ export class ParcelService {
     private readonly riderService: RidersService,
     private readonly commonService: CommonService,
     private readonly location: LocationGateway,
+    private readonly walletService: WalletService,
   ) {}
   // async create(createParcelDto: any, request: any) {
   //   const sender_address = createParcelDto.sender_address.geo_location;
@@ -440,6 +442,18 @@ export class ParcelService {
   /*****Rider accepted the order **** */
   async riderAcceptOrder(riderAcceptOrderDto, rider) {
     let rinfo = await this.riderService.getLoggedInRiderInfo(rider.id);
+    // console.log("Rinfo--- ",rider.id);
+
+    // checkis rider can accept ride or not
+    const canAccept = await this.walletService.canAcceptRide(rider.id);
+    if(!canAccept){
+      throw new BadRequestException({
+        statusCode: 400,
+        status: 'error',
+        message: 'Insufficient balance. Please recharge your wallet.',
+      });
+    }
+    
     if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
       return 'UNAVAILABLE';
     }
