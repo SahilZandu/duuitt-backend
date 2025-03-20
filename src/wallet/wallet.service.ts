@@ -12,20 +12,23 @@ export class WalletService {
     
     // Get Wallet Details
   async getWallet(rider_id: string): Promise<Wallet> {
-    const wallet = await this.walletModel.findOne({ rider_id });
-    if (!wallet) throw new NotFoundException('Wallet not found');
-    return wallet;
-  }
-
-  // Create or Update Wallet
-  async createOrUpdateWallet(rider_id: string): Promise<Wallet> {
-    let wallet = await this.walletModel.findOne({ rider_id });
+    const wallet = await this.walletModel.findOne({where: { rider_id }});
     if (!wallet) {
-      wallet = new this.walletModel({ rider_id, balance: 0 });
-      await wallet.save();
+      const wallet = await this.walletModel.create({rider_id, balance:0})
+      return wallet;
     }
     return wallet;
   }
+
+  // // Create or Update Wallet
+  // async createOrUpdateWallet(rider_id: string): Promise<Wallet> {
+  //   let wallet = await this.walletModel.findOne({ rider_id });
+  //   if (!wallet) {
+  //     wallet = new this.walletModel({ rider_id, balance: 0 });
+  //     await wallet.save();
+  //   }
+  //   return wallet;
+  // }
 
   // Update Wallet Balance (Credit or Debit)
   async updateBalance(dto: UpdateWalletDto): Promise<Wallet> {
@@ -42,7 +45,7 @@ export class WalletService {
     wallet.balance = type === 'credit' 
   ? Math.floor(wallet.balance + amount) 
   : Math.floor(wallet.balance - amount);
-  
+
     // Add to transaction history
     wallet.transaction_history.push({
       amount,

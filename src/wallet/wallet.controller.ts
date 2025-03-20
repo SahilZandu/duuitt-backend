@@ -1,26 +1,55 @@
-import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, NotFoundException, BadRequestException } from '@nestjs/common';
 import { WalletService } from './wallet.service';
 import { UpdateWalletDto } from './dto/wallet.dto';
 
 @Controller('wallet')
 export class WalletController {
-    constructor(private readonly walletService: WalletService) {}
+  constructor(private readonly walletService: WalletService) {}
 
-    // Get Wallet Details
+  // Get Wallet Details (Creates if not exists)
   @Get(':rider_id')
   async getWallet(@Param('rider_id') rider_id: string) {
-    return this.walletService.getWallet(rider_id);
+    const wallet = await this.walletService.getWallet(rider_id);
+
+    return {
+      statusCode: 200,
+      data: wallet,
+      status: 'success',
+      message: wallet ? 'Wallet retrieved successfully' : 'Wallet created successfully',
+    };
   }
 
   // Update Wallet Balance (Credit/Debit)
   @Patch('update-balance')
   async updateBalance(@Body() dto: UpdateWalletDto) {
-    return this.walletService.updateBalance(dto);
+    const wallet = await this.walletService.updateBalance(dto);
+
+    if (!wallet) {
+      throw new NotFoundException({
+        statusCode: 404,
+        status: 'error',
+        message: 'Wallet not found',
+      });
+    }
+
+    return {
+      statusCode: 200,
+      data: wallet,
+      status: 'success',
+      message: 'Wallet balance updated successfully',
+    };
   }
 
   // Check if Rider Can Accept Ride
   @Get('can-accept/:rider_id')
   async canAcceptRide(@Param('rider_id') rider_id: string) {
-    return { canAccept: await this.walletService.canAcceptRide(rider_id) };
+    const canAccept = await this.walletService.canAcceptRide(rider_id);
+
+    return {
+      statusCode: canAccept ? 200 : 400,
+      data: { canAccept },
+      status: canAccept ? 'success' : 'error',
+      message: canAccept ? 'Rider can accept ride' : 'Insufficient balance to accept ride',
+    };
   }
 }

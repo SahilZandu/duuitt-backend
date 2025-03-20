@@ -109,94 +109,133 @@ export class ParcelService {
   // }
 
   async create(createParcelDto: any, request: any) {
-    const { sender_address, receiver_address, billing_detail } =
-      createParcelDto;
+    try {
+      const { sender_address, receiver_address, billing_detail, order_type } =
+        createParcelDto;
+      const customerId = new mongoose.Types.ObjectId(request.user.id);
 
-    // Check if a pending order exists for this customer
-    const pendingOrder = await this.Order.findOne({
-      customer_id: request.user.id,
-      status: 'pending',
-    }).lean();
+      // try {
+      //   const result = await this.Order.deleteMany({
+      //     status: 'pending',
+      //   });
+      //   console.log(`Deleted ${result.deletedCount} pending orders.`);
+      // } catch (error) {
+      //   console.error('Error deleting pending orders:', error);
+      // }
 
-    if (pendingOrder) {
-      return { message: 'PENDING_ORDER' };
-    }
+      // Check if a pending order exists for the same customer and order type
+      const pendingOrder = await this.Order.findOne({
+        customer_id: customerId,
+        status: 'pending',
+        order_type: order_type,
+      })
+        .populate(
+          'customer_id',
+          'name email phone current_location profile_pic',
+        ) // Get customer details
+        .lean();
 
-    // Calculate distance in km
-    const distance =
-      (await this.getRemainingDistence(
-        sender_address.geo_location.lat,
-        sender_address.geo_location.lng,
-        receiver_address.geo_location.lat,
-        receiver_address.geo_location.lng,
-      )) / 1000;
+      if (pendingOrder) {
+        return {
+          statusCode: 409,
+          data: pendingOrder,
+          message: 'A pending order of this type already exists.',
+          status: 'failure',
+        };
+      }
 
-    // Calculate total amount
-    let amount =
-      billing_detail.delivery_fee * distance +
-      billing_detail.platform_fee -
-      billing_detail.discount;
-    amount += (amount * 18) / 100; // Adding 18% tax
-    createParcelDto.total_amount = Math.round(amount);
-    createParcelDto.distance = distance;
+      // Calculate distance in km
+      const distance =
+        (await this.getRemainingDistence(
+          sender_address.geo_location.lat,
+          sender_address.geo_location.lng,
+          receiver_address.geo_location.lat,
+          receiver_address.geo_location.lng,
+        )) / 1000;
 
-    // Generate unique order ID
-    createParcelDto.order_id =
-      'ORD-' +
-      crypto
-        .createHash('sha256')
-        .update(uuidv4())
-        .digest('hex')
-        .substring(0, 16);
+      // Calculate total amount
+      let amount =
+        billing_detail.delivery_fee * distance +
+        billing_detail.platform_fee -
+        billing_detail.discount;
+      amount += (amount * 18) / 100; // Adding 18% tax
+      createParcelDto.total_amount = Math.round(amount);
+      createParcelDto.distance = distance;
 
-    // Save order
-    const order = await new this.Order({
-      ...createParcelDto,
-      customer_id: new mongoose.Types.ObjectId(request.user.id),
-    }).save();
+      // Generate unique order ID
+      createParcelDto.order_id =
+        'ORD-' +
+        crypto
+          .createHash('sha256')
+          .update(uuidv4() + Date.now().toString()) // Ensuring uniqueness
+          .digest('hex')
+          .substring(0, 16);
 
-    // Fetch saved order with customer details
-    const parcel = await this.Order.aggregate([
-      { $match: { _id: order._id } },
-      {
-        $lookup: {
-          from: 'customers',
-          localField: 'customer_id',
-          foreignField: '_id',
-          as: 'customer',
-        },
-      },
-      { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
-      {
-        $project: {
-          _id: 1,
-          customer_id: 1,
-          sender_address: 1,
-          receiver_address: 1,
-          billing_detail: 1,
-          weight: 1,
-          type: 1,
-          order_type: 1,
-          status: 1,
-          total_amount: 1,
-          distance: 1,
-          order_id: 1,
-          payment_mode: 1,
-          secure: 1,
-          customer: {
-            _id: '$customer._id',
-            name: '$customer.name',
-            email: '$customer.email',
-            phone: '$customer.phone',
-            current_location: '$customer.current_location',
-            profile_pic: '$customer.profile_pic',
+      // Save order
+      const order = await new this.Order({
+        ...createParcelDto,
+        customer_id: customerId,
+      }).save();
+
+      // Fetch saved order with customer details
+      const parcel = await this.Order.aggregate([
+        { $match: { _id: order._id } },
+        {
+          $lookup: {
+            from: 'customers',
+            localField: 'customer_id',
+            foreignField: '_id',
+            as: 'customer',
           },
         },
-      },
-    ]).exec();
+        { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
+        {
+          $project: {
+            _id: 1,
+            customer_id: 1,
+            sender_address: 1,
+            receiver_address: 1,
+            billing_detail: 1,
+            weight: 1,
+            type: 1,
+            order_type: 1,
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            order_id: 1,
+            payment_mode: 1,
+            secure: 1,
+            customer: {
+              _id: '$customer._id',
+              name: '$customer.name',
+              email: '$customer.email',
+              phone: '$customer.phone',
+              current_location: '$customer.current_location',
+              profile_pic: '$customer.profile_pic',
+            },
+          },
+        },
+      ]).exec();
 
-    return parcel.length ? parcel[0] : order;
+      const successMessage = `${request.order_type} created successfully`;
+      return {
+        statusCode: 201,
+        data: parcel.length ? parcel[0] : order,
+        message:
+          successMessage.charAt(0).toUpperCase() + successMessage.slice(1),
+        status: 'success',
+      };
+    } catch (error) {
+      console.error('Order Creation Error:', error);
+      return {
+        statusCode: 500,
+        data: null,
+        message: 'Internal Server Error',
+        status: 'failure',
+      };
+    }
   }
+
 
   findAll() {
     return `This action returns all parcel`;
@@ -526,7 +565,7 @@ export class ParcelService {
         priority: 'high',
         notification: {
           icon: 'ic_launcher',
-          color: '#FF5733',  // Optional, sets the color of the icon
+          color: '#FF5733', // Optional, sets the color of the icon
         },
       },
       apns: {
@@ -667,7 +706,6 @@ export class ParcelService {
     );
   }
   async findRiderInRange(findRiderDto) {
-
     let riders = await this.riderService.allRidersWithoutPagination();
     let order = await this.Order.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
