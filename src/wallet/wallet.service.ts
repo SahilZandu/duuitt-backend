@@ -39,8 +39,10 @@ export class WalletService {
     }
 
     // Update balance
-    wallet.balance = type === 'credit' ? wallet.balance + amount : wallet.balance - amount;
-
+    wallet.balance = type === 'credit' 
+  ? Math.floor(wallet.balance + amount) 
+  : Math.floor(wallet.balance - amount);
+  
     // Add to transaction history
     wallet.transaction_history.push({
       amount,
