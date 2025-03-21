@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Wallet, WalletDocument } from './entities/wallet.schema';
 import { UpdateWalletDto } from './dto/wallet.dto';
+import * as cron from 'node-cron';
 
 @Injectable()
 export class WalletService {
@@ -11,7 +12,8 @@ export class WalletService {
 
   constructor(
     @InjectModel(Wallet.name) private readonly walletModel: Model<WalletDocument>,
-  ) {}
+  ) {}; // Schedule the reset when service starts
+
   // get wallet details (if not find create a new cart)
   async getWallet(rider_id: string): Promise<WalletDocument> {
     let wallet = await this.walletModel.findOne({ rider_id }).exec();
@@ -21,12 +23,45 @@ export class WalletService {
         rider_id, balance: 0,
         free_rides_used: 0, 
         total_earnings_today: 0,
+        total_earnings: 0,
       });
       await wallet.save();
     }
+
+    // Check if it's a new day
+  const today = new Date();
+  const lastUpdatedDate = new Date(wallet.last_updated);
+
+  if (today.toDateString() !== lastUpdatedDate.toDateString()) {
+    // Add today's earnings to total earnings, then reset today's earnings
+    wallet.total_earnings += wallet.total_earnings_today;
+    wallet.total_earnings_today = 0;
+    wallet.last_updated = today;
+    await wallet.save();
+  }
     
     return wallet;
   }
+
+  async getTransactionHistory(wallet: WalletDocument, page: number, limit: number) {
+    const parsedPage = Math.max(1, page); // Ensure page is at least 1
+    const parsedLimit = Math.max(1, Math.min(100, limit)); // Ensure limit is between 1 and 100
+  
+    const startIndex = (parsedPage - 1) * parsedLimit;
+    const endIndex = startIndex + parsedLimit;
+  
+    const totalTransactions = wallet.transaction_history.length;
+    const paginatedTransactions = wallet.transaction_history.slice(startIndex, endIndex);
+  
+    return {
+      totalTransactions,
+      page: parsedPage,
+      limit: parsedLimit,
+      totalPages: Math.ceil(totalTransactions / parsedLimit),
+      transactions: paginatedTransactions,
+    };
+  }
+  
  
   //update balance according to the business logic
   async updateBalance(dto: UpdateWalletDto): Promise<WalletDocument> {
@@ -49,11 +84,16 @@ export class WalletService {
       wallet.balance += amount;
       if (status === 'completeride') {
         wallet.total_earnings_today += amount;
+        wallet.total_earnings += amount;  // add todays earning to total earnings
       }
     }
-
+    // Add transaction history
     wallet.transaction_history.push({ amount, payment_id, type, status, reason, timestamp: new Date() });
+
+     // Update last updated time
+    wallet.last_updated = new Date();
     await wallet.save();
+    
     return wallet;
   }
  
@@ -65,9 +105,13 @@ export class WalletService {
   }
 
   //get total earning based on the completed ride status 
-  async getTotalEarnings(rider_id: string): Promise<number> {
+  async getTotalEarnings(rider_id: string): Promise<{ totalEarningsToday: number; totalEarnings: number; balance: number }> {
     const wallet = await this.getWallet(rider_id);
-    return wallet.total_earnings_today;
+    return {
+      totalEarningsToday: wallet.total_earnings_today,
+      totalEarnings: wallet.total_earnings,
+      balance: wallet.balance,
+    };
   }
 }
 

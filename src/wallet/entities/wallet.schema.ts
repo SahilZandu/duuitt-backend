@@ -18,7 +18,13 @@ export class Wallet {
   free_rides_used: number;
 
   @Prop({ default: 0 })
-  total_earnings_today: number;
+  total_earnings_today: number; // Earnings for the current day
+
+  @Prop({default: 0})
+  total_earnings: number;  // Cumulative earnings
+
+  @Prop({ default: new Date() }) 
+  last_updated: Date; // Track last update date
 
   @Prop({ default: [] })
   transaction_history: {

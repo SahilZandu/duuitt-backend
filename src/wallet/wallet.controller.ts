@@ -10,14 +10,18 @@ export class WalletController {
   @Get(':rider_id')
   async getWallet(
     @Param('rider_id') rider_id: string,
-    @Query('transaction_history') transactionHistory?: string
+    @Query('transaction_history') transactionHistory?: string,
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '10'
   ) {
     const wallet = await this.walletService.getWallet(rider_id);
-  
+    
     if (transactionHistory === 'true') {
+      const transactions = await this.walletService.getTransactionHistory(wallet, parseInt(page), parseInt(limit));
+  
       return {
         statusCode: 200,
-        data: wallet.transaction_history,
+        data: transactions,
         status: 'success',
         message: 'Transaction history retrieved successfully',
       };
@@ -30,6 +34,7 @@ export class WalletController {
       message: wallet ? 'Wallet retrieved successfully' : 'Wallet created successfully',
     };
   }
+  
   
 
   // Update Wallet Balance (Credit/Debit)
@@ -72,7 +77,7 @@ export class WalletController {
 
     return {
       statusCode: 200,
-      data: { totalEarnings: earnings },
+      data: earnings,
       status: 'success',
       message: 'Total earnings retrieved successfully',
     };
