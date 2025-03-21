@@ -3,7 +3,6 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Wallet, WalletDocument } from './entities/wallet.schema';
 import { UpdateWalletDto } from './dto/wallet.dto';
-import * as cron from 'node-cron';
 
 @Injectable()
 export class WalletService {
@@ -93,7 +92,7 @@ export class WalletService {
      // Update last updated time
     wallet.last_updated = new Date();
     await wallet.save();
-    
+
     return wallet;
   }
  
