@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { CheckRideDto } from './dto/check-ride.dto';
 import { PurchaseTopUpDto } from './dto/purchase-topup.dto';
 import { CreateTopUpDto, TopUpType } from './dto/create-topup.dto';
-import mongoose, { Model, Types } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import moment from 'moment';
 import { TopUp, TopUpDocument } from './schemas/topup.schema';
 import { RiderTopUp, RiderTopUpDocument } from './schemas/rider-topup.schema';
