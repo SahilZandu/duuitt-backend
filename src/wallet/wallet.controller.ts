@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, NotFoundException, BadRequestException, Query } from '@nestjs/common';
 import { WalletService } from './wallet.service';
 import { UpdateWalletDto } from './dto/wallet.dto';
 
@@ -8,9 +8,21 @@ export class WalletController {
 
   // Get Wallet Details (Creates if not exists)
   @Get(':rider_id')
-  async getWallet(@Param('rider_id') rider_id: string) {
+  async getWallet(
+    @Param('rider_id') rider_id: string,
+    @Query('transaction_history') transactionHistory?: string
+  ) {
     const wallet = await this.walletService.getWallet(rider_id);
-
+  
+    if (transactionHistory === 'true') {
+      return {
+        statusCode: 200,
+        data: wallet.transaction_history,
+        status: 'success',
+        message: 'Transaction history retrieved successfully',
+      };
+    }
+  
     return {
       statusCode: 200,
       data: wallet,
@@ -18,6 +30,7 @@ export class WalletController {
       message: wallet ? 'Wallet retrieved successfully' : 'Wallet created successfully',
     };
   }
+  
 
   // Update Wallet Balance (Credit/Debit)
   @Patch('update-balance')

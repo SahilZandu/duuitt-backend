@@ -17,10 +17,14 @@ export class WalletService {
     let wallet = await this.walletModel.findOne({ rider_id }).exec();
 
     if (!wallet) {
-      wallet = new this.walletModel({ rider_id, balance: 0, free_rides_used: 0, total_earnings_today: 0 });
+      wallet = new this.walletModel({ 
+        rider_id, balance: 0,
+        free_rides_used: 0, 
+        total_earnings_today: 0,
+      });
       await wallet.save();
     }
-
+    
     return wallet;
   }
  
