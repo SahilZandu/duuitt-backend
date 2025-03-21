@@ -4,7 +4,6 @@ import { CheckRideDto } from './dto/check-ride.dto';
 import { PurchaseTopUpDto } from './dto/purchase-topup.dto';
 import { CreateTopUpDto, TopUpType } from './dto/create-topup.dto';
 import { Model, Types } from 'mongoose';
-import moment from 'moment';
 import { TopUp, TopUpDocument } from './schemas/topup.schema';
 import { RiderTopUp, RiderTopUpDocument } from './schemas/rider-topup.schema';
 
@@ -28,7 +27,8 @@ export class TopupService {
         const topUp = await this.topUpModel.findById(dto.topUpId);
         if (!topUp) throw new NotFoundException('Top-up not found');
     
-        const expiryDate = moment().add(topUp.validityDays, 'days').toDate();
+        const expiryDate = new Date();
+        expiryDate.setDate(expiryDate.getDate() + topUp.validityDays);
     
         return this.riderTopUpModel.create({
           riderId: dto.riderId,
