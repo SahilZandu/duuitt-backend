@@ -5,6 +5,12 @@ import { Types } from 'mongoose';
 //purchased topups
 export type RiderTopUpDocument = HydratedDocument<RiderTopUp>;
 
+export enum RiderTopUpStatus {
+  ACTIVE = 'active',
+  EXPIRED = 'expired',
+  USED = 'used',
+}
+
 @Schema({ timestamps: true })
 export class RiderTopUp {
   @Prop({ type: Types.ObjectId, required: true, ref: 'Rider' })
@@ -18,6 +24,9 @@ export class RiderTopUp {
 
   @Prop({ required: true })
   expiryDate: Date;
+
+  @Prop({ required: true, enum: RiderTopUpStatus, default: RiderTopUpStatus.ACTIVE })
+  status: RiderTopUpStatus;
 }
 
 export const RiderTopUpSchema = SchemaFactory.createForClass(RiderTopUp);

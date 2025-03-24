@@ -1,4 +1,5 @@
-import { IsEnum, IsNumber, IsString } from 'class-validator';
+import { IsArray, IsEnum, IsMongoId, IsNumber, IsString } from 'class-validator';
+import mongoose from 'mongoose';
 
 export enum TopUpType {
   DAY = 'day',
@@ -21,4 +22,8 @@ export class CreateTopUpDto {
 
   @IsNumber()
   validityDays: number;
+
+  @IsArray()
+  @IsMongoId({ each: true })
+  usedBy: mongoose.Types.ObjectId[];
 }

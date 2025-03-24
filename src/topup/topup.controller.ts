@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
 import { TopupService } from './topup.service';
 import { PurchaseTopUpDto } from './dto/purchase-topup.dto';
 import { CreateTopUpDto, TopUpType } from './dto/create-topup.dto';
@@ -39,13 +39,14 @@ export class TopupController {
     }
   
     @Get(':type')
-    async getTopUps(@Param('type') type: string) {
+    async getTopUps(@Param('type') type: string,@Req() req: any) {
+      console.log(type);
         const validTypes = ['day', 'week', 'month', 'all'];
         if (!validTypes.includes(type)) {
             return { statusCode: 400, message: 'Invalid type. Use day, week, month, or all.' };
         }
 
-        const topUps = await this.topupService.getTopUpsByType(type === 'all' ? undefined : (type as TopUpType));
+        const topUps = await this.topupService.getTopUpsForRider(req.user.id, type === 'all' ? undefined : (type as TopUpType));
         return {
             statusCode: 200,
             data: topUps,
