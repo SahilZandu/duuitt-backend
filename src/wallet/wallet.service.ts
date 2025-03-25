@@ -14,98 +14,279 @@ export class WalletService {
   ) {}; // Schedule the reset when service starts
 
   // get wallet details (if not find create a new cart)
-  async getWallet(rider_id: string): Promise<WalletDocument> {
-    let wallet = await this.walletModel.findOne({ rider_id }).exec();
+  // async getWallet(user_details:any ,rider_id: string): Promise<WalletDocument> {
+  //   console.log("User_Details",user_details);
+  //   let wallet = await this.walletModel.findOne({ rider_id }).exec();
 
+  //   if (!wallet) {
+  //     wallet = new this.walletModel({ 
+  //       created_by:rider_id, balance: 0,
+  //       free_rides_used: 0, 
+  //       total_earnings_today: 0,
+  //       total_earnings: 0,
+  //     });
+  //     await wallet.save();
+  //   }
+
+  //   // Check if it's a new day
+  // const today = new Date();
+  // const lastUpdatedDate = new Date(wallet.last_updated);
+
+  // if (today.toDateString() !== lastUpdatedDate.toDateString()) {
+  //   // Add today's earnings to total earnings, then reset today's earnings
+  //   wallet.total_earnings += wallet.total_earnings_today;
+  //   wallet.total_earnings_today = 0;
+  //   wallet.last_updated = today;
+  //   await wallet.save();
+  // }
+    
+  //   return wallet;
+  // }
+
+  async getWallet(user_details: any, created_by: string): Promise<WalletDocument> {
+    console.log("User_Details", user_details);
+  
+    let wallet = await this.walletModel.findOne({ created_by, user_type: user_details.user_type }).exec();
+  
     if (!wallet) {
-      wallet = new this.walletModel({ 
-        rider_id, balance: 0,
-        free_rides_used: 0, 
-        total_earnings_today: 0,
-        total_earnings: 0,
-      });
+      // Create wallet based on user type
+      const walletData: Partial<Wallet> = {
+        created_by,
+        user_type: user_details.user_type,
+        balance: 0,
+      };
+  
+      if (user_details.user_type === 'rider') {
+        walletData.free_rides_used = 0;
+        walletData.total_earnings_today = 0;
+        walletData.total_earnings = 0;
+      }
+      console.log("type:",user_details.user_type)
+  
+      if (user_details.user_type === 'customer') {
+        walletData.deposits = 0;
+        walletData.duuitt_credits = 0;
+      }
+  
+      wallet = new this.walletModel(walletData);
       await wallet.save();
     }
-
-    // Check if it's a new day
-  const today = new Date();
-  const lastUpdatedDate = new Date(wallet.last_updated);
-
-  if (today.toDateString() !== lastUpdatedDate.toDateString()) {
-    // Add today's earnings to total earnings, then reset today's earnings
-    wallet.total_earnings += wallet.total_earnings_today;
-    wallet.total_earnings_today = 0;
-    wallet.last_updated = today;
-    await wallet.save();
-  }
-    
+  
+    // Only reset earnings for riders at the start of a new day
+    if (user_details.user_type === 'rider') {
+      const today = new Date();
+      const lastUpdatedDate = new Date(wallet.last_updated);
+  
+      if (today.toDateString() !== lastUpdatedDate.toDateString()) {
+        wallet.total_earnings += wallet.total_earnings_today;
+        wallet.total_earnings_today = 0;
+        wallet.last_updated = today;
+        await wallet.save();
+      }
+    }
+  
     return wallet;
   }
+  
 
-  async getTransactionHistory(wallet: WalletDocument, page: number, limit: number) {
-    const parsedPage = Math.max(1, page); // Ensure page is at least 1
-    const parsedLimit = Math.max(1, Math.min(100, limit)); // Ensure limit is between 1 and 100
+  // async getTransactionHistory(wallet: WalletDocument, page: number, limit: number) {
+  //   const parsedPage = Math.max(1, page); // Ensure page is at least 1
+  //   const parsedLimit = Math.max(1, Math.min(100, limit)); // Ensure limit is between 1 and 100
   
-    const startIndex = (parsedPage - 1) * parsedLimit;
-    const endIndex = startIndex + parsedLimit;
+  //   const startIndex = (parsedPage - 1) * parsedLimit;
+  //   const endIndex = startIndex + parsedLimit;
   
-    const totalTransactions = wallet.transaction_history.length;
-    const paginatedTransactions = wallet.transaction_history.slice(startIndex, endIndex);
+  //   const totalTransactions = wallet.transaction_history.length;
+  //   const paginatedTransactions = wallet.transaction_history.slice(startIndex, endIndex);
   
-    return {
-      totalTransactions,
-      page: parsedPage,
-      limit: parsedLimit,
-      totalPages: Math.ceil(totalTransactions / parsedLimit),
-      transactions: paginatedTransactions,
-    };
-  }
+  //   return {
+  //     totalTransactions,
+  //     page: parsedPage,
+  //     limit: parsedLimit,
+  //     totalPages: Math.ceil(totalTransactions / parsedLimit),
+  //     transactions: paginatedTransactions,
+  //   };
+  // }
   
  
   //update balance according to the business logic
-  async updateBalance(dto: UpdateWalletDto): Promise<WalletDocument> {
-    const { rider_id, amount, type, status, reason, payment_id } = dto;
-    const wallet = await this.getWallet(rider_id);
+  // async updateBalance(dto: UpdateWalletDto, user_details): Promise<WalletDocument> {
+  //   const { created_by, amount, type, status, reason, payment_id } = dto;
+  //   const wallet = await this.getWallet(user_details , created_by);
 
-    if (type === 'debit') {
-      if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
-        wallet.free_rides_used++;
-      } else if (wallet.balance - amount < -this.MIN_BALANCE_REQUIRED) {
-        throw new BadRequestException(
-          `Insufficient balance. Maintain at least ₹${this.MIN_BALANCE_REQUIRED} to accept more rides.`,
-        );
-      } else {
-        wallet.balance -= amount;
-      }
+  //   if (type === 'debit') {
+  //     if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
+  //       wallet.free_rides_used++;
+  //     } else if (wallet.balance - amount < -this.MIN_BALANCE_REQUIRED) {
+  //       throw new BadRequestException(
+  //         `Insufficient balance. Maintain at least ₹${this.MIN_BALANCE_REQUIRED} to accept more rides.`,
+  //       );
+  //     } else {
+  //       wallet.balance -= amount;
+  //     }
+  //   }
+
+  //   if (type === 'credit') {
+  //     wallet.balance += amount;
+  //     if (status === 'completeride') {
+  //       wallet.total_earnings_today += amount;
+  //       wallet.total_earnings += amount;  // add todays earning to total earnings
+  //     }
+  //   }
+  //   // Add transaction history
+  //   wallet.transaction_history.push({ amount, payment_id, type, status, reason, timestamp: new Date() });
+
+  //    // Update last updated time
+  //   wallet.last_updated = new Date();
+  //   await wallet.save();
+
+  //   return wallet;
+  // }
+
+
+  async getTransactionHistory(
+    wallet: WalletDocument,
+    page: number,
+    limit: number,
+    range: 'day' | 'week' | 'month' | 'all' = 'all'
+  ) {
+    const parsedLimit = Math.max(1, Math.min(100, limit)); // Ensure limit is between 1 and 100
+  
+    // Get the start date based on range
+    let startDate: Date | null = null;
+    const now = new Date();
+  
+    if (range === 'day') {
+      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+    } else if (range === 'week') {
+      const dayOfWeek = now.getDay(); // 0 (Sunday) to 6 (Saturday)
+      startDate = new Date(now);
+      startDate.setDate(now.getDate() - dayOfWeek); // Move to the start of the week (Sunday)
+      startDate.setHours(0, 0, 0, 0);
+    } else if (range === 'month') {
+      startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+    }
+  
+    // Filter transactions based on the date range
+    let filteredTransactions = wallet.transaction_history;
+    if (startDate) {
+      filteredTransactions = filteredTransactions.filter(transaction =>
+        new Date(transaction.timestamp) >= startDate
+      );  
+    }
+  
+    const totalTransactions = filteredTransactions.length;
+    const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
+  
+    // Calculate total balance (credit - debit)
+    const creditBalance = filteredTransactions
+      .filter(txn => txn.type === 'credit')
+      .reduce((sum, txn) => sum + txn.amount, 0);
+  
+    const debitBalance = filteredTransactions
+      .filter(txn => txn.type === 'debit')
+      .reduce((sum, txn) => sum + txn.amount, 0);
+  
+    return {
+      totalTransactions,
+      limit: parsedLimit,
+      totalPages: Math.ceil(totalTransactions / parsedLimit),
+      transactions: paginatedTransactions,
+      // balance: {
+      //   credit: creditBalance,
+      //   debit: debitBalance,
+      //   netBalance: creditBalance - debitBalance,
+      // },
+    };
+  }
+
+
+  async updateBalance(dto: UpdateWalletDto, user_details: any): Promise<WalletDocument> {
+    const { created_by, amount, type, status, reason, payment_id } = dto;
+    const wallet = await this.getWallet(user_details, created_by);
+
+    if (user_details.user_type === 'rider') {
+        if (type === 'debit') {
+            if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
+                wallet.free_rides_used++;
+            } else if (wallet.balance - amount < -this.MIN_BALANCE_REQUIRED) {
+                throw new BadRequestException(
+                    `Insufficient balance. Maintain at least ₹${this.MIN_BALANCE_REQUIRED} to accept more rides.`
+                );
+            } else {
+                wallet.balance -= amount;
+            }
+        }
+
+        if (type === 'credit') {
+            wallet.balance += amount;
+            if (status === 'completeride') {
+                wallet.total_earnings_today += amount;
+                wallet.total_earnings += amount;
+            }
+        }
+
+        // Transaction history for rider
+        wallet.transaction_history.push({
+            amount,
+            payment_id,
+            user_type: user_details.user_type,
+            type,
+            status,
+            reason,
+            timestamp: new Date(),
+        });
+
+    } else if (user_details.user_type === 'customer') {
+        if (type === 'debit') {
+            if (wallet.balance - amount < 0) {
+                throw new BadRequestException(`Insufficient balance.`);
+            }
+            wallet.balance -= amount;
+        }
+
+        if (type === 'credit') {
+            if (status === 'deposits') {
+                wallet.deposits += amount;
+            } else if (status === 'duuitt_credits') {
+                wallet.duuitt_credits += amount;
+            }
+
+            // Update balance based on deposits and duuitt_credits
+            wallet.balance = wallet.deposits + wallet.duuitt_credits;
+        }
+
+        // Transaction history for customer
+        wallet.transaction_history.push({
+            amount,
+            payment_id,
+            user_type: user_details.user_type,
+            type,
+            status,
+            reason,
+            timestamp: new Date(),
+        });
     }
 
-    if (type === 'credit') {
-      wallet.balance += amount;
-      if (status === 'completeride') {
-        wallet.total_earnings_today += amount;
-        wallet.total_earnings += amount;  // add todays earning to total earnings
-      }
-    }
-    // Add transaction history
-    wallet.transaction_history.push({ amount, payment_id, type, status, reason, timestamp: new Date() });
-
-     // Update last updated time
+    // Update last updated time
     wallet.last_updated = new Date();
     await wallet.save();
 
     return wallet;
-  }
+}
+
+  
  
-  //logi for can Accept ride
-  async canAcceptRide(rider_id: string): Promise<boolean> {
-    const wallet = await this.getWallet(rider_id);
+  //logic for can Accept ride
+  async canAcceptRide(rider_id: string, user_details:any): Promise<boolean> {
+    const wallet = await this.getWallet(user_details, rider_id);
     if (wallet.free_rides_used < this.MAX_FREE_RIDES) return true;
     return wallet.balance >= this.MIN_BALANCE_REQUIRED;
   }
 
   //get total earning based on the completed ride status 
-  async getTotalEarnings(rider_id: string): Promise<{ totalEarningsToday: number; totalEarnings: number; balance: number }> {
-    const wallet = await this.getWallet(rider_id);
+  async getTotalEarnings(rider_id: string, user_details:any): Promise<{ totalEarningsToday: number; totalEarnings: number; balance: number }> {
+    const wallet = await this.getWallet(user_details, rider_id);
     return {
       totalEarningsToday: wallet.total_earnings_today,
       totalEarnings: wallet.total_earnings,
@@ -113,9 +294,6 @@ export class WalletService {
     };
   }
 }
-
-
-
 
 
 // 6️⃣ Integrating Wallet in Ride Booking

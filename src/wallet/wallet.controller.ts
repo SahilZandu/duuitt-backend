@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, NotFoundException, BadRequestException, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, NotFoundException, BadRequestException, Query, Req } from '@nestjs/common';
 import { WalletService } from './wallet.service';
 import { UpdateWalletDto } from './dto/wallet.dto';
 
@@ -9,21 +9,28 @@ export class WalletController {
   // Get Wallet Details (Creates if not exists)
   @Get(':rider_id')
   async getWallet(
+    @Req() req: any,
     @Param('rider_id') rider_id: string,
     @Query('transaction_history') transactionHistory?: string,
     @Query('page') page: string = '1',
-    @Query('limit') limit: string = '10'
+    @Query('limit') limit: string = '10',
+    @Query('range') range: 'day' | 'week' | 'month' | 'all' = 'all'
   ) {
-    const wallet = await this.walletService.getWallet(rider_id);
-    
+    const wallet = await this.walletService.getWallet(req.user, rider_id);
+  
     if (transactionHistory === 'true') {
-      const transactions = await this.walletService.getTransactionHistory(wallet, parseInt(page), parseInt(limit));
+      const transactions = await this.walletService.getTransactionHistory(
+        wallet,
+        parseInt(page),
+        parseInt(limit),
+        range
+      );
   
       return {
         statusCode: 200,
         data: transactions,
         status: 'success',
-        message: 'Transaction history retrieved successfully',
+        message: `Transaction history retrieved successfully for ${range}`,
       };
     }
   
@@ -36,11 +43,12 @@ export class WalletController {
   }
   
   
+  
 
   // Update Wallet Balance (Credit/Debit)
   @Patch('update-balance')
-  async updateBalance(@Body() dto: UpdateWalletDto) {
-    const wallet = await this.walletService.updateBalance(dto);
+  async updateBalance(@Body() dto: UpdateWalletDto, @Req() req:any) {
+    const wallet = await this.walletService.updateBalance(dto,req.user);
 
     if (!wallet) {
       throw new NotFoundException({
@@ -60,8 +68,8 @@ export class WalletController {
 
   // Check if Rider Can Accept Ride
   @Get('can-accept/:rider_id')
-  async canAcceptRide(@Param('rider_id') rider_id: string) {
-    const canAccept = await this.walletService.canAcceptRide(rider_id);
+  async canAcceptRide(@Param('rider_id') rider_id: string, @Req() req:any) {
+    const canAccept = await this.walletService.canAcceptRide(rider_id, req.user);
 
     return {
       statusCode: canAccept ? 200 : 400,
@@ -72,8 +80,8 @@ export class WalletController {
   }
 
   @Get('total-earnings/:rider_id')
-  async getTotalEarnings(@Param('rider_id') rider_id: string) {
-    const earnings = await this.walletService.getTotalEarnings(rider_id);
+  async getTotalEarnings(@Param('rider_id') rider_id: string, @Req() req:any) {
+    const earnings = await this.walletService.getTotalEarnings(rider_id,req.user);
 
     return {
       statusCode: 200,

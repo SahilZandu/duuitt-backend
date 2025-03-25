@@ -3,24 +3,39 @@ import { Document } from 'mongoose';
 
 export type WalletDocument = Wallet & Document;
 
+export enum UserType {
+  RIDER = 'rider',
+  CUSTOMER = 'customer',
+  VENDOR = 'vendor',
+}
+
 @Schema({ timestamps: true })
 export class Wallet {
-  @Prop({ required: true, unique: true })
-  rider_id: string;
+  @Prop({ required: true })
+  created_by: string; // ID of the user who owns the wallet
+
+  @Prop({ required: true, enum: Object.values(UserType) })
+  user_type: UserType; // Type of user (rider, customer, or vendor)
 
   @Prop({ default: 0 })
   balance: number;
 
-  @Prop({ default: 50 })
+  @Prop()
   minimum_balance: number;
 
-  @Prop({ default: 0 })
+  @Prop()
   free_rides_used: number;
 
-  @Prop({ default: 0 })
+  @Prop()
+  deposits: number;  // this is for user_type = "customer"
+
+  @Prop()
+  duuitt_credits: number; // this is for user_type = "customer"
+
+  @Prop()
   total_earnings_today: number; // Earnings for the current day
 
-  @Prop({default: 0})
+  @Prop()
   total_earnings: number;  // Cumulative earnings
 
   @Prop({ default: new Date() }) 
@@ -30,8 +45,9 @@ export class Wallet {
   transaction_history: {
     amount: number;
     payment_id: string;
+    user_type: 'rider' | 'customer' |'vendor';
     type: 'credit' | 'debit';
-    status: 'recharge' | 'completeride';
+    status: 'recharge' | 'completeride' |'deposits' |'duuitt_credits'
     reason: string;
     timestamp: Date;
   }[];

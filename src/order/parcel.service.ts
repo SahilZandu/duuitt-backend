@@ -440,12 +440,12 @@ export class ParcelService {
     }
   }
   /*****Rider accepted the order **** */
-  async riderAcceptOrder(riderAcceptOrderDto, rider) {
-    let rinfo = await this.riderService.getLoggedInRiderInfo(rider.id);
+  async riderAcceptOrder(riderAcceptOrderDto, user) {
+    let rinfo = await this.riderService.getLoggedInRiderInfo(user.id);
     // console.log("Rinfo--- ",rider.id);
 
     // checkis rider can accept ride or not
-    const canAccept = await this.walletService.canAcceptRide(rider.id);
+    const canAccept = await this.walletService.canAcceptRide(user.id, user);
     if(!canAccept){
       throw new BadRequestException({
         statusCode: 400,
@@ -465,7 +465,7 @@ export class ParcelService {
       },
       {
         $set: {
-          rider_id: new mongoose.Types.ObjectId(rider.id),
+          rider_id: new mongoose.Types.ObjectId(user.id),
           status: 'accepted',
         },
       },
@@ -484,7 +484,7 @@ export class ParcelService {
     riderAvailableDto.availability_status = 'occupied';
     let rider_data = await this.riderService.updateRiderAvailability(
       riderAvailableDto,
-      rider.id,
+      user.id,
     );
     let data = await this.Order.aggregate([
       {

@@ -3,17 +3,20 @@ import { IsNumber, IsString, IsEnum, IsNotEmpty } from 'class-validator';
 export class UpdateWalletDto {
   @IsNotEmpty()
   @IsString()
-  rider_id: string;
+  created_by: string;
 
   @IsNotEmpty()
   @IsNumber()
   amount: number;
 
+  @IsEnum(['rider','customer','vendor'])
+  user_type: 'rider' | 'customer' |'vendor';
+
   @IsEnum(['credit', 'debit'])
   type: 'credit' | 'debit';
 
-  @IsEnum(['recharge', 'completeride'])
-  status: 'recharge' | 'completeride';
+  @IsEnum(['recharge', 'completeride','deposits','duuitt_credits'])
+  status: 'recharge' | 'completeride' |'deposits' |'duuitt_credits';
 
   @IsNotEmpty()
   @IsString()
