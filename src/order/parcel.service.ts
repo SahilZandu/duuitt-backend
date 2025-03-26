@@ -212,7 +212,7 @@ export class ParcelService {
               name: '$customer.name',
               email: '$customer.email',
               phone: '$customer.phone',
-              current_location: '$customer.current_location',
+              geo_location: '$customer.current_location',
               profile_pic: '$customer.profile_pic',
             },
           },
@@ -943,9 +943,16 @@ export class ParcelService {
         // Append additional data
         let ndata: any = updatedOrder.toObject();
         ndata.route = 'picked';
-        ndata.rider = rider;
-        ndata.vehicle_info = rider.vehicle_info;
-        ndata.geo_location = rider.current_location;
+        ndata.rider = {
+          _id: rider._id,
+          name: rider.name,
+          email: rider.email,
+          phone: rider.phone,
+          availability_status: rider.availability_status,
+          profile_pic: rider.profile_pic,
+          geo_location: rider.current_location,
+          vehicle_info: rider.vehicle_info
+      };
     
         // Prepare push notification
         var message = {

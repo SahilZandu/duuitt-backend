@@ -137,7 +137,7 @@ export class CommonService {
             name: '$rider.name',
             email: '$rider.email',
             phone: '$rider.phone',
-            current_location: '$rider.current_location',
+            geo_location: '$rider.current_location',
             profile_pic: '$rider.profile_pic',
           },
           customer: {
@@ -146,7 +146,7 @@ export class CommonService {
             email: '$customer.email',
             phone: '$customer.phone',
             profile_pic: '$customer.profile_pic',
-            current_location: '$rider.current_location',
+            geo_location: '$rider.current_location',
           },
         },
       },
@@ -291,7 +291,7 @@ export class CommonService {
               email: '$customer.email',
               phone: '$customer.phone',
               profile_pic: '$customer.profile_pic',
-              current_location: '$customer.current_location',
+              geo_location: '$customer.current_location',
             },
             rider: {
               _id: '$rider._id',
@@ -393,7 +393,7 @@ export class CommonService {
               email: '$customer.email',
               phone: '$customer.phone',
               profile_pic: '$customer.profile_pic',
-              current_location: '$customer.current_location',
+              geo_location: '$customer.current_location',
             },
             rider: {
               _id: '$rider._id',
