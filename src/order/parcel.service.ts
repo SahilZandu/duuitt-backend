@@ -842,6 +842,7 @@ export class ParcelService {
   }
   /*****Match otp for sender and receiver and update status of order and rider ******** */
   async matchOtp(user_id: any, matchOtpDto: any) {
+    // old code
     // if (matchOtpDto.type == 'sender_otp') {
     //   let data = await this.Order.findOne({
     //     _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
@@ -911,12 +912,12 @@ export class ParcelService {
         rider_id: new mongoose.Types.ObjectId(user_id),
         'parcel_otp.sender_otp': matchOtpDto.otp,
       });
-
+    
       if (!data) {
         return 'NOT_MATCHED';
       } else {
-        // Update the order status
-        await this.Order.findOneAndUpdate(
+        // Update order status and return the updated document
+        let updatedOrder = await this.Order.findOneAndUpdate(
           {
             _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
             rider_id: new mongoose.Types.ObjectId(user_id),
@@ -924,103 +925,34 @@ export class ParcelService {
           {
             $set: { status: 'picked', tracking_id: uuidv4() },
           },
-        );
-
-        // Use aggregation to get detailed data including rider information
-        let detailedData = await this.Order.aggregate([
           {
-            $match: {
-              _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-            },
+            new: true, // Return the updated document
           },
-          {
-            $lookup: {
-              from: 'riders',
-              localField: 'rider_id',
-              foreignField: '_id',
-              as: 'rider',
-            },
-          },
-          {
-            $lookup: {
-              from: 'customers',
-              localField: 'customer_id',
-              foreignField: '_id',
-              as: 'customer',
-            },
-          },
-          {
-            $unwind: {
-              path: '$rider',
-              preserveNullAndEmptyArrays: true,
-            },
-          },
-          {
-            $unwind: {
-              path: '$customer',
-              preserveNullAndEmptyArrays: true,
-            },
-          },
-          {
-            $project: {
-              _id: 1,
-              customer_id: 1,
-              rider_id: 1,
-              sender_address: 1,
-              receiver_address: 1,
-              billing_detail: 1,
-              weight: 1,
-              type: 1,
-              order_type: 1,
-              payment_mode: 1,
-              status: 1,
-              total_amount: 1,
-              distance: 1,
-              secure: 1,
-              tracking_id: 1,
-              parcel_otp: 0, // Exclude parcel_otp
-              rejected_by_riders: 0, // Exclude rejected_by_riders
-              rider: {
-                _id: '$rider._id',
-                name: '$rider.name',
-                email: '$rider.email',
-                phone: '$rider.phone',
-                availability_status: '$rider.availability_status',
-                profile_pic: '$rider.profile_pic',
-                geo_location: '$rider.current_location',
-                vehicle_info: '$rider.vehicle_info',
-              },
-              customer: {
-                _id: '$customer._id',
-                name: '$customer.name',
-                email: '$customer.email',
-                phone: '$customer.phone',
-                profile_pic: '$customer.profile_pic',
-                geo_location: '$customer.current_location',
-              },
-            },
-          },
-        ]);
-
-        if (!detailedData || detailedData.length === 0) {
-          // Fallback if aggregation fails
-          return data;
-        }
-
-        let ndata = detailedData[0];
-        ndata.route = 'picked';
-
-        // Get customer FCM token
-        let data2 = await this.customerModel.findOne({
-          _id: new mongoose.Types.ObjectId(ndata.customer_id.toString()),
+        ).select('-rejected_by_riders -parcel_otp');
+    
+        // Fetch customer details
+        let customer = await this.customerModel.findOne({
+          _id: new mongoose.Types.ObjectId(updatedOrder.customer_id.toString()),
         });
-
+    
+        // Fetch rider details
+        let rider = await this.riderModel.findOne({
+          _id: new mongoose.Types.ObjectId(updatedOrder.rider_id.toString()),
+        });
+    
+        // Append additional data
+        let ndata: any = updatedOrder.toObject();
+        ndata.route = 'picked';
+        ndata.vehicle_info = rider.vehicle_info;
+        ndata.geo_location = rider.current_location;
+    
+        // Prepare push notification
         var message = {
           notification: {
             title: 'Order picked',
             body: 'Your order picked by rider',
           },
-          token: data2.fcm_token,
+          token: customer.fcm_token,
           data: { notification_data: JSON.stringify(ndata), route: 'picked' },
           android: {
             priority: 'high',
@@ -1040,11 +972,12 @@ export class ParcelService {
             },
           },
         };
-
+    
         await this.firebaseCustomer.messaging().send(message);
         return ndata;
       }
     }
+    
 
     if (matchOtpDto.type == 'receiver_otp') {
       let out = await this.Order.findOne({
