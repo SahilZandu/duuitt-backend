@@ -238,7 +238,6 @@ export class ParcelService {
     }
   }
 
-
   findAll() {
     return `This action returns all parcel`;
   }
@@ -446,14 +445,14 @@ export class ParcelService {
 
     // checkis rider can accept ride or not
     const canAccept = await this.walletService.canAcceptRide(user.id, user);
-    if(!canAccept){
+    if (!canAccept) {
       throw new BadRequestException({
         statusCode: 400,
         status: 'error',
         message: 'Insufficient balance. Please recharge your wallet.',
       });
     }
-    
+
     if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
       return 'UNAVAILABLE';
     }
@@ -843,16 +842,81 @@ export class ParcelService {
   }
   /*****Match otp for sender and receiver and update status of order and rider ******** */
   async matchOtp(user_id: any, matchOtpDto: any) {
+    // if (matchOtpDto.type == 'sender_otp') {
+    //   let data = await this.Order.findOne({
+    //     _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    //     rider_id: new mongoose.Types.ObjectId(user_id),
+    //     'parcel_otp.sender_otp': matchOtpDto.otp,
+    //   });
+    //   if (!data) {
+    //     return 'NOT_MATCHED';
+    //   } else {
+    //     let data = await this.Order.findOneAndUpdate(
+    //       {
+    //         _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+    //         rider_id: new mongoose.Types.ObjectId(user_id),
+    //       },
+    //       {
+    //         $set: { status: 'picked', tracking_id: uuidv4() },
+    //       },
+    //       {
+    //         new: true,
+    //       },
+    //     ).select('-rejected_by_riders -parcel_otp');
+    //     let data2 = await this.customerModel.findOne({
+    //       _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
+    //     });
+    //     let r = await this.riderModel.findOne({
+    //       _id: new mongoose.Types.ObjectId(data.rider_id.toString()),
+    //     });
+
+    //     let ndata: any = data;
+    //     ndata.route = 'picked';
+    //     ndata.vehicle_info = r.vehicle_info;
+    //     var message = {
+    //       notification: {
+    //         title: 'Order picked',
+    //         body: 'Your order picked by rider',
+    //       },
+    //       token: data2.fcm_token,
+    //       data: { notification_data: JSON.stringify(ndata), route: 'picked' },
+    //       android: {
+    //         priority: 'high',
+    //       },
+    //       apns: {
+    //         headers: {
+    //           'apns-priority': '10',
+    //         },
+    //         payload: {
+    //           aps: {
+    //             alert: {
+    //               title: 'Order picked',
+    //               body: 'Your order picked by rider',
+    //             },
+    //             'content-available': 1,
+    //           },
+    //         },
+    //       },
+    //     };
+    //     await this.firebaseCustomer.messaging().send(message);
+
+    //     return data;
+    //   }
+    // }
+
+    // new code
     if (matchOtpDto.type == 'sender_otp') {
       let data = await this.Order.findOne({
         _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
         rider_id: new mongoose.Types.ObjectId(user_id),
         'parcel_otp.sender_otp': matchOtpDto.otp,
       });
+
       if (!data) {
         return 'NOT_MATCHED';
       } else {
-        let data = await this.Order.findOneAndUpdate(
+        // Update the order status
+        await this.Order.findOneAndUpdate(
           {
             _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
             rider_id: new mongoose.Types.ObjectId(user_id),
@@ -860,20 +924,97 @@ export class ParcelService {
           {
             $set: { status: 'picked', tracking_id: uuidv4() },
           },
+        );
+
+        // Use aggregation to get detailed data including rider information
+        let detailedData = await this.Order.aggregate([
           {
-            new: true,
+            $match: {
+              _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+            },
           },
-        ).select('-rejected_by_riders -parcel_otp');
+          {
+            $lookup: {
+              from: 'riders',
+              localField: 'rider_id',
+              foreignField: '_id',
+              as: 'rider',
+            },
+          },
+          {
+            $lookup: {
+              from: 'customers',
+              localField: 'customer_id',
+              foreignField: '_id',
+              as: 'customer',
+            },
+          },
+          {
+            $unwind: {
+              path: '$rider',
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $unwind: {
+              path: '$customer',
+              preserveNullAndEmptyArrays: true,
+            },
+          },
+          {
+            $project: {
+              _id: 1,
+              customer_id: 1,
+              rider_id: 1,
+              sender_address: 1,
+              receiver_address: 1,
+              billing_detail: 1,
+              weight: 1,
+              type: 1,
+              order_type: 1,
+              payment_mode: 1,
+              status: 1,
+              total_amount: 1,
+              distance: 1,
+              secure: 1,
+              tracking_id: 1,
+              parcel_otp: 0, // Exclude parcel_otp
+              rejected_by_riders: 0, // Exclude rejected_by_riders
+              rider: {
+                _id: '$rider._id',
+                name: '$rider.name',
+                email: '$rider.email',
+                phone: '$rider.phone',
+                availability_status: '$rider.availability_status',
+                profile_pic: '$rider.profile_pic',
+                geo_location: '$rider.current_location',
+                vehicle_info: '$rider.vehicle_info',
+              },
+              customer: {
+                _id: '$customer._id',
+                name: '$customer.name',
+                email: '$customer.email',
+                phone: '$customer.phone',
+                profile_pic: '$customer.profile_pic',
+                geo_location: '$customer.current_location',
+              },
+            },
+          },
+        ]);
+
+        if (!detailedData || detailedData.length === 0) {
+          // Fallback if aggregation fails
+          return data;
+        }
+
+        let ndata = detailedData[0];
+        ndata.route = 'picked';
+
+        // Get customer FCM token
         let data2 = await this.customerModel.findOne({
-          _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
-        });
-        let r = await this.riderModel.findOne({
-          _id: new mongoose.Types.ObjectId(data.rider_id.toString()),
+          _id: new mongoose.Types.ObjectId(ndata.customer_id.toString()),
         });
 
-        let ndata: any = data;
-        ndata.route = 'picked';
-        ndata.vehicle_info = r.vehicle_info;
         var message = {
           notification: {
             title: 'Order picked',
@@ -899,11 +1040,12 @@ export class ParcelService {
             },
           },
         };
-        await this.firebaseCustomer.messaging().send(message);
 
-        return data;
+        await this.firebaseCustomer.messaging().send(message);
+        return ndata;
       }
     }
+
     if (matchOtpDto.type == 'receiver_otp') {
       let out = await this.Order.findOne({
         _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
@@ -982,6 +1124,7 @@ export class ParcelService {
     }
     return 'WRONG';
   }
+
   async updateParcelPrice(order_id, user_id, amount) {
     return await this.Order.findOneAndUpdate(
       {
