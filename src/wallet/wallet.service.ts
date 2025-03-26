@@ -143,62 +143,151 @@ export class WalletService {
   //   return wallet;
   // }
 
+  //old code
+  // async getTransactionHistory(
+  //   wallet: WalletDocument,
+  //   page: number,
+  //   limit: number,
+  //   range: 'day' | 'week' | 'month' | 'all' = 'all'
+  // ) {
+  //   const parsedLimit = Math.max(1, Math.min(100, limit)); // Ensure limit is between 1 and 100
+  
+  //   // Get the start date based on range
+  //   let startDate: Date | null = null;
+  //   const now = new Date();
+  
+  //   if (range === 'day') {
+  //     startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  //   } else if (range === 'week') {
+  //     const dayOfWeek = now.getDay(); // 0 (Sunday) to 6 (Saturday)
+  //     startDate = new Date(now);
+  //     startDate.setDate(now.getDate() - dayOfWeek); // Move to the start of the week (Sunday)
+  //     startDate.setHours(0, 0, 0, 0);
+  //   } else if (range === 'month') {
+  //     startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+  //   }
+  
+  //   // Filter transactions based on the date range
+  //   let filteredTransactions = wallet.transaction_history;
+  //   if (startDate) {
+  //     filteredTransactions = filteredTransactions.filter(transaction =>
+  //       new Date(transaction.timestamp) >= startDate
+  //     );  
+  //   }
+  
+  //   const totalTransactions = filteredTransactions.length;
+  //   const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
+  
+  //   // Calculate total balance (credit - debit)
+  //   const creditBalance = filteredTransactions
+  //     .filter(txn => txn.type === 'credit')
+  //     .reduce((sum, txn) => sum + txn.amount, 0);
+  
+  //   const debitBalance = filteredTransactions
+  //     .filter(txn => txn.type === 'debit')
+  //     .reduce((sum, txn) => sum + txn.amount, 0);
+  
+  //   return {
+  //     totalTransactions,
+  //     limit: parsedLimit,
+  //     totalPages: Math.ceil(totalTransactions / parsedLimit),
+  //     transactions: paginatedTransactions,
+  //     // balance: {
+  //     //   credit: creditBalance,
+  //     //   debit: debitBalance,
+  //     //   netBalance: creditBalance - debitBalance,
+  //     // },
+  //   };
+  // }
 
+  //new code
   async getTransactionHistory(
+    user_details: any,
     wallet: WalletDocument,
     page: number,
     limit: number,
-    range: 'day' | 'week' | 'month' | 'all' = 'all'
+    range: 'day' | 'week' | 'month' | 'all' = 'all',
+    status?: 'deposits' | 'duuitt_credits' | 'all'
   ) {
     const parsedLimit = Math.max(1, Math.min(100, limit)); // Ensure limit is between 1 and 100
-  
-    // Get the start date based on range
     let startDate: Date | null = null;
     const now = new Date();
   
+    // Set date range filter
     if (range === 'day') {
       startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
     } else if (range === 'week') {
       const dayOfWeek = now.getDay(); // 0 (Sunday) to 6 (Saturday)
       startDate = new Date(now);
-      startDate.setDate(now.getDate() - dayOfWeek); // Move to the start of the week (Sunday)
+      startDate.setDate(now.getDate() - dayOfWeek);
       startDate.setHours(0, 0, 0, 0);
     } else if (range === 'month') {
       startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
     }
   
-    // Filter transactions based on the date range
+    // Filter transactions based on date range
     let filteredTransactions = wallet.transaction_history;
     if (startDate) {
       filteredTransactions = filteredTransactions.filter(transaction =>
         new Date(transaction.timestamp) >= startDate
-      );  
+      );
     }
   
-    const totalTransactions = filteredTransactions.length;
-    const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
+    // Different handling for customers and riders
+    if (user_details.type === "customer") {
+      // Apply status-based filtering
+      if (status && status !== "all") {
+        filteredTransactions = filteredTransactions.filter(transaction => transaction.status === status);
+      } else {
+        filteredTransactions = filteredTransactions.filter(transaction =>
+          transaction.status === "deposits" || transaction.status === "duuitt_credits"
+        );
+      }
   
-    // Calculate total balance (credit - debit)
-    const creditBalance = filteredTransactions
-      .filter(txn => txn.type === 'credit')
-      .reduce((sum, txn) => sum + txn.amount, 0);
+      // Pagination logic
+      const totalTransactions = filteredTransactions.length;
+      const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
   
-    const debitBalance = filteredTransactions
-      .filter(txn => txn.type === 'debit')
-      .reduce((sum, txn) => sum + txn.amount, 0);
+      // Format response
+      const formattedTransactions = paginatedTransactions.map(txn => ({
+        amount: txn.amount,
+        payment_id: txn.payment_id,
+        date: txn.timestamp
+      }));
   
-    return {
-      totalTransactions,
-      limit: parsedLimit,
-      totalPages: Math.ceil(totalTransactions / parsedLimit),
-      transactions: paginatedTransactions,
-      // balance: {
-      //   credit: creditBalance,
-      //   debit: debitBalance,
-      //   netBalance: creditBalance - debitBalance,
-      // },
-    };
+      return {
+        totalTransactions,
+        limit: parsedLimit,
+        totalPages: Math.ceil(totalTransactions / parsedLimit),
+        transactions: formattedTransactions
+      };
+    } else if (user_details.type === "rider") {
+      // Riders only filter by range (no status filtering)
+      const totalTransactions = filteredTransactions.length;
+      const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
+  
+      // Format response
+      const formattedTransactions = paginatedTransactions.map(txn => ({
+        amount: txn.amount,
+        payment_id: txn.payment_id,
+        user_type: "rider",
+        type: "credit",
+        status: txn.status,
+        reason: txn.reason,
+        timestamp: txn.timestamp
+      }));
+  
+      return {
+        totalTransactions,
+        limit: parsedLimit,
+        totalPages: Math.ceil(totalTransactions / parsedLimit),
+        transactions: formattedTransactions
+      };
+    }
+  
+    return { totalTransactions: 0, transactions: [] }; // Default empty response
   }
+  
 
 
   async updateBalance(dto: UpdateWalletDto, user_details: any): Promise<WalletDocument> {

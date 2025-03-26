@@ -8,29 +8,66 @@ export class WalletController {
 
   // Get Wallet Details (Creates if not exists)
   @Get(':rider_id')
+  // async getWallet(
+  //   @Req() req: any,
+  //   @Param('rider_id') rider_id: string,
+  //   @Query('transaction_history') transactionHistory?: string,
+  //   @Query('page') page: string = '1',
+  //   @Query('limit') limit: string = '10',
+  //   @Query('range') range: 'day' | 'week' | 'month' | 'all' = 'all'
+  // ) {
+  //   const wallet = await this.walletService.getWallet(req.user, rider_id);
+  
+  //   if (transactionHistory === 'true') {
+  //     const transactions = await this.walletService.getTransactionHistory(
+  //       wallet,
+  //       parseInt(page),
+  //       parseInt(limit),
+  //       range
+  //     );
+  
+  //     return {
+  //       statusCode: 200,
+  //       data: transactions,
+  //       status: 'success',
+  //       message: `Transaction history retrieved successfully for ${range}`,
+  //     };
+  //   }
+  
+  //   return {
+  //     statusCode: 200,
+  //     data: wallet,
+  //     status: 'success',
+  //     message: wallet ? 'Wallet retrieved successfully' : 'Wallet created successfully',
+  //   };
+  // }
+
   async getWallet(
     @Req() req: any,
     @Param('rider_id') rider_id: string,
     @Query('transaction_history') transactionHistory?: string,
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '10',
-    @Query('range') range: 'day' | 'week' | 'month' | 'all' = 'all'
+    @Query('range') range: 'day' | 'week' | 'month' | 'all' = 'all',
+    @Query('status') status?: 'deposits' | 'duuitt_credits' | 'all'
   ) {
     const wallet = await this.walletService.getWallet(req.user, rider_id);
   
     if (transactionHistory === 'true') {
       const transactions = await this.walletService.getTransactionHistory(
+        req.user,
         wallet,
         parseInt(page),
         parseInt(limit),
-        range
+        range,
+        status,
       );
   
       return {
         statusCode: 200,
         data: transactions,
         status: 'success',
-        message: `Transaction history retrieved successfully for ${range}`,
+        message: `Transaction history retrieved successfully for ${range} and status: ${status}`,
       };
     }
   
@@ -41,6 +78,7 @@ export class WalletController {
       message: wallet ? 'Wallet retrieved successfully' : 'Wallet created successfully',
     };
   }
+
   
   
   
