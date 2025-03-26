@@ -246,15 +246,19 @@ export class WalletService {
         }
 
         if (type === 'credit') {
-            if (status === 'deposits') {
-                wallet.deposits += amount;
-            } else if (status === 'duuitt_credits') {
-                wallet.duuitt_credits += amount;
-            }
-
-            // Update balance based on deposits and duuitt_credits
-            wallet.balance = wallet.deposits + wallet.duuitt_credits;
-        }
+          if (status === 'deposits') {
+              wallet.deposits += amount;
+          } else if (status === 'duuitt_credits') {
+              wallet.duuitt_credits += amount;
+          } else if (status === 'recharge') {
+              wallet.balance += amount; // Directly add to balance if recharge
+          }
+      
+          // Update balance based on deposits and duuitt_credits (except for recharge)
+          if (status !== 'recharge') {
+              wallet.balance = wallet.deposits + wallet.duuitt_credits;
+          }
+      }
 
         // Transaction history for customer
         wallet.transaction_history.push({
