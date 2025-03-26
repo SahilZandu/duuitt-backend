@@ -943,6 +943,7 @@ export class ParcelService {
         // Append additional data
         let ndata: any = updatedOrder.toObject();
         ndata.route = 'picked';
+        ndata.rider = rider;
         ndata.vehicle_info = rider.vehicle_info;
         ndata.geo_location = rider.current_location;
     
