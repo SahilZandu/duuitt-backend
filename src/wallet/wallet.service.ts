@@ -234,8 +234,9 @@ export class WalletService {
     }
   
     // Different handling for customers and riders
-    if (user_details.type === "customer") {
+    if (user_details.user_type === "customer") {
       // Apply status-based filtering
+      // console.log("woking on Customer : ", user_details.user_type);
       if (status && status !== "all") {
         filteredTransactions = filteredTransactions.filter(transaction => transaction.status === status);
       } else {
@@ -243,6 +244,10 @@ export class WalletService {
           transaction.status === "deposits" || transaction.status === "duuitt_credits"
         );
       }
+
+       // Fetch total deposits and duuitt_credits from the wallet
+        const total_Duuit_Credits = wallet.duuitt_credits || 0;
+        const total_deposits = wallet.deposits || 0;
   
       // Pagination logic
       const totalTransactions = filteredTransactions.length;
@@ -252,16 +257,19 @@ export class WalletService {
       const formattedTransactions = paginatedTransactions.map(txn => ({
         amount: txn.amount,
         payment_id: txn.payment_id,
-        date: txn.timestamp
+        date: txn.timestamp,
+        status: txn.status
       }));
   
       return {
         totalTransactions,
         limit: parsedLimit,
         totalPages: Math.ceil(totalTransactions / parsedLimit),
+        total_Duuit_Credits,
+        total_deposits,
         transactions: formattedTransactions
       };
-    } else if (user_details.type === "rider") {
+    } else if (user_details.user_type === "rider") {
       // Riders only filter by range (no status filtering)
       const totalTransactions = filteredTransactions.length;
       const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
