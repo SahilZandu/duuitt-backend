@@ -175,6 +175,7 @@ export class RidersService {
     && user.pan && user.pan.pan_number
     && user.vehicle_insurance && user.vehicle_insurance.expiry_date
     && user.pcc && user.pcc.expiry_date
+    && user.bank_detail && user.bank_detail.account_number //checking bank detail
   ){
 
     let x=await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(rider_id)},
@@ -189,6 +190,7 @@ export class RidersService {
   }
   return user
  }
+
   async update( updateRiderDto: UpdateRiderDto,user_id) {
      return await  this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(user_id)},
      {$set:{...updateRiderDto,updatedAt: new Date()}},{new:true})

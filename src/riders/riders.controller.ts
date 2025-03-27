@@ -70,7 +70,6 @@ export class RidersController {
         return VehicleInsuranceDto;
       case 'bank_detail':
         return BankDetailDto;
-        return null;
     }
   }
 
