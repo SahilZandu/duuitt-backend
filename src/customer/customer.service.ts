@@ -198,6 +198,7 @@ export class CustomerService {
       return 'OTP_EXPIRED';
     }
     if (customer.otp !== otp) {
+      console.log(customer.otp,otp);
       customer.noOfTries += 1;
       if (customer.noOfTries >= 3) {
         customer.otp = null;

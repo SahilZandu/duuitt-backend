@@ -43,7 +43,6 @@ import { AdminSchema ,Admin} from 'src/admin/entities/admin.entity';
     LocalStrategy,
     JwtStrategy,
     JwtService,
-
   ],
   exports: [AuthService,EmailService],
 })

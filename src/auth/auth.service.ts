@@ -30,6 +30,7 @@ export class AuthService {
   ) {}
   async validateCustomerByPhone(type: string, phone: number): Promise<any> {
     if (type === 'customer') {
+      console.log(type,"=",type);
       const customer = await this.customerModel
         .findOne({ phone, isDeleted: false })
         .exec();
@@ -93,14 +94,16 @@ export class AuthService {
   async login(req: any) {
     try {
       if (req.body.type === 'customer') {
+        console.log("customer",req.user._doc);
         const customer = req.user._doc ? req.user._doc : req.user;
-
+        
         const payload = {
           email: customer.email,
           phone: customer.phone,
           sub: customer._id.toString(),
           user_type: req.body.type,
         };
+        console.log(payload);
         let token: string = this.jwtService.sign(payload, {
           secret: process.env.JWT_SECRET || '1234',
         });

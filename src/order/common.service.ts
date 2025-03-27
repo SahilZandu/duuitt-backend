@@ -186,6 +186,7 @@ export class CommonService {
           payment_mode: 1,
           order_type: 1,
           secure: 1,
+          createdAt: 1,
           customer: { $arrayElemAt: ['$customer', 0] },
         },
       },
@@ -204,6 +205,7 @@ export class CommonService {
           status: 1,
           payment_mode: 1,
           order_type: 1,
+          createdAt: 1,
           customer: {
             _id: '$customer._id',
             name: '$customer.name',

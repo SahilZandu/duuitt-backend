@@ -8,7 +8,7 @@ import { UpdateWalletDto } from './dto/wallet.dto';
 export class WalletService {
   private readonly MAX_FREE_RIDES = 3;
   private readonly MIN_BALANCE_REQUIRED = 50;
-
+ 
   constructor(
     @InjectModel(Wallet.name) private readonly walletModel: Model<WalletDocument>,
   ) {}; // Schedule the reset when service starts
@@ -45,7 +45,7 @@ export class WalletService {
 
   async getWallet(user_details: any, created_by: string): Promise<WalletDocument> {
     console.log("User_Details", user_details);
-  
+    
     let wallet = await this.walletModel.findOne({ created_by, user_type: user_details.user_type }).exec();
   
     if (!wallet) {
