@@ -207,6 +207,7 @@ export class ParcelService {
             order_id: 1,
             payment_mode: 1,
             secure: 1,
+            createdAt: 1,  // Include timestamp in response
             customer: {
               _id: '$customer._id',
               name: '$customer.name',
