@@ -94,8 +94,10 @@ export class AuthService {
   async login(req: any) {
     try {
       if (req.body.type === 'customer') {
-        console.log("customer",req.user._doc);
+       
         const customer = req.user._doc ? req.user._doc : req.user;
+        console.log("customer",req.user._doc ) //not getting
+        console.log("customer",req.user ) //undefined
         
         const payload = {
           email: customer.email,

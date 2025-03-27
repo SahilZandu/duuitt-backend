@@ -206,6 +206,7 @@ export class CommonService {
           payment_mode: 1,
           order_type: 1,
           createdAt: 1,
+          currentTimestamp: new Date(), //current time stamp
           customer: {
             _id: '$customer._id',
             name: '$customer.name',
