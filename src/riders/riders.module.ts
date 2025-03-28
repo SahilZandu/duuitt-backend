@@ -8,6 +8,7 @@ import { AuthModule } from '../auth/auth.module';
 import { VendorSchema, Vendor } from 'src/food/vendor/entities/vendor.schema';
 import { AdminSchema, Admin } from 'src/admin/entities/admin.entity';
 import { RiderRequest, RiderRequestSchema } from './entities/rider-request';
+import { FirebaseModule } from 'src/firebase/firebase-module.module';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -17,6 +18,18 @@ import { RiderRequest, RiderRequestSchema } from './entities/rider-request';
       { name: Admin.name, schema: AdminSchema },
       { name: RiderRequest.name, schema: RiderRequestSchema },
     ]),
+    FirebaseModule.forRoot(
+          {
+            project_id: process.env.FIREBASE_RIDER_PROJECT_ID,
+            client_email: process.env.FIREBASE_RIDER_CLIENT_EMAIL,
+            private_key: process.env.FIREBASE_RIDER_PRIVATE_KEY,
+          },
+          {
+            project_id: process.env.FIREBASE_CUSTOMER_PROJECT_ID,
+            client_email: process.env.FIREBASE_CUSTOMER_CLIENT_EMAIL,
+            private_key: process.env.FIREBASE_CUSTOMER_PRIVATE_KEY,
+          },
+        ),
     AuthModule,
   ],
   controllers: [RidersController],

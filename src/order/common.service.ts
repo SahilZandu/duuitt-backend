@@ -154,6 +154,7 @@ export class CommonService {
     return data ? data : null;
   }
   async pendingOrderOfRiderList(rider_id) {
+    const currentTimestamp = new Date();
     return await this.Order.aggregate([
       {
         $match: {
@@ -187,6 +188,7 @@ export class CommonService {
           order_type: 1,
           secure: 1,
           createdAt: 1,
+          currentTimestamp,
           customer: { $arrayElemAt: ['$customer', 0] },
         },
       },
@@ -206,7 +208,7 @@ export class CommonService {
           payment_mode: 1,
           order_type: 1,
           createdAt: 1,
-          currentTimestamp: new Date(), //current time stamp
+          currentTimestamp, //current time stamp
           customer: {
             _id: '$customer._id',
             name: '$customer.name',

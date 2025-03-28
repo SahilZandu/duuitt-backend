@@ -344,6 +344,7 @@ export class RidersController {
       };
     }
   }
+
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('update-rider')
@@ -508,6 +509,36 @@ export class RidersController {
       return _500_error;
     }
   }
+
+
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
+  @Patch('admin/update-status')
+  async updateRiderStatus(
+    @Body() body: { rider_id: string; status: 'pending' | 'approved' | 'declined'; key: string },
+  ) {
+    console.log("request body: ",body.rider_id);
+    console.log("request body: ",body.status);
+    console.log("request body: ",body.key);
+    try {
+      const result = await this.ridersService.updateRiderStatus(body.rider_id, body.status, body.key);
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: result,
+        message: `Rider request status updated to ${body.status}`,
+      };
+    } catch (error) {
+      console.log(error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        message: 'Internal server error',
+      };
+    }
+  }
+
+
   @Public()
   @Post('/update-password')
   async updatePassword(
