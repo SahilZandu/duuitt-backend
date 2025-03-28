@@ -155,7 +155,7 @@ export class CommonService {
   }
   async pendingOrderOfRiderList(rider_id) {
 
-    return await this.Order.aggregate([
+    const orders =  await this.Order.aggregate([
       {
         $match: {
           status: { $in: ['find-rider'] },
@@ -217,6 +217,11 @@ export class CommonService {
         },
       },
     ]);
+     // Add currentTimestamp after aggregation
+    return orders.map(order => ({
+      ...order,
+      currentTimestamp: new Date(),
+    }));
   }
   /******Incomplete orders for customer****** */
   async pendingOrderOfCustomrList(user_id, body) {
