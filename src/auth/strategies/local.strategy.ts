@@ -22,6 +22,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
     username: any,
     password: string,
   ): Promise<any> {
+    console.log('Validating user:', username, 'Password:', password);
     const { type } = req.body;
     let user;
     if (this.isEmail(username)) {
