@@ -153,9 +153,77 @@ export class CommonService {
     ]);
     return data ? data : null;
   }
-  async pendingOrderOfRiderList(rider_id) {
+  // async pendingOrderOfRiderList(rider_id) {
 
-    const orders =  await this.Order.aggregate([
+  //   const orders =  await this.Order.aggregate([
+  //     {
+  //       $match: {
+  //         status: { $in: ['find-rider'] },
+  //         rejected_by_riders: { $nin: [rider_id] },
+  //       },
+  //     },
+  //     {
+  //       $lookup: {
+  //         from: 'customers',
+  //         localField: 'customer_id',
+  //         foreignField: '_id',
+  //         as: 'customer',
+  //       },
+  //     },
+  //     {
+  //       $sort: { createdAt: -1 }, // Sort by createdAt field in descending order
+  //     },
+
+  //     {
+  //       $project: {
+  //         _id: 1,
+  //         weight: 1,
+  //         quanity: 1,
+  //         sender_address: 1,
+  //         receiver_address: 1,
+  //         billing_detail: 1,
+  //         total_amount: 1,
+  //         distance: 1,
+  //         status: 1,
+  //         payment_mode: 1,
+  //         order_type: 1,
+  //         secure: 1,
+  //         createdAt: 1,
+  //         customer: { $arrayElemAt: ['$customer', 0] },
+  //       },
+  //     },
+
+  //     {
+  //       $project: {
+  //         _id: 1,
+  //         weight: 1,
+  //         type: 1,
+  //         quanity: 1,
+  //         sender_address: 1,
+  //         receiver_address: 1,
+  //         billing_detail: 1,
+  //         total_amount: 1,
+  //         distance: 1,
+  //         status: 1,
+  //         payment_mode: 1,
+  //         order_type: 1,
+  //         createdAt: 1,
+  //         customer: {
+  //           _id: '$customer._id',
+  //           name: '$customer.name',
+  //           email: '$customer.email',
+  //           phone: '$customer.phone',
+  //           profile_pic: '$customer.profile_pic',
+  //         },
+  //       },
+  //     },
+  //   ]);
+    
+  // }
+  async pendingOrderOfRiderList(rider_id) {
+    const currentTime = new Date(); // Get the current system time
+  
+    const orders = await this.Order.aggregate([
       {
         $match: {
           status: { $in: ['find-rider'] },
@@ -170,28 +238,17 @@ export class CommonService {
           as: 'customer',
         },
       },
+      { $sort: { createdAt: -1 } }, // Sort by latest createdAt
       {
-        $sort: { createdAt: -1 }, // Sort by createdAt field in descending order
-      },
-      {
-        $project: {
-          _id: 1,
-          weight: 1,
-          quanity: 1,
-          sender_address: 1,
-          receiver_address: 1,
-          billing_detail: 1,
-          total_amount: 1,
-          distance: 1,
-          status: 1,
-          payment_mode: 1,
-          order_type: 1,
-          secure: 1,
-          createdAt: 1,
-          customer: { $arrayElemAt: ['$customer', 0] },
+        $addFields: {
+          currentTimestamp: {
+            $add: [
+              '$createdAt',
+              { $subtract: [currentTime, '$createdAt'] }, // Add elapsed time
+            ],
+          },
         },
       },
-
       {
         $project: {
           _id: 1,
@@ -207,6 +264,7 @@ export class CommonService {
           payment_mode: 1,
           order_type: 1,
           createdAt: 1,
+          currentTimestamp: 1, // Show dynamically updated timestamp
           customer: {
             _id: '$customer._id',
             name: '$customer.name',
@@ -216,13 +274,11 @@ export class CommonService {
           },
         },
       },
-    ]);
-     // Add currentTimestamp after aggregation
-    return orders.map(order => ({
-      ...order,
-      currentTimestamp: new Date(),
-    }));
+    ]).exec();
+  
+    return orders;
   }
+  
   /******Incomplete orders for customer****** */
   async pendingOrderOfCustomrList(user_id, body) {
     if (body.type == 'parcel') {
