@@ -15,6 +15,7 @@ import { LocationGateway } from 'src/common/utilities/locationGateway';
 import { v4 as uuidv4 } from 'uuid';
 import crypto from 'crypto';
 import { WalletService } from 'src/wallet/wallet.service';
+import { FindRiderDto } from './dto/find-rider.dto';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -720,8 +721,53 @@ export class ParcelService {
       { new: true },
     );
   }
-  async findRiderInRange(findRiderDto) {
+  //old-code 
+  // async findRiderInRange(findRiderDto: FindRiderDto) {
+  //   // console.log("findRiderInRange : HITT")
+  //   let riders = await this.riderService.allRidersWithoutPagination();
+  //   // console.log("riders :",riders);
+  //   let order = await this.Order.findOneAndUpdate(
+  //     { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
+  //     {
+  //       $set: {
+  //         payment_mode: findRiderDto.payment_mode,
+  //         total_amount: findRiderDto.total_amount,
+  //       },
+  //     },
+  //     { new: true },
+  //   );
+  //   console.log("Order :",order);
+  //   const output = await Promise.all(
+  //     riders.map(async (data) => {
+  //       let dst = this.haversineDistance(
+  //         findRiderDto.geo_location.lat,
+  //         findRiderDto.geo_location.lng,
+  //         data?.current_location?.lat ? data.current_location.lat : '0',
+  //         data?.current_location?.lng ? data.current_location.lng : '0',
+  //       );
+  //       if (dst <= 5 && dst != null) {
+  //         return {
+  //           rider_id: data._id,
+  //           geo_location: data.current_location
+  //             ? data.current_location
+  //             : { lat: null, lng: null },
+  //           total_amount: order.total_amount,
+  //         };
+  //       }
+  //     }),
+  //   );
+  //   console.log("Output :",output);
+  //   const filteredResult = output.filter((data) => {
+  //     if (data) {
+  //       return data;
+  //     }
+  //   });
+  //   return filteredResult;
+  // }
+  //new-code
+  async findRiderInRange(findRiderDto: FindRiderDto) {
     let riders = await this.riderService.allRidersWithoutPagination();
+    
     let order = await this.Order.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
       {
@@ -732,37 +778,55 @@ export class ParcelService {
       },
       { new: true },
     );
+  
+    let searchRadius = 5; // Start with 5km
+    let searchDuration = 20000; // 20 seconds
+    let foundRiders = [];
+  
+    // Loop to check for riders within 20 seconds
+    const startTime = Date.now();
+    while (Date.now() - startTime < searchDuration) {
+      foundRiders = await this.findRidersWithinRadius(riders, findRiderDto, searchRadius, order.total_amount);
+      if (foundRiders.length > 0) break; // Stop searching if riders are found
+      await this.delay(2000); // Wait for 2 seconds before next check
+    }
+  
+    // If no riders found, expand search to 10km
+    if (foundRiders.length === 0) {
+      searchRadius = 10;
+      foundRiders = await this.findRidersWithinRadius(riders, findRiderDto, searchRadius, order.total_amount);
+    }
+  
+    return foundRiders;
+  }
+  
+  // Helper function to filter riders within a radius
+  private async findRidersWithinRadius(riders, findRiderDto, radius, totalAmount) {
     const output = await Promise.all(
       riders.map(async (data) => {
         let dst = this.haversineDistance(
           findRiderDto.geo_location.lat,
           findRiderDto.geo_location.lng,
-          data?.current_location?.lat ? data.current_location.lat : '0',
-          data?.current_location?.lng ? data.current_location.lng : '0',
+          data?.current_location?.lat || '0',
+          data?.current_location?.lng || '0',
         );
-        if (dst <= 5 && dst != null) {
+        if (dst <= radius) {
           return {
             rider_id: data._id,
-            geo_location: data.current_location
-              ? data.current_location
-              : { lat: null, lng: null },
-            total_amount: order.total_amount,
+            geo_location: data.current_location || { lat: null, lng: null },
+            total_amount: totalAmount,
           };
         }
       }),
     );
-
-    const filteredResult = output.filter((data) => {
-      if (data) {
-        // console.log(data);
-        return data;
-      }
-    });
-    //  console.log("filteredResult---",filteredResult)
-
-    //  this.firebaseRider
-    return filteredResult;
+  
+    return output.filter(Boolean); // Remove undefined values
   }
+  
+  // new-code Utility function to add delay
+  private delay(ms: number) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }  
 
   haversineDistance(
     lat1: string,
