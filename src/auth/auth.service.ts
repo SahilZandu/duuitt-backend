@@ -63,6 +63,7 @@ export class AuthService {
       const customer = await this.customerModel
         .findOne({ email, isDeleted: false })
         .exec();
+      // console.log("Customer :",customer);
       if (
         customer &&
         (await this.validatePassword(customer.password, password))
@@ -91,13 +92,15 @@ export class AuthService {
     );
     return providedPassword === decryptedPassword;
   }
+
   async login(req: any) {
     try {
       if (req.body.type === 'customer') {
        
         const customer = req.user._doc ? req.user._doc : req.user;
-        console.log("customer",req.user._doc ) //not getting
-        console.log("customer",req.user ) //undefined
+        // console.log("req.user",req.user);
+        // console.log("req.user._doc",req.user._doc ) //not getting
+        // console.log("req.user",req.user ) //undefined
         
         const payload = {
           email: customer.email,
@@ -119,8 +122,10 @@ export class AuthService {
           { lastLogin: new Date(), geo_location: req.body.geo_location },
         );
         req.user.token = token;
+        // console.log("token :",req.user.token)
+
         req.user_type = payload.user_type;
-        return customer;
+        return {customer,token};
       } else if (req.body.type === 'rider') {
         const rider = req.user._doc ? req.user._doc : req.user;
         const payload = {
@@ -142,7 +147,7 @@ export class AuthService {
         );
         req.user.token = token;
         req.user_type = payload.user_type;
-        return rider;
+        return {rider,token};
       } else if (req.body.type === 'vendor') {
         const rider = req.user._doc ? req.user._doc : req.user;
         const payload = {
@@ -165,7 +170,7 @@ export class AuthService {
         );
         req.user.token = token;
         req.user_type = payload.user_type;
-        return rider;
+        return {rider,token};
       } else if (req.body.type == 'admin') {
         const admin = req.user._doc ? req.user._doc : req.user;
         const payload = {
