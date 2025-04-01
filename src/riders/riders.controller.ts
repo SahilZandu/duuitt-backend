@@ -511,7 +511,7 @@ export class RidersController {
   }
 
 
-  @Roles(Role.CUSTOMER)
+  @Roles(Role.ADMIN)
   @UseGuards(RolesGuard)
   @Post('admin/update-status')
   async updateRiderStatus(
