@@ -227,6 +227,104 @@ export class RidersService {
 // }
 
 //new code for rider document verifications like pan,viechle info , pcc, bank
+// async updateRiderStatus(
+//   rider_id: string,
+//   status: 'pending' | 'approved' | 'declined',
+//   type: string
+// ) {
+//   // Fetch the request from the database
+//   const request = await this.riderRequestModel.findOne({
+//     rider_id: new mongoose.Types.ObjectId(rider_id),
+//     type, // Ensure we match the specific document type
+//   });
+
+//   console.log('Request fetched from DB:', request);
+
+//   if (!request) {
+//     return { statusCode: 404, status: 'failure', message: 'Request not found' };
+//   }
+
+//   // Update the request status
+//   request.status = status;
+//   await request.save();
+
+//   console.log("Updated request:", request);
+
+//   // If approved, update the rider's profile with the requested data
+//   if (status === 'approved') {
+//     await this.riderModel.findByIdAndUpdate(request.rider_id, {
+//       $set: { [request.type]: request.toObject() },
+//     });
+//   }
+
+//   // Fetch rider details to get the FCM token
+//   const rider = await this.riderModel.findById(rider_id);
+//   // console.log("Rider",rider);
+//   if (!rider || !rider.fcm_token) {
+//     console.log("Rider not found or missing FCM token.");
+//     return {
+//       statusCode: 200,
+//       status: 'success',
+//       message: `Request ${status} but notification not sent`,
+//       data: request,
+//     };
+//   }
+
+//   // Prepare the notification message
+//   const notificationMessage = {
+//     notification: {
+//       title: `Document ${status}`,
+//       body: `Your ${type} document status is now ${status}`,
+//     },
+//     data: {
+//       notification_data: JSON.stringify({
+//         rider_id,
+//         type,
+//         status,
+//       }),
+//       route: 'documentStatusUpdate',
+//     },
+//     token: rider.fcm_token,
+//     android: {
+//       priority: 'high',
+//       notification: {
+//         icon: 'ic_launcher',
+//         color: '#FF5733',
+//       },
+//     },
+//     apns: {
+//       headers: {
+//         'apns-priority': '10',
+//       },
+//       payload: {
+//         aps: {
+//           alert: {
+//             title: `Document ${status}`,
+//             body: `Your ${type} document status is now ${status}`,
+//           },
+//           'content-available': 1,
+//         },
+//       },
+//     },
+//   };
+
+//   // Send the notification
+//   try {
+//     await this.firebaseRider.messaging().send(notificationMessage);
+//     console.log("Notification sent successfully.");
+//   } catch (error) {
+//     console.error("Error sending notification:", error);
+//   }
+
+//   return {
+//     statusCode: 200,
+//     status: 'success',
+//     message: `Request ${status} and notification sent`,
+//     data: request,
+//   };
+// }
+
+//again new code : for rider doc verification
 async updateRiderStatus(
   rider_id: string,
   status: 'pending' | 'approved' | 'declined',
@@ -244,6 +342,9 @@ async updateRiderStatus(
     return { statusCode: 404, status: 'failure', message: 'Request not found' };
   }
 
+  // Save the previous status before updating
+  const previousStatus = request.status;
+
   // Update the request status
   request.status = status;
   await request.save();
@@ -257,9 +358,15 @@ async updateRiderStatus(
     });
   }
 
+  // If declining an already approved request, remove it from the rider's profile
+  if (previousStatus === 'approved' && status === 'declined') {
+    await this.riderModel.findByIdAndUpdate(request.rider_id, {
+      $unset: { [request.type]: "" }, // Removes the document data
+    });
+  }
+
   // Fetch rider details to get the FCM token
   const rider = await this.riderModel.findById(rider_id);
-  // console.log("Rider",rider);
   if (!rider || !rider.fcm_token) {
     console.log("Rider not found or missing FCM token.");
     return {
@@ -323,6 +430,7 @@ async updateRiderStatus(
     data: request,
   };
 }
+
 
 
 
