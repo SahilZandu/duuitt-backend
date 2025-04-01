@@ -513,7 +513,7 @@ export class RidersController {
 
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
-  @Patch('admin/update-status')
+  @Post('admin/update-status')
   async updateRiderStatus(
     @Body() body: { rider_id: string; status: 'pending' | 'approved' | 'declined'; key: string },
   ) {
