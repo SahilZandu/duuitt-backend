@@ -125,7 +125,7 @@ export class AuthService {
         // console.log("token :",req.user.token)
 
         req.user_type = payload.user_type;
-        return {customer,token};
+        return customer;
       } else if (req.body.type === 'rider') {
         const rider = req.user._doc ? req.user._doc : req.user;
         const payload = {
@@ -147,7 +147,7 @@ export class AuthService {
         );
         req.user.token = token;
         req.user_type = payload.user_type;
-        return {rider,token};
+        return rider;
       } else if (req.body.type === 'vendor') {
         const rider = req.user._doc ? req.user._doc : req.user;
         const payload = {
@@ -170,7 +170,7 @@ export class AuthService {
         );
         req.user.token = token;
         req.user_type = payload.user_type;
-        return {rider,token};
+        return rider;
       } else if (req.body.type == 'admin') {
         const admin = req.user._doc ? req.user._doc : req.user;
         const payload = {

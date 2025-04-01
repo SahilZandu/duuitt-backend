@@ -226,7 +226,7 @@ export class RidersService {
 //     };
 // }
 
-//new code
+//new code for rider document verifications like pan,viechle info , pcc, bank
 async updateRiderStatus(
   rider_id: string,
   status: 'pending' | 'approved' | 'declined',

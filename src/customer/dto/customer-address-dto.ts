@@ -43,5 +43,4 @@ export class CustomerAddressDto{
    location_id:string
 
 
-
 }

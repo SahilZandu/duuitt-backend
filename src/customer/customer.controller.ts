@@ -70,7 +70,7 @@ export class CustomerController {
   }
 
   @Get()
-  async findAll(
+  async findAll(  
     @Query('limit') limit: number = 10,
     @Query('page') page: number = 10,
     @Query('fields') fields?: string,

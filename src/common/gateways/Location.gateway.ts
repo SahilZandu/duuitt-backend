@@ -130,7 +130,7 @@ export class LocationGateway
         tracking_id: [],
       });
       const newData = new this.testModel({
-        feedback: { 'new user joined': Array.from(this.users.values()) }, //rider.toString(),
+        feedback: { 'new user joined': Array.from(this.users.values())}, //rider.toString(),
       });
       await newData.save();
     }

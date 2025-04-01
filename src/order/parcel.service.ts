@@ -120,7 +120,7 @@ export class ParcelService {
       // try {
       //   const result = await this.Order.deleteMany({
       //     status: 'pending',
-      //   });
+      // });
       //   console.log(`Deleted ${result.deletedCount} pending orders.`);
       // } catch (error) {
       //   console.error('Error deleting pending orders:', error);
