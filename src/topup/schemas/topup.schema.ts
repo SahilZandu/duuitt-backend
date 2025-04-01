@@ -26,6 +26,8 @@ export class TopUp {
 
   @Prop({ type: [{ type: mongoose.Types.ObjectId, ref: 'Rider' }], default: [] }) // Array of Rider IDs
   usedBy: mongoose.Types.ObjectId[];
+  createdAt: Date; // ✅ Mongoose will auto-generate this
+  updatedAt: Date;
 }
 
 export const TopUpSchema = SchemaFactory.createForClass(TopUp);

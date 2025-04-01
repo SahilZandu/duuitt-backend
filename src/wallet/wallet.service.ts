@@ -267,7 +267,7 @@ export class WalletService {
         totalPages: Math.ceil(totalTransactions / parsedLimit),
         total_Duuit_Credits,
         total_deposits,
-        transactions: formattedTransactions
+        transactions: formattedTransactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()), // Sort by createdAt in descending order
       };
     } else if (user_details.user_type === "rider") {
       // Riders only filter by range (no status filtering)
@@ -289,7 +289,7 @@ export class WalletService {
         totalTransactions,
         limit: parsedLimit,
         totalPages: Math.ceil(totalTransactions / parsedLimit),
-        transactions: formattedTransactions
+        transactions: formattedTransactions.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()), // Sort by createdAt in descending order
       };
     }
   

@@ -55,22 +55,57 @@ export class TopupService {
 
           return riderTopUp;
       }
-   
+      //old code
+      // async getPurchaseHistory(riderId: string) {
+      //   // Update expired top-ups
+      //   await this.riderTopUpModel.updateMany(
+      //       { riderId, expiryDate: { $lt: new Date() }, status: 'used' },
+      //       { status: 'active', totalRidesLeft: 0, expiryDate: null } // Expired top-ups reset
+      //   );
+    
+      //   // Return only active (non-expired and in use) top-ups
+      //   return this.riderTopUpModel.find({ 
+      //       riderId,
+      //       expiryDate: { $gt: new Date() }, 
+      //       status: 'used'  
+      //   }).populate('topUpId');
+      // } 
+  
       async getPurchaseHistory(riderId: string) {
-        // Update expired top-ups
-        await this.riderTopUpModel.updateMany(
-            { riderId, expiryDate: { $lt: new Date() }, status: 'used' },
-            { status: 'active', totalRidesLeft: 0, expiryDate: null } // Expired top-ups reset
-        );
-    
-        // Return only active (non-expired and in use) top-ups
-        return this.riderTopUpModel.find({ 
+        // Step 1: Find expired or fully used top-ups
+        const expiredTopUps = await this.riderTopUpModel.find({
             riderId,
-            expiryDate: { $gt: new Date() }, 
-            status: 'used'  
-        }).populate('topUpId');
-      }
+            $or: [
+                { expiryDate: { $lt: new Date() } }, 
+                { totalRidesLeft: 0 }
+            ],
+            status: 'used'
+        });
     
+        // Step 2: Update expired/used-up top-ups to inactive
+        if (expiredTopUps.length > 0) {
+            await this.riderTopUpModel.updateMany(
+                { _id: { $in: expiredTopUps.map(t => t._id) } },
+                { status: 'active', totalRidesLeft: 0, expiryDate: null }
+            );
+    
+            // Step 3: Remove riderId from `usedBy` field in `TopUp` model
+            await this.topUpModel.updateMany(
+                { _id: { $in: expiredTopUps.map(t => t.topUpId) } },
+                { $pull: { usedBy: riderId } }
+            );
+        }
+    
+        // Step 4: Return only active top-ups that are still valid
+        return this.riderTopUpModel.find({
+            riderId,
+            expiryDate: { $gt: new Date() },
+            status: 'used'
+        }).populate('topUpId')
+        .sort({ createdAt: -1 }); // Sort by createdAt in descending order
+    }
+    
+      
       async getTopUpsForRider(riderId: string, type?: TopUpType) {
         console.log(riderId, type);
 
@@ -96,8 +131,8 @@ export class TopupService {
         }
 
         const topUps = await this.topUpModel.find(filter, {
-            _id: 1, title: 1, type: 1, price: 1, totalRides: 1, validityDays: 1
-        });
+          _id: 1, title: 1, type: 1, price: 1, totalRides: 1, validityDays: 1, createdAt: 1,
+      }).sort({ createdAt: -1 }); // Sort by createdAt in descending order
 
         // Step 3: Format and return the top-ups
         return topUps.map(topUp => ({
@@ -108,6 +143,7 @@ export class TopupService {
             totalRides: topUp.totalRides,
             validityDays: topUp.validityDays,
             status: 'active', // These are available for the rider
+            createdAt: topUp.createdAt // Keep the createdAt date
         }));
       }
 
