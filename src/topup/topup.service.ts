@@ -72,15 +72,23 @@ export class TopupService {
       // } 
   
       async getPurchaseHistory(riderId: string) {
+
+      //   console.log({
+      //     currentDate: new Date(),
+      //     expiryDateCondition: new Date(new Date().setUTCHours(23, 59, 59, 999)),
+      //     riderId
+      // });
         // Step 1: Find expired or fully used top-ups
         const expiredTopUps = await this.riderTopUpModel.find({
             riderId,
             $or: [
-                { expiryDate: { $lt: new Date() } }, 
+                { expiryDate: { $lt: new Date(new Date().setUTCHours(23, 59, 59, 999)) } }, 
                 { totalRidesLeft: 0 }
             ],
             status: 'used'
         });
+        console.log("expired topup",expiredTopUps);
+        console.log(new Date())
     
         // Step 2: Update expired/used-up top-ups to inactive
         if (expiredTopUps.length > 0) {
@@ -132,7 +140,7 @@ export class TopupService {
 
         const topUps = await this.topUpModel.find(filter, {
           _id: 1, title: 1, type: 1, price: 1, totalRides: 1, validityDays: 1, createdAt: 1,
-      }).sort({ createdAt: -1 }); // Sort by createdAt in descending order
+      }).sort({ createdAt: -1 }); // Sort by createdAt   in descending order
 
         // Step 3: Format and return the top-ups
         return topUps.map(topUp => ({

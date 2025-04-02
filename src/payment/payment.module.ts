@@ -10,5 +10,6 @@ import { Payment, PaymentSchema } from './schemas/payment.schema';
   ],
   controllers: [PaymentController],
   providers: [PaymentService],
+  exports: [PaymentService],
 })
 export class PaymentModule {}

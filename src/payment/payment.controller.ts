@@ -1,8 +1,17 @@
-import { Controller, Post, Body, Get, Param } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Param,
+  Res,
+  Headers,
+  Req,
+} from '@nestjs/common';
 import { PaymentService } from './payment.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
-import { Response } from 'express';
+import { Response, Request } from 'express';
 
 @Controller('payments')
 export class PaymentController {
@@ -18,19 +27,27 @@ export class PaymentController {
       message: 'Order created successfully',
     };
   }
+
   @Post('/verify')
   async paymentVerification(
     @Body() verifyPaymentDto: VerifyPaymentDto,
-    res: Response,
+    @Res() res: Response,
   ) {
-    const data = await this.paymentService.verifyPayment(verifyPaymentDto, res);
-    return {
+    const data = await this.paymentService.verifyPayment(verifyPaymentDto);
+    return res.status(200).json({
       statusCode: 200,
       data,
       status: 'success',
       message: 'Payment verified successfully',
-    };
+    });
   }
+
+  @Post('/webhook')
+  async handleWebhook(@Req() req: Request) {
+    await this.paymentService.handleWebhook(req.body);
+    return { message: 'Webhook received' };
+  }
+
   @Get('user/:user_id')
   async getUsersPayment(@Param('user_id') user_id: string) {
     const data = await this.paymentService.getPaymentByUser(user_id);

@@ -6,7 +6,7 @@ import { Payment, PaymentDocument } from './schemas/payment.schema';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
 import crypto from 'crypto';
-import { Response } from 'express';
+import { Request } from 'express';
 
 @Injectable()
 export class PaymentService {
@@ -19,38 +19,11 @@ export class PaymentService {
       key_secret: process.env.RAZORPAY_KEY_SECRET,
     });
   }
-  // async createOrder(createPaymentDto: CreatePaymentDto) {
-  //   const { user_id, amount, currency, status } = createPaymentDto;
-  //   const options = {
-  //     amount: Number(amount * 100), //Covert to paise
-  //     currency,
-  //     receipt: `order_${user_id}_${Date.now()}`,
-  //   };
-  //   try {
-  //     const order = await this.razorpay.orders.create(options);
-  //     const payment = new this.paymentModel({
-  //       user_id,
-  //       order_id: order.id,
-  //       razorpayPayment_id: '',
-  //       amount: order.amount,
-  //       currency: order.currency,
-  //       status: status || 'pending',
-  //       receipt: order.receipt,
-  //     });
-  //     await payment.save();
-  //     return { order_id: order.id, amount, currency };
-  //   } catch (error) {
-  //     throw new BadRequestException('Error in creating order');
-  //   }
-  // }
 
   async createOrder(createPaymentDto: CreatePaymentDto) {
     const { amount, currency } = createPaymentDto;
-
     if (!amount || !currency) {
-      throw new BadRequestException(
-        'Missing required fields: user_id, amount, currency',
-      );
+      throw new BadRequestException('Missing required fields: amount, currency');
     }
 
     const options = {
@@ -61,64 +34,74 @@ export class PaymentService {
 
     try {
       const order = await this.razorpay.orders.create(options);
-      console.log(' order ', order);
-      // Save order details in MongoDB
+      console.log("Order:",order)
       const payment = new this.paymentModel({
         order_id: order.id,
-        razorpay_payment_id: '', // Will be updated after payment is successful
-        amount, // Already in paise
-        currency,
-        receipt: order.receipt,
-      });
-
-      await payment.save();
-
-      return {
-        order_id: order.id,
+        razorpay_payment_id: '',
         amount,
         currency,
         receipt: order.receipt,
         status: 'pending',
-      };
+      });
+      console.log("payment",payment)
+      await payment.save();
+      return order;
+     
     } catch (error) {
       console.error('Error creating Razorpay order:', error);
       throw new BadRequestException('Error in creating order');
     }
   }
 
-  async verifyPayment(
-    verifyPaymentDto: VerifyPaymentDto,
-    res: Response,
-  ): Promise<any> {
-    const { order_id, razorpay_payment_id, razorpay_signature } =
-      verifyPaymentDto;
+  async verifyPayment(verifyPaymentDto: VerifyPaymentDto) {
+    const { order_id, razorpay_payment_id, razorpay_signature } = verifyPaymentDto;
     const body = `${order_id}|${razorpay_payment_id}`;
     const expectedSignature = crypto
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
       .update(body.toString())
       .digest('hex');
-    const isAuthentic = expectedSignature === razorpay_signature;
-    if (isAuthentic) {
-      //save to database
-      res.redirect('/payment-failed');
+    
+    if (expectedSignature !== razorpay_signature) {
+      throw new BadRequestException('Invalid payment signature');
     }
+
     const payment = await this.paymentModel.findOne({ order_id });
     if (!payment) {
-      throw new BadRequestException('Payment Recored not found');
+      throw new BadRequestException('Payment record not found');
     }
+    
     payment.razorpay_payment_id = razorpay_payment_id;
     payment.status = 'completed';
     await payment.save();
     return { message: 'Payment Verified Successfully', payment };
   }
 
-  async getPaymentByUser(user_id: any) {
-    return await this.paymentModel
-      .find({ user_id })
-      .sort({ createdAt: -1 })
-      .exec();
+  async handleWebhook(req: Request) {
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    const signature = req.headers['x-razorpay-signature'] as string;
+    const body = JSON.stringify(req.body);
+
+    const expectedSignature = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(body)
+      .digest('hex');
+
+    if (expectedSignature !== signature) {
+      throw new BadRequestException('Invalid webhook signature');
+    }
+
+    const { event, payload } = req.body;
+
+    if (event === 'payment.captured') {
+      const { order_id, id: razorpay_payment_id } = payload.payment.entity;
+      await this.paymentModel.updateOne(
+        { order_id },
+        { razorpay_payment_id, status: 'completed' }
+      );
+    }
   }
-  // async getRazorpayKey(res: Response) {
-  //   return res.json({ key: process.env.RAZORPAY_KEY_ID });
-  // }
+
+  async getPaymentByUser(user_id: string) {
+    return await this.paymentModel.find({ user_id }).sort({ createdAt: -1 }).exec();
+  }
 }

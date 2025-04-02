@@ -1,4 +1,4 @@
-import { IsNumber, IsString, IsEnum, IsNotEmpty } from 'class-validator';
+import { IsNumber, IsString, IsEnum, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class UpdateWalletDto {
   @IsNotEmpty()
@@ -8,6 +8,9 @@ export class UpdateWalletDto {
   @IsNotEmpty()
   @IsNumber()
   amount: number;
+
+  @IsOptional()
+  currency: string;
 
   @IsEnum(['rider','customer','vendor'])
   user_type: 'rider' | 'customer' |'vendor';

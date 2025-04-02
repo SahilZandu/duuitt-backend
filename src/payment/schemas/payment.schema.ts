@@ -8,7 +8,7 @@ export class Payment {
   @Prop({ type: String, required: true })
   order_id: string;
 
-  @Prop({ type: String, required: true })
+  @Prop({ type: String, required: false})
   razorpay_payment_id: string;
 
   @Prop({ type: Number, required: true })
