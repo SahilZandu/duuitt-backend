@@ -470,7 +470,7 @@ export class WalletService {
       if (type === 'credit') {
 
         // Fetch payment status
-        const checkPaymentStatus = await this.paymentModel.findOne({ payment_id });
+        const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id: payment_id });
         console.log("checkPaymentStatus",checkPaymentStatus)
 
         // Allow  update wallet only if payment is completed
@@ -519,7 +519,7 @@ export class WalletService {
       if (type === 'credit') {
        
         // Fetch payment status
-        const checkPaymentStatus = await this.paymentModel.findOne({ payment_id });
+        const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id: payment_id });
         console.log("checkPaymentStatus",checkPaymentStatus)
 
         // Allow  update wallet only if payment is completed
