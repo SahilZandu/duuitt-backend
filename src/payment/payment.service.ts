@@ -63,6 +63,11 @@ export class PaymentService {
 
   async verifyPayment(verifyPaymentDto: VerifyPaymentDto) {
     const { order_id, razorpay_payment_id, razorpay_signature } = verifyPaymentDto;
+    console.log("Hitt verify payment");
+    console.log("order_id",order_id);
+    console.log("razorpay_payment_id",razorpay_payment_id);
+    console.log("razorpay_signature",razorpay_signature);
+
     
     if (!order_id || !razorpay_payment_id || !razorpay_signature) {
       throw new BadRequestException('Invalid verification data');
@@ -74,6 +79,11 @@ export class PaymentService {
       .update(body.toString())
       .digest('hex');
     
+    
+    console.log("expectedSignature :",expectedSignature);
+    console.log("razorpay_signature :",razorpay_signature);
+
+
     if (expectedSignature !== razorpay_signature) {
       throw new BadRequestException('Invalid payment signature');
     }
@@ -83,10 +93,14 @@ export class PaymentService {
     if (!PaymentOrder) {
       throw new BadRequestException('Payment record not found');
     }
+
+    console.log("paymentOrder :",paymentOrder)
     
     paymentOrder.razorpay_payment_id = razorpay_payment_id;
     paymentOrder.status = 'completed';
     await paymentOrder.save();
+
+    console.log("after paymentOrder :",paymentOrder)
 
     const payment = new this.paymentModel({
         order_id: paymentOrder.id,
@@ -95,9 +109,8 @@ export class PaymentService {
         currency: paymentOrder.currency,
         status: 'completed',
     })
+    console.log("Payment schema :",payment);
     await payment.save();
-
-    
 
     return { message: 'Payment Verified Successfully', payment };
   }
