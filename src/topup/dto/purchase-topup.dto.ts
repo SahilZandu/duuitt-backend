@@ -1,4 +1,4 @@
-import { IsEnum, IsMongoId, IsString } from 'class-validator';
+import { IsEnum, IsMongoId, IsOptional, IsString } from 'class-validator';
 import { TopUpType } from './create-topup.dto';
 
 export class PurchaseTopUpDto {
@@ -7,4 +7,8 @@ export class PurchaseTopUpDto {
 
   @IsMongoId()
   topUpId: string;
+
+  @IsOptional()
+  @IsString()
+  razorpay_payment_id: string;
 }

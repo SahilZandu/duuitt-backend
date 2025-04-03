@@ -11,6 +11,7 @@ import { UpdateWalletDto } from './dto/wallet.dto';
 import { PaymentService } from 'src/payment/payment.service';
 import { CreatePaymentDto } from 'src/payment/dto/create-payment.dto';
 import { Payment, PaymentDocument } from 'src/payment/schemas/payment.schema';
+import { PaymentOrder, PaymentOrderDocument } from 'src/payment/schemas/order.schema';
 
 @Injectable()
 export class WalletService {
@@ -21,6 +22,7 @@ export class WalletService {
     @InjectModel(Wallet.name)
     private readonly walletModel: Model<WalletDocument>,
     @InjectModel(Payment.name) private paymentModel: Model<PaymentDocument>,
+    @InjectModel(PaymentOrder.name) private paymentOrderModel: Model<PaymentOrderDocument>,
     private readonly paymentService: PaymentService,
   ) {} // Schedule the reset when service starts
 
@@ -475,10 +477,15 @@ export class WalletService {
         });
         console.log("Order:", order);
 
-        const checkPaymentStatus = await this.paymentModel.findOne({ order_id: order.id });
-        console.log("checkPaymentStatus",checkPaymentStatus)
+        const checkPaymentOrderStatus = await this.paymentOrderModel.findOne({ order_id: order.id });
+        console.log("checkPaymentOrderStatus",checkPaymentOrderStatus)
+
+        // Allow update a wallet only if payment is completed
+        if (!checkPaymentOrderStatus || checkPaymentOrderStatus.status !== 'completed') {
+          throw new BadRequestException('Payment not completed. Rider Cannot Recharge Wallet.');
+        }
   
-        if (order.status === "paid") {
+        if (checkPaymentOrderStatus.status === "completed") {
           wallet.balance += amount;
           if (status === 'completeride') {
             wallet.total_earnings_today += amount;
@@ -488,7 +495,7 @@ export class WalletService {
           // Push transaction history only when order is paid
           wallet.transaction_history.push({
             amount,
-            payment_id,
+            payment_id: checkPaymentOrderStatus.razorpay_payment_id,
             user_type: user_details.user_type,
             type,
             status,
@@ -523,8 +530,16 @@ export class WalletService {
           status: true,
         });
         console.log("Order:", order);
+
+        const checkPaymentOrderStatus = await this.paymentOrderModel.findOne({ order_id: order.id });
+        console.log("checkPaymentOrderStatus",checkPaymentOrderStatus)
+
+         // Allow update a wallet only if payment is completed
+        if (!checkPaymentOrderStatus || checkPaymentOrderStatus.status !== 'completed') {
+          throw new BadRequestException('Payment not completed. Customer Cannot Recharge Wallet.');
+        }
   
-        if (order.status === "paid") {
+        if (checkPaymentOrderStatus.status === "completed") {
           if (status === 'deposits') {
             wallet.deposits += amount;
           } else if (status === 'duuitt_credits') {
@@ -541,7 +556,7 @@ export class WalletService {
           // Push transaction history only when order is paid
           wallet.transaction_history.push({
             amount,
-            payment_id,
+            payment_id: checkPaymentOrderStatus.razorpay_payment_id,
             user_type: user_details.user_type,
             type,
             status,

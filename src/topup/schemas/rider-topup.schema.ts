@@ -27,6 +27,9 @@ export class RiderTopUp {
 
   @Prop({ required: true, enum: RiderTopUpStatus, default: RiderTopUpStatus.ACTIVE })
   status: RiderTopUpStatus;
+
+  @Prop({ type: String, required: false }) // Optional Razorpay payment ID
+  razorpay_payment_id?: string;
 }
 
 export const RiderTopUpSchema = SchemaFactory.createForClass(RiderTopUp);

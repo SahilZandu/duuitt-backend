@@ -6,12 +6,18 @@ import { CreateTopUpDto, TopUpType } from './dto/create-topup.dto';
 import { Model, Types } from 'mongoose';
 import { TopUp, TopUpDocument } from './schemas/topup.schema';
 import { RiderTopUp, RiderTopUpDocument } from './schemas/rider-topup.schema';
+import { Payment, PaymentDocument } from 'src/payment/schemas/payment.schema';
+import { PaymentOrder, PaymentOrderDocument } from 'src/payment/schemas/order.schema';
+import { PaymentService } from 'src/payment/payment.service';
 
 @Injectable()
 export class TopupService {
     constructor(
         @InjectModel(TopUp.name) private topUpModel: Model<TopUpDocument>,
         @InjectModel(RiderTopUp.name) private riderTopUpModel: Model<RiderTopUpDocument>,
+        @InjectModel(Payment.name) private paymentModel: Model<PaymentDocument>,
+        @InjectModel(PaymentOrder.name) private paymentOrderModel: Model<PaymentOrderDocument>,
+        private readonly paymentService: PaymentService,
       ) {}
 
       async createTopUp(dto: CreateTopUpDto) {
@@ -19,7 +25,10 @@ export class TopupService {
       }   
 
       async purchaseTopUp(dto: PurchaseTopUpDto) {
+          let order = null;
           const topUp = await this.topUpModel.findById(dto.topUpId);
+          console.log("topup :",topUp)
+          const { price } = topUp
           if (!topUp) throw new NotFoundException('Top-up not found');
       
           const expiryDate = new Date();
@@ -37,24 +46,48 @@ export class TopupService {
             default:
               throw new BadRequestException('Invalid top-up type');
           }
+          
+
+          // Create payment order
+          order = await this.paymentService.createOrder({
+            amount: price,
+            currency: "INR",
+            status: true
+          })
+          console.log("order :",order);
+          
+          // Fetch payment status
+          const checkPaymentOrderStatus = await this.paymentOrderModel.findOne({ order_id: order.id });
+          console.log("checkPaymentOrderStatus",checkPaymentOrderStatus)
+
+          // Allow top-up purchase only if payment is completed
+          if (!checkPaymentOrderStatus || checkPaymentOrderStatus.status !== 'completed') {
+            throw new BadRequestException('Payment not completed. Cannot purchase top-up.');
+          }
+
           // Mark the purchased top-up as USED for the specific rider
           const riderTopUp = await this.riderTopUpModel.create({
             riderId: dto.riderId,
             topUpId: dto.topUpId,
+            razorpay_payment_id: checkPaymentOrderStatus.razorpay_payment_id,
             totalRidesLeft: topUp.totalRides,
             expiryDate,
             status: 'used', // Mark as used when purchased
           });
 
           // Step 2: Add riderId to `usedBy` field in TopUp model
-        await this.topUpModel.findByIdAndUpdate(
-          dto.topUpId,
-          { $addToSet: { usedBy: dto.riderId } }, // Ensures no duplicate rider entries
-          { new: true }
-      );
+          await this.topUpModel.findByIdAndUpdate(
+            dto.topUpId,
+            { $addToSet: { usedBy: dto.riderId } }, // Ensures no duplicate rider entries
+            { new: true }
+          );
 
           return riderTopUp;
       }
+
+
+
+
       //old code
       // async getPurchaseHistory(riderId: string) {
       //   // Update expired top-ups

@@ -9,7 +9,6 @@ import { PaymentService } from 'src/payment/payment.service';
 @Module({
   imports: [MongooseModule.forFeature([{ name: Wallet.name, schema: WalletSchema }]),
   PaymentModule,
-  
 ],
   controllers: [WalletController],
   providers: [WalletService],

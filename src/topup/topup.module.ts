@@ -11,7 +11,7 @@ import { PaymentModule } from 'src/payment/payment.module';
     {name: TopUp.name, schema: TopUpSchema},
     {name: RiderTopUp.name, schema: RiderTopUpSchema}
   ]),
-  PaymentModule
+  PaymentModule,
 ],
   controllers: [TopupController],
   providers: [TopupService],
