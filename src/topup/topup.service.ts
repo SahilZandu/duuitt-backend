@@ -49,15 +49,6 @@ export class TopupService {
               throw new BadRequestException('Invalid top-up type');
           }
           
-
-          // Create payment order
-          // order = await this.paymentService.createOrder({
-          //   amount: price,
-          //   currency: "INR",
-          //   status: true
-          // })
-          // console.log("order :",order);
-          
           // Fetch payment status
           const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id });
           console.log("checkPaymentStatus",checkPaymentStatus)

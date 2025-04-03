@@ -440,10 +440,8 @@ export class WalletService {
       status,
       reason,
       payment_id,
-      currency = 'INR',
     } = dto;
     const wallet = await this.getWallet(user_details, created_by);
-    let order = null;
   
     if (user_details.user_type === 'rider') {
       if (type === 'debit') {
@@ -470,15 +468,9 @@ export class WalletService {
       }
   
       if (type === 'credit') {
-        order = await this.paymentService.createOrder({
-          amount,
-          currency,
-          status: true,
-        });
-        console.log("Order:", order);
 
         // Fetch payment status
-        const checkPaymentStatus = await this.paymentModel.findOne({ order_id: order.id });
+        const checkPaymentStatus = await this.paymentModel.findOne({ payment_id });
         console.log("checkPaymentStatus",checkPaymentStatus)
 
         // Allow  update wallet only if payment is completed
@@ -496,7 +488,7 @@ export class WalletService {
           // Push transaction history only when order is paid
           wallet.transaction_history.push({
             amount,
-            payment_id: checkPaymentStatus.razorpay_payment_id,
+            payment_id,
             user_type: user_details.user_type,
             type,
             status,
@@ -525,16 +517,9 @@ export class WalletService {
       }
   
       if (type === 'credit') {
-        order = await this.paymentService.createOrder({
-          amount,
-          currency,
-          status: true,
-        });
-        console.log("Order:", order);
-
-        
+       
         // Fetch payment status
-        const checkPaymentStatus = await this.paymentModel.findOne({ order_id: order.id });
+        const checkPaymentStatus = await this.paymentModel.findOne({ payment_id });
         console.log("checkPaymentStatus",checkPaymentStatus)
 
         // Allow  update wallet only if payment is completed
@@ -559,7 +544,7 @@ export class WalletService {
           // Push transaction history only when order is paid
           wallet.transaction_history.push({
             amount,
-            payment_id: checkPaymentStatus.razorpay_payment_id,
+            payment_id,
             user_type: user_details.user_type,
             type,
             status,
