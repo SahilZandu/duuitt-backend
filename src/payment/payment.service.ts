@@ -7,21 +7,29 @@ import { CreatePaymentDto } from './dto/create-payment.dto';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
 import crypto from 'crypto';
 import { Request } from 'express';
+import getRawBody from 'raw-body';
+import { PaymentOrder, PaymentOrderDocument } from './schemas/order.schema';
+import { CreateOrderDto } from './dto/create-order.dto';
 
 @Injectable()
 export class PaymentService {
   private readonly razorpay: Razorpay;
   constructor(
     @InjectModel(Payment.name) private paymentModel: Model<PaymentDocument>,
+    @InjectModel(PaymentOrder.name) private paymentOrderModel: Model<PaymentOrderDocument>,
   ) {
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+      throw new Error('Razorpay API keys are missing in environment variables.');
+    }
+
     this.razorpay = new Razorpay({
       key_id: process.env.RAZORPAY_KEY_ID,
       key_secret: process.env.RAZORPAY_KEY_SECRET,
     });
   }
 
-  async createOrder(createPaymentDto: CreatePaymentDto) {
-    const { amount, currency } = createPaymentDto;
+  async createOrder(createOrderDto: CreateOrderDto) {
+    const { amount, currency } = createOrderDto;
     if (!amount || !currency) {
       throw new BadRequestException('Missing required fields: amount, currency');
     }
@@ -34,8 +42,9 @@ export class PaymentService {
 
     try {
       const order = await this.razorpay.orders.create(options);
-      console.log("Order:",order)
-      const payment = new this.paymentModel({
+      console.log("Order Created:", order);
+
+      const PaymentOrder = new this.paymentOrderModel({
         order_id: order.id,
         razorpay_payment_id: '',
         amount,
@@ -43,10 +52,9 @@ export class PaymentService {
         receipt: order.receipt,
         status: 'pending',
       });
-      console.log("payment",payment)
-      await payment.save();
+
+      await PaymentOrder.save();
       return order;
-     
     } catch (error) {
       console.error('Error creating Razorpay order:', error);
       throw new BadRequestException('Error in creating order');
@@ -55,6 +63,11 @@ export class PaymentService {
 
   async verifyPayment(verifyPaymentDto: VerifyPaymentDto) {
     const { order_id, razorpay_payment_id, razorpay_signature } = verifyPaymentDto;
+    
+    if (!order_id || !razorpay_payment_id || !razorpay_signature) {
+      throw new BadRequestException('Invalid verification data');
+    }
+
     const body = `${order_id}|${razorpay_payment_id}`;
     const expectedSignature = crypto
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
@@ -65,42 +78,66 @@ export class PaymentService {
       throw new BadRequestException('Invalid payment signature');
     }
 
-    const payment = await this.paymentModel.findOne({ order_id });
-    if (!payment) {
+
+    const paymentOrder = await this.paymentOrderModel.findOne({ order_id });
+    if (!PaymentOrder) {
       throw new BadRequestException('Payment record not found');
     }
     
-    payment.razorpay_payment_id = razorpay_payment_id;
-    payment.status = 'completed';
+    paymentOrder.razorpay_payment_id = razorpay_payment_id;
+    paymentOrder.status = 'completed';
+    await paymentOrder.save();
+
+    const payment = new this.paymentModel({
+        order_id: paymentOrder.id,
+        razorpay_payment_id: razorpay_payment_id,
+        amount: paymentOrder.amount,
+        currency: paymentOrder.currency,
+        status: 'completed',
+    })
     await payment.save();
+
+    
+
     return { message: 'Payment Verified Successfully', payment };
   }
 
+
+
   async handleWebhook(req: Request) {
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      throw new Error('Webhook secret is missing in environment variables.');
+    }
+
+    const rawBody = await getRawBody(req);
     const signature = req.headers['x-razorpay-signature'] as string;
-    const body = JSON.stringify(req.body);
 
     const expectedSignature = crypto
       .createHmac('sha256', webhookSecret)
-      .update(body)
+      .update(rawBody)
       .digest('hex');
 
     if (expectedSignature !== signature) {
       throw new BadRequestException('Invalid webhook signature');
     }
 
-    const { event, payload } = req.body;
+    const event = req.body.event;
+    const paymentData = req.body.payload.payment.entity;
 
     if (event === 'payment.captured') {
-      const { order_id, id: razorpay_payment_id } = payload.payment.entity;
+      const { order_id, id: razorpay_payment_id } = paymentData;
       await this.paymentModel.updateOne(
         { order_id },
         { razorpay_payment_id, status: 'completed' }
       );
+      console.log(`Payment ${razorpay_payment_id} captured for Order ${order_id}`);
+    } else if (event === 'payment.failed') {
+      console.error('Payment Failed:', paymentData);
     }
   }
 
+  
   async getPaymentByUser(user_id: string) {
     return await this.paymentModel.find({ user_id }).sort({ createdAt: -1 }).exec();
   }

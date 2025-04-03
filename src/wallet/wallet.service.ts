@@ -10,6 +10,7 @@ import { Wallet, WalletDocument } from './entities/wallet.schema';
 import { UpdateWalletDto } from './dto/wallet.dto';
 import { PaymentService } from 'src/payment/payment.service';
 import { CreatePaymentDto } from 'src/payment/dto/create-payment.dto';
+import { Payment, PaymentDocument } from 'src/payment/schemas/payment.schema';
 
 @Injectable()
 export class WalletService {
@@ -19,6 +20,7 @@ export class WalletService {
   constructor(
     @InjectModel(Wallet.name)
     private readonly walletModel: Model<WalletDocument>,
+    @InjectModel(Payment.name) private paymentModel: Model<PaymentDocument>,
     private readonly paymentService: PaymentService,
   ) {} // Schedule the reset when service starts
 
@@ -324,6 +326,107 @@ export class WalletService {
     return { totalTransactions: 0, transactions: [] }; // Default empty response
   }
 
+  //old code
+  // async updateBalance(
+  //   dto: UpdateWalletDto,
+  //   user_details: any,
+  // ): Promise<WalletDocument> {
+  //   const {
+  //     created_by,
+  //     amount,
+  //     type,
+  //     status,
+  //     reason,
+  //     payment_id,
+  //     currency = 'INR',
+  //   } = dto;
+  //   const wallet = await this.getWallet(user_details, created_by);
+  //   let order = null;
+
+  //   if (user_details.user_type === 'rider') {
+  //     if (type === 'debit') {
+  //       if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
+  //         wallet.free_rides_used++;
+  //       } else if (wallet.balance - amount < -this.MIN_BALANCE_REQUIRED) {
+  //         throw new BadRequestException(
+  //           `Insufficient balance. Maintain at least ₹${this.MIN_BALANCE_REQUIRED} to accept more rides.`,
+  //         );
+  //       } else {
+  //         wallet.balance -= amount;
+  //       }
+  //     }
+
+  //     if (type === 'credit') {
+  //       const order = await this.paymentService.createOrder({
+  //         amount,
+  //         currency,
+  //         status: true,
+  //       });
+  //       console.log("Order :",order);
+  //       if(order.status === "paid")
+  //       wallet.balance += amount;
+  //       if (status === 'completeride') {
+  //         wallet.total_earnings_today += amount;
+  //         wallet.total_earnings += amount;
+  //       }
+  //     }
+
+  //     // Transaction history for rider
+  //     wallet.transaction_history.push({
+  //       amount,
+  //       payment_id,
+  //       user_type: user_details.user_type,
+  //       type,
+  //       status,
+  //       reason,
+  //       timestamp: new Date(),
+  //     });
+  //     console.log("wallet.transaction_history : ",wallet.transaction_history);
+  //   } else if (user_details.user_type === 'customer') {
+  //     if (type === 'debit') {
+  //       if (wallet.balance - amount < 0) {
+  //         throw new BadRequestException(`Insufficient balance.`);
+  //       }
+  //       wallet.balance -= amount;
+  //     }
+
+  //     if (type === 'credit') {
+  //       if (status === 'deposits') {
+  //         wallet.deposits += amount;
+  //       } else if (status === 'duuitt_credits') {
+  //         wallet.duuitt_credits += amount;
+  //       } else if (status === 'recharge') {
+  //         wallet.balance += amount; // Directly add to balance if recharge
+  //       }
+
+  //       // Update balance based on deposits and duuitt_credits (except for recharge)
+  //       if (status !== 'recharge') {
+  //         wallet.balance = wallet.deposits + wallet.duuitt_credits;
+  //       }
+  //     }
+
+  //     // Transaction history for customer
+  //     wallet.transaction_history.push({
+  //       amount,
+  //       payment_id:'',
+  //       user_type: user_details.user_type,
+  //       type,
+  //       status,
+  //       reason,
+  //       timestamp: new Date(),
+  //     });
+  //   }
+
+  //   // Update last updated time
+  //   wallet.last_updated = new Date();
+  //   await wallet.save();
+
+  //   return wallet;
+  // }
+
+  //logic for can Accept ride
+  
+  //new code
   async updateBalance(
     dto: UpdateWalletDto,
     user_details: any,
@@ -339,7 +442,7 @@ export class WalletService {
     } = dto;
     const wallet = await this.getWallet(user_details, created_by);
     let order = null;
-
+  
     if (user_details.user_type === 'rider') {
       if (type === 'debit') {
         if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
@@ -351,74 +454,112 @@ export class WalletService {
         } else {
           wallet.balance -= amount;
         }
+  
+        // Push transaction history for debit transactions immediately
+        wallet.transaction_history.push({
+          amount,
+          payment_id,
+          user_type: user_details.user_type,
+          type,
+          status,
+          reason,
+          timestamp: new Date(),
+        });
       }
-
+  
       if (type === 'credit') {
-        const order = await this.paymentService.createOrder({
+        order = await this.paymentService.createOrder({
           amount,
           currency,
           status: true,
         });
-        wallet.balance += amount;
-        if (status === 'completeride') {
-          wallet.total_earnings_today += amount;
-          wallet.total_earnings += amount;
+        console.log("Order:", order);
+
+        const checkPaymentStatus = await this.paymentModel.findOne({ order_id: order.id });
+        console.log("checkPaymentStatus",checkPaymentStatus)
+  
+        if (order.status === "paid") {
+          wallet.balance += amount;
+          if (status === 'completeride') {
+            wallet.total_earnings_today += amount;
+            wallet.total_earnings += amount;
+          }
+  
+          // Push transaction history only when order is paid
+          wallet.transaction_history.push({
+            amount,
+            payment_id,
+            user_type: user_details.user_type,
+            type,
+            status,
+            reason,
+            timestamp: new Date(),
+          });
         }
       }
-
-      // Transaction history for rider
-      wallet.transaction_history.push({
-        amount,
-        payment_id: order.razorpay_payment_id,
-        user_type: user_details.user_type,
-        type,
-        status,
-        reason,
-        timestamp: new Date(),
-      });
     } else if (user_details.user_type === 'customer') {
       if (type === 'debit') {
         if (wallet.balance - amount < 0) {
           throw new BadRequestException(`Insufficient balance.`);
         }
         wallet.balance -= amount;
+  
+        // Push transaction history for debit transactions immediately
+        wallet.transaction_history.push({
+          amount,
+          payment_id: '',
+          user_type: user_details.user_type,
+          type,
+          status,
+          reason,
+          timestamp: new Date(),
+        });
       }
-
+  
       if (type === 'credit') {
-        if (status === 'deposits') {
-          wallet.deposits += amount;
-        } else if (status === 'duuitt_credits') {
-          wallet.duuitt_credits += amount;
-        } else if (status === 'recharge') {
-          wallet.balance += amount; // Directly add to balance if recharge
-        }
-
-        // Update balance based on deposits and duuitt_credits (except for recharge)
-        if (status !== 'recharge') {
-          wallet.balance = wallet.deposits + wallet.duuitt_credits;
+        order = await this.paymentService.createOrder({
+          amount,
+          currency,
+          status: true,
+        });
+        console.log("Order:", order);
+  
+        if (order.status === "paid") {
+          if (status === 'deposits') {
+            wallet.deposits += amount;
+          } else if (status === 'duuitt_credits') {
+            wallet.duuitt_credits += amount;
+          } else if (status === 'recharge') {
+            wallet.balance += amount; // Directly add to balance if recharge
+          }
+  
+          // Update balance based on deposits and duuitt_credits (except for recharge)
+          if (status !== 'recharge') {
+            wallet.balance = wallet.deposits + wallet.duuitt_credits;
+          }
+  
+          // Push transaction history only when order is paid
+          wallet.transaction_history.push({
+            amount,
+            payment_id,
+            user_type: user_details.user_type,
+            type,
+            status,
+            reason,
+            timestamp: new Date(),
+          });
         }
       }
-
-      // Transaction history for customer
-      wallet.transaction_history.push({
-        amount,
-        payment_id,
-        user_type: user_details.user_type,
-        type,
-        status,
-        reason,
-        timestamp: new Date(),
-      });
     }
-
+  
     // Update last updated time
     wallet.last_updated = new Date();
     await wallet.save();
-
+  
     return wallet;
   }
-
-  //logic for can Accept ride
+  
+  
   async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
     const wallet = await this.getWallet(user_details, rider_id);
     if (wallet.free_rides_used < this.MAX_FREE_RIDES) return true;

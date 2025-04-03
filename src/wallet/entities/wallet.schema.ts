@@ -44,7 +44,7 @@ export class Wallet {
   @Prop({ default: [] })
   transaction_history: {
     amount: number;
-    payment_id: string;
+    payment_id?: string;
     user_type: 'rider' | 'customer' |'vendor';
     type: 'credit' | 'debit';
     status: 'recharge' | 'completeride' |'deposits' |'duuitt_credits'
