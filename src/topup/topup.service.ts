@@ -57,11 +57,11 @@ export class TopupService {
           console.log("order :",order);
           
           // Fetch payment status
-          const checkPaymentOrderStatus = await this.paymentOrderModel.findOne({ order_id: order.id });
-          console.log("checkPaymentOrderStatus",checkPaymentOrderStatus)
+          const checkPaymentStatus = await this.paymentModel.findOne({ order_id: order.id });
+          console.log("checkPaymentStatus",checkPaymentStatus)
 
           // Allow top-up purchase only if payment is completed
-          if (!checkPaymentOrderStatus || checkPaymentOrderStatus.status !== 'completed') {
+          if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
             throw new BadRequestException('Payment not completed. Cannot purchase top-up.');
           }
 
@@ -69,7 +69,7 @@ export class TopupService {
           const riderTopUp = await this.riderTopUpModel.create({
             riderId: dto.riderId,
             topUpId: dto.topUpId,
-            razorpay_payment_id: checkPaymentOrderStatus.razorpay_payment_id,
+            razorpay_payment_id: checkPaymentStatus.razorpay_payment_id,
             totalRidesLeft: topUp.totalRides,
             expiryDate,
             status: 'used', // Mark as used when purchased

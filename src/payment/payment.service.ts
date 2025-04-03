@@ -103,7 +103,7 @@ export class PaymentService {
     console.log("after paymentOrder :",paymentOrder)
 
     const payment = new this.paymentModel({
-        order_id: paymentOrder.id,
+        order_id: paymentOrder.order_id,
         razorpay_payment_id: razorpay_payment_id,
         amount: paymentOrder.amount,
         currency: paymentOrder.currency,
