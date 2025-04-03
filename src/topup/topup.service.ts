@@ -25,7 +25,9 @@ export class TopupService {
       }   
 
       async purchaseTopUp(dto: PurchaseTopUpDto) {
-          let order = null;
+          // let order = null;
+          const { razorpay_payment_id } = dto;
+          
           const topUp = await this.topUpModel.findById(dto.topUpId);
           console.log("topup :",topUp)
           const { price } = topUp
@@ -49,15 +51,15 @@ export class TopupService {
           
 
           // Create payment order
-          order = await this.paymentService.createOrder({
-            amount: price,
-            currency: "INR",
-            status: true
-          })
-          console.log("order :",order);
+          // order = await this.paymentService.createOrder({
+          //   amount: price,
+          //   currency: "INR",
+          //   status: true
+          // })
+          // console.log("order :",order);
           
           // Fetch payment status
-          const checkPaymentStatus = await this.paymentModel.findOne({ order_id: order.id });
+          const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id });
           console.log("checkPaymentStatus",checkPaymentStatus)
 
           // Allow top-up purchase only if payment is completed
@@ -69,7 +71,7 @@ export class TopupService {
           const riderTopUp = await this.riderTopUpModel.create({
             riderId: dto.riderId,
             topUpId: dto.topUpId,
-            razorpay_payment_id: checkPaymentStatus.razorpay_payment_id,
+            razorpay_payment_id,
             totalRidesLeft: topUp.totalRides,
             expiryDate,
             status: 'used', // Mark as used when purchased

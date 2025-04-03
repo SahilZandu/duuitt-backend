@@ -28,7 +28,7 @@ export class PaymentService {
     });
   }
 
-  async createOrder(createOrderDto: CreateOrderDto) {
+async createOrder(createOrderDto: CreateOrderDto) {
     const { amount, currency } = createOrderDto;
     if (!amount || !currency) {
       throw new BadRequestException('Missing required fields: amount, currency');
