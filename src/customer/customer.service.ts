@@ -150,8 +150,8 @@ export class CustomerService {
       customer = await this.findOneByEmail(email);
     }
     if (customer) {
-      otp = generateNumericOtp(4);
-      // otp = 1234;
+      // otp = generateNumericOtp(4);
+      otp = 1234;
       //  console.log(customer);
       //  console.log(phone);
       //  console.log(email)
