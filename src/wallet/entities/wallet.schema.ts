@@ -41,13 +41,16 @@ export class Wallet {
   @Prop({ default: new Date() }) 
   last_updated: Date; // Track last update date
 
+  @Prop({ default: true }) // true = show balance by default
+  isWalletShow: boolean;
+
   @Prop({ default: [] })
   transaction_history: {
     amount: number;
     payment_id?: string;
     user_type: 'rider' | 'customer' |'vendor';
     type: 'credit' | 'debit';
-    status: 'recharge' | 'completeride' |'deposits' |'duuitt_credits'
+    status: 'recharge' | 'completed' |'deposits' |'duuitt_credits'
     reason: string;
     timestamp: Date;
   }[];

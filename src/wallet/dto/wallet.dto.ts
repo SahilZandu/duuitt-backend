@@ -18,8 +18,8 @@ export class UpdateWalletDto {
   @IsEnum(['credit', 'debit'])
   type: 'credit' | 'debit';
 
-  @IsEnum(['recharge', 'completeride','deposits','duuitt_credits'])
-  status: 'recharge' | 'completeride' |'deposits' |'duuitt_credits';
+  @IsEnum(['recharge', 'completed','deposits','duuitt_credits'])
+  status: 'recharge' | 'completed' |'deposits' |'duuitt_credits';
 
   @IsOptional()
   @IsString()

@@ -1,4 +1,4 @@
-import { Injectable, Inject, BadRequestException } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException, forwardRef } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Order } from './schema/order.schema';
 import { Customer } from 'src/customer/schemas/customer.schema';
@@ -16,6 +16,7 @@ import { v4 as uuidv4 } from 'uuid';
 import crypto from 'crypto';
 import { WalletService } from 'src/wallet/wallet.service';
 import { FindRiderDto } from './dto/find-rider.dto';
+import { TopupService } from 'src/topup/topup.service';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -28,7 +29,8 @@ export class ParcelService {
     private readonly riderService: RidersService,
     private readonly commonService: CommonService,
     private readonly location: LocationGateway,
-    private readonly walletService: WalletService,
+    @Inject(forwardRef(()=> WalletService)) private readonly walletService: WalletService,
+    private readonly topupService: TopupService,
   ) {}
   // async create(createParcelDto: any, request: any) {
   //   const sender_address = createParcelDto.sender_address.geo_location;
@@ -161,7 +163,10 @@ export class ParcelService {
         billing_detail.delivery_fee * distance +
         billing_detail.platform_fee -
         billing_detail.discount;
-      amount += (amount * 18) / 100; // Adding 18% tax
+        //old code
+      // amount += (amount * 18) / 100; // Adding 18% tax
+      //new code
+      amount += (amount * billing_detail.gst) / 100; // Adding 18% tax
       createParcelDto.total_amount = Math.round(amount);
       createParcelDto.distance = distance;
 
@@ -446,15 +451,25 @@ export class ParcelService {
     let rinfo = await this.riderService.getLoggedInRiderInfo(user.id);
     // console.log("Rinfo--- ",rider.id);
 
-    // checkis rider can accept ride or not
-    const canAccept = await this.walletService.canAcceptRide(user.id, user);
-    if (!canAccept) {
+    // checking rider can accept ride or not
+    const canAcceptViaWallet = await this.walletService.canAcceptRide(user.id, user);
+    const canAcceptViaTopup = await this.topupService.canAcceptRide(user.id);
+
+    if (!canAcceptViaWallet) {
       throw new BadRequestException({
         statusCode: 400,
         status: 'error',
         message: 'Insufficient balance. Please recharge your wallet.',
       });
     }
+    if (!canAcceptViaTopup) {
+      throw new BadRequestException({
+        statusCode: 400,
+        status: 'error',
+        message: 'Your top-up has expired or your ride acceptance limit has been reached.',
+      });
+    }
+    
 
     if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
       return 'UNAVAILABLE';
@@ -655,12 +670,19 @@ export class ParcelService {
       user.user_type == 'rider' &&
       updateParcelOrderDto.status == 'completed'
     ) {
+      // 1. Mark rider as available
       let riderAvailableDto = new RiderAvailableDto();
       riderAvailableDto.availability_status = 'available';
       let rider_data = await this.riderService.updateRiderAvailability(
         riderAvailableDto,
         user.id,
       );
+       // 2. Try to find an active top-up
+       // if active topup exists, then decrease the ride count from the topup
+
+        //if not active tpup exitst 
+        //then check the wallet has sufficient balance 
+        //if 
 
       let data: any = await this.Order.findOneAndUpdate(
         { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },

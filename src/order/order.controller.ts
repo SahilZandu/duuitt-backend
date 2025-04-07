@@ -268,7 +268,6 @@ export class OrderController {
   }
   
 
-
   @Roles(Role.CUSTOMER, Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('cancel')

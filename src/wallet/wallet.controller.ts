@@ -128,4 +128,40 @@ export class WalletController {
       message: 'Total earnings retrieved successfully',
     };
   }
+
+  // Get Wallet Balance for a rider or customer
+  @Get('balance/:userId')
+  async getWalletBalance(@Param('userId') userId: string) {
+    const wallet = await this.walletService.getWalletByUser(userId);
+    if (!wallet) throw new NotFoundException('Wallet not found');
+
+    const data = {
+      balance: wallet.isWalletShow ? wallet.balance : null,
+      isWalletShow: wallet.isWalletShow,
+    };
+
+    return {
+      statusCode: 200,
+      data,
+      status: 'success',
+      message: 'Wallet balance retrieved successfully',
+    };
+  }
+
+  // Toggle Wallet Visibility
+  @Patch('toggle-visibility/:userId')
+  async toggleVisibility(
+    @Param('userId') userId: string,
+    @Body('isWalletShow') isWalletShow: boolean
+  ) {
+    const updatedWallet = await this.walletService.toggleWalletVisibility(userId, isWalletShow);
+    if (!updatedWallet) throw new NotFoundException('Wallet not found');
+
+    return {
+      statusCode: 200,
+      data: updatedWallet,
+      status: 'success',
+      message: `Wallet visibility updated to ${isWalletShow}`,
+    };
+  }
 }

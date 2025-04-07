@@ -77,33 +77,9 @@ export class TopupService {
 
           return riderTopUp;
       }
-
-
-
-
-      //old code
-      // async getPurchaseHistory(riderId: string) {
-      //   // Update expired top-ups
-      //   await this.riderTopUpModel.updateMany(
-      //       { riderId, expiryDate: { $lt: new Date() }, status: 'used' },
-      //       { status: 'active', totalRidesLeft: 0, expiryDate: null } // Expired top-ups reset
-      //   );
-    
-      //   // Return only active (non-expired and in use) top-ups
-      //   return this.riderTopUpModel.find({ 
-      //       riderId,
-      //       expiryDate: { $gt: new Date() }, 
-      //       status: 'used'  
-      //   }).populate('topUpId');
-      // } 
-  
+     
       async getPurchaseHistory(riderId: string) {
 
-      //   console.log({
-      //     currentDate: new Date(),
-      //     expiryDateCondition: new Date(new Date().setUTCHours(23, 59, 59, 999)),
-      //     riderId
-      // });
         // Step 1: Find expired or fully used top-ups
         const expiredTopUps = await this.riderTopUpModel.find({
             riderId,
