@@ -122,7 +122,7 @@ export class AuthService {
           { lastLogin: new Date(), geo_location: req.body.geo_location },
         );
         req.user.token = token;
-        // console.log("token :",req.user.token)
+        console.log("token :",req.user.token)
 
         req.user_type = payload.user_type;
         return customer;

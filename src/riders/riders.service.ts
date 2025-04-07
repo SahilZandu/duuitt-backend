@@ -490,8 +490,8 @@ async updateRiderStatus(
       customer = await this.findOneByEmail(email);
     } 
     if (customer) {
-      // otp = generateNumericOtp(4);
-      otp = 1234;
+      otp = generateNumericOtp(4);
+      // otp = 1234;
    
       if (phone) {
         customer.otp = otp;
@@ -705,3 +705,4 @@ async updateRiderStatus(
 
 
 }
+
