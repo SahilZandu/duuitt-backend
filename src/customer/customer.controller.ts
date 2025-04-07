@@ -138,16 +138,48 @@ export class CustomerController {
       return _500_error;
     }
   }
+  //old code
+  // @Delete('info/:id')
+  // async remove(@Param('id') id: string) {
+  //   try {
+  //   } catch (error) {}
+  //   return {
+  //     statusCode: HttpStatus.OK,
+  //     data: await this.customerService.remove(id),
+  //   };
+  // }
 
+  //New code
   @Delete('info/:id')
   async remove(@Param('id') id: string) {
     try {
-    } catch (error) {}
-    return {
-      statusCode: HttpStatus.OK,
-      data: await this.customerService.remove(id),
-    };
+      const deletedCustomer = await this.customerService.remove(id);
+      
+      if (!deletedCustomer) {
+        return {
+          statusCode: 404,
+          status: 'failure',
+          data: null,
+          message: 'Customer not found',
+        };
+      }
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: deletedCustomer,
+        message: 'Customer deleted successfully',
+      };
+    } catch (error) {
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'An error occurred while deleting the customer',
+      };
+    }
   }
+
 
   @Public()
   @Post('/send-otp')

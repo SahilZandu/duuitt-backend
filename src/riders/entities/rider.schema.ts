@@ -218,6 +218,9 @@ export class Rider extends Document {
  @Prop({type:String,default:null})
  device_id?:string
 
+ @Prop({ type: Boolean, default: false })
+  isDeleted?: boolean;
+
  @Prop({type:String,default:null})
  fcm_token:string
 }

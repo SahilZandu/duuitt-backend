@@ -365,6 +365,7 @@ async updateRiderStatus(
     });
   }
 
+
   // Fetch rider details to get the FCM token
   const rider = await this.riderModel.findById(rider_id);
   if (!rider || !rider.fcm_token) {
@@ -431,7 +432,22 @@ async updateRiderStatus(
   };
 }
 
+// delete a rider profile
+  async remove(_id: string) {
+    const rider = await this.riderModel
+      .findOne({
+        _id,
+      })
+      .exec();
 
+    if (!rider) {
+      throw new NotFoundException(`Customer with ID ${_id} not found`);
+    }
+
+    rider.isDeleted = true;
+    await rider.save();
+    return { deleted: true };
+  }
 
 
 

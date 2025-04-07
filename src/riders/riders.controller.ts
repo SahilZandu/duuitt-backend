@@ -14,6 +14,7 @@ import {
   UseInterceptors,
   Request,
   UseGuards,
+  Delete,
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
@@ -772,10 +773,36 @@ export class RidersController {
     }
   }
 
-  // @Delete(':id')
-  // async remove( @Param('id') id: string) {
-  //   return await this.ridersService.remove( id);
-  // }
+  @Delete('info/:id')
+  async remove(@Param('id') id: string) {
+    try {
+      const deletedRider = await this.ridersService.remove(id);
+      
+      if (!deletedRider) {
+        return {
+          statusCode: 404,
+          status: 'failure',
+          data: null,
+          message: 'Customer not found',
+        };
+      }
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: deletedRider,
+        message: 'Customer deleted successfully',
+      };
+    } catch (error) {
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'An error occurred while deleting the customer',
+      };
+    }
+  }
+
   @UseGuards(RolesGuard)
   @Roles(Role.CUSTOMER, Role.ADMIN)
   @Get('avaialble')
