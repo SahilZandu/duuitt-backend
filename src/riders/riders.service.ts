@@ -4,7 +4,8 @@ import {
   NotFoundException,
   HttpStatus,
   Inject,
-  forwardRef
+  forwardRef,
+  HttpException
 } from '@nestjs/common';
 import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
@@ -39,7 +40,16 @@ export class RidersService {
 
         //check if the account is deactivated
         if(rider && rider.is_deleted === true){
-          return 'ACCOUNT_DEACTIVATED';
+          // return 'ACCOUNT_DEACTIVATED';
+          throw new HttpException(
+            {
+              statusCode: 403,
+              data: null,
+              status: 'failure',
+              message: 'Your account is deactivated',
+            },
+            HttpStatus.FORBIDDEN,
+          );
         }
         
         if (!rider) {
@@ -63,12 +73,21 @@ export class RidersService {
           .findOne({ email: createRiderDto.email })
           .exec();
 
-        console.log("before rider",rider);
+        // console.log("before rider",rider);
         //check if the account is deactivated
         if(rider && rider.is_deleted === true){
-          return 'ACCOUNT_DEACTIVATED';
+          // return 'ACCOUNT_DEACTIVATED';
+          throw new HttpException(
+            {
+              statusCode: 403,
+              data: null,
+              status: 'failure',
+              message: 'Your account is deactivated',
+            },
+            HttpStatus.FORBIDDEN,
+          );
         }
-        console.log("after rider",rider);
+        // console.log("after rider",rider);
 
         if (!rider) {
           encryptedPassword = await encryptPassword(createRiderDto.password);

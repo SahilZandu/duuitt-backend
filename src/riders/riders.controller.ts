@@ -15,6 +15,7 @@ import {
   Request,
   UseGuards,
   Delete,
+  HttpException,
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
@@ -112,22 +113,22 @@ export class RidersController {
       }
       if (!createRiderDto.email && !createRiderDto.phone) {
         return {
-          statusCode: 400,
-          sttaus: 'faliure',
+          statusCode: 400,  
+          status: 'faliure',
           data: null,
           message: 'Email/Phone is required',
         };
       }
       const data = await this.ridersService.create(createRiderDto, request);
 
-      if (data == 'ACCOUNT_DEACTIVATED'){
-        return {
-          statusCode: 400,
-          data: null,
-          status: 'faliure',
-          message: 'Your account is deactivated',
-        };
-      }
+      // if (data == 'ACCOUNT_DEACTIVATED'){
+      //   return {
+      //     statusCode: 400,
+      //     data: null,
+      //     status: 'faliure',
+      //     message: 'Your account is deactivated',
+      //   };
+      // }
       return {
         statusCode: 200,
         data,
@@ -135,10 +136,19 @@ export class RidersController {
         status: 'success',
       };
     } catch (error) {
+      // 👇 Catching the error thrown from the service
+      if (error instanceof HttpException) {
+        const response = error.getResponse();
+        return {
+          ...(typeof response === 'string' ? { message: response } : response),
+        };
+      }
+  
+      // For other unknown errors
       return {
-        statusCode: 200,
+        statusCode: 500,
         data: null,
-        status: 'faliure',
+        status: 'failure',
         message: 'Something went wrong',
       };
     }
