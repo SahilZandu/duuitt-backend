@@ -21,6 +21,14 @@ export class AuthController {
     console.log("hitt")
     let data = await this.authService.login(req);
 
+    // if(data === null){
+    //   return {
+    //     statusCode: 200,
+    //     data: null,
+    //     status: 'success',
+    //     message: 'your account is not active',
+    //   };
+    // }
     return {
       statusCode: 200,
       data: data,

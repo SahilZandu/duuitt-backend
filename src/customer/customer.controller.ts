@@ -247,6 +247,10 @@ export class CustomerController {
         obj.message = 'Customer does not exists';
         return obj;
       }
+      if (data == 'ACCOUNT_DEACTIVATED') {
+        obj.message = 'Account is deactivated';
+        return obj;
+      }
       if (data == 'INVALID_OTP') {
         obj.message = 'Otp is invalid';
         return obj;

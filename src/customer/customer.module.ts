@@ -15,6 +15,7 @@ import { AuthService } from '../auth/auth.service';
 import { VendorSchema, Vendor } from 'src/food/vendor/entities/vendor.schema';
 import { VendorService } from 'src/food/vendor/vendor.service';
 import { AdminSchema, Admin } from 'src/admin/entities/admin.entity';
+import { WalletModule } from 'src/wallet/wallet.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { AdminSchema, Admin } from 'src/admin/entities/admin.entity';
       { name: Admin.name, schema: AdminSchema },
     ]),
     AuthModule,
+    WalletModule,
   ],
   controllers: [CustomerController],
   providers: [CustomerService],

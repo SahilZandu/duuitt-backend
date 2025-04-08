@@ -19,13 +19,18 @@ import {
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { getDistance } from '../common/utilities/locationService';
 import { AuthService } from '../auth/auth.service';
+import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
+import { WalletService } from 'src/wallet/wallet.service';
 @Injectable()
 export class CustomerService {
   constructor(
     @InjectModel(Customer.name)
     private readonly customerModel: Model<Customer>,
+    @InjectModel(Wallet.name)
+        private readonly walletModel: Model<WalletDocument>,
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
+    private readonly walletService: WalletService,
   ) {}
   // creating a customer
   async create(createCustomerDto: CreateCustomerDto, request: any) {
@@ -35,7 +40,7 @@ export class CustomerService {
       existingCustomer = await this.customerModel
         .findOne({
           phone: createCustomerDto.phone,
-          isDeleted: false,
+          // isDeleted: false,
         })
         .exec();
     } else if (createCustomerDto.email) {
@@ -45,7 +50,7 @@ export class CustomerService {
       existingCustomer = await this.customerModel
         .findOne({
           email: createCustomerDto.email,
-          isDeleted: false,
+          // isDeleted: false,
         })
         .exec();
     }
@@ -105,6 +110,9 @@ export class CustomerService {
     const customer = await this.customerModel
       .findOne({ _id, isDeleted: false })
       .exec();
+    
+    const walletBalance = await this.walletService.getWalletByUser(_id);
+    console.log("Wallet Balance",walletBalance);
     if (!customer) {
       throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
@@ -188,8 +196,12 @@ export class CustomerService {
     } else if (email) {
       customer = await this.findOneByEmail(email);
     }
+    // console.log("customer",customer);
     if (!customer) {
       return 'NOT_EXIST';
+    }
+    if (customer.isDeleted === true) {
+      return 'ACCOUNT_DEACTIVATED';
     }
     if (customer.otp == otp && Date.now() > customer.otpExpiresAt.getTime()) {
       customer.otp = null;
@@ -235,12 +247,12 @@ export class CustomerService {
 
   // finding a customer by its phone number
   async findOneByPhone(phone: number): Promise<Customer | null> {
-    return await this.customerModel.findOne({ phone, isDeleted: false }).exec();
+    return await this.customerModel.findOne({ phone }).exec();
   }
 
   // finding a customer by its email
   async findOneByEmail(email: string): Promise<Customer | null> {
-    return this.customerModel.findOne({ email, isDeleted: false }).exec();
+    return this.customerModel.findOne({ email }).exec();
   }
   async forgetPassword({ email }) {
     let data = await this.findOneByEmail(email);

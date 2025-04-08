@@ -453,7 +453,9 @@ export class ParcelService {
 
     // checking rider can accept ride or not
     const canAcceptViaWallet = await this.walletService.canAcceptRide(user.id, user);
-    const canAcceptViaTopup = await this.topupService.canAcceptRide(user.id);
+    
+    //as of client need to check topup should not work in this case right now, 
+    // const canAcceptViaTopup = await this.topupService.canAcceptRide(user.id);
 
     if (!canAcceptViaWallet) {
       throw new BadRequestException({
@@ -462,13 +464,13 @@ export class ParcelService {
         message: 'Insufficient balance. Please recharge your wallet.',
       });
     }
-    if (!canAcceptViaTopup) {
-      throw new BadRequestException({
-        statusCode: 400,
-        status: 'error',
-        message: 'Your top-up has expired or your ride acceptance limit has been reached.',
-      });
-    }
+    // if (!canAcceptViaTopup) {
+    //   throw new BadRequestException({
+    //     statusCode: 400,
+    //     status: 'error',
+    //     message: 'Your top-up has expired or your ride acceptance limit has been reached.',
+    //   });
+    // }
     
 
     if (rinfo.availability_status != 'available' || rinfo.is_online == false) {

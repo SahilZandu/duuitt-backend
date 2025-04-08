@@ -53,6 +53,7 @@ export class AuthService {
     }
     return null;
   }
+  
   async validateCustomerByEmail(
     type: string,
     email: string,
@@ -61,9 +62,18 @@ export class AuthService {
     if (type === 'customer') {
       //const customer='';
       const customer = await this.customerModel
-        .findOne({ email, isDeleted: false })
+        .findOne({ email })
         .exec();
-      // console.log("Customer :",customer);
+      console.log("Customer :",customer);
+      if(!customer){
+        throw new BadRequestException('Invalid email or password');
+      }
+
+      // Check if the account is deactivated
+      if (customer.isDeleted) {
+        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+      }
+
       if (
         customer &&
         (await this.validatePassword(customer.password, password))
@@ -82,6 +92,7 @@ export class AuthService {
     }
     return null;
   }
+
   private async validatePassword(
     storedPassword: string,
     providedPassword: string,
@@ -101,6 +112,7 @@ export class AuthService {
         // console.log("req.user",req.user);
         // console.log("req.user._doc",req.user._doc ) //not getting
         // console.log("req.user",req.user ) //undefined
+        console.log("customer",customer);
         
         const payload = {
           email: customer.email,

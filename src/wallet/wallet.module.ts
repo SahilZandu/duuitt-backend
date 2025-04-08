@@ -14,6 +14,6 @@ import { OrderModule } from 'src/order/order.module';
 ],
   controllers: [WalletController],
   providers: [WalletService],
-  exports: [WalletService],
+  exports: [WalletService, MongooseModule],
 })
 export class WalletModule {}
