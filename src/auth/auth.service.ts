@@ -48,7 +48,7 @@ export class AuthService {
       const rider = await this.riderModel.findOne({ phone }).exec();
 
       // Check if the account is deactivated
-      if (rider.isDeleted) {
+      if (rider.is_deleted) {
         throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
       }
 
@@ -104,7 +104,7 @@ export class AuthService {
       const rider = await this.riderModel.findOne({ email }).exec();
 
       // Check if the account is deactivated
-      if (rider.isDeleted) {
+      if (rider.is_deleted) {
         throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
       }
 

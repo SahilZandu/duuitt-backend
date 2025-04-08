@@ -38,7 +38,7 @@ export class RidersService {
           .exec();
 
         //check if the account is deactivated
-        if(rider.isDeleted === true){
+        if(rider.is_deleted === true){
           return 'ACCOUNT_DEACTIVATED';
         }
         
@@ -63,10 +63,12 @@ export class RidersService {
           .findOne({ email: createRiderDto.email })
           .exec();
 
+        console.log("before rider",rider);
         //check if the account is deactivated
-        if(rider.isDeleted === true){
+        if(rider.is_deleted === true){
           return 'ACCOUNT_DEACTIVATED';
         }
+        console.log("after rider",rider);
 
         if (!rider) {
           encryptedPassword = await encryptPassword(createRiderDto.password);

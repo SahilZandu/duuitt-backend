@@ -125,7 +125,7 @@ export class RidersController {
           statusCode: 400,
           data: null,
           status: 'faliure',
-          message: 'Your account has been deactivated',
+          message: 'Your account is deactivated',
         };
       }
       return {
