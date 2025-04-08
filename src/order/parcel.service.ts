@@ -1,4 +1,4 @@
-import { Injectable, Inject, BadRequestException, forwardRef } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException, forwardRef, HttpException, HttpStatus } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Order } from './schema/order.schema';
 import { Customer } from 'src/customer/schemas/customer.schema';
@@ -18,6 +18,8 @@ import { WalletService } from 'src/wallet/wallet.service';
 import { FindRiderDto } from './dto/find-rider.dto';
 import { TopupService } from 'src/topup/topup.service';
 import { CreateParcelDto } from './dto/create-parcel.dto';
+import { UpdateWalletDto } from 'src/wallet/dto/wallet.dto';
+import { randomBytes } from 'crypto';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -159,17 +161,23 @@ export class ParcelService {
           receiver_address.geo_location.lng,
         )) / 1000;
 
-      // Calculate total amount
-      let amount =
-        billing_detail.delivery_fee * distance +
-        billing_detail.platform_fee -
-        billing_detail.discount;
-        //old code
-      // amount += (amount * 18) / 100; // Adding 18% tax
-      //new code
-      amount += (amount * billing_detail.gst) / 100; // Adding 18% tax
-      createParcelDto.total_amount = Math.round(amount);
+      // Calculate total amount old code
+      // let amount =
+      //   billing_detail.delivery_fee * distance +
+      //   billing_detail.platform_fee -
+      //   billing_detail.discount;
+      // amount += (amount * billing_detail.gst) / 100; // Adding 18% tax
+      // createParcelDto.total_amount = Math.round(amount);
+      // createParcelDto.distance = distance;
+
+      // Calculate total amount new code
+      let baseAmount = billing_detail.delivery_fee * distance - billing_detail.discount;
+      const totalGst = (baseAmount * billing_detail.gst) / 100;
+      const platformFee = billing_detail.platform_fee;
+      const totalAmount = baseAmount + platformFee + totalGst;
+      createParcelDto.total_amount = Math.round(totalAmount);
       createParcelDto.distance = distance;
+
 
       // Generate unique order ID
       createParcelDto.order_id =
@@ -682,7 +690,43 @@ export class ParcelService {
       );
       // deduct the platform fee and gst charge from the rider wallet
       
-     
+      const order = await this.Order.findOne({rider_id: user.id}).lean();
+      
+      if (!order) {
+        throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
+      }
+
+      const billingDetail = order.billing_detail;
+      const platformFee = billingDetail.platform_fee || 0;
+      const gst = billingDetail.gst || 0;
+
+      const baseAmount =
+      billingDetail.delivery_fee * order.distance - billingDetail.discount;
+
+      const totalGst = (baseAmount * gst) / 100;
+      const deductionAmount = platformFee + totalGst;
+
+      const riderId = order.rider_id;
+
+      //generate a payment id similar as razorpay:
+      const generatePaymentId = () => {
+        return 'pay_' + randomBytes(10).toString('hex').substring(0, 14);
+      };
+
+      // 3. Deduct from wallet
+      const walletUpdateBody: UpdateWalletDto = {
+        created_by: user.id,
+        user_type: 'rider',
+        amount: deductionAmount,
+        type: 'debit',
+        status: 'completed',
+        reason: 'deducted platform_fee and gst',
+        currency: 'INR', // or whatever currency you're using
+        payment_id: generatePaymentId(),  // or generate/null if not applicable
+      };
+
+      await this.walletService.updateBalance(walletUpdateBody, user);
+
 
        // 2. Try to find an active top-up
        // if active topup exists, then decrease the ride count from the topup
@@ -733,6 +777,7 @@ export class ParcelService {
       return data;
     }
   }
+
   async getRemainingDistence(lat1, lng1, lat2, lng2) {
     let data = await getDistance(lat1, lng1, lat2, lng2);
     return Math.round(data);
