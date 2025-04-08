@@ -803,7 +803,7 @@ export class RidersController {
           statusCode: 404,
           status: 'failure',
           data: null,
-          message: 'Customer not found',
+          message: 'Rider not found',
         };
       }
 
@@ -811,14 +811,14 @@ export class RidersController {
         statusCode: 200,
         status: 'success',
         data: deletedRider,
-        message: 'Customer deleted successfully',
+        message: 'Rider deleted successfully',
       };
     } catch (error) {
       return {
         statusCode: 500,
         status: 'failure',
         data: null,
-        message: 'An error occurred while deleting the customer',
+        message: 'An error occurred while deleting the Rider',
       };
     }
   }
