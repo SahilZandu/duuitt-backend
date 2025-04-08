@@ -118,9 +118,19 @@ export class RidersController {
           message: 'Email/Phone is required',
         };
       }
+      const data = await this.ridersService.create(createRiderDto, request);
+
+      if (data == 'ACCOUNT_DEACTIVATED'){
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'faliure',
+          message: 'Your account has been deactivated',
+        };
+      }
       return {
         statusCode: 200,
-        data: { otp: await this.ridersService.create(createRiderDto, request) },
+        data,
         message: 'Otp has been sent successfully',
         status: 'success',
       };

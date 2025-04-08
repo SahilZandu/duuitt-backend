@@ -36,6 +36,12 @@ export class RidersService {
         rider = await this.riderModel
           .findOne({ phone: createRiderDto.phone })
           .exec();
+
+        //check if the account is deactivated
+        if(rider.isDeleted === true){
+          return 'ACCOUNT_DEACTIVATED';
+        }
+        
         if (!rider) {
           riderToSave = new this.riderModel({
             ...createRiderDto,
@@ -56,6 +62,11 @@ export class RidersService {
         rider = await this.riderModel
           .findOne({ email: createRiderDto.email })
           .exec();
+
+        //check if the account is deactivated
+        if(rider.isDeleted === true){
+          return 'ACCOUNT_DEACTIVATED';
+        }
 
         if (!rider) {
           encryptedPassword = await encryptPassword(createRiderDto.password);
