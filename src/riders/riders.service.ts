@@ -38,7 +38,7 @@ export class RidersService {
           .exec();
 
         //check if the account is deactivated
-        if(rider.is_deleted === true){
+        if(rider && rider.is_deleted === true){
           return 'ACCOUNT_DEACTIVATED';
         }
         
@@ -65,7 +65,7 @@ export class RidersService {
 
         console.log("before rider",rider);
         //check if the account is deactivated
-        if(rider.is_deleted === true){
+        if(rider && rider.is_deleted === true){
           return 'ACCOUNT_DEACTIVATED';
         }
         console.log("after rider",rider);

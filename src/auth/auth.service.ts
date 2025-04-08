@@ -52,6 +52,7 @@ export class AuthService {
         throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
       }
 
+
       if (rider) {
         const { password, ...result } = rider;
         return rider;

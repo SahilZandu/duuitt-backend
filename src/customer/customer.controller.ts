@@ -49,6 +49,7 @@ export class CustomerController {
         };
       }
       let data = await this.customerService.create(createCustomerDto, request);
+      
       if (data == 'NO_PASSWORD') {
         return {
           statusCode: 400,

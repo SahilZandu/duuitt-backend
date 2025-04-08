@@ -43,7 +43,7 @@ export class CustomerService {
           // isDeleted: false,
         })
         .exec();
-      if(existingCustomer.isDeleted === true){
+      if(existingCustomer && existingCustomer.isDeleted === true){
         return 'ACCOUNT_DEACTIVATED';
       }
     } else if (createCustomerDto.email) {
@@ -56,10 +56,12 @@ export class CustomerService {
           // isDeleted: false,
         })
         .exec();
-      if(existingCustomer.isDeleted === true){
+
+      if(existingCustomer && existingCustomer.isDeleted == true){
         return 'ACCOUNT_DEACTIVATED';
       }
     }
+    console.log("existingCustomer",existingCustomer);
 
     if (!existingCustomer) {
       const newCustomer = new this.customerModel({
