@@ -17,6 +17,7 @@ import crypto from 'crypto';
 import { WalletService } from 'src/wallet/wallet.service';
 import { FindRiderDto } from './dto/find-rider.dto';
 import { TopupService } from 'src/topup/topup.service';
+import { CreateParcelDto } from './dto/create-parcel.dto';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -621,7 +622,7 @@ export class ParcelService {
     return data ? data[0] : u;
   }
   /*****Update Order Status by Rider and Customer********** */
-  async UpdateOrderStatus(updateParcelOrderDto, user) {
+  async UpdateOrderStatus(updateParcelOrderDto, user:any) {
     if (updateParcelOrderDto.status == 'rejected') {
       const data = await this.Order.findOneAndUpdate(
         { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },
@@ -679,6 +680,10 @@ export class ParcelService {
         riderAvailableDto,
         user.id,
       );
+      // deduct the platform fee and gst charge from the rider wallet
+      
+     
+
        // 2. Try to find an active top-up
        // if active topup exists, then decrease the ride count from the topup
 

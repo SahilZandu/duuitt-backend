@@ -136,7 +136,7 @@ export class RidersController {
         status: 'success',
       };
     } catch (error) {
-      // 👇 Catching the error thrown from the service
+      // catchin error
       if (error instanceof HttpException) {
         const response = error.getResponse();
         return {

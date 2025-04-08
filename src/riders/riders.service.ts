@@ -476,7 +476,7 @@ async updateRiderStatus(
       throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
 
-    rider.isDeleted = true;
+    rider.is_deleted = true;
     await rider.save();
     return { deleted: true };
   }
