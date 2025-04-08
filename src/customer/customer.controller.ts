@@ -57,6 +57,14 @@ export class CustomerController {
           message: 'Password is required',
         };
       }
+      if (data == 'ACCOUNT_DEACTIVATED'){
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'success',
+          message: 'Account is deactivated',
+        };
+      }
       return {
         statusCode: 200,
         data: data,

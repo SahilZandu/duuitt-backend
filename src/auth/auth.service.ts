@@ -32,20 +32,38 @@ export class AuthService {
     if (type === 'customer') {
       console.log(type,"=",type);
       const customer = await this.customerModel
-        .findOne({ phone, isDeleted: false })
+        .findOne({ phone })
         .exec();
+      
+      // Check if the account is deactivated
+      if (customer.isDeleted) {
+        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+      }
+
       if (customer) {
         const { password, ...result } = customer;
         return customer;
       }
     } else if (type === 'rider') {
       const rider = await this.riderModel.findOne({ phone }).exec();
+
+      // Check if the account is deactivated
+      if (rider.isDeleted) {
+        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+      }
+
       if (rider) {
         const { password, ...result } = rider;
         return rider;
       }
     } else if (type === 'vendor') {
       const vendor = await this.vendorModel.findOne({ phone }).exec();
+
+      // Check if the account is deactivated
+      if (vendor.is_deleted) {
+        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+      }
+
       if (vendor) {
         const { password, ...result } = vendor;
         return vendor;
@@ -64,7 +82,7 @@ export class AuthService {
       const customer = await this.customerModel
         .findOne({ email })
         .exec();
-      console.log("Customer :",customer);
+      // console.log("Customer :",customer);
       if(!customer){
         throw new BadRequestException('Invalid email or password');
       }
@@ -84,6 +102,12 @@ export class AuthService {
       }
     } else if (type === 'rider') {
       const rider = await this.riderModel.findOne({ email }).exec();
+
+      // Check if the account is deactivated
+      if (rider.isDeleted) {
+        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+      }
+
       if (rider && (await this.validatePassword(rider.password, password))) {
         // Returning the rider without the password
         const { password, ...result } = rider;

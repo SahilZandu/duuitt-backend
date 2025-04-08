@@ -43,6 +43,9 @@ export class CustomerService {
           // isDeleted: false,
         })
         .exec();
+      if(existingCustomer.isDeleted === true){
+        return 'ACCOUNT_DEACTIVATED';
+      }
     } else if (createCustomerDto.email) {
       if (!createCustomerDto.password) {
         return 'NO_PASSWORD';
@@ -53,6 +56,9 @@ export class CustomerService {
           // isDeleted: false,
         })
         .exec();
+      if(existingCustomer.isDeleted === true){
+        return 'ACCOUNT_DEACTIVATED';
+      }
     }
 
     if (!existingCustomer) {
