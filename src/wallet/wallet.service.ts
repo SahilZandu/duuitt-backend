@@ -217,6 +217,7 @@ export class WalletService {
 
         if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
           wallet.free_rides_used++;
+          wallet.balance -= amount;
         } else if (wallet.balance - amount < -this.MIN_BALANCE_REQUIRED) {
           throw new BadRequestException(
             `Insufficient balance. Maintain at least ₹${this.MIN_BALANCE_REQUIRED} to accept more rides.`,
