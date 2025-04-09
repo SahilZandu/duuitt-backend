@@ -743,7 +743,9 @@ export class ParcelService {
       );
       // deduct the platform fee and gst charge from the rider wallet
       
-      const order = await this.Order.findOne(updateParcelOrderDto.parcel_id).lean();
+      const order = await this.Order.findOne({ _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) }).lean();
+
+      console.log("order for update order status: ", order);
       
       if (!order) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
@@ -754,7 +756,13 @@ export class ParcelService {
       const deliveryFee = billingDetail.delivery_fee || 0;
       const gstFee = billingDetail.gst_fee || 0;
 
+      console.log("platformFee",platformFee);
+      console.log("deliveryFee",deliveryFee);
+      console.log("gstFee",gstFee);
+
       const deductionAmount = deliveryFee + platformFee + gstFee;
+
+      console.log("Deduction Amount: ", deductionAmount);
 
       console.log("Deduction Amount In UpdateOrder Status: ", deductionAmount);
 

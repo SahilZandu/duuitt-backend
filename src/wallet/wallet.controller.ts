@@ -79,9 +79,6 @@ export class WalletController {
     };
   }
 
-  
-  
-  
 
   // Update Wallet Balance (Credit/Debit)
   @Patch('update-balance')
