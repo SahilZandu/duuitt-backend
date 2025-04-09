@@ -162,21 +162,21 @@ export class ParcelService {
         )) / 1000;
 
       // Calculate total amount old code
-      // let amount =
-      //   billing_detail.delivery_fee * distance +
-      //   billing_detail.platform_fee -
-      //   billing_detail.discount;
-      // amount += (amount * billing_detail.gst) / 100; // Adding 18% tax
-      // createParcelDto.total_amount = Math.round(amount);
-      // createParcelDto.distance = distance;
+      let amount =
+        billing_detail.delivery_fee * distance +
+        billing_detail.platform_fee -
+        billing_detail.discount;
+      amount += (amount * billing_detail.gst) / 100; // Adding 18% tax
+      createParcelDto.total_amount = Math.round(amount);
+      createParcelDto.distance = distance;
 
       // Calculate total amount new code
-      let baseAmount = billing_detail.delivery_fee * distance - billing_detail.discount;
-      const totalGst = (baseAmount * billing_detail.gst) / 100;
-      const platformFee = billing_detail.platform_fee;
-      const totalAmount = baseAmount + platformFee + totalGst;
-      createParcelDto.total_amount = Math.round(totalAmount);
-      createParcelDto.distance = distance;
+      // let baseAmount = billing_detail.delivery_fee * distance - billing_detail.discount;
+      // const totalGst = (baseAmount * billing_detail.gst) / 100;
+      // const platformFee = billing_detail.platform_fee;
+      // const totalAmount = baseAmount + platformFee + totalGst;
+      // createParcelDto.total_amount = Math.round(totalAmount);
+      // createParcelDto.distance = distance;
 
 
       // Generate unique order ID
@@ -706,7 +706,13 @@ export class ParcelService {
       const totalGst = (baseAmount * gst) / 100;
       const deductionAmount = platformFee + totalGst;
 
+      console.log("Deduction Amount In UpdateOrder Status: ", deductionAmount);
+
       const riderId = order.rider_id;
+
+      console.log("Rider ID In UpdateOrder Status: ", riderId);
+      console.log("user In UpdateOrder Status: ", user);
+
 
       //generate a payment id similar as razorpay:
       const generatePaymentId = () => {
@@ -724,12 +730,12 @@ export class ParcelService {
         currency: 'INR', // or whatever currency you're using
         payment_id: generatePaymentId(),  // or generate/null if not applicable
       };
-
+      console.log("walletUpdateBody for ammount deduction from riders wallet", walletUpdateBody);
       await this.walletService.updateBalance(walletUpdateBody, user);
 
 
-       // 2. Try to find an active top-up
-       // if active topup exists, then decrease the ride count from the topup
+        // 2. Try to find an active top-up
+        // if active topup exists, then decrease the ride count from the topup
 
         //if not active tpup exitst 
         //then check the wallet has sufficient balance 
