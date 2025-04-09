@@ -20,6 +20,7 @@ import { TopupService } from 'src/topup/topup.service';
 import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateWalletDto } from 'src/wallet/dto/wallet.dto';
 import { randomBytes } from 'crypto';
+import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -29,6 +30,7 @@ export class ParcelService {
     @InjectModel('Order') private readonly Order: Model<Order>,
     @InjectModel('Customer') private readonly customerModel: Model<Customer>,
     @InjectModel('Rider') private readonly riderModel: Model<Rider>,
+    @InjectModel(Wallet.name) private readonly walletModel: Model<WalletDocument>,
     private readonly riderService: RidersService,
     private readonly commonService: CommonService,
     private readonly location: LocationGateway,
@@ -153,30 +155,81 @@ export class ParcelService {
       }
 
       // Calculate distance in km
-      const distance =
-        (await this.getRemainingDistence(
-          sender_address.geo_location.lat,
-          sender_address.geo_location.lng,
-          receiver_address.geo_location.lat,
-          receiver_address.geo_location.lng,
-        )) / 1000;
+      // const distance =
+      //   (await this.getRemainingDistence(
+      //     sender_address.geo_location.lat,
+      //     sender_address.geo_location.lng,
+      //     receiver_address.geo_location.lat,
+      //     receiver_address.geo_location.lng,
+      //   )) / 1000;
 
       // Calculate total amount old code
-      let amount =
-        billing_detail.delivery_fee * distance +
-        billing_detail.platform_fee -
-        billing_detail.discount;
-      amount += (amount * billing_detail.gst) / 100; // Adding 18% tax
+      // let amount =
+      //   billing_detail.delivery_fee * distance +
+      //   billing_detail.platform_fee -
+      //   billing_detail.discount;
+      // amount += (amount * billing_detail.gst) / 100; // Adding 18% tax
+      // createParcelDto.total_amount = Math.round(amount);
+      // createParcelDto.distance = distance;
+
+
+      // Helper function
+      function calculateRate(distance: number, ranges: { max: number; rate: number }[]): number {
+        for (const range of ranges) {
+          if (distance <= range.max) return range.rate;
+        }
+        return ranges[ranges.length - 1].rate;
+      }
+
+      // Calculate distance in km
+      const distance =
+      (await this.getRemainingDistence(
+        sender_address.geo_location.lat,
+        sender_address.geo_location.lng,
+        receiver_address.geo_location.lat,
+        receiver_address.geo_location.lng,
+      )) / 1000;
+
+      // Define rate slabs
+      const deliveryFeeRate = calculateRate(distance, [
+      { max: 4, rate: 2 },
+      { max: 6, rate: 4 },
+      { max: 100, rate: 6 },
+      ]);
+
+      const distanceFeeRate = calculateRate(distance, [
+      { max: 4, rate: 12 },
+      { max: 6, rate: 14 },
+      { max: 100, rate: 16 },
+      ]);
+
+      // Calculate fees
+      const delivery_fee = deliveryFeeRate * distance;
+      const distance_fee = distanceFeeRate * distance;
+      const platform_fee = 1.5;
+      const discount = 0;
+      const gst = 18;
+
+      // Total calculation
+      let amount = delivery_fee + distance_fee + platform_fee - discount;
+
+      const gst_fee = (amount * gst) / 100; // GST applied on subtotal
+
+      //adding gst fee into amount
+      amount += gst_fee; // Add GST to total amount
+
+      // Assign to DTO
+      createParcelDto.billing_detail = {
+      delivery_fee: Math.round(delivery_fee),
+      distance_fee: Math.round(distance_fee),
+      platform_fee,
+      discount,
+      gst_fee,
+      };
+
       createParcelDto.total_amount = Math.round(amount);
       createParcelDto.distance = distance;
 
-      // Calculate total amount new code
-      // let baseAmount = billing_detail.delivery_fee * distance - billing_detail.discount;
-      // const totalGst = (baseAmount * billing_detail.gst) / 100;
-      // const platformFee = billing_detail.platform_fee;
-      // const totalAmount = baseAmount + platformFee + totalGst;
-      // createParcelDto.total_amount = Math.round(totalAmount);
-      // createParcelDto.distance = distance;
 
 
       // Generate unique order ID
@@ -690,7 +743,7 @@ export class ParcelService {
       );
       // deduct the platform fee and gst charge from the rider wallet
       
-      const order = await this.Order.findOne({rider_id: user.id}).lean();
+      const order = await this.Order.findOne(updateParcelOrderDto.parcel_id).lean();
       
       if (!order) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
@@ -698,13 +751,10 @@ export class ParcelService {
 
       const billingDetail = order.billing_detail;
       const platformFee = billingDetail.platform_fee || 0;
-      const gst = billingDetail.gst || 0;
+      const deliveryFee = billingDetail.delivery_fee || 0;
+      const gstFee = billingDetail.gst_fee || 0;
 
-      const baseAmount =
-      billingDetail.delivery_fee * order.distance - billingDetail.discount;
-
-      const totalGst = (baseAmount * gst) / 100;
-      const deductionAmount = platformFee + totalGst;
+      const deductionAmount = deliveryFee + platformFee + gstFee;
 
       console.log("Deduction Amount In UpdateOrder Status: ", deductionAmount);
 
@@ -719,6 +769,7 @@ export class ParcelService {
         return 'pay_' + randomBytes(10).toString('hex').substring(0, 14);
       };
 
+
       // 3. Deduct from wallet
       const walletUpdateBody: UpdateWalletDto = {
         created_by: user.id,
@@ -731,6 +782,16 @@ export class ParcelService {
         payment_id: generatePaymentId(),  // or generate/null if not applicable
       };
       console.log("walletUpdateBody for ammount deduction from riders wallet", walletUpdateBody);
+
+      // Check if the rider has sufficient balance
+
+      const checkSufficientBalance = await this.walletModel.findOne({created_by: riderId }) 
+
+      if(!checkSufficientBalance || checkSufficientBalance.balance < deductionAmount) {
+        throw new HttpException('Insufficient balance in rider wallet', HttpStatus.BAD_REQUEST);
+      }
+      // Deduct the amount from the rider's wallet
+
       await this.walletService.updateBalance(walletUpdateBody, user);
 
 

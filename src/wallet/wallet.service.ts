@@ -342,7 +342,7 @@ export class WalletService {
     const wallet = await this.getWallet(user_details, rider_id);
     if (wallet.free_rides_used < this.MAX_FREE_RIDES) return true;
     return wallet.balance >= this.MIN_BALANCE_REQUIRED;
-  }
+  } 
 
   //get total earning based on the completed ride status
   async getTotalEarnings(

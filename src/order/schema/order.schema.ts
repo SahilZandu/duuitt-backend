@@ -44,12 +44,13 @@ export class Order extends Document {
   @Prop({ type: Date, default: Date.now })
   updatedAt: Date;
 
-  @Prop({ type: {}, required: true })
+  @Prop({ type: {}, required: false })
   billing_detail: {
     delivery_fee: number;
+    distance_fee: number;
     discount: number;
     platform_fee: number;
-    gst: number;
+    gst_fee: number;
   };
 
   @Prop({

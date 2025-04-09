@@ -53,13 +53,16 @@ class BillDetail {
   delivery_fee: number;
 
   @IsNotEmpty()
+  distance_fee: number;
+
+  @IsNotEmpty()
   discount: number;
 
   @IsNotEmpty()
   platform_fee: number;
 
   @IsNotEmpty()
-  gst: number;
+  gst_fee: number;
 }
 class ParcelOtps {
   @IsNotEmpty()
@@ -93,6 +96,7 @@ export class CreateParcelDto {
   @Type(() => AddressDto)
   receiver_address: AddressDto;
 
+  @IsOptional()
   @IsObject({ message: 'Bill detail should be object' })
   @ValidateNested()
   @Type(() => BillDetail)
