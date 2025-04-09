@@ -193,14 +193,14 @@ export class ParcelService {
       // Define rate slabs
       const deliveryFeeRate = calculateRate(distance, [
       { max: 4, rate: 2 },
-      { max: 6, rate: 4 },
-      { max: 100, rate: 6 },
+      { max: 6, rate: 2.5 },
+      { max: 100, rate: 4 },
       ]);
 
       const distanceFeeRate = calculateRate(distance, [
-      { max: 4, rate: 12 },
-      { max: 6, rate: 14 },
-      { max: 100, rate: 16 },
+      { max: 4, rate: 8 },
+      { max: 6, rate: 10 },
+      { max: 100, rate: 12 },
       ]);
 
       // Calculate fees
