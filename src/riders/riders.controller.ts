@@ -121,36 +121,23 @@ export class RidersController {
       }
       const data = await this.ridersService.create(createRiderDto, request);
 
-      // if (data == 'ACCOUNT_DEACTIVATED'){
-      //   return {
-      //     statusCode: 400,
-      //     data: null,
-      //     status: 'faliure',
-      //     message: 'Your account is deactivated',
-      //   };
-      // }
+      if (data == 'ACCOUNT_DEACTIVATED'){
+        return {
+          statusCode: 403,
+          data: null,
+          status: 'success',
+          message: 'Your account is deactivated',
+        };
+      }
       return {
         statusCode: 200,
-        data,
+        data: data,
         message: 'Otp has been sent successfully',
         status: 'success',
       };
     } catch (error) {
-      // catchin error
-      if (error instanceof HttpException) {
-        const response = error.getResponse();
-        return {
-          ...(typeof response === 'string' ? { message: response } : response),
-        };
-      }
-  
-      // For other unknown errors
-      return {
-        statusCode: 500,
-        data: null,
-        status: 'failure',
-        message: 'Something went wrong',
-      };
+      console.log(error);
+      return _500_error;
     }
   }
   /***********GET ALL RIDERS API***************************/

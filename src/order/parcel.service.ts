@@ -193,7 +193,7 @@ export class ParcelService {
       // Define rate slabs
       const deliveryFeeRate = calculateRate(distance, [
       { max: 4, rate: 2 },
-      { max: 6, rate: 2.5 },
+      { max: 6, rate: 2 },
       { max: 100, rate: 4 },
       ]);
 

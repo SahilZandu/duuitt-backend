@@ -60,10 +60,10 @@ export class CustomerController {
       }
       if (data == 'ACCOUNT_DEACTIVATED'){
         return {
-          statusCode: 400,
+          statusCode: 403,
           data: null,
           status: 'success',
-          message: 'Account is deactivated',
+          message: 'Your account is deactivated',
         };
       }
       return {

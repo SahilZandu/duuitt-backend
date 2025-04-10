@@ -40,16 +40,7 @@ export class RidersService {
 
         //check if the account is deactivated
         if(rider && rider.is_deleted === true){
-          // return 'ACCOUNT_DEACTIVATED';
-          throw new HttpException(
-            {
-              statusCode: 403,
-              data: null,
-              status: 'failure',
-              message: 'Your account is deactivated',
-            },
-            HttpStatus.FORBIDDEN,
-          );
+          return 'ACCOUNT_DEACTIVATED';
         }
         
         if (!rider) {
@@ -76,16 +67,7 @@ export class RidersService {
         // console.log("before rider",rider);
         //check if the account is deactivated
         if(rider && rider.is_deleted === true){
-          // return 'ACCOUNT_DEACTIVATED';
-          throw new HttpException(
-            {
-              statusCode: 403,
-              data: null,
-              status: 'failure',
-              message: 'Your account is deactivated',
-            },
-            HttpStatus.FORBIDDEN,
-          );
+          return 'ACCOUNT_DEACTIVATED';
         }
         // console.log("after rider",rider);
 
