@@ -815,7 +815,8 @@ export class ParcelService {
         currency: 'INR', // or whatever currency you're using
         payment_id: generatePaymentId(),  // or generate/null if not applicable
       };
-
+      const parcel_id = new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)
+      console.log("parcel_id from parcel.service :",parcel_id)
       // add the amount to the rider's total earning
       await this.walletService.updateBalance(AddTotalEarningBody, {
         ...user,

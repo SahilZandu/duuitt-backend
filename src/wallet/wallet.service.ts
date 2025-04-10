@@ -259,9 +259,10 @@ export class WalletService {
         // to check the status of ride is completed or not
         // const checkRideStatus = await this.parcelService.UpdateOrderStatus(RiderAcceptOrderDto,user_details);
 
+        console.log("user_details.parcel_id in wallet.service",user_details.parcel_id)
         // fetch the deduction amount from the order billing details
         const order = await this.Order.findOne({_id: user_details.parcel_id});
-        console.log("order",order)
+        console.log("order from wallet.service",order)
 
         const billingDetail = order.billing_detail;
         const platformFee = billingDetail.platform_fee || 0;
