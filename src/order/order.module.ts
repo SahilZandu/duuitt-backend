@@ -17,6 +17,7 @@ import { LocationGateway } from 'src/common/utilities/locationGateway';
 import { WalletModule } from 'src/wallet/wallet.module';
 import { TopupModule } from 'src/topup/topup.module';
 import mongoose from 'mongoose';
+import { PaymentModule } from 'src/payment/payment.module';
 
 @Module({
   controllers: [OrderController],
@@ -33,6 +34,7 @@ import mongoose from 'mongoose';
     forwardRef(() => WalletModule),
     RidersModule,
     TopupModule,
+    PaymentModule,
     MongooseModule.forFeature([
       { name: 'Order', schema: OrderSchema },
       { name: 'Customer', schema: Customer },

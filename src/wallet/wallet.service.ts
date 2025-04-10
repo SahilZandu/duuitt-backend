@@ -246,8 +246,14 @@ export class WalletService {
   
       if (type === 'credit') {
 
+        const resolvedPaymentId = payment_id || user_details.payment_id;
+
+        if (!resolvedPaymentId) {
+          throw new BadRequestException('Payment ID not provided.');
+        }
+
         // Fetch payment status
-        const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id: payment_id });
+        const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id: resolvedPaymentId });
         console.log("checkPaymentStatus",checkPaymentStatus)
 
         // Allow  update wallet only if payment is completed

@@ -21,6 +21,8 @@ import { CreateParcelDto } from './dto/create-parcel.dto';
 import { UpdateWalletDto } from 'src/wallet/dto/wallet.dto';
 import { randomBytes } from 'crypto';
 import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
+import { Payment, PaymentDocument } from 'src/payment/schemas/payment.schema';
+import { PaymentOrder, PaymentOrderDocument } from 'src/payment/schemas/order.schema';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -30,6 +32,8 @@ export class ParcelService {
     @InjectModel('Order') private readonly Order: Model<Order>,
     @InjectModel('Customer') private readonly customerModel: Model<Customer>,
     @InjectModel('Rider') private readonly riderModel: Model<Rider>,
+    @InjectModel(Payment.name) private paymentModel: Model<PaymentDocument>,
+    @InjectModel(PaymentOrder.name) private paymentOrderModel: Model<PaymentOrderDocument>,
     @InjectModel(Wallet.name) private readonly walletModel: Model<WalletDocument>,
     private readonly riderService: RidersService,
     private readonly commonService: CommonService,
@@ -818,10 +822,51 @@ export class ParcelService {
       const parcel_id = new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)
       console.log("parcel_id from parcel.service :",parcel_id)
       // add the amount to the rider's total earning
-      await this.walletService.updateBalance(AddTotalEarningBody, {
-        ...user,
-        parcel_id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-      });
+      if(AddTotalEarningBody){
+
+        function generateRazorpayOrderId(): string {
+          const randomString = Math.random().toString(36).substring(2, 18);
+          return `order_${randomString}`;
+        }
+        //creating order for payment
+        const PaymentOrder = new this.paymentOrderModel({
+          order_id: generateRazorpayOrderId(),
+          razorpay_payment_id: '',
+          amount: totalAmount,
+          currency:'INR',
+          receipt: `order_${Date.now()}`,
+          status: 'pending',
+        });
+        await PaymentOrder.save();
+        //creating a payment 
+        const payment = new this.paymentModel({
+          order_id: PaymentOrder.order_id,
+          razorpay_payment_id: generatePaymentId(),
+          amount: PaymentOrder.amount,
+          currency: 'INR',
+          status: 'completed',
+        })
+        console.log("Payment schema :",payment);
+        await payment.save();
+        
+        //update Paymentorder status
+        const paymentOrder = await this.paymentOrderModel.findOne({order_id: payment.order_id});
+        if (!PaymentOrder) {
+          throw new BadRequestException('Payment record not found');
+        }
+        console.log("paymentOrder :",paymentOrder)
+        paymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
+        paymentOrder.status = 'completed';
+        await paymentOrder.save();
+
+        //update ballance
+        await this.walletService.updateBalance(AddTotalEarningBody, {
+          ...user,
+          parcel_id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+          payment_id: payment.razorpay_payment_id
+        });
+      }
+      
 
         // 2. Try to find an active top-up
         // if active topup exists, then decrease the ride count from the topup
