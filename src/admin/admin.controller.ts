@@ -85,6 +85,7 @@ console.log(data,' yserbdshfshdafusdhui');
     return this.adminService.remove(+id);
   }
 
+  @Public()
   @Get('info')
   async info() {
     try {

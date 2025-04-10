@@ -799,9 +799,28 @@ export class ParcelService {
         throw new HttpException('Insufficient balance in rider wallet', HttpStatus.BAD_REQUEST);
       }
       // Deduct the amount from the rider's wallet
-
       await this.walletService.updateBalance(walletUpdateBody, user);
 
+      //Total Amount:
+      const totalAmount = order.total_amount || 0;
+
+      //Add the amount to riders todays earning and total earning
+      const AddTotalEarningBody: UpdateWalletDto = {
+        created_by: user.id,
+        user_type: 'rider',
+        amount: totalAmount,
+        type: 'credit',
+        status: 'completed',
+        reason: 'added to total earning',
+        currency: 'INR', // or whatever currency you're using
+        payment_id: generatePaymentId(),  // or generate/null if not applicable
+      };
+
+      // add the amount to the rider's total earning
+      await this.walletService.updateBalance(AddTotalEarningBody, {
+        ...user,
+        parcel_id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+      });
 
         // 2. Try to find an active top-up
         // if active topup exists, then decrease the ride count from the topup

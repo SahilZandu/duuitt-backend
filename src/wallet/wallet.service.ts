@@ -15,6 +15,7 @@ import { Payment, PaymentDocument } from 'src/payment/schemas/payment.schema';
 import { PaymentOrder, PaymentOrderDocument } from 'src/payment/schemas/order.schema';
 import { ParcelService } from 'src/order/parcel.service';
 import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
+import { Order } from 'src/order/schema/order.schema';
 
 @Injectable()
 export class WalletService {
@@ -28,6 +29,7 @@ export class WalletService {
     @InjectModel(PaymentOrder.name) private paymentOrderModel: Model<PaymentOrderDocument>,
     private readonly paymentService: PaymentService,
     @Inject(forwardRef(() => ParcelService)) private readonly parcelService: ParcelService,
+    @InjectModel('Order') private readonly Order: Model<Order>,
   
   ) {} // Schedule the reset when service starts
 
@@ -55,6 +57,8 @@ export class WalletService {
         walletData.free_rides_used = 0;
         walletData.total_earnings_today = 0;
         walletData.total_earnings = 0;
+        walletData.total_earnings_today_without_fair = 0
+        walletData.total_earnings_without_fair = 0;
       }
       console.log('type:', user_details.user_type);
 
@@ -75,6 +79,8 @@ export class WalletService {
       if (today.toDateString() !== lastUpdatedDate.toDateString()) {
         wallet.total_earnings += wallet.total_earnings_today;
         wallet.total_earnings_today = 0;
+        wallet.total_earnings_without_fair += wallet.total_earnings_today_without_fair;
+        wallet.total_earnings_today_without_fair = 0;
         wallet.last_updated = today;
         await wallet.save();
       }
@@ -253,12 +259,28 @@ export class WalletService {
         // to check the status of ride is completed or not
         // const checkRideStatus = await this.parcelService.UpdateOrderStatus(RiderAcceptOrderDto,user_details);
 
+        // fetch the deduction amount from the order billing details
+        const order = await this.Order.findOne({_id: user_details.parcel_id});
+        console.log("order",order)
+
+        const billingDetail = order.billing_detail;
+        const platformFee = billingDetail.platform_fee || 0;
+        const deliveryFee = billingDetail.delivery_fee || 0;
+        const gstFee = billingDetail.gst_fee || 0;
+
+        console.log("platformFee",platformFee);
+        console.log("deliveryFee",deliveryFee);
+        console.log("gstFee",gstFee);
+
+        const deductionAmount = deliveryFee + platformFee + gstFee;
         
         if (checkPaymentStatus.status === "completed") {
-          wallet.balance += amount;
+          // wallet.balance += amount;
           if (status === 'completed') {
             wallet.total_earnings_today += amount;
             wallet.total_earnings += amount;
+            wallet.total_earnings_today_without_fair += amount - deductionAmount;
+            wallet.total_earnings_without_fair += amount - deductionAmount;
           }
   
           // Push transaction history only when order is paid
@@ -352,12 +374,16 @@ export class WalletService {
   ): Promise<{
     totalEarningsToday: number;
     totalEarnings: number;
+    totalEarningsWithoutFair: number;
+    totalEarningsTodayWithoutFair: number;
     balance: number;
   }>{
     const wallet = await this.getWallet(user_details, rider_id);
     return {
       totalEarningsToday: wallet.total_earnings_today,
       totalEarnings: wallet.total_earnings,
+      totalEarningsWithoutFair: wallet.total_earnings_without_fair,
+      totalEarningsTodayWithoutFair: wallet.total_earnings_today_without_fair,
       balance: wallet.balance,
     };
   }

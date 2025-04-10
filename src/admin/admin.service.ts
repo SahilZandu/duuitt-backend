@@ -26,6 +26,7 @@ export class AdminService {
       let admin = new this.adminModel({
         email: createAdminDto.email,
         password: enc,
+        phone: createAdminDto.phone,
       });
       admin = await admin.save();
       request.user = admin;

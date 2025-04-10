@@ -16,6 +16,7 @@ import { FirebaseModule } from '../firebase/firebase-module.module';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
 import { WalletModule } from 'src/wallet/wallet.module';
 import { TopupModule } from 'src/topup/topup.module';
+import mongoose from 'mongoose';
 
 @Module({
   controllers: [OrderController],
@@ -52,6 +53,6 @@ import { TopupModule } from 'src/topup/topup.module';
       },
     ),
   ],
-  exports: [ParcelService],
+  exports: [ParcelService,MongooseModule],
 })
 export class OrderModule {}

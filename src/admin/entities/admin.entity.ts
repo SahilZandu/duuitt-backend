@@ -6,6 +6,9 @@ export class Admin extends Document {
     @Prop({type:String})
     email:string
 
+    @Prop({type:Number})
+    phone:number
+
     @Prop({type:String})
     password:string
 

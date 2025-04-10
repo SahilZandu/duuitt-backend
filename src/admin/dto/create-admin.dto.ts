@@ -13,4 +13,7 @@ email:string
 @IsNotEmpty()
 password:string
 
+@IsNotEmpty()
+phone:number
+
 }
