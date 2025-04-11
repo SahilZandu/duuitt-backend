@@ -57,8 +57,8 @@ export class WalletService {
         walletData.free_rides_used = 0;
         walletData.total_earnings_today = 0;
         walletData.total_earnings = 0;
-        walletData.total_earnings_today_without_fair = 0
-        walletData.total_earnings_without_fair = 0;
+        // walletData.total_earnings_today_without_fair = 0
+        // walletData.total_earnings_without_fair = 0;
       }
       console.log('type:', user_details.user_type);
 
@@ -79,8 +79,8 @@ export class WalletService {
       if (today.toDateString() !== lastUpdatedDate.toDateString()) {
         wallet.total_earnings += wallet.total_earnings_today;
         wallet.total_earnings_today = 0;
-        wallet.total_earnings_without_fair += wallet.total_earnings_today_without_fair;
-        wallet.total_earnings_today_without_fair = 0;
+        // wallet.total_earnings_without_fair += wallet.total_earnings_today_without_fair;
+        // wallet.total_earnings_today_without_fair = 0;
         wallet.last_updated = today;
         await wallet.save();
       }
@@ -246,14 +246,14 @@ export class WalletService {
   
       if (type === 'credit') {
 
-        const resolvedPaymentId = payment_id || user_details.payment_id;
+        // const resolvedPaymentId = payment_id || user_details.payment_id;
 
-        if (!resolvedPaymentId) {
-          throw new BadRequestException('Payment ID not provided.');
-        }
+        // if (!resolvedPaymentId) {
+        //   throw new BadRequestException('Payment ID not provided.');
+        // }
 
         // Fetch payment status
-        const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id: resolvedPaymentId });
+        const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id: payment_id });
         console.log("checkPaymentStatus",checkPaymentStatus)
 
         // Allow  update wallet only if payment is completed
@@ -265,29 +265,29 @@ export class WalletService {
         // to check the status of ride is completed or not
         // const checkRideStatus = await this.parcelService.UpdateOrderStatus(RiderAcceptOrderDto,user_details);
 
-        console.log("user_details.parcel_id in wallet.service",user_details.parcel_id)
+        // console.log("user_details.parcel_id in wallet.service",user_details.parcel_id)
         // fetch the deduction amount from the order billing details
-        const order = await this.Order.findOne({_id: user_details.parcel_id});
-        console.log("order from wallet.service",order)
+        // const order = await this.Order.findOne({_id: user_details.parcel_id});
+        // console.log("order from wallet.service",order)
 
-        const billingDetail = order.billing_detail;
-        const platformFee = billingDetail.platform_fee || 0;
-        const deliveryFee = billingDetail.delivery_fee || 0;
-        const gstFee = billingDetail.gst_fee || 0;
+        // const billingDetail = order.billing_detail;
+        // const platformFee = billingDetail.platform_fee || 0;
+        // const deliveryFee = billingDetail.delivery_fee || 0;
+        // const gstFee = billingDetail.gst_fee || 0;
 
-        console.log("platformFee",platformFee);
-        console.log("deliveryFee",deliveryFee);
-        console.log("gstFee",gstFee);
+        // console.log("platformFee",platformFee);
+        // console.log("deliveryFee",deliveryFee);
+        // console.log("gstFee",gstFee);
 
-        const deductionAmount = deliveryFee + platformFee + gstFee;
+        // const deductionAmount = deliveryFee + platformFee + gstFee;
         
         if (checkPaymentStatus.status === "completed") {
           // wallet.balance += amount;
           if (status === 'completed') {
             wallet.total_earnings_today += amount;
             wallet.total_earnings += amount;
-            wallet.total_earnings_today_without_fair += amount - deductionAmount;
-            wallet.total_earnings_without_fair += amount - deductionAmount;
+            // wallet.total_earnings_today_without_fair += amount - deductionAmount;
+            // wallet.total_earnings_without_fair += amount - deductionAmount;
           }
   
           // Push transaction history only when order is paid
@@ -381,16 +381,16 @@ export class WalletService {
   ): Promise<{
     totalEarningsToday: number;
     totalEarnings: number;
-    totalEarningsWithoutFair: number;
-    totalEarningsTodayWithoutFair: number;
+    // totalEarningsWithoutFair: number;
+    // totalEarningsTodayWithoutFair: number;
     balance: number;
   }>{
     const wallet = await this.getWallet(user_details, rider_id);
     return {
       totalEarningsToday: wallet.total_earnings_today,
       totalEarnings: wallet.total_earnings,
-      totalEarningsWithoutFair: wallet.total_earnings_without_fair,
-      totalEarningsTodayWithoutFair: wallet.total_earnings_today_without_fair,
+      // totalEarningsWithoutFair: wallet.total_earnings_without_fair,
+      // totalEarningsTodayWithoutFair: wallet.total_earnings_today_without_fair,
       balance: wallet.balance,
     };
   }

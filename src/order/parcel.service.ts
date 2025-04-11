@@ -806,66 +806,66 @@ export class ParcelService {
       await this.walletService.updateBalance(walletUpdateBody, user);
 
       //Total Amount:
-      const totalAmount = order.total_amount || 0;
+      // const totalAmount = order.total_amount || 0;
 
       //Add the amount to riders todays earning and total earning
-      const AddTotalEarningBody: UpdateWalletDto = {
-        created_by: user.id,
-        user_type: 'rider',
-        amount: totalAmount,
-        type: 'credit',
-        status: 'completed',
-        reason: 'added to total earning',
-        currency: 'INR', // or whatever currency you're using
-        payment_id: generatePaymentId(),  // or generate/null if not applicable
-      };
-      const parcel_id = new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)
-      console.log("parcel_id from parcel.service :",parcel_id)
+      // const AddTotalEarningBody: UpdateWalletDto = {
+      //   created_by: user.id,
+      //   user_type: 'rider',
+      //   amount: totalAmount,
+      //   type: 'credit',
+      //   status: 'completed',
+      //   reason: 'added to total earning',
+      //   currency: 'INR', // or whatever currency you're using
+      //   payment_id: generatePaymentId(),  // or generate/null if not applicable
+      // };
+      // const parcel_id = new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)
+      // console.log("parcel_id from parcel.service :",parcel_id)
       // add the amount to the rider's total earning
-      if(AddTotalEarningBody){
+      // if(AddTotalEarningBody){
 
-        function generateRazorpayOrderId(): string {
-          const randomString = Math.random().toString(36).substring(2, 18);
-          return `order_${randomString}`;
-        }
-        //creating order for payment
-        const PaymentOrder = new this.paymentOrderModel({
-          order_id: generateRazorpayOrderId(),
-          razorpay_payment_id: '',
-          amount: totalAmount,
-          currency:'INR',
-          receipt: `order_${Date.now()}`,
-          status: 'pending',
-        });
-        await PaymentOrder.save();
-        //creating a payment 
-        const payment = new this.paymentModel({
-          order_id: PaymentOrder.order_id,
-          razorpay_payment_id: generatePaymentId(),
-          amount: PaymentOrder.amount,
-          currency: 'INR',
-          status: 'completed',
-        })
-        console.log("Payment schema :",payment);
-        await payment.save();
+      //   function generateRazorpayOrderId(): string {
+      //     const randomString = Math.random().toString(36).substring(2, 18);
+      //     return `order_${randomString}`;
+      //   }
+      //   //creating order for payment
+      //   const PaymentOrder = new this.paymentOrderModel({
+      //     order_id: generateRazorpayOrderId(),
+      //     razorpay_payment_id: '',
+      //     amount: totalAmount,
+      //     currency:'INR',
+      //     receipt: `order_${Date.now()}`,
+      //     status: 'pending',
+      //   });
+      //   await PaymentOrder.save();
+      //   //creating a payment 
+      //   const payment = new this.paymentModel({
+      //     order_id: PaymentOrder.order_id,
+      //     razorpay_payment_id: generatePaymentId(),
+      //     amount: PaymentOrder.amount,
+      //     currency: 'INR',
+      //     status: 'completed',
+      //   })
+      //   console.log("Payment schema :",payment);
+      //   await payment.save();
         
-        //update Paymentorder status
-        const paymentOrder = await this.paymentOrderModel.findOne({order_id: payment.order_id});
-        if (!PaymentOrder) {
-          throw new BadRequestException('Payment record not found');
-        }
-        console.log("paymentOrder :",paymentOrder)
-        paymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
-        paymentOrder.status = 'completed';
-        await paymentOrder.save();
+      //   //update Paymentorder status
+      //   const paymentOrder = await this.paymentOrderModel.findOne({order_id: payment.order_id});
+      //   if (!PaymentOrder) {
+      //     throw new BadRequestException('Payment record not found');
+      //   }
+      //   console.log("paymentOrder :",paymentOrder)
+      //   paymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
+      //   paymentOrder.status = 'completed';
+      //   await paymentOrder.save();
 
-        //update ballance
-        await this.walletService.updateBalance(AddTotalEarningBody, {
-          ...user,
-          parcel_id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-          payment_id: payment.razorpay_payment_id
-        });
-      }
+      //   //update ballance
+      //   await this.walletService.updateBalance(AddTotalEarningBody, {
+      //     ...user,
+      //     parcel_id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+      //     payment_id: payment.razorpay_payment_id
+      //   });
+      // }
       
 
         // 2. Try to find an active top-up

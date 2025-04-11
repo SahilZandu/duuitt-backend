@@ -38,11 +38,11 @@ export class Wallet {
   @Prop()
   total_earnings: number;  // Cumulative earnings
 
-  @Prop()
-  total_earnings_today_without_fair : number; // Earnings for the current day without fare
+  // @Prop()
+  // total_earnings_today_without_fair : number; // Earnings for the current day without fare
 
-  @Prop()
-  total_earnings_without_fair : number; // Cumulative earnings without fare
+  // @Prop()
+  // total_earnings_without_fair : number; // Cumulative earnings without fare
 
   @Prop({ default: new Date() }) 
   last_updated: Date; // Track last update date
