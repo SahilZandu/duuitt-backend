@@ -283,11 +283,13 @@ export class WalletService {
         
         if (checkPaymentStatus.status === "completed") {
           // wallet.balance += amount;
-          if (status === 'completed') {
+          if(status === 'completed') {
             wallet.total_earnings_today += amount;
             wallet.total_earnings += amount;
             // wallet.total_earnings_today_without_fair += amount - deductionAmount;
             // wallet.total_earnings_without_fair += amount - deductionAmount;
+          }else if (status === 'recharge') {
+            wallet.balance += amount; // Directly add to balance if recharge
           }
   
           // Push transaction history only when order is paid
