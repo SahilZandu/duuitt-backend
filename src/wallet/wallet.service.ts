@@ -6,13 +6,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import { Wallet, WalletDocument } from './entities/wallet.schema';
 import { UpdateWalletDto } from './dto/wallet.dto';
 import { PaymentService } from 'src/payment/payment.service';
 import { CreatePaymentDto } from 'src/payment/dto/create-payment.dto';
 import { Payment, PaymentDocument } from 'src/payment/schemas/payment.schema';
-import { PaymentOrder, PaymentOrderDocument } from 'src/payment/schemas/order.schema';
+import {
+  PaymentOrder,
+  PaymentOrderDocument,
+} from 'src/payment/schemas/order.schema';
 import { ParcelService } from 'src/order/parcel.service';
 import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
 import { Order } from 'src/order/schema/order.schema';
@@ -26,14 +29,13 @@ export class WalletService {
     @InjectModel(Wallet.name)
     private readonly walletModel: Model<WalletDocument>,
     @InjectModel(Payment.name) private paymentModel: Model<PaymentDocument>,
-    @InjectModel(PaymentOrder.name) private paymentOrderModel: Model<PaymentOrderDocument>,
+    @InjectModel(PaymentOrder.name)
+    private paymentOrderModel: Model<PaymentOrderDocument>,
     private readonly paymentService: PaymentService,
-    @Inject(forwardRef(() => ParcelService)) private readonly parcelService: ParcelService,
+    @Inject(forwardRef(() => ParcelService))
+    private readonly parcelService: ParcelService,
     @InjectModel('Order') private readonly Order: Model<Order>,
-  
   ) {} // Schedule the reset when service starts
-
- 
 
   async getWallet(
     user_details: any,
@@ -88,7 +90,6 @@ export class WalletService {
 
     return wallet;
   }
-
 
   //new code
   async getTransactionHistory(
@@ -202,25 +203,16 @@ export class WalletService {
     return { totalTransactions: 0, transactions: [] }; // Default empty response
   }
 
- 
   //new code
   async updateBalance(
     dto: UpdateWalletDto,
     user_details: any,
   ): Promise<WalletDocument> {
-    const {
-      created_by,
-      amount,
-      type,
-      status,
-      reason,
-      payment_id,
-    } = dto;
+    const { created_by, amount, type, status, reason, payment_id } = dto;
     const wallet = await this.getWallet(user_details, created_by);
-  
+
     if (user_details.user_type === 'rider') {
       if (type === 'debit') {
-
         if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
           wallet.free_rides_used++;
           wallet.balance -= amount;
@@ -231,7 +223,7 @@ export class WalletService {
         } else {
           wallet.balance -= amount;
         }
-  
+
         // Push transaction history for debit transactions immediately
         wallet.transaction_history.push({
           amount,
@@ -243,9 +235,8 @@ export class WalletService {
           timestamp: new Date(),
         });
       }
-  
-      if (type === 'credit') {
 
+      if (type === 'credit') {
         // const resolvedPaymentId = payment_id || user_details.payment_id;
 
         // if (!resolvedPaymentId) {
@@ -253,14 +244,18 @@ export class WalletService {
         // }
 
         // Fetch payment status
-        const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id: payment_id });
-        console.log("checkPaymentStatus",checkPaymentStatus)
+        const checkPaymentStatus = await this.paymentModel.findOne({
+          razorpay_payment_id: payment_id,
+        });
+        console.log('checkPaymentStatus', checkPaymentStatus);
 
         // Allow  update wallet only if payment is completed
         if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
-          throw new BadRequestException('Payment not completed. Rider Cannot purchase Wallet.');
+          throw new BadRequestException(
+            'Payment not completed. Rider Cannot purchase Wallet.',
+          );
         }
-        
+
         //later if work on rider complete ride
         // to check the status of ride is completed or not
         // const checkRideStatus = await this.parcelService.UpdateOrderStatus(RiderAcceptOrderDto,user_details);
@@ -280,18 +275,18 @@ export class WalletService {
         // console.log("gstFee",gstFee);
 
         // const deductionAmount = deliveryFee + platformFee + gstFee;
-        
-        if (checkPaymentStatus.status === "completed") {
+
+        if (checkPaymentStatus.status === 'completed') {
           // wallet.balance += amount;
-          if(status === 'completed') {
+          if (status === 'completed') {
             wallet.total_earnings_today += amount;
             wallet.total_earnings += amount;
             // wallet.total_earnings_today_without_fair += amount - deductionAmount;
             // wallet.total_earnings_without_fair += amount - deductionAmount;
-          }else if (status === 'recharge') {
+          } else if (status === 'recharge') {
             wallet.balance += amount; // Directly add to balance if recharge
           }
-  
+
           // Push transaction history only when order is paid
           wallet.transaction_history.push({
             amount,
@@ -310,7 +305,7 @@ export class WalletService {
           throw new BadRequestException(`Insufficient balance.`);
         }
         wallet.balance -= amount;
-  
+
         // Push transaction history for debit transactions immediately
         wallet.transaction_history.push({
           amount,
@@ -322,19 +317,22 @@ export class WalletService {
           timestamp: new Date(),
         });
       }
-  
+
       if (type === 'credit') {
-       
         // Fetch payment status
-        const checkPaymentStatus = await this.paymentModel.findOne({ razorpay_payment_id: payment_id });
-        console.log("checkPaymentStatus",checkPaymentStatus)
+        const checkPaymentStatus = await this.paymentModel.findOne({
+          razorpay_payment_id: payment_id,
+        });
+        console.log('checkPaymentStatus', checkPaymentStatus);
 
         // Allow  update wallet only if payment is completed
         if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
-          throw new BadRequestException('Payment not completed. Customer Cannot purchase Wallet.');
+          throw new BadRequestException(
+            'Payment not completed. Customer Cannot purchase Wallet.',
+          );
         }
-  
-        if (checkPaymentStatus.status === "completed") {
+
+        if (checkPaymentStatus.status === 'completed') {
           if (status === 'deposits') {
             wallet.deposits += amount;
           } else if (status === 'duuitt_credits') {
@@ -342,12 +340,12 @@ export class WalletService {
           } else if (status === 'recharge') {
             wallet.balance += amount; // Directly add to balance if recharge
           }
-  
+
           // Update balance based on deposits and duuitt_credits (except for recharge)
           if (status !== 'recharge') {
             wallet.balance = wallet.deposits + wallet.duuitt_credits;
           }
-  
+
           // Push transaction history only when order is paid
           wallet.transaction_history.push({
             amount,
@@ -361,20 +359,59 @@ export class WalletService {
         }
       }
     }
-  
+
     // Update last updated time
     wallet.last_updated = new Date();
     await wallet.save();
-  
+
     return wallet;
   }
-  
-  
+
+  // async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
+  //   const wallet = await this.getWallet(user_details, rider_id);
+  //   if (wallet.free_rides_used < this.MAX_FREE_RIDES) return true;
+  //   return wallet.balance >= this.MIN_BALANCE_REQUIRED;
+  // }
   async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
+    const riderObjectId = new mongoose.Types.ObjectId(rider_id);
+
+    // Get total orders except 'pending' for this rider
+    const totalOrders = await this.Order.countDocuments({
+      rider_id: riderObjectId,
+      status: { $in: ['completed', 'rejected'] },
+    });
+
+    console.log(
+      `📦 Rider has ${totalOrders} orders with status 'completed' or 'rejected'`,
+    );
+
+    // ✅ If fewer than 3 orders, allow without wallet check
+    if (totalOrders < 3) {
+      console.log(
+        `✅ Rider has only ${totalOrders} total orders – ride allowed without wallet check`,
+      );
+      return true;
+    }
+
+    // 🔒 Check wallet after 3+ orders
     const wallet = await this.getWallet(user_details, rider_id);
-    if (wallet.free_rides_used < this.MAX_FREE_RIDES) return true;
-    return wallet.balance >= this.MIN_BALANCE_REQUIRED;
-  } 
+
+    if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
+      console.log(
+        `🎁 Rider has used ${wallet.free_rides_used} free rides – ride allowed`,
+      );
+      return true;
+    }
+
+    const isAllowed = wallet.balance >= this.MIN_BALANCE_REQUIRED;
+    console.log(
+      isAllowed
+        ? `✅ Wallet balance ${wallet.balance} is sufficient`
+        : `❌ Wallet balance ${wallet.balance} is insufficient (Minimum required: ${this.MIN_BALANCE_REQUIRED})`,
+    );
+
+    return isAllowed;
+  }
 
   //get total earning based on the completed ride status
   async getTotalEarnings(
@@ -386,7 +423,7 @@ export class WalletService {
     // totalEarningsWithoutFair: number;
     // totalEarningsTodayWithoutFair: number;
     balance: number;
-  }>{
+  }> {
     const wallet = await this.getWallet(user_details, rider_id);
     return {
       totalEarningsToday: wallet.total_earnings_today,
@@ -403,11 +440,14 @@ export class WalletService {
   }
 
   //toggle wallet visibility
-  async toggleWalletVisibility(userId: string, isWalletShow: boolean): Promise<Wallet | null> {
+  async toggleWalletVisibility(
+    userId: string,
+    isWalletShow: boolean,
+  ): Promise<Wallet | null> {
     return this.walletModel.findOneAndUpdate(
       { created_by: userId },
       { isWalletShow },
-      { new: true }
+      { new: true },
     );
   }
 }
