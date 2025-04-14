@@ -802,7 +802,7 @@ export class ParcelService {
     // Check total rider orders (completed or rejected)
     console.log(user, ' tihs is the user ud ');
     const orderCount = await this.Order.countDocuments({
-    rider_id: new mongoose.Types.ObjectId(user.rider_id),
+    rider_id: new mongoose.Types.ObjectId(user.id),
     status: { $in: ['completed', 'rejected'] },
     });
     console.log(orderCount, 'thisbis the count of rides');
