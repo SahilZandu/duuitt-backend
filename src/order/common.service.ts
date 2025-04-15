@@ -218,11 +218,11 @@ export class CommonService {
   //       },
   //     },
   //   ]);
-    
+
   // }
   async pendingOrderOfRiderList(rider_id) {
     const currentTime = new Date(); // Get the current system time
-  
+
     const orders = await this.Order.aggregate([
       {
         $match: {
@@ -238,14 +238,18 @@ export class CommonService {
           as: 'customer',
         },
       },
+      // 🔥 Unwind to flatten customer array to a single object
+      {
+        $unwind: {
+          path: '$customer',
+          preserveNullAndEmptyArrays: true, // Optional: keep the order even if customer not found
+        },
+      },
       { $sort: { createdAt: -1 } }, // Sort by latest createdAt
       {
         $addFields: {
           currentTimestamp: {
-            $add: [
-              '$createdAt',
-              { $subtract: [currentTime, '$createdAt'] }, // Add elapsed time
-            ],
+            $add: ['$createdAt', { $subtract: [currentTime, '$createdAt'] }],
           },
         },
       },
@@ -264,7 +268,7 @@ export class CommonService {
           payment_mode: 1,
           order_type: 1,
           createdAt: 1,
-          currentTimestamp: 1, // Show dynamically updated timestamp
+          currentTimestamp: 1,
           customer: {
             _id: '$customer._id',
             name: '$customer.name',
@@ -275,10 +279,10 @@ export class CommonService {
         },
       },
     ]).exec();
-  
+
     return orders;
   }
-  
+
   /******Incomplete orders for customer****** */
   async pendingOrderOfCustomrList(user_id, body) {
     if (body.type == 'parcel') {
@@ -611,7 +615,7 @@ export class CommonService {
             priority: 'high',
             notification: {
               icon: 'ic_launcher',
-              color: '#FF5733',  // Optional, sets the color of the icon
+              color: '#FF5733', // Optional, sets the color of the icon
             },
           },
           apns: {
