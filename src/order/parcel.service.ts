@@ -379,6 +379,8 @@ export class ParcelService {
     ]).exec();
   }
   async ParcelsOfUser(id, type, order_type, limit: number = 10) {
+
+
     let match: { [key: string]: any } = {};
     if (type == 'customer') {
       if (order_type != 'all') {
@@ -387,7 +389,7 @@ export class ParcelService {
       } else {
         match.customer_id = new mongoose.Types.ObjectId(id);
       }
-
+      match.status = { $nin: ['deleted', 'pending'] };
       return await this.Order.aggregate([
         { $match: match },
         {
@@ -438,8 +440,8 @@ export class ParcelService {
             order_type: 1,
             createdAt: 1,
             rider: {
-              first_name: '$rider.first_name',
-              last_name: '$rider.last_name',
+              name: '$rider.name',
+              // last_name: '$rider.last_name',
               email: '$rider.email',
               phone: '$rider.phone',
               profile_pic: '$rider.profile_pic',
@@ -760,11 +762,14 @@ export class ParcelService {
       let rider_data = await this.riderService.updateRiderAvailability(
         riderAvailableDto,
         user.id,
-      ); // deduct the platform fee and gst charge from the rider wallet
+      );
+      const totalOrders = await this.Order.countDocuments({
+        rider_id: user.id,
+        status: { $in: ['completed', 'rejected'] },
+      });
       const order = await this.Order.findOne({
         _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
       }).lean();
-      console.log('order for update order status: ', order);
       if (!order) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
@@ -772,18 +777,13 @@ export class ParcelService {
       const platformFee = billingDetail.platform_fee || 0;
       const deliveryFee = billingDetail.delivery_fee || 0;
       const gstFee = billingDetail.gst_fee || 0;
-      console.log('platformFee', platformFee);
-      console.log('deliveryFee', deliveryFee);
-      console.log('gstFee', gstFee);
+     
       const deductionAmount = deliveryFee + platformFee + gstFee;
-      console.log('Deduction Amount: ', deductionAmount);
-      console.log('Deduction Amount In UpdateOrder Status: ', deductionAmount);
+   
       const riderId = order.rider_id;
-      console.log('Rider ID In UpdateOrder Status: ', riderId);
-      console.log('user In UpdateOrder Status: ', user); //generate a payment id similar as razorpay:
       const generatePaymentId = () => {
         return 'pay_' + randomBytes(10).toString('hex').substring(0, 14);
-      }; // 3. Deduct from wallet
+      };
       const walletUpdateBody: UpdateWalletDto = {
         created_by: user.id,
         user_type: 'rider',
@@ -791,8 +791,8 @@ export class ParcelService {
         type: 'debit',
         status: 'completed',
         reason: 'deducted platform_fee and gst',
-        currency: 'INR', // or whatever currency you're using
-        payment_id: generatePaymentId(), // or generate/null if not applicable
+        currency: 'INR', 
+        payment_id: generatePaymentId(), 
       };
       console.log(
         'walletUpdateBody for ammount deduction from riders wallet',
@@ -801,15 +801,22 @@ export class ParcelService {
       const checkSufficientBalance = await this.walletModel.findOne({
         created_by: riderId,
       });
+      console.log(checkSufficientBalance,'this is the data of checkSufficientBalance');
+      return;
       if (
         !checkSufficientBalance ||
         checkSufficientBalance.balance < deductionAmount
       ) {
+        console.log('here1');
+        return;
         throw new HttpException(
           'Insufficient balance in rider wallet',
           HttpStatus.BAD_REQUEST,
         );
-      } // Deduct the amount from the rider's wallet
+      }
+      console.log('here'); 
+      return;
+      // Deduct the amount from the rider's wallet
       await this.walletService.updateBalance(walletUpdateBody, user); //Total Amount:
       const totalAmount = order.total_amount || 0; //Add the amount to riders todays earning and total earning
       const AddTotalEarningBody: UpdateWalletDto = {
