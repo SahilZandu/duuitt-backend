@@ -366,46 +366,74 @@ export class WalletService {
 
     return wallet;
   }
-  
-  
-  // async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
-  //   const wallet = await this.getWallet(user_details, rider_id);
-  //   if (wallet.free_rides_used < this.MAX_FREE_RIDES) return true;
-  //   return wallet.balance >= this.MIN_BALANCE_REQUIRED;
-  // } 
+
   async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
-    const riderObjectId = new mongoose.Types.ObjectId(rider_id);
-    // Get total orders except 'pending' for this rider
-    const totalOrders = await this.Order.countDocuments({
-    rider_id: riderObjectId,
-    status: { $in: ['completed', 'rejected'] },
-    });
-    console.log(
-    `📦 Rider has ${totalOrders} orders with status 'completed' or 'rejected'`,
-    );
-    // ✅ If fewer than 3 orders, allow without wallet check
-    if (totalOrders < 3) {
-    console.log(
-    `✅ Rider has only ${totalOrders} total orders – ride allowed without wallet check`,
-    );
-    return true;
-    }
-    // 🔒 Check wallet after 3+ orders
     const wallet = await this.getWallet(user_details, rider_id);
-    if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
-    console.log(
-    `🎁 Rider has used ${wallet.free_rides_used} free rides – ride allowed`,
-    );
-    return true;
+    const riderObjectId = new mongoose.Types.ObjectId(rider_id);
+
+    const totalOrders = await this.Order.countDocuments({
+      rider_id: riderObjectId,
+      status: { $in: ['completed', 'rejected'] },
+    });
+    console.log(`📦 Total Orders: ${totalOrders}`);
+    console.log(`📦 wallet data: ${wallet}`);
+
+    // If total orders is less than 3, allow the ride
+    if (totalOrders < 3) {
+      console.log(`✅ Rider has only ${totalOrders} orders – ride allowed`);
+      return true;
     }
-    const isAllowed = wallet.balance >= this.MIN_BALANCE_REQUIRED;
+    
+    // If orders are 3 or more, check wallet balance
+    const balance = Number(wallet.balance);
+    const minBalance = Number(this.MIN_BALANCE_REQUIRED);
+
+    console.log(`💰 Wallet Balance: ${balance}`);
+    
+    // Balance check - only allow if balance is sufficient
+    const isAllowed = balance >= minBalance;
     console.log(
-    isAllowed
-    ? `✅ Wallet balance ${wallet.balance} is sufficient`
-    : `❌ Wallet balance ${wallet.balance} is insufficient (Minimum required: ${this.MIN_BALANCE_REQUIRED})`,
+      isAllowed
+        ? `✅ Wallet balance ${balance} is sufficient`
+        : `❌ Wallet balance ${balance} is insufficient (Min required: ${minBalance})`,
     );
+
     return isAllowed;
-    }
+}
+
+  // async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
+  //   const riderObjectId = new mongoose.Types.ObjectId(rider_id);
+  //   // Get total orders except 'pending' for this rider
+  //   const totalOrders = await this.Order.countDocuments({
+  //   rider_id: riderObjectId,
+  //   status: { $in: ['completed', 'rejected'] },
+  //   });
+  //   console.log(
+  //   `📦 Rider has ${totalOrders} orders with status 'completed' or 'rejected'`,
+  //   );
+  //   // ✅ If fewer than 3 orders, allow without wallet check
+  //   if (totalOrders < 3) {
+  //   console.log(
+  //   `✅ Rider has only ${totalOrders} total orders – ride allowed without wallet check`,
+  //   );
+  //   return true;
+  //   }
+  //   // 🔒 Check wallet after 3+ orders
+  //   const wallet = await this.getWallet(user_details, rider_id);
+  //   if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
+  //   console.log(
+  //   `🎁 Rider has used ${wallet.free_rides_used} free rides – ride allowed`,
+  //   );
+  //   return true;
+  //   }
+  //   const isAllowed = wallet.balance >= this.MIN_BALANCE_REQUIRED;
+  //   console.log(
+  //   isAllowed
+  //   ? `✅ Wallet balance ${wallet.balance} is sufficient`
+  //   : `❌ Wallet balance ${wallet.balance} is insufficient (Minimum required: ${this.MIN_BALANCE_REQUIRED})`,
+  //   );
+  //   return isAllowed;
+  //   }
 
   //get total earning based on the completed ride status
   async getTotalEarnings(
