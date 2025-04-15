@@ -378,18 +378,31 @@ export class WalletService {
     console.log(`📦 Total Orders: ${totalOrders}`);
     console.log(`📦 wallet data: ${wallet}`);
 
+    // Update wallet if order count is 3 or more
+    if (totalOrders >= 3 && wallet.free_rides_used < 3) {
+      // Set free_rides_used to 3 when order count reaches or exceeds 3
+      await this.walletModel.findOneAndUpdate(
+        { created_by: rider_id },
+        { $set: { free_rides_used: 3 } },
+        { new: true },
+      );
+      console.log(`📝 Updated free_rides_used to 3 for rider ${rider_id}`);
+      // Update the local wallet object to reflect the change
+      wallet.free_rides_used = 3;
+    }
+
     // If total orders is less than 3, allow the ride
     if (totalOrders < 3) {
       console.log(`✅ Rider has only ${totalOrders} orders – ride allowed`);
       return true;
     }
-    
+
     // If orders are 3 or more, check wallet balance
     const balance = Number(wallet.balance);
     const minBalance = Number(this.MIN_BALANCE_REQUIRED);
 
     console.log(`💰 Wallet Balance: ${balance}`);
-    
+
     // Balance check - only allow if balance is sufficient
     const isAllowed = balance >= minBalance;
     console.log(
@@ -399,7 +412,7 @@ export class WalletService {
     );
 
     return isAllowed;
-}
+  }
 
   // async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
   //   const riderObjectId = new mongoose.Types.ObjectId(rider_id);
