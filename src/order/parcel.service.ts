@@ -1,4 +1,11 @@
-import { Injectable, Inject, BadRequestException, forwardRef, HttpException, HttpStatus } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  BadRequestException,
+  forwardRef,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Order } from './schema/order.schema';
 import { Customer } from 'src/customer/schemas/customer.schema';
@@ -22,7 +29,10 @@ import { UpdateWalletDto } from 'src/wallet/dto/wallet.dto';
 import { randomBytes } from 'crypto';
 import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
 import { Payment, PaymentDocument } from 'src/payment/schemas/payment.schema';
-import { PaymentOrder, PaymentOrderDocument } from 'src/payment/schemas/order.schema';
+import {
+  PaymentOrder,
+  PaymentOrderDocument,
+} from 'src/payment/schemas/order.schema';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -33,12 +43,15 @@ export class ParcelService {
     @InjectModel('Customer') private readonly customerModel: Model<Customer>,
     @InjectModel('Rider') private readonly riderModel: Model<Rider>,
     @InjectModel(Payment.name) private paymentModel: Model<PaymentDocument>,
-    @InjectModel(PaymentOrder.name) private paymentOrderModel: Model<PaymentOrderDocument>,
-    @InjectModel(Wallet.name) private readonly walletModel: Model<WalletDocument>,
+    @InjectModel(PaymentOrder.name)
+    private paymentOrderModel: Model<PaymentOrderDocument>,
+    @InjectModel(Wallet.name)
+    private readonly walletModel: Model<WalletDocument>,
     private readonly riderService: RidersService,
     private readonly commonService: CommonService,
     private readonly location: LocationGateway,
-    @Inject(forwardRef(()=> WalletService)) private readonly walletService: WalletService,
+    @Inject(forwardRef(() => WalletService))
+    private readonly walletService: WalletService,
     private readonly topupService: TopupService,
   ) {}
   // async create(createParcelDto: any, request: any) {
@@ -176,9 +189,11 @@ export class ParcelService {
       // createParcelDto.total_amount = Math.round(amount);
       // createParcelDto.distance = distance;
 
-
       // Helper function
-      function calculateRate(distance: number, ranges: { max: number; rate: number }[]): number {
+      function calculateRate(
+        distance: number,
+        ranges: { max: number; rate: number }[],
+      ): number {
         for (const range of ranges) {
           if (distance <= range.max) return range.rate;
         }
@@ -187,24 +202,24 @@ export class ParcelService {
 
       // Calculate distance in km
       const distance =
-      (await this.getRemainingDistence(
-        sender_address.geo_location.lat,
-        sender_address.geo_location.lng,
-        receiver_address.geo_location.lat,
-        receiver_address.geo_location.lng,
-      )) / 1000;
+        (await this.getRemainingDistence(
+          sender_address.geo_location.lat,
+          sender_address.geo_location.lng,
+          receiver_address.geo_location.lat,
+          receiver_address.geo_location.lng,
+        )) / 1000;
 
       // Define rate slabs
       const deliveryFeeRate = calculateRate(distance, [
-      { max: 4, rate: 2 },
-      { max: 6, rate: 2 },
-      { max: 100, rate: 4 },
+        { max: 4, rate: 2 },
+        { max: 6, rate: 2 },
+        { max: 100, rate: 4 },
       ]);
 
       const distanceFeeRate = calculateRate(distance, [
-      { max: 4, rate: 8 },
-      { max: 6, rate: 10 },
-      { max: 100, rate: 12 },
+        { max: 4, rate: 8 },
+        { max: 6, rate: 10 },
+        { max: 100, rate: 12 },
       ]);
 
       // Calculate fees
@@ -224,17 +239,15 @@ export class ParcelService {
 
       // Assign to DTO
       createParcelDto.billing_detail = {
-      delivery_fee: Math.round(delivery_fee),
-      distance_fee: Math.round(distance_fee),
-      platform_fee,
-      discount,
-      gst_fee,
+        delivery_fee: Math.round(delivery_fee),
+        distance_fee: Math.round(distance_fee),
+        platform_fee,
+        discount,
+        gst_fee,
       };
 
       createParcelDto.total_amount = Math.round(amount);
       createParcelDto.distance = distance;
-
-
 
       // Generate unique order ID
       createParcelDto.order_id =
@@ -279,7 +292,7 @@ export class ParcelService {
             order_id: 1,
             payment_mode: 1,
             secure: 1,
-            createdAt: 1,  // Include timestamp in response
+            createdAt: 1, // Include timestamp in response
             currentTimestamp: new Date(), // Add current timestamp
             customer: {
               _id: '$customer._id',
@@ -518,9 +531,11 @@ export class ParcelService {
     // console.log("Rinfo--- ",rider.id);
 
     // checking rider can accept ride or not
-    const canAcceptViaWallet = await this.walletService.canAcceptRide(user.id, user);
-    
-    //as of client need to check topup should not work in this case right now, 
+    const canAcceptViaWallet = await this.walletService.canAcceptRide(
+      user.id,
+      user,
+    );
+    //as of client need to check topup should not work in this case right now,
     // const canAcceptViaTopup = await this.topupService.canAcceptRide(user.id);
 
     if (!canAcceptViaWallet) {
@@ -537,8 +552,8 @@ export class ParcelService {
     //     message: 'Your top-up has expired or your ride acceptance limit has been reached.',
     //   });
     // }
-    
 
+    console.log('rider status', rinfo);
     if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
       return 'UNAVAILABLE';
     }
@@ -687,7 +702,7 @@ export class ParcelService {
     return data ? data[0] : u;
   }
   /*****Update Order Status by Rider and Customer********** */
-  async UpdateOrderStatus(updateParcelOrderDto, user:any) {
+  async UpdateOrderStatus(updateParcelOrderDto, user: any) {
     if (updateParcelOrderDto.status == 'rejected') {
       const data = await this.Order.findOneAndUpdate(
         { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },
@@ -734,6 +749,7 @@ export class ParcelService {
       );
       return data;
     }
+
     if (
       user.user_type == 'rider' &&
       updateParcelOrderDto.status == 'completed'
@@ -745,12 +761,13 @@ export class ParcelService {
         riderAvailableDto,
         user.id,
       );
-      // deduct the platform fee and gst charge from the rider wallet
-      
-      const order = await this.Order.findOne({ _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) }).lean();
 
-      console.log("order for update order status: ", order);
-      
+      const order = await this.Order.findOne({
+        _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+      }).lean();
+
+      console.log('order for update order status: ', order);
+
       if (!order) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
@@ -760,164 +777,151 @@ export class ParcelService {
       const deliveryFee = billingDetail.delivery_fee || 0;
       const gstFee = billingDetail.gst_fee || 0;
 
-      console.log("platformFee",platformFee);
-      console.log("deliveryFee",deliveryFee);
-      console.log("gstFee",gstFee);
+      console.log('platformFee', platformFee);
+      console.log('deliveryFee', deliveryFee);
+      console.log('gstFee', gstFee);
 
       const deductionAmount = deliveryFee + platformFee + gstFee;
 
-      console.log("Deduction Amount: ", deductionAmount);
-
-      console.log("Deduction Amount In UpdateOrder Status: ", deductionAmount);
+      console.log('Deduction Amount: ', deductionAmount);
+      console.log('Deduction Amount In UpdateOrder Status: ', deductionAmount);
 
       const riderId = order.rider_id;
 
-      console.log("Rider ID In UpdateOrder Status: ", riderId);
-      console.log("user In UpdateOrder Status: ", user);
-
+      console.log('Rider ID In UpdateOrder Status: ', riderId);
+      console.log('user In UpdateOrder Status: ', user);
 
       //generate a payment id similar as razorpay:
       const generatePaymentId = () => {
         return 'pay_' + randomBytes(10).toString('hex').substring(0, 14);
       };
 
+      // Check total rider orders (completed or rejected)
+      console.log(user, ' this is the user id ');
 
-      // 3. Deduct from wallet
-      const walletUpdateBody: UpdateWalletDto = {
-        created_by: user.id,
-        user_type: 'rider',
-        amount: deductionAmount,
-        type: 'debit',
-        status: 'completed',
-        reason: 'deducted platform_fee and gst',
-        currency: 'INR', // or whatever currency you're using
-        payment_id: generatePaymentId(),  // or generate/null if not applicable
-      };
-      console.log("walletUpdateBody for ammount deduction from riders wallet", walletUpdateBody);
+      try {
+        // Use user.id instead of user.rider_id
+        const orderCount = await this.Order.countDocuments({
+          rider_id: new mongoose.Types.ObjectId(user.id),
+        });
 
-      // Check if the rider has sufficient balance
+        console.log(orderCount, 'this is the count of rides');
+        console.log(`Rider has ${orderCount} completed/rejected orders`);
 
-      const checkSufficientBalance = await this.walletModel.findOne({created_by: riderId }) 
+        // 3. Deduct from wallet only if the rider has more than 3 orders
+        try {
+          if (orderCount > 3) {
+            // Prepare wallet update data
+            const walletUpdateBody: UpdateWalletDto = {
+              created_by: user.id,
+              user_type: 'rider',
+              amount: deductionAmount,
+              type: 'debit',
+              status: 'completed',
+              reason: 'deducted platform_fee and gst',
+              currency: 'INR',
+              payment_id: generatePaymentId(),
+            };
 
-      if(!checkSufficientBalance || checkSufficientBalance.balance < deductionAmount) {
-        throw new HttpException('Insufficient balance in rider wallet', HttpStatus.BAD_REQUEST);
-      }
-      // Deduct the amount from the rider's wallet
-      await this.walletService.updateBalance(walletUpdateBody, user);
+            console.log(
+              'walletUpdateBody for amount deduction from riders wallet',
+              walletUpdateBody,
+            );
 
-      //Total Amount:
-      // const totalAmount = order.total_amount || 0;
+            // Check if the rider has sufficient balance
+            const checkSufficientBalance = await this.walletModel.findOne({
+              created_by: riderId,
+            });
 
-      //Add the amount to riders todays earning and total earning
-      // const AddTotalEarningBody: UpdateWalletDto = {
-      //   created_by: user.id,
-      //   user_type: 'rider',
-      //   amount: totalAmount,
-      //   type: 'credit',
-      //   status: 'completed',
-      //   reason: 'added to total earning',
-      //   currency: 'INR', // or whatever currency you're using
-      //   payment_id: generatePaymentId(),  // or generate/null if not applicable
-      // };
-      // const parcel_id = new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id)
-      // console.log("parcel_id from parcel.service :",parcel_id)
-      // add the amount to the rider's total earning
-      // if(AddTotalEarningBody){
+            if (
+              !checkSufficientBalance ||
+              checkSufficientBalance.balance < deductionAmount
+            ) {
+              console.log('Insufficient balance in rider wallet');
+              throw new HttpException(
+                'Insufficient balance in rider wallet',
+                HttpStatus.BAD_REQUEST,
+              );
+            }
 
-      //   function generateRazorpayOrderId(): string {
-      //     const randomString = Math.random().toString(36).substring(2, 18);
-      //     return `order_${randomString}`;
-      //   }
-      //   //creating order for payment
-      //   const PaymentOrder = new this.paymentOrderModel({
-      //     order_id: generateRazorpayOrderId(),
-      //     razorpay_payment_id: '',
-      //     amount: totalAmount,
-      //     currency:'INR',
-      //     receipt: `order_${Date.now()}`,
-      //     status: 'pending',
-      //   });
-      //   await PaymentOrder.save();
-      //   //creating a payment 
-      //   const payment = new this.paymentModel({
-      //     order_id: PaymentOrder.order_id,
-      //     razorpay_payment_id: generatePaymentId(),
-      //     amount: PaymentOrder.amount,
-      //     currency: 'INR',
-      //     status: 'completed',
-      //   })
-      //   console.log("Payment schema :",payment);
-      //   await payment.save();
-        
-      //   //update Paymentorder status
-      //   const paymentOrder = await this.paymentOrderModel.findOne({order_id: payment.order_id});
-      //   if (!PaymentOrder) {
-      //     throw new BadRequestException('Payment record not found');
-      //   }
-      //   console.log("paymentOrder :",paymentOrder)
-      //   paymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
-      //   paymentOrder.status = 'completed';
-      //   await paymentOrder.save();
+            // Deduct the amount from the rider's wallet
+            await this.walletService.updateBalance(walletUpdateBody, user);
+            console.log('Successfully deducted amount from wallet');
+          } else {
+            console.log(
+              `Rider has only ${orderCount} orders, skipping wallet deduction as it's within the first 3 rides.`,
+            );
+          }
+        } catch (walletError) {
+          console.error('Error during wallet processing:', walletError);
+          // Continue execution even if wallet processing fails
+        }
 
-      //   //update ballance
-      //   await this.walletService.updateBalance(AddTotalEarningBody, {
-      //     ...user,
-      //     parcel_id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-      //     payment_id: payment.razorpay_payment_id
-      //   });
-      // }
-      
+        // Continue with order completion regardless of wallet deduction
+        let data: any = await this.Order.findOneAndUpdate(
+          { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },
+          { status: 'completed' },
+          { new: true },
+        );
 
-        // 2. Try to find an active top-up
-        // if active topup exists, then decrease the ride count from the topup
+        // Add order count to response
+        data.order_count = orderCount;
 
-        //if not active tpup exitst 
-        //then check the wallet has sufficient balance 
-        //if 
+        this.location.server.emit('remove-tracking-id', {
+          user_id: data.rider_id,
+          order_id: data._id,
+        });
 
-      let data: any = await this.Order.findOneAndUpdate(
-        { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },
-        { status: 'completed' },
-        { new: true },
-      );
-      this.location.server.emit('remove-tracking-id', {
-        user_id: data.rider_id,
-        order_id: data._id,
-      });
-      let customer = await this.customerModel.findOne({
-        _id: new mongoose.Types.ObjectId(data.customer_id),
-      });
-      data.vehicle_info = rider_data.vehicle_info;
-      var message: any = {
-        notification: {
-          title: 'Order delivered',
-          body: 'Your order is delivered',
-        },
-        token: customer.fcm_token,
-        data: { notification_data: JSON.stringify(data), route: 'dropped' },
-        android: {
-          priority: 'high',
-        },
-        apns: {
-          headers: {
-            'apns-priority': '10',
-          },
-          payload: {
-            aps: {
-              alert: {
-                title: 'Order delivered',
-                body: 'Your order is delivered',
-              },
-              'content-available': 1,
+        let customer = await this.customerModel.findOne({
+          _id: new mongoose.Types.ObjectId(data.customer_id),
+        });
+
+        data.vehicle_info = rider_data.vehicle_info;
+
+        try {
+          var message: any = {
+            notification: {
+              title: 'Order delivered',
+              body: 'Your order is delivered',
             },
-          },
-        },
-      };
-      await this.firebaseCustomer.messaging().send(message);
-      return data;
+            token: customer.fcm_token,
+            data: { notification_data: JSON.stringify(data), route: 'dropped' },
+            android: {
+              priority: 'high',
+            },
+            apns: {
+              headers: {
+                'apns-priority': '10',
+              },
+              payload: {
+                aps: {
+                  alert: {
+                    title: 'Order delivered',
+                    body: 'Your order is delivered',
+                  },
+                  'content-available': 1,
+                },
+              },
+            },
+          };
+
+          if (customer && customer.fcm_token) {
+            await this.firebaseCustomer.messaging().send(message);
+          } else {
+            console.log('Customer FCM token not found, skipping notification');
+          }
+        } catch (notificationError) {
+          console.error('Error sending notification:', notificationError);
+          // Continue execution even if notification fails
+        }
+
+        return data;
+      } catch (error) {
+        console.error('Error in UpdateOrderStatus completion flow:', error);
+        throw error;
+      }
     }
   }
-
   async getRemainingDistence(lat1, lng1, lat2, lng2) {
     let data = await getDistance(lat1, lng1, lat2, lng2);
     return Math.round(data);
@@ -935,7 +939,7 @@ export class ParcelService {
       { new: true },
     );
   }
-  //old-code 
+  //old-code
   // async findRiderInRange(findRiderDto: FindRiderDto) {
   //   // console.log("findRiderInRange : HITT")
   //   let riders = await this.riderService.allRidersWithoutPagination();
@@ -981,7 +985,7 @@ export class ParcelService {
   //new-code
   async findRiderInRange(findRiderDto: FindRiderDto) {
     let riders = await this.riderService.allRidersWithoutPagination();
-    
+
     let order = await this.Order.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
       {
@@ -992,30 +996,45 @@ export class ParcelService {
       },
       { new: true },
     );
-  
+
     let searchRadius = 5; // Start with 5km
     let searchDuration = 20000; // 20 seconds
     let foundRiders = [];
-  
+
     // Loop to check for riders within 20 seconds
     const startTime = Date.now();
     while (Date.now() - startTime < searchDuration) {
-      foundRiders = await this.findRidersWithinRadius(riders, findRiderDto, searchRadius, order.total_amount);
+      foundRiders = await this.findRidersWithinRadius(
+        riders,
+        findRiderDto,
+        searchRadius,
+        order.total_amount,
+      );
       if (foundRiders.length > 0) break; // Stop searching if riders are found
       await this.delay(2000); // Wait for 2 seconds before next check
     }
-  
+
     // If no riders found, expand search to 10km
     if (foundRiders.length === 0) {
       searchRadius = 10;
-      foundRiders = await this.findRidersWithinRadius(riders, findRiderDto, searchRadius, order.total_amount);
+      foundRiders = await this.findRidersWithinRadius(
+        riders,
+        findRiderDto,
+        searchRadius,
+        order.total_amount,
+      );
     }
-  
+
     return foundRiders;
   }
-  
+
   // Helper function to filter riders within a radius
-  private async findRidersWithinRadius(riders, findRiderDto, radius, totalAmount) {
+  private async findRidersWithinRadius(
+    riders,
+    findRiderDto,
+    radius,
+    totalAmount,
+  ) {
     const output = await Promise.all(
       riders.map(async (data) => {
         let dst = this.haversineDistance(
@@ -1033,14 +1052,14 @@ export class ParcelService {
         }
       }),
     );
-  
+
     return output.filter(Boolean); // Remove undefined values
   }
-  
+
   // new-code Utility function to add delay
   private delay(ms: number) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }  
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
 
   haversineDistance(
     lat1: string,
@@ -1192,7 +1211,7 @@ export class ParcelService {
         rider_id: new mongoose.Types.ObjectId(user_id),
         'parcel_otp.sender_otp': matchOtpDto.otp,
       });
-    
+
       if (!data) {
         return 'NOT_MATCHED';
       } else {
@@ -1209,17 +1228,17 @@ export class ParcelService {
             new: true, // Return the updated document
           },
         ).select('-rejected_by_riders -parcel_otp');
-    
+
         // Fetch customer details
         let customer = await this.customerModel.findOne({
           _id: new mongoose.Types.ObjectId(updatedOrder.customer_id.toString()),
         });
-    
+
         // Fetch rider details
         let rider = await this.riderModel.findOne({
           _id: new mongoose.Types.ObjectId(updatedOrder.rider_id.toString()),
         });
-    
+
         // Append additional data
         let ndata: any = updatedOrder.toObject();
         ndata.route = 'picked';
@@ -1231,9 +1250,9 @@ export class ParcelService {
           availability_status: rider.availability_status,
           profile_pic: rider.profile_pic,
           geo_location: rider.current_location,
-          vehicle_info: rider.vehicle_info
-      };
-    
+          vehicle_info: rider.vehicle_info,
+        };
+
         // Prepare push notification
         var message = {
           notification: {
@@ -1260,12 +1279,11 @@ export class ParcelService {
             },
           },
         };
-    
+
         await this.firebaseCustomer.messaging().send(message);
         return ndata;
       }
     }
-    
 
     if (matchOtpDto.type == 'receiver_otp') {
       let out = await this.Order.findOne({
