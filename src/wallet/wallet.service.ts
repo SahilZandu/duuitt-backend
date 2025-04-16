@@ -250,10 +250,14 @@ export class WalletService {
         const checkPaymentStatus = await this.paymentModel.findOne({
           razorpay_payment_id: user_details.payment_id?.trim(),
         });
+        if(!checkPaymentStatus){
+          const checkPaymentStatus = await this.paymentModel.findOne({
+            razorpay_payment_id: payment_id,
+          });
+        }
       
         // Allow  update wallet only if payment is completed
         if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
-          console.log('here');
           throw new BadRequestException(
             'Payment not completed. Rider Cannot purchase Wallet.',
           );
