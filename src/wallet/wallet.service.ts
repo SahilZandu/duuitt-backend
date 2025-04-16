@@ -210,6 +210,8 @@ export class WalletService {
   ): Promise<WalletDocument> {
     const { created_by, amount, type, status, reason, payment_id } = dto;
     const wallet = await this.getWallet(user_details, created_by);
+    console.log(user_details,' this is the user details');
+    console.log(wallet,' this is the wallet details');
 
     if (user_details.user_type === 'rider') {
       if (type === 'debit') {
@@ -244,13 +246,14 @@ export class WalletService {
         // }
 
         // Fetch payment status
+        console.log('paymentID', payment_id);
         const checkPaymentStatus = await this.paymentModel.findOne({
-          razorpay_payment_id: payment_id,
+          razorpay_payment_id: user_details.payment_id?.trim(),
         });
-        console.log('checkPaymentStatus', checkPaymentStatus);
-
+      
         // Allow  update wallet only if payment is completed
         if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
+          console.log('here');
           throw new BadRequestException(
             'Payment not completed. Rider Cannot purchase Wallet.',
           );
@@ -278,13 +281,12 @@ export class WalletService {
 
         if (checkPaymentStatus.status === 'completed') {
           // wallet.balance += amount;
-          if (status === 'completed') {
+          if (status === 'recharge') {
+            wallet.balance += amount; // Directly add to balance if recharge
+          } else {
+            // Only update earnings if not a recharge
             wallet.total_earnings_today += amount;
             wallet.total_earnings += amount;
-            // wallet.total_earnings_today_without_fair += amount - deductionAmount;
-            // wallet.total_earnings_without_fair += amount - deductionAmount;
-          } else if (status === 'recharge') {
-            wallet.balance += amount; // Directly add to balance if recharge
           }
 
           // Push transaction history only when order is paid
@@ -371,6 +373,7 @@ export class WalletService {
     const wallet = await this.getWallet(user_details, rider_id);
     const riderObjectId = new mongoose.Types.ObjectId(rider_id);
 
+    // Count the completed and rejected orders
     const totalOrders = await this.Order.countDocuments({
       rider_id: riderObjectId,
       status: { $in: ['completed', 'rejected'] },
@@ -378,17 +381,31 @@ export class WalletService {
     console.log(`📦 Total Orders: ${totalOrders}`);
     console.log(`📦 wallet data: ${wallet}`);
 
-    // Update wallet if order count is 3 or more
-    if (totalOrders >= 3 && wallet.free_rides_used < 3) {
-      // Set free_rides_used to 3 when order count reaches or exceeds 3
+    // Logic to update free_rides_used based on order count
+    let newFreeRidesUsed = wallet.free_rides_used;
+
+    if (totalOrders < 3) {
+      // If total orders are less than 3, increment free_rides_used based on orders
+      newFreeRidesUsed = totalOrders;
+      console.log(
+        `📝 Updated free_rides_used to ${newFreeRidesUsed} for rider ${rider_id}`,
+      );
+    } else {
+      // If total orders are 3 or more, cap free_rides_used to 3
+      newFreeRidesUsed = 3;
+      console.log(`📝 Set free_rides_used to 3 for rider ${rider_id}`);
+    }
+
+    // Ensure free_rides_used does not exceed 3
+    if (newFreeRidesUsed !== wallet.free_rides_used) {
+      // Update the wallet only if free_rides_used has changed
       await this.walletModel.findOneAndUpdate(
         { created_by: rider_id },
-        { $set: { free_rides_used: 3 } },
+        { $set: { free_rides_used: newFreeRidesUsed } },
         { new: true },
       );
-      console.log(`📝 Updated free_rides_used to 3 for rider ${rider_id}`);
       // Update the local wallet object to reflect the change
-      wallet.free_rides_used = 3;
+      wallet.free_rides_used = newFreeRidesUsed;
     }
 
     // If total orders is less than 3, allow the ride

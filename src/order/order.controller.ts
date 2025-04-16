@@ -112,6 +112,7 @@ export class OrderController {
   }
   @Post('ofuser')
   async ParcelsOfUser(@Req() request: any, @Body() body: any) {
+    console.log(request, ' this is the request');
     try {
       if (!body.type) {
         return {
@@ -143,6 +144,7 @@ export class OrderController {
           };
         }
       }
+
       let data = await this.parcelService.ParcelsOfUser(
         request.user.id,
         body.type,
@@ -266,7 +268,6 @@ export class OrderController {
       };
     }
   }
-  
 
   @Roles(Role.CUSTOMER, Role.RIDER)
   @UseGuards(RolesGuard)

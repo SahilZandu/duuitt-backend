@@ -379,8 +379,6 @@ export class ParcelService {
     ]).exec();
   }
   async ParcelsOfUser(id, type, order_type, limit: number = 10) {
-
-
     let match: { [key: string]: any } = {};
     if (type == 'customer') {
       if (order_type != 'all') {
@@ -724,6 +722,7 @@ export class ParcelService {
       );
       return rider;
     }
+
     if (
       user.user_type == 'customer' &&
       updateParcelOrderDto.status == 'pending'
@@ -738,6 +737,7 @@ export class ParcelService {
       );
       return data;
     }
+
     if (
       user.user_type == 'customer' &&
       updateParcelOrderDto.status == 'deleted'
@@ -752,38 +752,38 @@ export class ParcelService {
       );
       return data;
     }
+
     if (
       user.user_type == 'rider' &&
       updateParcelOrderDto.status == 'completed'
     ) {
-      // 1. Mark rider as available
+      // Mark rider as available
       let riderAvailableDto = new RiderAvailableDto();
       riderAvailableDto.availability_status = 'available';
       let rider_data = await this.riderService.updateRiderAvailability(
         riderAvailableDto,
         user.id,
       );
-      const totalOrders = await this.Order.countDocuments({
-        rider_id: user.id,
-        status: { $in: ['completed', 'rejected'] },
-      });
+
       const order = await this.Order.findOne({
         _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
       }).lean();
       if (!order) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
+
       const billingDetail = order.billing_detail;
       const platformFee = billingDetail.platform_fee || 0;
       const deliveryFee = billingDetail.delivery_fee || 0;
       const gstFee = billingDetail.gst_fee || 0;
-     
       const deductionAmount = deliveryFee + platformFee + gstFee;
-   
+      const totalAmount = order.total_amount || 0;
       const riderId = order.rider_id;
+
       const generatePaymentId = () => {
         return 'pay_' + randomBytes(10).toString('hex').substring(0, 14);
       };
+
       const walletUpdateBody: UpdateWalletDto = {
         created_by: user.id,
         user_type: 'rider',
@@ -791,34 +791,39 @@ export class ParcelService {
         type: 'debit',
         status: 'completed',
         reason: 'deducted platform_fee and gst',
-        currency: 'INR', 
-        payment_id: generatePaymentId(), 
+        currency: 'INR',
+        payment_id: generatePaymentId(),
       };
-      console.log(
-        'walletUpdateBody for ammount deduction from riders wallet',
-        walletUpdateBody,
-      ); // Check if the rider has sufficient balance
+
+      // Count completed + rejected orders to decide if deduction should be skipped
+      const totalOrders = await this.Order.countDocuments({
+        rider_id: user.id,
+        status: { $in: ['completed', 'rejected'] },
+      });
+      const skipWalletDeduction = totalOrders < 3;
+
       const checkSufficientBalance = await this.walletModel.findOne({
         created_by: riderId,
       });
-      console.log(checkSufficientBalance,'this is the data of checkSufficientBalance');
-      return;
-      if (
-        !checkSufficientBalance ||
-        checkSufficientBalance.balance < deductionAmount
-      ) {
-        console.log('here1');
-        return;
-        throw new HttpException(
-          'Insufficient balance in rider wallet',
-          HttpStatus.BAD_REQUEST,
-        );
+
+      if (!skipWalletDeduction) {
+        if (
+          !checkSufficientBalance ||
+          checkSufficientBalance.balance < deductionAmount
+        ) {
+          throw new HttpException(
+            'Insufficient balance in rider wallet',
+            HttpStatus.BAD_REQUEST,
+          );
+        }
+
+        // Deduct the amount from the rider's wallet
+        await this.walletService.updateBalance(walletUpdateBody, user);
+      } else {
+        console.log('Skipping wallet deduction for one of the first 3 orders');
       }
-      console.log('here'); 
-      return;
-      // Deduct the amount from the rider's wallet
-      await this.walletService.updateBalance(walletUpdateBody, user); //Total Amount:
-      const totalAmount = order.total_amount || 0; //Add the amount to riders todays earning and total earning
+
+      // Credit total amount to earnings
       const AddTotalEarningBody: UpdateWalletDto = {
         created_by: user.id,
         user_type: 'rider',
@@ -826,71 +831,76 @@ export class ParcelService {
         type: 'credit',
         status: 'completed',
         reason: 'added to total earning',
-        currency: 'INR', // or whatever currency you're using
-        payment_id: generatePaymentId(), // or generate/null if not applicable
+        currency: 'INR',
+        payment_id: generatePaymentId(),
       };
+
       const parcel_id = new mongoose.Types.ObjectId(
         updateParcelOrderDto.parcel_id,
       );
-      console.log('parcel_id from parcel.service :', parcel_id); // add the amount to the rider's total earning
-      if (AddTotalEarningBody) {
-        function generateRazorpayOrderId(): string {
-          const randomString = Math.random().toString(36).substring(2, 18);
-          return `order_${randomString}`;
-        } //creating order for payment
-        const PaymentOrder = new this.paymentOrderModel({
-          order_id: generateRazorpayOrderId(),
-          razorpay_payment_id: '',
-          amount: totalAmount,
-          currency: 'INR',
-          receipt: `order_${Date.now()}`,
-          status: 'pending',
-        });
-        await PaymentOrder.save(); //creating a payment
-        const payment = new this.paymentModel({
-          order_id: PaymentOrder.order_id,
-          razorpay_payment_id: generatePaymentId(),
-          amount: PaymentOrder.amount,
-          currency: 'INR',
-          status: 'completed',
-        });
-        console.log('Payment schema :', payment);
-        await payment.save(); //update Paymentorder status
-        const paymentOrder = await this.paymentOrderModel.findOne({
-          order_id: payment.order_id,
-        });
-        if (!PaymentOrder) {
-          throw new BadRequestException('Payment record not found');
-        }
-        console.log('paymentOrder :', paymentOrder);
-        paymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
-        paymentOrder.status = 'completed';
-        await paymentOrder.save(); //update ballance
-        await this.walletService.updateBalance(AddTotalEarningBody, {
-          ...user,
-          parcel_id: new mongoose.Types.ObjectId(
-            updateParcelOrderDto.parcel_id,
-          ),
-          payment_id: payment.razorpay_payment_id,
-        });
-      } // 2. Try to find an active top-up
-      // if active topup exists, then decrease the ride count from the topup
-      //if not active tpup exitst
-      //then check the wallet has sufficient balance
-      //if
+
+      function generateRazorpayOrderId(): string {
+        const randomString = Math.random().toString(36).substring(2, 18);
+        return `order_${randomString}`;
+      }
+
+      const PaymentOrder = new this.paymentOrderModel({
+        order_id: generateRazorpayOrderId(),
+        razorpay_payment_id: '',
+        amount: totalAmount,
+        currency: 'INR',
+        receipt: `order_${Date.now()}`,
+        status: 'pending',
+      });
+
+      await PaymentOrder.save();
+
+      const payment = new this.paymentModel({
+        order_id: PaymentOrder.order_id,
+        razorpay_payment_id: generatePaymentId(),
+        amount: PaymentOrder.amount,
+        currency: 'INR',
+        status: 'completed',
+      });
+
+      await payment.save();
+
+      const paymentOrder = await this.paymentOrderModel.findOne({
+        order_id: payment.order_id,
+      });
+
+      if (!paymentOrder) {
+        throw new BadRequestException('Payment record not found');
+      }
+
+      paymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
+      paymentOrder.status = 'completed';
+      await paymentOrder.save();
+
+      await this.walletService.updateBalance(AddTotalEarningBody, {
+        ...user,
+        parcel_id: parcel_id,
+        payment_id: payment.razorpay_payment_id,
+      });
+
+      // Mark order as completed
       let data: any = await this.Order.findOneAndUpdate(
-        { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },
+        { _id: parcel_id },
         { status: 'completed' },
         { new: true },
       );
+
       this.location.server.emit('remove-tracking-id', {
         user_id: data.rider_id,
         order_id: data._id,
       });
+
       let customer = await this.customerModel.findOne({
         _id: new mongoose.Types.ObjectId(data.customer_id),
       });
+
       data.vehicle_info = rider_data.vehicle_info;
+
       var message: any = {
         notification: {
           title: 'Order delivered',
@@ -916,6 +926,7 @@ export class ParcelService {
           },
         },
       };
+
       await this.firebaseCustomer.messaging().send(message);
       return data;
     }
