@@ -209,10 +209,11 @@ export class WalletService {
     user_details: any,
   ): Promise<WalletDocument> {
     const { created_by, amount, type, status, reason, payment_id } = dto;
+  
     const wallet = await this.getWallet(user_details, created_by);
-    console.log(user_details,' this is the user details');
-    console.log(wallet,' this is the wallet details');
-
+    console.log(user_details, 'this is the user details');
+    console.log(wallet, 'this is the wallet details');
+  
     if (user_details.user_type === 'rider') {
       if (type === 'debit') {
         if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
@@ -225,8 +226,46 @@ export class WalletService {
         } else {
           wallet.balance -= amount;
         }
-
-        // Push transaction history for debit transactions immediately
+  
+        wallet.transaction_history.push({
+          amount,
+          payment_id: payment_id || '',
+          user_type: user_details.user_type,
+          type,
+          status,
+          reason,
+          timestamp: new Date(),
+        });
+      }
+  
+      if (type === 'credit') {
+        let checkPaymentStatus = null;
+  
+        if (user_details.payment_id?.trim()) {
+          checkPaymentStatus = await this.paymentModel.findOne({
+            razorpay_payment_id: user_details.payment_id.trim(),
+          });
+        }
+  
+        if (!checkPaymentStatus && payment_id?.trim()) {
+          checkPaymentStatus = await this.paymentModel.findOne({
+            razorpay_payment_id: payment_id.trim(),
+          });
+        }
+  
+        if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
+          throw new BadRequestException(
+            'Payment not completed. Rider cannot purchase Wallet.',
+          );
+        }
+  
+        if (status === 'recharge') {
+          wallet.balance += amount;
+        } else {
+          wallet.total_earnings_today += amount;
+          wallet.total_earnings += amount;
+        }
+  
         wallet.transaction_history.push({
           amount,
           payment_id,
@@ -237,82 +276,16 @@ export class WalletService {
           timestamp: new Date(),
         });
       }
-
-      if (type === 'credit') {
-        // const resolvedPaymentId = payment_id || user_details.payment_id;
-
-        // if (!resolvedPaymentId) {
-        //   throw new BadRequestException('Payment ID not provided.');
-        // }
-
-        // Fetch payment status
-        console.log('paymentID', payment_id);
-        const checkPaymentStatus = await this.paymentModel.findOne({
-          razorpay_payment_id: user_details.payment_id?.trim(),
-        });
-        if(!checkPaymentStatus){
-          const checkPaymentStatus = await this.paymentModel.findOne({
-            razorpay_payment_id: payment_id,
-          });
-        }
-      
-        // Allow  update wallet only if payment is completed
-        if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
-          throw new BadRequestException(
-            'Payment not completed. Rider Cannot purchase Wallet.',
-          );
-        }
-
-        //later if work on rider complete ride
-        // to check the status of ride is completed or not
-        // const checkRideStatus = await this.parcelService.UpdateOrderStatus(RiderAcceptOrderDto,user_details);
-
-        // console.log("user_details.parcel_id in wallet.service",user_details.parcel_id)
-        // fetch the deduction amount from the order billing details
-        // const order = await this.Order.findOne({_id: user_details.parcel_id});
-        // console.log("order from wallet.service",order)
-
-        // const billingDetail = order.billing_detail;
-        // const platformFee = billingDetail.platform_fee || 0;
-        // const deliveryFee = billingDetail.delivery_fee || 0;
-        // const gstFee = billingDetail.gst_fee || 0;
-
-        // console.log("platformFee",platformFee);
-        // console.log("deliveryFee",deliveryFee);
-        // console.log("gstFee",gstFee);
-
-        // const deductionAmount = deliveryFee + platformFee + gstFee;
-
-        if (checkPaymentStatus.status === 'completed') {
-          // wallet.balance += amount;
-          if (status === 'recharge') {
-            wallet.balance += amount; // Directly add to balance if recharge
-          } else {
-            // Only update earnings if not a recharge
-            wallet.total_earnings_today += amount;
-            wallet.total_earnings += amount;
-          }
-
-          // Push transaction history only when order is paid
-          wallet.transaction_history.push({
-            amount,
-            payment_id,
-            user_type: user_details.user_type,
-            type,
-            status,
-            reason,
-            timestamp: new Date(),
-          });
-        }
-      }
-    } else if (user_details.user_type === 'customer') {
+    }
+  
+    else if (user_details.user_type === 'customer') {
       if (type === 'debit') {
         if (wallet.balance - amount < 0) {
           throw new BadRequestException(`Insufficient balance.`);
         }
+  
         wallet.balance -= amount;
-
-        // Push transaction history for debit transactions immediately
+  
         wallet.transaction_history.push({
           amount,
           payment_id: '',
@@ -323,55 +296,50 @@ export class WalletService {
           timestamp: new Date(),
         });
       }
-
+  
       if (type === 'credit') {
-        // Fetch payment status
         const checkPaymentStatus = await this.paymentModel.findOne({
-          razorpay_payment_id: payment_id,
+          razorpay_payment_id: payment_id?.trim(),
         });
+  
         console.log('checkPaymentStatus', checkPaymentStatus);
-
-        // Allow  update wallet only if payment is completed
+  
         if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
           throw new BadRequestException(
-            'Payment not completed. Customer Cannot purchase Wallet.',
+            'Payment not completed. Customer cannot purchase Wallet.',
           );
         }
-
-        if (checkPaymentStatus.status === 'completed') {
-          if (status === 'deposits') {
-            wallet.deposits += amount;
-          } else if (status === 'duuitt_credits') {
-            wallet.duuitt_credits += amount;
-          } else if (status === 'recharge') {
-            wallet.balance += amount; // Directly add to balance if recharge
-          }
-
-          // Update balance based on deposits and duuitt_credits (except for recharge)
-          if (status !== 'recharge') {
-            wallet.balance = wallet.deposits + wallet.duuitt_credits;
-          }
-
-          // Push transaction history only when order is paid
-          wallet.transaction_history.push({
-            amount,
-            payment_id,
-            user_type: user_details.user_type,
-            type,
-            status,
-            reason,
-            timestamp: new Date(),
-          });
+  
+        if (status === 'deposits') {
+          wallet.deposits += amount;
+        } else if (status === 'duuitt_credits') {
+          wallet.duuitt_credits += amount;
+        } else if (status === 'recharge') {
+          wallet.balance += amount;
         }
+  
+        if (status !== 'recharge') {
+          wallet.balance = wallet.deposits + wallet.duuitt_credits;
+        }
+  
+        wallet.transaction_history.push({
+          amount,
+          payment_id,
+          user_type: user_details.user_type,
+          type,
+          status,
+          reason,
+          timestamp: new Date(),
+        });
       }
     }
-
-    // Update last updated time
+  
     wallet.last_updated = new Date();
     await wallet.save();
-
+  
     return wallet;
   }
+  
 
   async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
     const wallet = await this.getWallet(user_details, rider_id);
