@@ -1149,6 +1149,7 @@ export class ParcelService {
       },
     ]);
   }
+  
   /*****Match otp for sender and receiver and update status of order and rider ******** */
   async matchOtp(user_id: any, matchOtpDto: any) {
     // old code
@@ -1232,7 +1233,8 @@ export class ParcelService {
             rider_id: new mongoose.Types.ObjectId(user_id),
           },
           {
-            $set: { status: 'picked', tracking_id: uuidv4() },
+            $set: { status: 'picked', tracking_id: Math.random().toString(36).substring(2, 8).toUpperCase() },
+            // $set: { status: 'picked', tracking_id: uuidv4() },
           },
           {
             new: true, // Return the updated document
