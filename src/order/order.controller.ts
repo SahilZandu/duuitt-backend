@@ -144,13 +144,22 @@ export class OrderController {
           };
         }
       }
+<<<<<<< HEAD
+=======
+      let userID = request.user.id;
+      if (request.user.user_type === 'admin') {
+        userID = body.rider_id;
+      }
+>>>>>>> 16bb54a56da59531ddd416ce98ef47579c8eccf0
 
       let data = await this.parcelService.ParcelsOfUser(
-        request.user.id,
+        userID,
         body.type,
         body.order_type,
         body.limit,
       );
+      console.log('Data:', data); // Debugging line
+
       return {
         statusCode: HttpStatus.OK,
         data: data,
