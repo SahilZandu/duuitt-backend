@@ -143,12 +143,19 @@ export class OrderController {
           };
         }
       }
+      let userID = request.user.id;
+      if (request.user.user_type === 'admin') {
+        userID = body.rider_id;
+      }
+
       let data = await this.parcelService.ParcelsOfUser(
-        request.user.id,
+        userID,
         body.type,
         body.order_type,
         body.limit,
       );
+      console.log('Data:', data); // Debugging line
+
       return {
         statusCode: HttpStatus.OK,
         data: data,
@@ -266,7 +273,6 @@ export class OrderController {
       };
     }
   }
-  
 
   @Roles(Role.CUSTOMER, Role.RIDER)
   @UseGuards(RolesGuard)
