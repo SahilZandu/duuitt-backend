@@ -111,7 +111,7 @@ export class OrderController {
     return this.parcelService.findAll();
   }
   @Post('ofuser')
-  async ParcelsOfUser(@Req() request: any, @Body() body: any) {
+  async Parcels(@Req() request: any, @Body() body: any) {
     console.log(request, ' this is the request');
     try {
       if (!body.type) {
@@ -146,8 +146,14 @@ export class OrderController {
       }
       let userID = request.user.id;
       if (request.user.user_type === 'admin') {
-        userID = body.rider_id;
+        if (body.type === 'customer') {
+          userID = body.customer_id;
+        } else {
+          userID = body.rider_id;
+        }
       }
+      console.log(body, 'hi this is the body');
+      console.log(userID, 'this is the user id');
       let data = await this.parcelService.ParcelsOfUser(
         userID,
         body.type,
