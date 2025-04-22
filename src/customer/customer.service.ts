@@ -12,10 +12,12 @@ import { Customer } from './schemas/customer.schema';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { EmailService } from 'src/common/utilities/send_emails';
-import {
-  decryptPassword,
-  encryptPassword,
-} from 'src/common/utilities/encrypting_&_decrypting_password';
+// import {
+//   decryptPassword,
+//   encryptPassword,
+// } from 'src/common/utilities/encrypting_&_decrypting_password';
+import { encryptPassword, decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
+
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { getDistance } from '../common/utilities/locationService';
 import { AuthService } from '../auth/auth.service';
@@ -27,11 +29,11 @@ export class CustomerService {
     @InjectModel(Customer.name)
     private readonly customerModel: Model<Customer>,
     @InjectModel(Wallet.name)
-        private readonly walletModel: Model<WalletDocument>,
+    private readonly walletModel: Model<WalletDocument>,
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     private readonly walletService: WalletService,
-  ) {}
+  ) { }
   // creating a customer
   async create(createCustomerDto: CreateCustomerDto, request: any) {
     let existingCustomer: Customer | null;
@@ -43,10 +45,11 @@ export class CustomerService {
           // isDeleted: false,
         })
         .exec();
-      if(existingCustomer && existingCustomer.isDeleted === true){
+      if (existingCustomer && existingCustomer.isDeleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
     } else if (createCustomerDto.email) {
+
       if (!createCustomerDto.password) {
         return 'NO_PASSWORD';
       }
@@ -57,11 +60,11 @@ export class CustomerService {
         })
         .exec();
 
-      if(existingCustomer && existingCustomer.isDeleted == true){
+      if (existingCustomer && existingCustomer.isDeleted == true) {
         return 'ACCOUNT_DEACTIVATED';
       }
     }
-    console.log("existingCustomer",existingCustomer);
+    console.log("existingCustomer", existingCustomer);
 
     if (!existingCustomer) {
       const newCustomer = new this.customerModel({
@@ -81,6 +84,16 @@ export class CustomerService {
       const otp = await this.sendOtp(phone, email);
       return otp;
     } else {
+      if (existingCustomer.password) {
+        const decryptedPassword = await decryptPassword(existingCustomer.password, createCustomerDto.password);
+        console.log(decryptedPassword,'thisis the daa ');
+        console.log(createCustomerDto.password)
+        if (decryptedPassword !== createCustomerDto.password) {
+          return 'INVALID_PASSWORD'; 
+        }
+      } else {
+        return 'PASSWORD_REQUIRED';
+      }
       const { email, phone } = createCustomerDto;
       const otp = await this.sendOtp(phone, email);
       return otp;
@@ -118,9 +131,9 @@ export class CustomerService {
     const customer = await this.customerModel
       .findOne({ _id, isDeleted: false })
       .exec();
-    
+
     const walletBalance = await this.walletService.getWalletByUser(_id);
-    console.log("Wallet Balance",walletBalance);
+    console.log("Wallet Balance", walletBalance);
     if (!customer) {
       throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
@@ -219,7 +232,7 @@ export class CustomerService {
       return 'OTP_EXPIRED';
     }
     if (customer.otp !== otp) {
-      console.log(customer.otp,otp);
+      console.log(customer.otp, otp);
       customer.noOfTries += 1;
       if (customer.noOfTries >= 3) {
         customer.otp = null;
@@ -488,5 +501,5 @@ export class CustomerService {
       { new: true },
     );
   }
-  async updateProfileImage() {}
+  async updateProfileImage() { }
 }

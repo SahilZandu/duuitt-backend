@@ -32,7 +32,7 @@ import { extname } from 'path';
 import { CustomerAddressDto } from './dto/customer-address-dto';
 @Controller('customers')
 export class CustomerController {
-  constructor(private readonly customerService: CustomerService) {}
+  constructor(private readonly customerService: CustomerService) { }
   @Public() // This route is accessible without authentication
   @Post()
   async create(
@@ -44,42 +44,60 @@ export class CustomerController {
         return {
           statusCode: 400,
           data: null,
-          status: 'success',
+          status: 'failure',
           message: 'Email/phone is required',
         };
       }
-      let data = await this.customerService.create(createCustomerDto, request);
-      
-      if (data == 'NO_PASSWORD') {
+
+      const data = await this.customerService.create(createCustomerDto, request);
+      console.log(data, ' this is the data');
+      if (data === 'NO_PASSWORD' || data === 'PASSWORD_REQUIRED') {
         return {
-          statusCode: 400,
+          statusCode: 422, // Unprocessable Entity
           data: null,
-          status: 'success',
+          status: 'failure',
           message: 'Password is required',
         };
       }
-      if (data == 'ACCOUNT_DEACTIVATED'){
+
+      if (data === 'INVALID_PASSWORD') {
+        return {
+          statusCode: 409, // Conflict
+          data: null,
+          status: 'failure',
+          message: 'Password is incorrect',
+        };
+      }
+
+      if (data === 'ACCOUNT_DEACTIVATED') {
         return {
           statusCode: 403,
           data: null,
-          status: 'success',
+          status: 'failure',
           message: 'Your account is deactivated',
         };
       }
+
       return {
         statusCode: 200,
-        data: data,
+        data,
         status: 'success',
         message: 'Otp has been sent successfully',
       };
     } catch (error) {
       console.log(error);
-      return _500_error;
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal Server Error',
+        data: null,
+      };
     }
   }
 
+
   @Get()
-  async findAll(  
+  async findAll(
     @Query('limit') limit: number = 10,
     @Query('page') page: number = 10,
     @Query('fields') fields?: string,
@@ -163,7 +181,7 @@ export class CustomerController {
   async remove(@Param('id') id: string) {
     try {
       const deletedCustomer = await this.customerService.remove(id);
-      
+
       if (!deletedCustomer) {
         return {
           statusCode: 404,

@@ -131,7 +131,7 @@ export class RidersController {
       }
       if (data === 'INVALID_PASSWORD') {
         return {
-          statusCode: 401,
+          statusCode: 400,
           data: null,
           status: 'failure',
           message: 'Invalid password',
