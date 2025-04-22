@@ -209,6 +209,17 @@ export class ParcelService {
           receiver_address.geo_location.lng,
         )) / 1000;
 
+      // Check if distance exceeds 30km
+      if (distance > 40) {
+        return {
+          statusCode: 400,
+          data: null,
+          message:
+            'We currently operate within a 30 kilometer service range. Please ensure the pickup and drop-off locations are within this distance',
+          status: 'failure',
+        };
+      }
+
       // Define rate slabs
       const deliveryFeeRate = calculateRate(distance, [
         { max: 4, rate: 2 },
