@@ -50,7 +50,7 @@ import { validate } from 'class-validator';
 
 @Controller('riders')
 export class RidersController {
-  constructor(private readonly ridersService: RidersService) {}
+  constructor(private readonly ridersService: RidersService) { }
   /**********CREATE RIDER API**************/
   getDto(key) {
     switch (key) {
@@ -113,7 +113,7 @@ export class RidersController {
       }
       if (!createRiderDto.email && !createRiderDto.phone) {
         return {
-          statusCode: 400,  
+          statusCode: 400,
           status: 'faliure',
           data: null,
           message: 'Email/Phone is required',
@@ -121,12 +121,29 @@ export class RidersController {
       }
       const data = await this.ridersService.create(createRiderDto, request);
 
-      if (data == 'ACCOUNT_DEACTIVATED'){
+      if (data == 'ACCOUNT_DEACTIVATED') {
         return {
           statusCode: 403,
           data: null,
           status: 'success',
           message: 'Your account is deactivated',
+        };
+      }
+      if (data === 'INVALID_PASSWORD') {
+        return {
+          statusCode: 401,
+          data: null,
+          status: 'failure',
+          message: 'Invalid password',
+        };
+      }
+
+      if (data === 'PASSWORD_REQUIRED') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'failure',
+          message: 'Password is required to login with email',
         };
       }
       return {
@@ -510,7 +527,7 @@ export class RidersController {
         statusCode: 200,
         status: 'success',
         data: output,
-        message: key === 'profile_pic'? 'Profile picture updated' : 'Vehicle information updated',
+        message: key === 'profile_pic' ? 'Profile picture updated' : 'Vehicle information updated',
       };
     } catch (error) {
       console.log(error);
@@ -525,9 +542,9 @@ export class RidersController {
   async updateRiderStatus(
     @Body() body: { rider_id: string; status: 'pending' | 'approved' | 'declined'; key: string },
   ) {
-    console.log("request body: ",body.rider_id);
-    console.log("request body: ",body.status);
-    console.log("request body: ",body.key);
+    console.log("request body: ", body.rider_id);
+    console.log("request body: ", body.status);
+    console.log("request body: ", body.key);
     try {
       const result = await this.ridersService.updateRiderStatus(body.rider_id, body.status, body.key);
       return {
@@ -784,7 +801,7 @@ export class RidersController {
   async remove(@Param('id') id: string) {
     try {
       const deletedRider = await this.ridersService.remove(id);
-      
+
       if (!deletedRider) {
         return {
           statusCode: 404,
