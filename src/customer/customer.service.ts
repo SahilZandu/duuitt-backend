@@ -27,7 +27,7 @@ export class CustomerService {
     @InjectModel(Customer.name)
     private readonly customerModel: Model<Customer>,
     @InjectModel(Wallet.name)
-        private readonly walletModel: Model<WalletDocument>,
+    private readonly walletModel: Model<WalletDocument>,
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     private readonly walletService: WalletService,
@@ -43,7 +43,7 @@ export class CustomerService {
           // isDeleted: false,
         })
         .exec();
-      if(existingCustomer && existingCustomer.isDeleted === true){
+      if (existingCustomer && existingCustomer.isDeleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
     } else if (createCustomerDto.email) {
@@ -57,11 +57,11 @@ export class CustomerService {
         })
         .exec();
 
-      if(existingCustomer && existingCustomer.isDeleted == true){
+      if (existingCustomer && existingCustomer.isDeleted == true) {
         return 'ACCOUNT_DEACTIVATED';
       }
     }
-    console.log("existingCustomer",existingCustomer);
+    console.log('existingCustomer', existingCustomer);
 
     if (!existingCustomer) {
       const newCustomer = new this.customerModel({
@@ -118,9 +118,9 @@ export class CustomerService {
     const customer = await this.customerModel
       .findOne({ _id, isDeleted: false })
       .exec();
-    
+
     const walletBalance = await this.walletService.getWalletByUser(_id);
-    console.log("Wallet Balance",walletBalance);
+    console.log('Wallet Balance', walletBalance);
     if (!customer) {
       throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
@@ -219,7 +219,7 @@ export class CustomerService {
       return 'OTP_EXPIRED';
     }
     if (customer.otp !== otp) {
-      console.log(customer.otp,otp);
+      console.log(customer.otp, otp);
       customer.noOfTries += 1;
       if (customer.noOfTries >= 3) {
         customer.otp = null;
@@ -489,4 +489,75 @@ export class CustomerService {
     );
   }
   async updateProfileImage() {}
+
+  // start form here   of update of customer personal info
+  // check for uniqueness of email and phone number
+  async isEmailTaken(email: string, userId: string): Promise<boolean> {
+    try {
+      const customer = await this.customerModel.findOne({
+        email: email,
+        _id: { $ne: userId },
+      });
+      return !!customer;
+    } catch (error) {
+      console.error('Error in isEmailTaken:', error);
+      throw new Error('Database query failed');
+    }
+  }
+
+  async isPhoneTaken(phone: string, userId: string): Promise<boolean> {
+    try {
+      const customer = await this.customerModel.findOne({
+        phone: phone,
+        _id: { $ne: userId },
+      });
+      return !!customer;
+    } catch (error) {
+      console.error('Error in isPhoneTaken:', error);
+      throw new Error('Database query failed');
+    }
+  }
+
+  async updateCustomerInfo(userId: string, data: any): Promise<any> {
+    try {
+      const existingCustomer = await this.customerModel.findById(userId);
+      if (!existingCustomer) {
+        return {
+          statusCode: 404,
+          status: 'failure',
+          data: null,
+          message: 'Customer not found',
+        };
+      }
+
+      const updatedCustomer = await this.customerModel.findByIdAndUpdate(
+        userId,
+        {
+          $set: {
+            name: data.name,
+            email: data.email,
+            phone: data.phone,
+            date_of_birth: data.date_of_birth,
+            gender: data.gender,
+          },
+        },
+        { new: true },
+      );
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: updatedCustomer,
+        message: 'Customer info updated successfully',
+      };
+    } catch (error) {
+      console.error('Error in updateCustomerInfo:', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'Something went wrong during the update',
+      };
+    }
+  }
 }

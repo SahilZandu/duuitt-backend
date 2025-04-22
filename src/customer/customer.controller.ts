@@ -49,7 +49,7 @@ export class CustomerController {
         };
       }
       let data = await this.customerService.create(createCustomerDto, request);
-      
+
       if (data == 'NO_PASSWORD') {
         return {
           statusCode: 400,
@@ -58,7 +58,7 @@ export class CustomerController {
           message: 'Password is required',
         };
       }
-      if (data == 'ACCOUNT_DEACTIVATED'){
+      if (data == 'ACCOUNT_DEACTIVATED') {
         return {
           statusCode: 403,
           data: null,
@@ -79,7 +79,7 @@ export class CustomerController {
   }
 
   @Get()
-  async findAll(  
+  async findAll(
     @Query('limit') limit: number = 10,
     @Query('page') page: number = 10,
     @Query('fields') fields?: string,
@@ -163,7 +163,7 @@ export class CustomerController {
   async remove(@Param('id') id: string) {
     try {
       const deletedCustomer = await this.customerService.remove(id);
-      
+
       if (!deletedCustomer) {
         return {
           statusCode: 404,
@@ -188,7 +188,6 @@ export class CustomerController {
       };
     }
   }
-
 
   @Public()
   @Post('/send-otp')
@@ -610,6 +609,107 @@ export class CustomerController {
       };
     } catch (error) {
       return _500_error;
+    }
+  }
+
+  /// Update Customer personal info
+  @Roles(Role.CUSTOMER)
+  @Post('/update-customer-info')
+  async updateCustomerInfo(
+    @Body() body: any, // Capture the entire body
+    @Req() req: any,
+  ) {
+    try {
+      // console.log('Request body:', body); // Log the entire request body
+
+      // Check if all required fields are present
+      if (
+        !body ||
+        !body.name ||
+        !body.email ||
+        !body.phone ||
+        !body.date_of_birth ||
+        !body.gender
+      ) {
+        //     console.log('Missing required fields');
+        return {
+          statusCode: 400,
+          status: 'failure',
+          data: null,
+          message: 'All fields are required',
+        };
+      }
+      //  console.log('User ID:', req.user);
+      const userId = req.user?.id || req.user?.sub || null;
+      //  console.log('User ID:', userId);
+      if (!userId) {
+        //  console.log('User ID not found');
+        return {
+          statusCode: 401,
+          status: 'failure',
+          data: null,
+          message: 'Unauthorized',
+        };
+      }
+      //    console.log('User ID:', userId);
+
+      // Check if the email already exists
+      const emailExists = await this.customerService.isEmailTaken(
+        body.email,
+        userId,
+      );
+      //  console.log('Email exists check:', emailExists);
+
+      // Check if the phone number already exists
+      const phoneExists = await this.customerService.isPhoneTaken(
+        body.phone,
+        userId,
+      );
+      //   console.log('Phone exists check:', phoneExists);
+
+      if (emailExists) {
+        //    console.log('Email already exists:', body.email);
+        return {
+          statusCode: 400,
+          status: 'failure',
+          data: null,
+          message: 'Email already exists',
+        };
+      }
+
+      if (phoneExists) {
+        //      console.log('Phone number already exists:', body.phone);
+        return {
+          statusCode: 400,
+          status: 'failure',
+          data: null,
+          message: 'Phone already exists',
+        };
+      }
+
+      // Log before updating customer info
+      //  console.log('Updating customer info for user:', userId);
+
+      const result = await this.customerService.updateCustomerInfo(userId, {
+        name: body.name,
+        email: body.email,
+        date_of_birth: body.date_of_birth,
+        phone: body.phone,
+        gender: body.gender,
+      });
+
+      // Log the result of the update
+      //  console.log('Customer info updated successfully:', result);
+
+      return result;
+    } catch (error) {
+      //  console.error('Error in updateCustomerInfo controller:', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'Something went wrong during the update',
+      };
     }
   }
 }
