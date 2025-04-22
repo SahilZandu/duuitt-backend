@@ -29,7 +29,6 @@ export class RidersService {
   ) { }
 
   async create(createRiderDto: CreateRiderDto, request: any) {
-    console.log('here1');
     let rider: Rider | null;
     let encryptedPassword: string;
     let riderToSave: Rider;
@@ -92,8 +91,8 @@ export class RidersService {
 
         // If password exists, validate it first before sending OTP
         if (rider.password) {
-          const isPasswordValid = await decryptPassword(rider.password, enteredPassword);
-          if (!isPasswordValid) {
+          const decryptedPassword = await decryptPassword(rider.password, enteredPassword); // decrypted actual password
+          if (decryptedPassword !== enteredPassword) {
             return 'INVALID_PASSWORD';
           }
         } else {
