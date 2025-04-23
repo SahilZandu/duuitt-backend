@@ -599,7 +599,8 @@ export class RidersService {
       let encPassword = await encryptPassword(newPassword);
       rider.password = encPassword;
       await rider.save();
-      return 'PASSWORD_SET';
+      return { status: 'PASSWORD_SET', data: rider };
+      // return 'PASSWORD_SET';
     }
   
     // If password exists, check if it's the same as new
@@ -612,7 +613,8 @@ export class RidersService {
     let encPassword = await encryptPassword(newPassword);
     rider.password = encPassword;
     await rider.save();
-    return 'PASSWORD_UPDATED';
+    return { status: 'PASSWORD_UPDATED', data: rider };
+
   }
   
   async uploadDocumentFile(

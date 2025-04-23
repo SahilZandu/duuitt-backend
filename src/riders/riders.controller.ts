@@ -128,7 +128,7 @@ export class RidersController {
           message: 'Set your password first to login via email',
         };
       }
-      
+
       if (data == 'ACCOUNT_DEACTIVATED') {
         return {
           statusCode: 403,
@@ -609,32 +609,45 @@ export class RidersController {
         confirmPassword,
         email,
       );
-      console.log(output,' this is the output data');
+      console.log(output, ' this is the output data');
+      if (typeof output === 'string') {
+        if (output === 'NOT_EXIST') {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'failure',
+            message: 'Customer does not exist with given email',
+          };
+        }
 
-      if (output == 'NOT_EXIST') {
-        return {
-          statusCode: 400,
-          data: null,
-          status: 'faliure',
-          message: 'Customer does not exist with given email',
-        };
+        if (output === 'OLD_PASSWORD') {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'failure',
+            message: 'You cannot set old password',
+          };
+        }
+      } else {
+        if (output.status === 'PASSWORD_SET') {
+          return {
+            statusCode: 200,
+            data: output.data,
+            status: 'success',
+            message: 'Password set successfully',
+          };
+        }
+
+        if (output.status === 'PASSWORD_UPDATED') {
+          return {
+            statusCode: 200,
+            data: output.data,
+            status: 'success',
+            message: 'Password updated successfully',
+          };
+        }
       }
-      if (output == 'OLD_PASSWORD') {
-        return {
-          statusCode: 400,
-          data: null,
-          status: 'faliure',
-          message: 'You cannot set old password',
-        };
-      }
-      if (output == 'PASSWORD_UPDATED') {
-        return {
-          statusCode: 200,
-          data: null,
-          status: 'success',
-          message: 'Password updated successfully',
-        };
-      }
+
     } catch (error) {
       return {
         statusCode: 500,

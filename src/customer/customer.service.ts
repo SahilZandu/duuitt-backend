@@ -350,7 +350,8 @@ export class CustomerService {
       let encPassword = await encryptPassword(newPassword);
       customer.password = encPassword;
       await customer.save();
-      return 'PASSWORD_SET';
+      return { status: 'PASSWORD_SET', data: customer };
+      // return 'PASSWORD_SET';
     }
   
     // If password exists, check if the new password is same as old
@@ -366,7 +367,8 @@ export class CustomerService {
     let encPassword = await encryptPassword(newPassword);
     customer.password = encPassword;
     await customer.save();
-    return 'PASSWORD_UPDATED';
+    return { status: 'PASSWORD_UPDATED', data: customer };
+    // return 'PASSWORD_UPDATED';
   }
   
   async addAddress(data, customer_id) {
