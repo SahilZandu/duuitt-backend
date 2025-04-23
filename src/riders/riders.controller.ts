@@ -120,7 +120,15 @@ export class RidersController {
         };
       }
       const data = await this.ridersService.create(createRiderDto, request);
-
+      if (data === 'PASSWORD_REQUIRED') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'failure',
+          message: 'Set your password first to login via email',
+        };
+      }
+      
       if (data == 'ACCOUNT_DEACTIVATED') {
         return {
           statusCode: 403,
@@ -138,14 +146,14 @@ export class RidersController {
         };
       }
 
-      if (data === 'PASSWORD_REQUIRED') {
-        return {
-          statusCode: 400,
-          data: null,
-          status: 'failure',
-          message: 'Password is required to login with email',
-        };
-      }
+      // if (data === 'PASSWORD_REQUIRED') {
+      //   return {
+      //     statusCode: 400,
+      //     data: null,
+      //     status: 'failure',
+      //     message: 'Password is required to login with email',
+      //   };
+      // }
       return {
         statusCode: 200,
         data: data,

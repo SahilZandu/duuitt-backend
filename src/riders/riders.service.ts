@@ -30,85 +30,71 @@ export class RidersService {
 
   async create(createRiderDto: CreateRiderDto, request: any) {
     let rider: Rider | null;
-    let encryptedPassword: string;
-    let riderToSave: Rider;
+  
+    // 📱 Login/Register via PHONE
     if (createRiderDto.phone) {
-
-      rider = await this.riderModel
-        .findOne({ phone: createRiderDto.phone })
-        .exec();
-
-
-      //check if the account is deactivated
+      rider = await this.riderModel.findOne({ phone: createRiderDto.phone }).exec();
+  
       if (rider && rider.is_deleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
-
+  
       if (!rider) {
-        riderToSave = new this.riderModel({
+        const riderToSave = new this.riderModel({
           ...createRiderDto,
           createdAt: new Date(),
         });
-
+  
         await riderToSave.save();
-        const { _id, email, phone } = riderToSave;
-        const otp = await this.sendOtp(phone, email)
-        return otp;
+        const { email, phone } = riderToSave;
+        return await this.sendOtp(phone, email);
       } else {
-        const { _id, email, phone } = rider;
-        const otp = await this.sendOtp(phone, email)
-        return otp;
+        const { email, phone } = rider;
+        return await this.sendOtp(phone, email);
       }
-    } else if (createRiderDto.email) {
-
-      rider = await this.riderModel
-        .findOne({ email: createRiderDto.email })
-        .exec();
-
-      // console.log("before rider",rider);
-      //check if the account is deactivated
+    }
+  
+    // 📧 Login/Register via EMAIL
+    else if (createRiderDto.email) {
+      rider = await this.riderModel.findOne({ email: createRiderDto.email }).exec();
+  
       if (rider && rider.is_deleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
-      // console.log("after rider",rider);
-
+  
       if (!rider) {
-        encryptedPassword = await encryptPassword(createRiderDto.password);
-        riderToSave = new this.riderModel({
+        const encryptedPassword = await encryptPassword(createRiderDto.password);
+        const riderToSave = new this.riderModel({
           ...createRiderDto,
           password: encryptedPassword,
           no_of_tries: 0,
           createdAt: new Date(),
         });
+  
         await riderToSave.save();
-        const { _id, email, phone } = riderToSave;
-        const otp = await this.sendOtp(phone, email)
-        return otp;
+        const { email, phone } = riderToSave;
+        return await this.sendOtp(phone, email);
       } else {
-        console.log(rider, 'this is the current rider');
-
-        const { email, phone, password: enteredPassword } = createRiderDto;
-
-        // If password exists, validate it first before sending OTP
-        if (rider.password) {
-          const decryptedPassword = await decryptPassword(rider.password, enteredPassword); // decrypted actual password
-          if (decryptedPassword !== enteredPassword) {
-            return 'INVALID_PASSWORD';
-          }
-        } else {
-          // If rider exists but no password is set, block login
+        // Rider exists — validate password
+        if (!rider.password) {
           return 'PASSWORD_REQUIRED';
         }
-
-        // If password is valid, then send OTP
-        const otp = await this.sendOtp(phone, email);
-        return otp;
+  
+        const passwordMatch = await decryptPassword(
+          rider.password,
+          createRiderDto.password,
+        );
+  
+        if (passwordMatch !== createRiderDto.password) {
+          return 'INVALID_PASSWORD';
+        }
+  
+        const { email, phone } = rider;
+        return await this.sendOtp(phone, email);
       }
-
-
     }
-
   }
+  
   async updateBasicInfo(basicInfoDto, rider_id) {
     if (await this.riderModel.findOne({
       $or: [{ "email": basicInfoDto.email, "_id": { $ne: rider_id } },

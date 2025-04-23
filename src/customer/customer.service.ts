@@ -37,68 +37,90 @@ export class CustomerService {
   // creating a customer
   async create(createCustomerDto: CreateCustomerDto, request: any) {
     let existingCustomer: Customer | null;
-
+  
+    // ✅ Case 1: Login/Signup using phone only (NO password check)
     if (createCustomerDto.phone) {
       existingCustomer = await this.customerModel
-        .findOne({
-          phone: createCustomerDto.phone,
-          // isDeleted: false,
-        })
+        .findOne({ phone: createCustomerDto.phone })
         .exec();
+  
       if (existingCustomer && existingCustomer.isDeleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
-    } else if (createCustomerDto.email) {
-
+  
+      if (!existingCustomer) {
+        const newCustomer = new this.customerModel({
+          ...createCustomerDto,
+          isDeleted: false,
+          createdAt: new Date(),
+          noOfTries: 0,
+        });
+  
+        await newCustomer.save();
+        const { phone, email } = newCustomer;
+        const otp = await this.sendOtp(phone, email);
+        return otp;
+      } else {
+        const { phone, email } = createCustomerDto;
+        const otp = await this.sendOtp(phone, email);
+        return otp;
+      }
+    }
+  
+    // ✅ Case 2: Login/Signup using email (password check required)
+    else if (createCustomerDto.email) {
       if (!createCustomerDto.password) {
         return 'NO_PASSWORD';
       }
+  
       existingCustomer = await this.customerModel
-        .findOne({
-          email: createCustomerDto.email,
-          // isDeleted: false,
-        })
+        .findOne({ email: createCustomerDto.email })
         .exec();
-
-      if (existingCustomer && existingCustomer.isDeleted == true) {
+  
+      if (existingCustomer && existingCustomer.isDeleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
-    }
-    console.log("existingCustomer", existingCustomer);
-
-    if (!existingCustomer) {
-      const newCustomer = new this.customerModel({
-        ...createCustomerDto,
-        isDeleted: false,
-        createdAt: new Date(),
-      });
-
-      if (createCustomerDto.password) {
-        newCustomer.password = await encryptPassword(
-          createCustomerDto.password,
-        );
-      }
-      newCustomer.noOfTries = 0;
-      await newCustomer.save();
-      const { _id, email, lastLogin, phone } = newCustomer;
-      const otp = await this.sendOtp(phone, email);
-      return otp;
-    } else {
-      if (existingCustomer.password) {
-        const decryptedPassword = await decryptPassword(existingCustomer.password, createCustomerDto.password);
-        console.log(decryptedPassword,'thisis the daa ');
-        console.log(createCustomerDto.password)
-        if (decryptedPassword !== createCustomerDto.password) {
-          return 'INVALID_PASSWORD'; 
-        }
+  
+      if (!existingCustomer) {
+        const newCustomer = new this.customerModel({
+          ...createCustomerDto,
+          isDeleted: false,
+          createdAt: new Date(),
+          noOfTries: 0,
+        });
+  
+        newCustomer.password = await encryptPassword(createCustomerDto.password);
+        await newCustomer.save();
+  
+        const { phone, email } = newCustomer;
+        const otp = await this.sendOtp(phone, email);
+        return otp;
       } else {
-        return 'PASSWORD_REQUIRED';
+        if (!existingCustomer.password) {
+          return 'PASSWORD_REQUIRED'; // ⚠️ No password set yet
+        }
+        if (existingCustomer.password) {
+          const decryptedPassword = await decryptPassword(
+            existingCustomer.password,
+            createCustomerDto.password
+          );
+          if (decryptedPassword !== createCustomerDto.password) {
+            return 'INVALID_PASSWORD';
+          }
+        } else {
+          return 'PASSWORD_REQUIRED';
+        }
+  
+        const { phone, email } = createCustomerDto;
+        const otp = await this.sendOtp(phone, email);
+        return otp;
       }
-      const { email, phone } = createCustomerDto;
-      const otp = await this.sendOtp(phone, email);
-      return otp;
     }
+  
+    // ✅ If neither phone nor email is provided
+    return 'INVALID_REQUEST';
   }
+  
 
   // Finding customers with limit and skip for pagination and selective field retrieval
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {

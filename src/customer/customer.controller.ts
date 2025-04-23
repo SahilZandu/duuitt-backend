@@ -51,7 +51,15 @@ export class CustomerController {
 
       const data = await this.customerService.create(createCustomerDto, request);
       console.log(data, ' this is the data');
-      if (data === 'NO_PASSWORD' || data === 'PASSWORD_REQUIRED') {
+      if (data === 'PASSWORD_REQUIRED') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'failure',
+          message: 'Set your password first',
+        };
+      }
+      if (data === 'NO_PASSWORD' ) {
         return {
           statusCode: 422, // Unprocessable Entity
           data: null,
@@ -431,6 +439,7 @@ export class CustomerController {
           message: 'Password and confirm password should be same',
         };
       }
+     
       let output = await this.customerService.updatePassword(
         newPassword,
         confirmPassword,
