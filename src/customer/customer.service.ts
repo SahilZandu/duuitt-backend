@@ -343,22 +343,32 @@ export class CustomerService {
     let customer = await this.findOneByEmail(email);
     if (!customer) {
       return 'NOT_EXIST';
-    } else {
-      let decryptedPassword = await decryptPassword(
-        customer.password,
-        newPassword,
-      );
-      if (decryptedPassword == newPassword) {
-        return 'OLD_PASSWORD';
-      }
-      let encPassword = await encryptPassword(newPassword);
-      if (encPassword) {
-        customer.password = encPassword;
-        await customer.save();
-        return 'PASSWORD_UPDATED';
-      }
     }
+  
+    // If customer has no password yet, allow setting new one
+    if (!customer.password) {
+      let encPassword = await encryptPassword(newPassword);
+      customer.password = encPassword;
+      await customer.save();
+      return 'PASSWORD_SET';
+    }
+  
+    // If password exists, check if the new password is same as old
+    let decryptedPassword = await decryptPassword(
+      customer.password,
+      newPassword,
+    );
+    if (decryptedPassword == newPassword) {
+      return 'OLD_PASSWORD';
+    }
+  
+    // If everything's fine, update password
+    let encPassword = await encryptPassword(newPassword);
+    customer.password = encPassword;
+    await customer.save();
+    return 'PASSWORD_UPDATED';
   }
+  
   async addAddress(data, customer_id) {
     /********** add new address *******************/
     if (data.type == 'add') {

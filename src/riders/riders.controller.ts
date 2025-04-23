@@ -609,6 +609,7 @@ export class RidersController {
         confirmPassword,
         email,
       );
+      console.log(output,' this is the output data');
 
       if (output == 'NOT_EXIST') {
         return {

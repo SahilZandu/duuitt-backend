@@ -440,11 +440,13 @@ export class CustomerController {
         };
       }
      
+     
       let output = await this.customerService.updatePassword(
         newPassword,
         confirmPassword,
         email,
       );
+      console.log(output,' this is the output data');
 
       if (output == 'NOT_EXIST') {
         return {

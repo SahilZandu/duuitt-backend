@@ -589,23 +589,32 @@ export class RidersService {
   }
 
   async updatePassword(newPassword, confirmPassword, email) {
-    let customer = await this.findOneByEmail(email);
-    if (!customer) {
-      return "NOT_EXIST";
+    let rider = await this.findOneByEmail(email);
+    if (!rider) {
+      return 'NOT_EXIST';
     }
-    else {
-      let decryptedPassword = await decryptPassword(customer.password, newPassword);
-      if (decryptedPassword == newPassword) {
-        return "OLD_PASSWORD"
-      }
+  
+    // If rider has no password yet, set it directly
+    if (!rider.password) {
       let encPassword = await encryptPassword(newPassword);
-      if (encPassword) {
-        customer.password = encPassword;
-        await customer.save();
-        return "PASSWORD_UPDATED";
-      }
+      rider.password = encPassword;
+      await rider.save();
+      return 'PASSWORD_SET';
     }
+  
+    // If password exists, check if it's the same as new
+    let decryptedPassword = await decryptPassword(rider.password, newPassword);
+    if (decryptedPassword == newPassword) {
+      return 'OLD_PASSWORD';
+    }
+  
+    // Otherwise update to new password
+    let encPassword = await encryptPassword(newPassword);
+    rider.password = encPassword;
+    await rider.save();
+    return 'PASSWORD_UPDATED';
   }
+  
   async uploadDocumentFile(
     riderId: string,
     documentType: string,
