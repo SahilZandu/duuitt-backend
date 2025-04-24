@@ -30,21 +30,21 @@ export class RidersService {
 
   async create(createRiderDto: CreateRiderDto, request: any) {
     let rider: Rider | null;
-  
+
     // 📱 Login/Register via PHONE
     if (createRiderDto.phone) {
       rider = await this.riderModel.findOne({ phone: createRiderDto.phone }).exec();
-  
+
       if (rider && rider.is_deleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
-  
+
       if (!rider) {
         const riderToSave = new this.riderModel({
           ...createRiderDto,
           createdAt: new Date(),
         });
-  
+
         await riderToSave.save();
         const { email, phone } = riderToSave;
         return await this.sendOtp(phone, email);
@@ -53,15 +53,15 @@ export class RidersService {
         return await this.sendOtp(phone, email);
       }
     }
-  
+
     // 📧 Login/Register via EMAIL
     else if (createRiderDto.email) {
       rider = await this.riderModel.findOne({ email: createRiderDto.email }).exec();
-  
+
       if (rider && rider.is_deleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
-  
+
       if (!rider) {
         const encryptedPassword = await encryptPassword(createRiderDto.password);
         const riderToSave = new this.riderModel({
@@ -70,7 +70,7 @@ export class RidersService {
           no_of_tries: 0,
           createdAt: new Date(),
         });
-  
+
         await riderToSave.save();
         const { email, phone } = riderToSave;
         return await this.sendOtp(phone, email);
@@ -79,22 +79,22 @@ export class RidersService {
         if (!rider.password) {
           return 'PASSWORD_REQUIRED';
         }
-  
+
         const passwordMatch = await decryptPassword(
           rider.password,
           createRiderDto.password,
         );
-  
+
         if (passwordMatch !== createRiderDto.password) {
           return 'INVALID_PASSWORD';
         }
-  
+
         const { email, phone } = rider;
         return await this.sendOtp(phone, email);
       }
     }
   }
-  
+
   async updateBasicInfo(basicInfoDto, rider_id) {
     if (await this.riderModel.findOne({
       $or: [{ "email": basicInfoDto.email, "_id": { $ne: rider_id } },
@@ -160,55 +160,97 @@ export class RidersService {
   }
 
   async updateRider(dto, rider_id, key) {
-
+    console.log('Starting updateRider service');
+  
     if (typeof dto === 'string') {
-      dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
+      dto = { value: dto };
     }
-    if (key != 'profile_pic') {
-      let data = new this.riderRequestModel({
+  
+    if (key !== 'profile_pic') {
+      const request = new this.riderRequestModel({
         rider_id: getObjectId(rider_id),
         type: key,
-        status: 'pending'
-      })
-      await data.save()
+        status: 'pending',
+      });
+      await request.save();
     }
-    const user = await this.riderModel.findOneAndUpdate({
-      "_id": new mongoose.Types.ObjectId(rider_id)
-    },
-      {
-        $set: { ...dto }
-      },
-      {
-        new: true, runValidators: true
-      }
+  
+    // Update rider with new field
+    let user = await this.riderModel.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(rider_id) },
+      { $set: { ...dto } },
+      { new: true, runValidators: true }
     );
+  
     if (!user) {
       console.log('No rider found with that ID.');
-      return null; // or handle accordingly
+      return null;
     }
-    if (user.profile_pic
-      && user.vehicle_info && user.vehicle_info.vehicle_type
-      && user.vehicle_license && user.vehicle_license.license_number
-      && user.rc && user.rc.expiry_date && user.aadhar
-      && user.aadhar.aadhar_number
-      && user.pan && user.pan.pan_number
-      && user.vehicle_insurance && user.vehicle_insurance.expiry_date
-      && user.pcc && user.pcc.expiry_date
-      && user.bank_detail && user.bank_detail.account_number //checking bank detail
-    ) {
-
-      let x = await this.riderModel.findOneAndUpdate({ "_id": new mongoose.Types.ObjectId(rider_id) },
-        {
-          $set: { is_profile_completed: true }
-        },
-        {
-          new: true
-        })
-      return x
-
+  
+    console.log('User found and updated:', user);
+  
+    // Check if all required fields are uploaded
+    const requiredKeys = [
+      'vehicle_info.vehicle_type',
+      'vehicle_license.license_number',
+      'rc.expiry_date',
+      'aadhar.aadhar_number',
+      'pan.pan_number',
+      'vehicle_insurance.expiry_date',
+      'pcc.expiry_date',
+      'bank_detail.account_number',
+      'profile_pic'
+    ];
+  
+    const allUploaded = requiredKeys.every((keyPath) => {
+      const keys = keyPath.split('.');
+      let value = user;
+      for (const k of keys) {
+        value = value?.[k];
+        if (!value) return false;
+      }
+      return true;
+    });
+  
+  
+    // Check if all required document types are approved
+    const approvedDocs = await this.riderRequestModel.find({
+      rider_id: getObjectId(rider_id),
+      status: 'approved',
+    });
+  
+    const approvedTypes = approvedDocs.map((d) => d.type);
+    const requiredTypes = [
+      'vehicle_license',
+      'rc',
+      'aadhar',
+      'pan',
+      'vehicle_insurance',
+      'pcc',
+    ];
+  
+    const allApproved = requiredTypes.every((type) => approvedTypes.includes(type));
+  
+    console.log('All approved?', allApproved);
+  
+    // Ensure is_profile_completed is accurately reflected
+    const isProfileCompleted = allUploaded && allApproved;
+    if (user.is_profile_completed !== isProfileCompleted) {
+      user = await this.riderModel.findOneAndUpdate(
+        { _id: new mongoose.Types.ObjectId(rider_id) },
+        { $set: { is_profile_completed: isProfileCompleted } },
+        { new: true }
+      );
+      console.log(
+        `Profile marked ${isProfileCompleted ? 'completed' : 'incomplete'}:`,
+        user
+      );
     }
-    return user
+  
+    return user;
   }
+  
+
 
   //old code
   //Update Status fo rder requested docs and also updated to rider schema
@@ -593,7 +635,7 @@ export class RidersService {
     if (!rider) {
       return 'NOT_EXIST';
     }
-  
+
     // If rider has no password yet, set it directly
     if (!rider.password) {
       let encPassword = await encryptPassword(newPassword);
@@ -602,13 +644,13 @@ export class RidersService {
       return { status: 'PASSWORD_SET', data: rider };
       // return 'PASSWORD_SET';
     }
-  
+
     // If password exists, check if it's the same as new
     let decryptedPassword = await decryptPassword(rider.password, newPassword);
     if (decryptedPassword == newPassword) {
       return 'OLD_PASSWORD';
     }
-  
+
     // Otherwise update to new password
     let encPassword = await encryptPassword(newPassword);
     rider.password = encPassword;
@@ -616,7 +658,7 @@ export class RidersService {
     return { status: 'PASSWORD_UPDATED', data: rider };
 
   }
-  
+
   async uploadDocumentFile(
     riderId: string,
     documentType: string,

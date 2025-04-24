@@ -531,6 +531,7 @@ export class RidersController {
         request.user.id,
         key,
       );
+      console.log(output, ' this is the output');
       return {
         statusCode: 200,
         status: 'success',
