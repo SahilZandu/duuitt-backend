@@ -988,10 +988,69 @@ export class ParcelService {
 
       data.vehicle_info = rider_data.vehicle_info;
 
+      // ✅ Log order data before notification
+      // console.log('==== Order Completed ====');
+      // console.log('Order ID:', data._id.toString());
+      // console.log('Order Status:', data.status);
+      // console.log('Order Type:', data.order_type);
+      // console.log('Full Order Data:', JSON.stringify(data, null, 2));
+
+      // 🧾 Console log for debug
+      console.log('📦 Order Notification Payload:', {
+        status: data.status,
+        order_type: data.order_type,
+      });
+
+      // ✅ Dynamic Notification
+      let notificationTitle = '';
+      let notificationBody = '';
+
+      if (data.order_type === 'parcel') {
+        switch (data.status) {
+          case 'pending':
+            notificationTitle = 'Parcel order is pending';
+            notificationBody = 'Your parcel order is now pending.';
+            break;
+          case 'deleted':
+            notificationTitle = 'Parcel order cancelled';
+            notificationBody = 'Your parcel order has been cancelled.';
+            break;
+          case 'completed':
+            notificationTitle = 'Parcel order delivered';
+            notificationBody = 'Your parcel order has been delivered.';
+            break;
+          case 'rejected':
+            notificationTitle = 'Parcel order rejected';
+            notificationBody = 'Your parcel order has been rejected.';
+            break;
+        }
+      } else if (data.order_type === 'ride') {
+        switch (data.status) {
+          case 'pending':
+            notificationTitle = 'Ride is pending';
+            notificationBody = 'Your ride request is now pending.';
+            break;
+          case 'deleted':
+            notificationTitle = 'Ride cancelled';
+            notificationBody = 'Your ride request has been cancelled.';
+            break;
+          case 'completed':
+            notificationTitle = 'Ride completed';
+            notificationBody = 'Your ride has been completed.';
+            break;
+          case 'rejected':
+            notificationTitle = 'Ride rejected';
+            notificationBody = 'Your ride request has been rejected.';
+            break;
+        }
+      }
+
       var message: any = {
         notification: {
-          title: 'Order delivered',
-          body: 'Your order is delivered',
+          // title: 'Order delivered',
+          // body: 'Your order is delivered',
+          title: notificationTitle,
+          body: notificationBody,
         },
         token: customer.fcm_token,
         data: { notification_data: JSON.stringify(data), route: 'dropped' },
@@ -1005,14 +1064,25 @@ export class ParcelService {
           payload: {
             aps: {
               alert: {
-                title: 'Order delivered',
-                body: 'Your order is delivered',
+                // title: 'Order delivered',
+                // body: 'Your order is delivered',
+                title: notificationTitle,
+                body: notificationBody,
               },
               'content-available': 1,
             },
           },
         },
       };
+
+      // 🔍 Log which notification is sent
+      // console.log('🔥 Notification Sent:', {
+      //   notificationTitle,
+      //   notificationBody,
+      //   status: data.status,
+      //   order_type: data.order_type,
+      //   fcm: customer.fcm_token,
+      // });
 
       await this.firebaseCustomer.messaging().send(message);
       return data;
@@ -1310,6 +1380,7 @@ export class ParcelService {
         'parcel_otp.sender_otp': matchOtpDto.otp,
       });
 
+      //  console.log('🔍 OTP Match Query Result:', data);
       if (!data) {
         return 'NOT_MATCHED';
       } else {
@@ -1358,11 +1429,39 @@ export class ParcelService {
           vehicle_info: rider.vehicle_info,
         };
 
+        // 🧾 Console log for debug
+        // console.log('📦 Order Notification Payload:', {
+        //   status: data.status,
+        //   order_type: data.order_type,
+        // });
+
+        // Determine title and message based on order_type
+        let notificationTitle = '';
+        let notificationBody = '';
+
+        if (data.order_type === 'ride') {
+          notificationTitle = 'Ride Picked';
+          notificationBody = 'Your ride has been picked by the rider.';
+        } else if (data.order_type === 'parcel') {
+          if (data.secure === false) {
+            notificationTitle = 'Parcel Picked';
+            notificationBody = 'Your parcel has been picked by the rider.';
+          } else {
+            notificationTitle = 'Parcel Delivered';
+            notificationBody = 'Your parcel has been delivered by the rider.';
+          }
+        } else {
+          notificationTitle = 'Order Picked';
+          notificationBody = 'Your order has been picked by the rider.';
+        }
+
         // Prepare push notification
         var message = {
           notification: {
-            title: 'Order picked',
-            body: 'Your order picked by rider',
+            // title: 'Order picked',
+            // body: 'Your order picked by rider',
+            title: notificationTitle,
+            body: notificationBody,
           },
           token: customer.fcm_token,
           data: { notification_data: JSON.stringify(ndata), route: 'picked' },
@@ -1376,8 +1475,10 @@ export class ParcelService {
             payload: {
               aps: {
                 alert: {
-                  title: 'Order picked',
-                  body: 'Your order picked by rider',
+                  // title: 'Order picked',
+                  // body: 'Your order picked by rider',
+                  title: notificationTitle,
+                  body: notificationBody,
                 },
                 'content-available': 1,
               },
