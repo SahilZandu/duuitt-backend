@@ -565,7 +565,7 @@ export class ParcelService {
     //   });
     // }
 
-    console.log('rider status', rinfo);
+    //  console.log('rider status', rinfo);
     if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
       return 'UNAVAILABLE';
     }
@@ -621,6 +621,33 @@ export class ParcelService {
         },
       },
       {
+        $lookup: {
+          from: 'reviews',
+          let: { riderId: '$rider_id' },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ['$rider_id', '$riderId'] },
+                    { $eq: ['$review_to_rider', true] },
+                    { $in: ['$type', ['RIDE', 'PARCEL']] },
+                  ],
+                },
+              },
+            },
+            {
+              $group: {
+                _id: null,
+                averageRating: { $avg: '$rating' },
+                totalReviews: { $sum: 1 },
+              },
+            },
+          ],
+          as: 'riderReviews',
+        },
+      },
+      {
         $unwind: {
           path: '$rider',
           preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
@@ -667,20 +694,61 @@ export class ParcelService {
             profile_pic: '$customer.profile_pic',
             geo_location: '$customer.current_location',
           },
+          riderReviews: {
+            $cond: {
+              if: { $gt: [{ $size: '$riderReviews' }, 0] },
+              then: {
+                averageRating: {
+                  $round: [
+                    { $arrayElemAt: ['$riderReviews.averageRating', 0] },
+                    2,
+                  ],
+                },
+                totalReviews: {
+                  $arrayElemAt: ['$riderReviews.totalReviews', 0],
+                },
+              },
+              else: {
+                averageRating: 0,
+                totalReviews: 0,
+              },
+            },
+          },
         },
       },
     ]);
+    // Log the review data for debugging
+    // console.log(
+    //   'Rider Review Data: ',
+    //   data.map((order) => ({
+    //     riderId: order.rider_id,
+    //     averageRating: order.riderReviews.averageRating,
+    //     totalReviews: order.riderReviews.totalReviews,
+    //   })),
+    // );
+
+    // You can also log the whole data if needed
+    // console.log('Full Data: ', data);
     const data2 = await this.customerModel.findOne({
       _id: new mongoose.Types.ObjectId(data[0].customer_id),
     });
     // console.log({...data[0],route:"searchingRide"})
 
     const ndata = data[0];
+    // console.log('check types', ndata.order_type);
     ndata.route = 'searchingRide';
     const message = {
       notification: {
-        title: 'Order accepted',
-        body: 'Your order is accepted',
+        // title: 'Order accepted',
+        // body: 'Your order is accepted',
+        title:
+          ndata.order_type === 'ride'
+            ? 'Ride request accepted'
+            : 'Parcel delivery request accepted',
+        body:
+          ndata.order_type === 'ride'
+            ? 'Your ride request has been accepted. The ride is on the way.'
+            : 'Your parcel delivery has been accepted. The ride is on its way.',
       },
       data: {
         notification_data: JSON.stringify(ndata),
@@ -701,8 +769,16 @@ export class ParcelService {
         payload: {
           aps: {
             alert: {
-              title: 'Order accepted',
-              body: 'Your order is accepted',
+              // title: 'Order accepted',
+              // body: 'Your order is accepted',
+              title:
+                ndata.order_type === 'ride'
+                  ? 'Ride request accepted'
+                  : 'Parcel delivery request accepted',
+              body:
+                ndata.order_type === 'ride'
+                  ? 'Your ride request has been accepted. The ride is on the way.'
+                  : 'Your parcel delivery has been accepted. The ride is on its way.',
             },
             'content-available': 1,
           },
