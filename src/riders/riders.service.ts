@@ -159,96 +159,96 @@ export class RidersService {
     }
   }
 
-  async updateRider(dto, rider_id, key) {
-    console.log('Starting updateRider service');
+  // async updateRider(dto, rider_id, key) {
+  //   console.log('Starting updateRider service');
   
-    if (typeof dto === 'string') {
-      dto = { value: dto };
-    }
+  //   if (typeof dto === 'string') {
+  //     dto = { value: dto };
+  //   }
   
-    if (key !== 'profile_pic') {
-      const request = new this.riderRequestModel({
-        rider_id: getObjectId(rider_id),
-        type: key,
-        status: 'pending',
-      });
-      await request.save();
-    }
+  //   if (key !== 'profile_pic') {
+  //     const request = new this.riderRequestModel({
+  //       rider_id: getObjectId(rider_id),
+  //       type: key,
+  //       status: 'pending',
+  //     });
+  //     await request.save();
+  //   }
   
-    // Update rider with new field
-    let user = await this.riderModel.findOneAndUpdate(
-      { _id: new mongoose.Types.ObjectId(rider_id) },
-      { $set: { ...dto } },
-      { new: true, runValidators: true }
-    );
+  //   // Update rider with new field
+  //   let user = await this.riderModel.findOneAndUpdate(
+  //     { _id: new mongoose.Types.ObjectId(rider_id) },
+  //     { $set: { ...dto } },
+  //     { new: true, runValidators: true }
+  //   );
   
-    if (!user) {
-      console.log('No rider found with that ID.');
-      return null;
-    }
+  //   if (!user) {
+  //     console.log('No rider found with that ID.');
+  //     return null;
+  //   }
   
-    console.log('User found and updated:', user);
+  //   console.log('User found and updated:', user);
   
-    // Check if all required fields are uploaded
-    const requiredKeys = [
-      'vehicle_info.vehicle_type',
-      'vehicle_license.license_number',
-      'rc.expiry_date',
-      'aadhar.aadhar_number',
-      'pan.pan_number',
-      'vehicle_insurance.expiry_date',
-      'pcc.expiry_date',
-      'bank_detail.account_number',
-      'profile_pic'
-    ];
+  //   // Check if all required fields are uploaded
+  //   const requiredKeys = [
+  //     'vehicle_info.vehicle_type',
+  //     'vehicle_license.license_number',
+  //     'rc.expiry_date',
+  //     'aadhar.aadhar_number',
+  //     'pan.pan_number',
+  //     'vehicle_insurance.expiry_date',
+  //     'pcc.expiry_date',
+  //     'bank_detail.account_number',
+  //     'profile_pic'
+  //   ];
   
-    const allUploaded = requiredKeys.every((keyPath) => {
-      const keys = keyPath.split('.');
-      let value = user;
-      for (const k of keys) {
-        value = value?.[k];
-        if (!value) return false;
-      }
-      return true;
-    });
+  //   const allUploaded = requiredKeys.every((keyPath) => {
+  //     const keys = keyPath.split('.');
+  //     let value = user;
+  //     for (const k of keys) {
+  //       value = value?.[k];
+  //       if (!value) return false;
+  //     }
+  //     return true;
+  //   });
   
   
-    // Check if all required document types are approved
-    const approvedDocs = await this.riderRequestModel.find({
-      rider_id: getObjectId(rider_id),
-      status: 'approved',
-    });
+  //   // Check if all required document types are approved
+  //   const approvedDocs = await this.riderRequestModel.find({
+  //     rider_id: getObjectId(rider_id),
+  //     status: 'approved',
+  //   });
   
-    const approvedTypes = approvedDocs.map((d) => d.type);
-    const requiredTypes = [
-      'vehicle_license',
-      'rc',
-      'aadhar',
-      'pan',
-      'vehicle_insurance',
-      'pcc',
-    ];
+  //   const approvedTypes = approvedDocs.map((d) => d.type);
+  //   const requiredTypes = [
+  //     'vehicle_license',
+  //     'rc',
+  //     'aadhar',
+  //     'pan',
+  //     'vehicle_insurance',
+  //     'pcc',
+  //   ];
   
-    const allApproved = requiredTypes.every((type) => approvedTypes.includes(type));
+  //   const allApproved = requiredTypes.every((type) => approvedTypes.includes(type));
   
-    console.log('All approved?', allApproved);
+  //   console.log('All approved?', allApproved);
   
-    // Ensure is_profile_completed is accurately reflected
-    const isProfileCompleted = allUploaded && allApproved;
-    if (user.is_profile_completed !== isProfileCompleted) {
-      user = await this.riderModel.findOneAndUpdate(
-        { _id: new mongoose.Types.ObjectId(rider_id) },
-        { $set: { is_profile_completed: isProfileCompleted } },
-        { new: true }
-      );
-      console.log(
-        `Profile marked ${isProfileCompleted ? 'completed' : 'incomplete'}:`,
-        user
-      );
-    }
+  //   // Ensure is_profile_completed is accurately reflected
+  //   const isProfileCompleted = allUploaded && allApproved;
+  //   if (user.is_profile_completed !== isProfileCompleted) {
+  //     user = await this.riderModel.findOneAndUpdate(
+  //       { _id: new mongoose.Types.ObjectId(rider_id) },
+  //       { $set: { is_profile_completed: isProfileCompleted } },
+  //       { new: true }
+  //     );
+  //     console.log(
+  //       `Profile marked ${isProfileCompleted ? 'completed' : 'incomplete'}:`,
+  //       user
+  //     );
+  //   }
   
-    return user;
-  }
+  //   return user;
+  // }
   
 
 
@@ -383,111 +383,161 @@ export class RidersService {
   // }
 
   //again new code : for rider doc verification
-  async updateRiderStatus(
-    rider_id: string,
-    status: 'pending' | 'approved' | 'declined',
-    type: string
-  ) {
-    // Fetch the request from the database
-    const request = await this.riderRequestModel.findOne({
-      rider_id: new mongoose.Types.ObjectId(rider_id),
-      type, // Ensure we match the specific document type
-    });
+  // async updateRiderStatus(
+  //   rider_id: string,
+  //   status: 'pending' | 'approved' | 'declined',
+  //   type: string
+  // ) {
+  //   // Fetch the request from the database
+  //   const request = await this.riderRequestModel.findOne({
+  //     rider_id: new mongoose.Types.ObjectId(rider_id),
+  //     type, // Ensure we match the specific document type
+  //   });
 
-    console.log('Request fetched from DB:', request);
+  //   console.log('Request fetched from DB:', request);
 
-    if (!request) {
-      return { statusCode: 404, status: 'failure', message: 'Request not found' };
+  //   if (!request) {
+  //     return { statusCode: 404, status: 'failure', message: 'Request not found' };
+  //   }
+
+  //   // Save the previous status before updating
+  //   const previousStatus = request.status;
+
+  //   // Update the request status
+  //   request.status = status;
+  //   await request.save();
+
+  //   console.log("Updated request:", request);
+
+  //   // If approved, update the rider's profile with the requested data
+  //   if (status === 'approved') {
+  //     await this.riderModel.findByIdAndUpdate(request.rider_id, {
+  //       $set: { [request.type]: request.toObject() },
+  //     });
+  //   }
+
+  //   // If declining an already approved request, remove it from the rider's profile
+  //   if (previousStatus === 'approved' && status === 'declined') {
+  //     await this.riderModel.findByIdAndUpdate(request.rider_id, {
+  //       $unset: { [request.type]: "" }, // Removes the document data
+  //     });
+  //   }
+
+
+  //   // Fetch rider details to get the FCM token
+  //   const rider = await this.riderModel.findById(rider_id);
+  //   if (!rider || !rider.fcm_token) {
+  //     console.log("Rider not found or missing FCM token.");
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: `Request ${status} but notification not sent`,
+  //       data: request,
+  //     };
+  //   }
+
+  //   // Prepare the notification message
+  //   const notificationMessage = {
+  //     notification: {
+  //       title: `Document ${status}`,
+  //       body: `Your ${type} document status is now ${status}`,
+  //     },
+  //     data: {
+  //       notification_data: JSON.stringify({
+  //         rider_id,
+  //         type,
+  //         status,
+  //       }),
+  //       route: 'documentStatusUpdate',
+  //     },
+  //     token: rider.fcm_token,
+  //     android: {
+  //       priority: 'high',
+  //       notification: {
+  //         icon: 'ic_launcher',
+  //         color: '#FF5733',
+  //       },
+  //     },
+  //     apns: {
+  //       headers: {
+  //         'apns-priority': '10',
+  //       },
+  //       payload: {
+  //         aps: {
+  //           alert: {
+  //             title: `Document ${status}`,
+  //             body: `Your ${type} document status is now ${status}`,
+  //           },
+  //           'content-available': 1,
+  //         },
+  //       },
+  //     },
+  //   };
+
+  //   // Send the notification
+  //   try {
+  //     await this.firebaseRider.messaging().send(notificationMessage);
+  //     console.log("Notification sent successfully.");
+  //   } catch (error) {
+  //     console.error("Error sending notification:", error);
+  //   }
+
+  //   return {
+  //     statusCode: 200,
+  //     status: 'success',
+  //     message: `Request ${status} and notification sent`,
+  //     data: request,
+  //   };
+  // }
+  async updateRider(dto, rider_id, key) {
+
+    if (typeof dto === 'string') {
+      dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
     }
-
-    // Save the previous status before updating
-    const previousStatus = request.status;
-
-    // Update the request status
-    request.status = status;
-    await request.save();
-
-    console.log("Updated request:", request);
-
-    // If approved, update the rider's profile with the requested data
-    if (status === 'approved') {
-      await this.riderModel.findByIdAndUpdate(request.rider_id, {
-        $set: { [request.type]: request.toObject() },
-      });
+    if (key != 'profile_pic') {
+      let data = new this.riderRequestModel({
+        rider_id: getObjectId(rider_id),
+        type: key,
+        status: 'pending'
+      })
+      await data.save()
     }
-
-    // If declining an already approved request, remove it from the rider's profile
-    if (previousStatus === 'approved' && status === 'declined') {
-      await this.riderModel.findByIdAndUpdate(request.rider_id, {
-        $unset: { [request.type]: "" }, // Removes the document data
-      });
-    }
-
-
-    // Fetch rider details to get the FCM token
-    const rider = await this.riderModel.findById(rider_id);
-    if (!rider || !rider.fcm_token) {
-      console.log("Rider not found or missing FCM token.");
-      return {
-        statusCode: 200,
-        status: 'success',
-        message: `Request ${status} but notification not sent`,
-        data: request,
-      };
-    }
-
-    // Prepare the notification message
-    const notificationMessage = {
-      notification: {
-        title: `Document ${status}`,
-        body: `Your ${type} document status is now ${status}`,
+    const user = await this.riderModel.findOneAndUpdate({
+      "_id": new mongoose.Types.ObjectId(rider_id)
+    },
+      {
+        $set: { ...dto }
       },
-      data: {
-        notification_data: JSON.stringify({
-          rider_id,
-          type,
-          status,
-        }),
-        route: 'documentStatusUpdate',
-      },
-      token: rider.fcm_token,
-      android: {
-        priority: 'high',
-        notification: {
-          icon: 'ic_launcher',
-          color: '#FF5733',
+      {
+        new: true, runValidators: true
+      }
+    );
+    if (!user) {
+      console.log('No rider found with that ID.');
+      return null; // or handle accordingly
+    }
+    if (user.profile_pic
+      && user.vehicle_info && user.vehicle_info.vehicle_type
+      && user.vehicle_license && user.vehicle_license.license_number
+      && user.rc && user.rc.expiry_date && user.aadhar
+      && user.aadhar.aadhar_number
+      && user.pan && user.pan.pan_number
+      && user.vehicle_insurance && user.vehicle_insurance.expiry_date
+      && user.pcc && user.pcc.expiry_date
+      && user.bank_detail && user.bank_detail.account_number //checking bank detail
+    ) {
+
+      let x = await this.riderModel.findOneAndUpdate({ "_id": new mongoose.Types.ObjectId(rider_id) },
+        {
+          $set: { is_profile_completed: true }
         },
-      },
-      apns: {
-        headers: {
-          'apns-priority': '10',
-        },
-        payload: {
-          aps: {
-            alert: {
-              title: `Document ${status}`,
-              body: `Your ${type} document status is now ${status}`,
-            },
-            'content-available': 1,
-          },
-        },
-      },
-    };
+        {
+          new: true
+        })
+      return x
 
-    // Send the notification
-    try {
-      await this.firebaseRider.messaging().send(notificationMessage);
-      console.log("Notification sent successfully.");
-    } catch (error) {
-      console.error("Error sending notification:", error);
     }
-
-    return {
-      statusCode: 200,
-      status: 'success',
-      message: `Request ${status} and notification sent`,
-      data: request,
-    };
+    return user
   }
 
   // delete a rider profile
