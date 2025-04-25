@@ -650,7 +650,7 @@ export class RidersController {
     console.log("request body: ", body.status);
     console.log("request body: ", body.key);
     try {
-      const result = await this.ridersService.updateRiderStatus(body.rider_id, body.status, body.key);
+      const result = await this.ridersService.updateRider(body.rider_id, body.status, body.key);
       return {
         statusCode: 200,
         status: 'success',
