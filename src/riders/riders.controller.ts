@@ -93,6 +93,62 @@ export class RidersController {
       };
     });
   }
+  // @Public()
+  // @Post()
+  // async create(
+  //   @Body() createRiderDto: CreateRiderDto,
+  //   @Req() request: Request,
+  // ) {
+  //   try {
+  //     let obj = {
+  //       statusCode: 400,
+  //       data: null,
+  //       status: 'faliure',
+  //       message: '',
+  //     };
+
+  //     if (createRiderDto.email && !createRiderDto.password) {
+  //       obj.message = 'Password is required';
+  //       return obj;
+  //     }
+  //     if (!createRiderDto.email && !createRiderDto.phone) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'faliure',
+  //         data: null,
+  //         message: 'Email/Phone is required',
+  //       };
+  //     }
+  //     const data = await this.ridersService.create(createRiderDto, request);
+  //     // ✅ First, check if it is an object and has statusCode
+  //     if (typeof data === 'object' && data !== null && 'statusCode' in data) {
+  //       return {
+  //         statusCode: data.statusCode,
+  //         data: null,
+  //         status: data.status || 'failure',
+  //         message: data.message,
+  //       };
+  //     }
+  //     if (data == 'ACCOUNT_DEACTIVATED') {
+  //       return {
+  //         statusCode: 403,
+  //         data: null,
+  //         status: 'success',
+  //         message: 'Your account is deactivated',
+  //       };
+  //     }
+  //     return {
+  //       statusCode: 200,
+  //       data: data,
+  //       message: 'Otp has been sent successfully',
+  //       status: 'success',
+  //     };
+  //   } catch (error) {
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
+
   @Public()
   @Post()
   async create(
@@ -103,43 +159,81 @@ export class RidersController {
       let obj = {
         statusCode: 400,
         data: null,
-        status: 'faliure',
+        status: 'failure',
         message: '',
       };
 
+      // Check if password is provided if email is provided
       if (createRiderDto.email && !createRiderDto.password) {
         obj.message = 'Password is required';
         return obj;
       }
+
+      // Check if either email or phone is provided
       if (!createRiderDto.email && !createRiderDto.phone) {
         return {
-          statusCode: 400,  
-          status: 'faliure',
+          statusCode: 400,
+          status: 'failure',
           data: null,
           message: 'Email/Phone is required',
         };
       }
-      const data = await this.ridersService.create(createRiderDto, request);
 
-      if (data == 'ACCOUNT_DEACTIVATED'){
+      // Check if phone or email is already registered (login process)
+      const existingRider =
+        await this.ridersService.checkIfExists(createRiderDto);
+      if (existingRider) {
+        // If account is deactivated
+        if (existingRider.is_deleted) {
+          return {
+            statusCode: 403,
+            data: null,
+            status: 'failure',
+            message: 'Your account is deactivated',
+          };
+        }
+
+        // Set `is_online` to true for existing riders
+        existingRider.is_online = true;
+        await existingRider.save();
+
+        // Return OTP if account exists
+        const otp = await this.ridersService.sendOtp(
+          existingRider.phone,
+          existingRider.email,
+        );
+        return {
+          statusCode: 200,
+          status: 'success',
+          message: 'OTP has been sent successfully',
+          data: otp,
+        };
+      }
+
+      // Create a new rider if no existing rider
+      const data = await this.ridersService.create(createRiderDto, request);
+      if (data === 'ACCOUNT_DEACTIVATED') {
         return {
           statusCode: 403,
           data: null,
-          status: 'success',
+          status: 'failure',
           message: 'Your account is deactivated',
         };
       }
+
+      // Send OTP for new rider creation
       return {
         statusCode: 200,
-        data: data,
-        message: 'Otp has been sent successfully',
         status: 'success',
+        message: 'OTP has been sent successfully',
+        data: data,
       };
     } catch (error) {
       console.log(error);
       return _500_error;
     }
   }
+
   /***********GET ALL RIDERS API***************************/
   @Get()
   async findAll(
@@ -290,12 +384,76 @@ export class RidersController {
       };
     }
   }
+  // @Public()
+  // @Post('/verify-otp')
+  // async verifyOtp(
+  //   @Body('phone') phone: number = null,
+  //   @Body('email') email: string = null,
+  //   @Body('otp') otp: number,
+  //   @Req() request: Request,
+  // ) {
+  //   try {
+  //     let obj = {
+  //       statusCode: 400,
+  //       data: null,
+  //       status: 'success',
+  //       message: '',
+  //     };
+  //     if (!otp) {
+  //       obj.message = 'Otp is required';
+  //       return obj;
+  //     }
+  //     let data = await this.ridersService.verifyOtp(request, phone, email, otp);
+
+  //     if (data == 'NOT_EXIST') {
+  //       obj.message = 'Rider does not exists';
+  //       return obj;
+  //     }
+  //     if (data == 'INVALID_OTP') {
+  //       obj.message = 'Otp is invalid';
+  //       return obj;
+  //     }
+  //     if (data == 'OTP_EXPIRED') {
+  //       obj.message = 'Otp has expired';
+  //       return obj;
+  //     }
+  //     if (data == 'LIMIT_REACHED') {
+  //       obj.message = 'Maximum otp attempts reached. Please resend OTP';
+  //       return obj;
+  //     }
+  //     if (data == 'OTP_VERIFIED') {
+  //       obj.statusCode = 200;
+  //       obj.message = 'Otp verified.';
+  //       return obj;
+  //     }
+  //     if (data == 'faliure') {
+  //       obj.message = 'Something went wrong';
+  //       return obj;
+  //     } else {
+  //       obj.data = data;
+  //       obj.statusCode = 200;
+  //       obj.message = 'Logged in successfully';
+  //       return obj;
+  //     }
+  //     return obj;
+  //   } catch (error) {
+  //     console.log(error);
+  //     return {
+  //       statusCode: 500,
+  //       data: null,
+  //       status: 'faliure',
+  //       message: 'Something went wrong',
+  //     };
+  //   }
+  // }
+
   @Public()
   @Post('/verify-otp')
   async verifyOtp(
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
+    @Body('device_id') deviceId: string, // Added device_id to body
     @Req() request: Request,
   ) {
     try {
@@ -305,14 +463,22 @@ export class RidersController {
         status: 'success',
         message: '',
       };
+
       if (!otp) {
         obj.message = 'Otp is required';
         return obj;
       }
-      let data = await this.ridersService.verifyOtp(request, phone, email, otp);
+
+      let data = await this.ridersService.verifyOtp(
+        request,
+        phone,
+        email,
+        otp,
+        deviceId,
+      );
 
       if (data == 'NOT_EXIST') {
-        obj.message = 'Rider does not exists';
+        obj.message = 'Rider does not exist';
         return obj;
       }
       if (data == 'INVALID_OTP') {
@@ -347,7 +513,7 @@ export class RidersController {
       return {
         statusCode: 500,
         data: null,
-        status: 'faliure',
+        status: 'failure',
         message: 'Something went wrong',
       };
     }
@@ -510,7 +676,10 @@ export class RidersController {
         statusCode: 200,
         status: 'success',
         data: output,
-        message: key === 'profile_pic'? 'Profile picture updated' : 'Vehicle information updated',
+        message:
+          key === 'profile_pic'
+            ? 'Profile picture updated'
+            : 'Vehicle information updated',
       };
     } catch (error) {
       console.log(error);
@@ -518,18 +687,26 @@ export class RidersController {
     }
   }
 
-
   @Roles(Role.ADMIN)
   @UseGuards(RolesGuard)
   @Post('admin/update-status')
   async updateRiderStatus(
-    @Body() body: { rider_id: string; status: 'pending' | 'approved' | 'declined'; key: string },
+    @Body()
+    body: {
+      rider_id: string;
+      status: 'pending' | 'approved' | 'declined';
+      key: string;
+    },
   ) {
-    console.log("request body: ",body.rider_id);
-    console.log("request body: ",body.status);
-    console.log("request body: ",body.key);
+    console.log('request body: ', body.rider_id);
+    console.log('request body: ', body.status);
+    console.log('request body: ', body.key);
     try {
-      const result = await this.ridersService.updateRiderStatus(body.rider_id, body.status, body.key);
+      const result = await this.ridersService.updateRiderStatus(
+        body.rider_id,
+        body.status,
+        body.key,
+      );
       return {
         statusCode: 200,
         status: 'success',
@@ -545,7 +722,6 @@ export class RidersController {
       };
     }
   }
-
 
   @Public()
   @Post('/update-password')
@@ -784,7 +960,7 @@ export class RidersController {
   async remove(@Param('id') id: string) {
     try {
       const deletedRider = await this.ridersService.remove(id);
-      
+
       if (!deletedRider) {
         return {
           statusCode: 404,

@@ -196,7 +196,72 @@ export class CustomerService {
     }
   }
 
-  async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
+  // async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
+  //   let customer: Customer | null;
+
+  //   if (phone) {
+  //     customer = await this.findOneByPhone(phone);
+  //   } else if (email) {
+  //     customer = await this.findOneByEmail(email);
+  //   }
+  //   // console.log("customer",customer);
+  //   if (!customer) {
+  //     return 'NOT_EXIST';
+  //   }
+  //   if (customer.isDeleted === true) {
+  //     return 'ACCOUNT_DEACTIVATED';
+  //   }
+  //   if (customer.otp == otp && Date.now() > customer.otpExpiresAt.getTime()) {
+  //     customer.otp = null;
+  //     customer.otpExpiresAt = null;
+  //     customer.noOfTries = 0;
+  //     await customer.save();
+  //     return 'OTP_EXPIRED';
+  //   }
+  //   if (customer.otp !== otp) {
+  //     console.log(customer.otp, otp);
+  //     customer.noOfTries += 1;
+  //     if (customer.noOfTries >= 3) {
+  //       customer.otp = null;
+  //       customer.otpExpiresAt = null;
+  //       customer.noOfTries = 0;
+  //       await customer.save();
+  //       return 'LIMIT_REACHED';
+  //     } else {
+  //       await customer.save();
+  //       return 'INVALID_OTP';
+  //     }
+  //   }
+  //   if (customer.otp == otp) {
+  //     customer.otp = null;
+  //     customer.otpExpiresAt = null;
+  //     customer.noOfTries = 0;
+  //     await customer.save();
+  //     if (request.body.api_type == 'update_password') {
+  //       return 'OTP_VERIFIED';
+  //     }
+  //     let req = { user: customer, body: { type: 'customer' } };
+  //     request.user = customer;
+  //     request.body.type = 'customer';
+  //     let user = await this.authService.login(request);
+  //     user.access_token = request.user.token;
+  //     return user;
+  //   }
+
+  //   return 'faliure';
+  //   //let token=await this.authService.login(request);
+  //   //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
+  // }
+
+  // finding a customer by its phone number
+
+  async verifyOtp(
+    request: any,
+    phone?: number,
+    email?: string,
+    otp?: number,
+    deviceId?: string, // 👈 Add deviceId parameter
+  ) {
     let customer: Customer | null;
 
     if (phone) {
@@ -204,22 +269,26 @@ export class CustomerService {
     } else if (email) {
       customer = await this.findOneByEmail(email);
     }
-    // console.log("customer",customer);
+
     if (!customer) {
       return 'NOT_EXIST';
     }
+
     if (customer.isDeleted === true) {
       return 'ACCOUNT_DEACTIVATED';
     }
-    if (customer.otp == otp && Date.now() > customer.otpExpiresAt.getTime()) {
+
+    // Check if OTP expired
+    if (customer.otp === otp && Date.now() > customer.otpExpiresAt.getTime()) {
       customer.otp = null;
       customer.otpExpiresAt = null;
       customer.noOfTries = 0;
       await customer.save();
       return 'OTP_EXPIRED';
     }
+
+    // Invalid OTP
     if (customer.otp !== otp) {
-      console.log(customer.otp, otp);
       customer.noOfTries += 1;
       if (customer.noOfTries >= 3) {
         customer.otp = null;
@@ -232,28 +301,43 @@ export class CustomerService {
         return 'INVALID_OTP';
       }
     }
-    if (customer.otp == otp) {
+
+    // OTP verified
+    if (customer.otp === otp) {
+      // Reset OTP fields
       customer.otp = null;
       customer.otpExpiresAt = null;
       customer.noOfTries = 0;
+
+      // 🔥 Check if device_id is provided
+      if (deviceId) {
+        // Logout old device by resetting old device_id
+        if (customer.device_id && customer.device_id !== deviceId) {
+          customer.device_id = null;
+        }
+        // Update new device_id
+        customer.device_id = deviceId;
+      }
+
       await customer.save();
-      if (request.body.api_type == 'update_password') {
+
+      if (request.body.api_type === 'update_password') {
         return 'OTP_VERIFIED';
       }
-      let req = { user: customer, body: { type: 'customer' } };
+
+      // Generate new token
       request.user = customer;
       request.body.type = 'customer';
-      let user = await this.authService.login(request);
+
+      const user = await this.authService.login(request);
+
       user.access_token = request.user.token;
       return user;
     }
 
-    return 'faliure';
-    //let token=await this.authService.login(request);
-    //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
+    return 'failure';
   }
 
-  // finding a customer by its phone number
   async findOneByPhone(phone: number): Promise<Customer | null> {
     return await this.customerModel.findOne({ phone }).exec();
   }
@@ -326,63 +410,255 @@ export class CustomerService {
   }
   async addAddress(data, customer_id) {
     /********** add new address *******************/
-    if (data.type == 'add') {
-      let address = await this.customerModel.findOne({
-        _id: new mongoose.Types.ObjectId(customer_id),
-        $or: [
-          {
-            addresses: {
-              $elemMatch: { location_id: data.location_id },
-            },
-          },
-          {
-            addresses: {
-              $elemMatch: { address: data.address },
-            },
-          },
-        ],
-      });
-      if (address) {
+    // if (data.type == 'add') {
+    //   let address = await this.customerModel.findOne({
+    //     _id: new mongoose.Types.ObjectId(customer_id),
+    //     $or: [
+    //       {
+    //         addresses: {
+    //           $elemMatch: { location_id: data.location_id },
+    //         },
+    //       },
+    //       {
+    //         addresses: {
+    //           $elemMatch: { address: data.address },
+    //         },
+    //       },
+    //     ],
+    //   });
+    //   if (address) {
+    //     return {
+    //       statusCode: 400,
+    //       data: null,
+    //       status: 'success',
+    //       message: 'Address already exist',
+    //     };
+    //   } else {
+    //     let output = await this.customerModel.findOneAndUpdate(
+    //       { _id: new mongoose.Types.ObjectId(customer_id) },
+    //       {
+    //         $push: {
+    //           addresses: {
+    //             name: data.name,
+    //             phone: data.phone,
+    //             title: data.title,
+    //             address: data.address,
+    //             address_detail: data.address_detail,
+    //             geo_location: data.geo_location,
+    //             landmark: data.landmark,
+    //             location_id: data.location_id,
+    //           },
+    //         },
+    //       },
+    //       { returnOriginal: false, new: true },
+    //     );
+
+    //     return {
+    //       statusCode: 200,
+    //       data: output,
+    //       status: 'success',
+    //       message: 'Address updated successfully',
+    //     };
+    //   }
+    // }
+    if (data.type === 'add') {
+      //  console.log('Add type triggered');
+
+      // Step 1: Validate required fields
+      const requiredFields = [
+        'name',
+        'phone',
+        'title',
+        'address',
+        'address_detail',
+        'geo_location',
+        'landmark',
+        // 'location_id',
+      ];
+
+      for (const field of requiredFields) {
+        if (
+          !data[field] ||
+          (typeof data[field] === 'string' && data[field].trim() === '')
+        ) {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'error',
+            message: `${field} is required`,
+          };
+        }
+      }
+
+      // Step 2: Validate phone number (basic format check)
+      const phoneRegex = /^[6-9]\d{9}$/; // For Indian phone numbers
+      if (!phoneRegex.test(data.phone.toString())) {
         return {
           statusCode: 400,
           data: null,
-          status: 'success',
-          message: 'Address already exist',
-        };
-      } else {
-        let output = await this.customerModel.findOneAndUpdate(
-          { _id: new mongoose.Types.ObjectId(customer_id) },
-          {
-            $push: {
-              addresses: {
-                name: data.name,
-                phone: data.phone,
-                title: data.title,
-                address: data.address,
-                address_detail: data.address_detail,
-                geo_location: data.geo_location,
-                landmark: data.landmark,
-                location_id: data.location_id,
-              },
-            },
-          },
-          { returnOriginal: false, new: true },
-        );
-
-        return {
-          statusCode: 200,
-          data: output,
-          status: 'success',
-          message: 'Address updated successfully',
+          status: 'error',
+          message: 'Invalid phone number format',
         };
       }
+
+      // Step 3: Check if address with same location_id or address already exists
+      const addressExists = await this.customerModel.findOne({
+        _id: new mongoose.Types.ObjectId(customer_id),
+        $or: [
+          { 'addresses.location_id': data.location_id },
+          { 'addresses.address': data.address },
+        ],
+      });
+
+      if (addressExists) {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'error',
+          message: 'Address already exists',
+        };
+      }
+
+      // Step 4: Push new address
+      const output = await this.customerModel.findOneAndUpdate(
+        { _id: new mongoose.Types.ObjectId(customer_id) },
+        {
+          $push: {
+            addresses: {
+              name: data.name,
+              phone: data.phone,
+              title: data.title,
+              address: data.address,
+              address_detail: data.address_detail,
+              geo_location: data.geo_location,
+              landmark: data.landmark,
+              location_id: data.location_id,
+            },
+          },
+        },
+        { new: true },
+      );
+
+      return {
+        statusCode: 200,
+        data: output,
+        status: 'success',
+        message: 'Address added successfully',
+      };
     }
-    /******************************** */
-    if (data.type == 'update') {
-      let output = await this.customerModel.findOneAndUpdate(
+
+    /********************************   old update addrerss code */
+    // if (data.type == 'update') {
+    //   console.log('Update type triggered');
+    //   console.log('Customer ID:', customer_id);
+    //   console.log('Location ID:', data.location_id);
+
+    //   let output = await this.customerModel.findOneAndUpdate(
+    //     {
+    //       _id: new mongoose.Types.ObjectId(customer_id),
+    //       'addresses.location_id': data.location_id,
+    //     },
+    //     {
+    //       $set: {
+    //         'addresses.$.address': data.address,
+    //         'addresses.$.geo_location': data.geo_location,
+    //         'addresses.$.address_detail': data.address_detail,
+    //         'addresses.$.landmark': data.landmark,
+    //         'addresses.$.name': data.name,
+    //         'addresses.$.phone': data.phone,
+    //       },
+    //     },
+    //     { new: true, upsert: true },
+    //   );
+
+    //   console.log('Update Output:', output);
+
+    //   if (output) {
+    //     return {
+    //       statusCode: 200,
+    //       data: output,
+    //       status: 'success',
+    //       message: 'Address updated successfully',
+    //     };
+    //   } else {
+    //     console.log('No matching record found for update');
+    //     return {
+    //       statusCode: 400,
+    //       data: null,
+    //       status: 'success',
+    //       message: 'Record does not exist',
+    //     };
+    //   }
+    // }
+
+    /********** update address *******************/
+    if (data.type === 'update') {
+      // Validate required fields
+      const requiredFields = [
+        '_id',
+        'name',
+        'phone',
+        'title',
+        'address',
+        'geo_location',
+        'location_id',
+        'landmark',
+      ];
+      for (const field of requiredFields) {
+        if (!data[field] || data[field].toString().trim() === '') {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'failure',
+            message: `${field} should not be empty`,
+          };
+        }
+      }
+
+      // Validate phone number (simple 10-digit numeric check)
+      const phoneRegex = /^[6-9]\d{9}$/;
+      if (!phoneRegex.test(data.phone)) {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'failure',
+          message: 'Invalid phone number',
+        };
+      }
+
+      // Step 1: Check if customer exists
+      const customer = await this.customerModel.findById(customer_id);
+
+      if (!customer) {
+        return {
+          statusCode: 404,
+          data: null,
+          status: 'error',
+          message: 'Customer not found',
+        };
+      }
+
+      // Step 2: Check if address with given _id exists
+      const addressExists =
+        Array.isArray(customer.addresses) &&
+        customer.addresses.some(
+          (addr: any) => addr._id?.toString() === data._id?.toString(),
+        );
+
+      if (!addressExists) {
+        return {
+          statusCode: 404,
+          data: null,
+          status: 'error',
+          message: 'Address with given ID not found',
+        };
+      }
+
+      // Step 3: Proceed to update address
+      const output = await this.customerModel.findOneAndUpdate(
         {
           _id: new mongoose.Types.ObjectId(customer_id),
-          'addresses.location_id': data.location_id,
+          'addresses._id': new mongoose.Types.ObjectId(data._id),
         },
         {
           $set: {
@@ -392,36 +668,94 @@ export class CustomerService {
             'addresses.$.landmark': data.landmark,
             'addresses.$.name': data.name,
             'addresses.$.phone': data.phone,
+            'addresses.$.title': data.title,
+            'addresses.$.location_id': data.location_id,
           },
         },
-        { new: true, upsert: true },
+        { new: true },
       );
 
-      if (output) {
+      return {
+        statusCode: 200,
+        data: output,
+        status: 'success',
+        message: 'Address updated successfully',
+      };
+    }
+
+    /********** delete address *******************/
+    // if (data.type == 'delete') {
+    //   let output = await this.customerModel.findOneAndUpdate(
+    //     {
+    //       _id: new mongoose.Types.ObjectId(customer_id),
+    //       'addresses.location_id': data.location_id,
+    //     },
+    //     { $pull: { addresses: { location_id: data.location_id } } },
+    //     { returnOriginal: false, new: true, upsert: true },
+    //   );
+    //   if (output) {
+    //     return {
+    //       statusCode: 200,
+    //       data: output,
+    //       status: 'success',
+    //       message: 'Address deleted successfully',
+    //     };
+    //   } else {
+    //     console.log(output);
+    //     return {
+    //       statusCode: 200,
+    //       data: null,
+    //       status: 'faliure',
+    //       message: 'Something went wrong',
+    //     };
+    //   }
+    // }
+    if (data.type === 'delete') {
+      // console.log('Delete type triggered');
+      // console.log('Customer ID:', customer_id);
+      // console.log('Location ID:', data.location_id);
+
+      // Step 1: Check if customer exists
+      const customer = await this.customerModel.findById(customer_id);
+
+      if (!customer) {
         return {
-          statusCode: 200,
-          data: output,
-          status: 'success',
-          message: 'Address updated successfully',
-        };
-      } else {
-        return {
-          statusCode: 400,
+          statusCode: 404,
           data: null,
-          status: 'success',
-          message: 'Record does not exist',
+          status: 'error',
+          message: 'Customer not found',
         };
       }
-    }
-    if (data.type == 'delete') {
-      let output = await this.customerModel.findOneAndUpdate(
+
+      // Step 2: Check if address with location_id exists
+      const addressExists =
+        Array.isArray(customer.addresses) &&
+        customer.addresses.some(
+          (addr: any) =>
+            addr.location_id?.toString() === data.location_id?.toString(),
+        );
+
+      if (!addressExists) {
+        return {
+          statusCode: 404,
+          data: null,
+          status: 'error',
+          message: 'Address with given location ID not found',
+        };
+      }
+
+      // Step 3: Proceed to delete the address
+      const output = await this.customerModel.findOneAndUpdate(
         {
           _id: new mongoose.Types.ObjectId(customer_id),
           'addresses.location_id': data.location_id,
         },
-        { $pull: { addresses: { location_id: data.location_id } } },
-        { returnOriginal: false, new: true, upsert: true },
+        {
+          $pull: { addresses: { location_id: data.location_id } },
+        },
+        { new: true },
       );
+
       if (output) {
         return {
           statusCode: 200,
@@ -430,12 +764,11 @@ export class CustomerService {
           message: 'Address deleted successfully',
         };
       } else {
-        console.log(output);
         return {
-          statusCode: 200,
+          statusCode: 500,
           data: null,
-          status: 'faliure',
-          message: 'Something went wrong',
+          status: 'error',
+          message: 'Something went wrong while deleting address',
         };
       }
     }

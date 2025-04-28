@@ -5,18 +5,21 @@ import {
   HttpStatus,
   Inject,
   forwardRef,
-  HttpException
+  HttpException,
 } from '@nestjs/common';
 import { CreateRiderDto } from './dto/create-rider.dto';
 import { UpdateRiderDto } from './dto/update-rider.dto';
 import { Rider } from './entities/rider.schema';
 import { InjectModel } from '@nestjs/mongoose';
-import mongoose,{ Model } from 'mongoose';
-import { encryptPassword ,decryptPassword} from 'src/common/utilities/encrypting_&_decrypting_password';
+import mongoose, { Model } from 'mongoose';
+import {
+  encryptPassword,
+  decryptPassword,
+} from 'src/common/utilities/encrypting_&_decrypting_password';
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { EmailService } from 'src/common/utilities/send_emails';
-import {AuthService} from "../auth/auth.service"
-import { _500_error,getObjectId } from 'src/common/utilities/500';
+import { AuthService } from '../auth/auth.service';
+import { _500_error, getObjectId } from 'src/common/utilities/500';
 import { RiderRequest } from './entities/rider-request';
 @Injectable()
 export class RidersService {
@@ -24,94 +27,198 @@ export class RidersService {
     @InjectModel(Rider.name) private readonly riderModel: Model<Rider>,
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
-    @InjectModel(RiderRequest.name) private readonly riderRequestModel: Model<RiderRequest>,
+    @InjectModel(RiderRequest.name)
+    private readonly riderRequestModel: Model<RiderRequest>,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
   ) {}
 
-  async create(createRiderDto: CreateRiderDto,request:any) {
-      let rider: Rider | null;
-      let encryptedPassword: string;
-      let riderToSave: Rider;
-      if (createRiderDto.phone) {
+  // async create(createRiderDto: CreateRiderDto, request: any) {
+  //   let rider: Rider | null;
+  //   let encryptedPassword: string;
+  //   let riderToSave: Rider;
 
-        rider = await this.riderModel
-          .findOne({ phone: createRiderDto.phone })
-          .exec();
+  //   if (createRiderDto.phone) {
+  //     rider = await this.riderModel
+  //       .findOne({ phone: createRiderDto.phone })
+  //       .exec();
 
-        //check if the account is deactivated
-        if(rider && rider.is_deleted === true){
-          return 'ACCOUNT_DEACTIVATED';
-        }
-        
-        if (!rider) {
-          riderToSave = new this.riderModel({
-            ...createRiderDto,
-            createdAt: new Date(),
-          });
+  //     //check if the account is deactivated
+  //     if (rider && rider.is_deleted === true) {
+  //       return 'ACCOUNT_DEACTIVATED';
+  //     }
 
-          await riderToSave.save();
-          const { _id, email, phone } = riderToSave;
-          const otp = await this.sendOtp(phone,email)
-          return  otp;
-        } else {
-          const { _id, email, phone } = rider;
-          const otp = await this.sendOtp(phone,email)
-          return  otp;
-        }
-      } else if (createRiderDto.email) {
-        
-        rider = await this.riderModel
-          .findOne({ email: createRiderDto.email })
-          .exec();
+  //     // If rider doesn't exist, create new rider
+  //     if (!rider) {
+  //       riderToSave = new this.riderModel({
+  //         ...createRiderDto,
+  //         createdAt: new Date(),
+  //         is_online: false, //  New riders are offline by default
+  //       });
 
-        // console.log("before rider",rider);
-        //check if the account is deactivated
-        if(rider && rider.is_deleted === true){
-          return 'ACCOUNT_DEACTIVATED';
-        }
-        // console.log("after rider",rider);
+  //       await riderToSave.save();
+  //       console.log(`✅ Rider created with phone ${riderToSave}`);
 
-        if (!rider) {
-          encryptedPassword = await encryptPassword(createRiderDto.password);
-          riderToSave = new this.riderModel({
-            ...createRiderDto,
-            password: encryptedPassword,
-            no_of_tries:0,
-            createdAt: new Date(),
-          });
-          await riderToSave.save();
-          const { _id, email, phone } = riderToSave;
-          const otp = await this.sendOtp(phone,email)
-          return  otp ;
-        } else {
-          const { email, phone } = createRiderDto;
-          
-          const otp = await this.sendOtp( phone,email)
-          
-          //console.log("pppp",otp);
-          return otp
+  //       const { _id, email, phone } = riderToSave;
+  //       const otp = await this.sendOtp(phone, email);
+  //       return otp;
+  //     } else {
+  //       const { _id, email, phone } = rider;
+  //       const otp = await this.sendOtp(phone, email);
+  //       return otp;
+  //     }
+  //   } else if (createRiderDto.email) {
+  //     rider = await this.riderModel
+  //       .findOne({ email: createRiderDto.email })
+  //       .exec();
 
-        }
-      } 
-    
+  //     // ❗ If rider exists with this email
+  //     if (rider) {
+  //       console.log(`❗ Email already registered: ${rider.email}`);
+  //       return {
+  //         statusCode: 409,
+  //         message:
+  //           'Email already registered. Please login or reset your password.',
+  //         status: 'failure',
+  //       };
+  //     }
+
+  //     // console.log("before rider",rider);
+  //     //check if the account is deactivated
+  //     if (rider && rider.is_deleted === true) {
+  //       return 'ACCOUNT_DEACTIVATED';
+  //     }
+  //     // console.log("after rider",rider);
+  //     // If rider doesn't exist, create new rider
+  //     if (!rider) {
+  //       encryptedPassword = await encryptPassword(createRiderDto.password);
+  //       riderToSave = new this.riderModel({
+  //         ...createRiderDto,
+  //         password: encryptedPassword,
+  //         no_of_tries: 0,
+  //         createdAt: new Date(),
+  //         is_online: false, // ✅ New riders are offline by default
+  //       });
+  //       await riderToSave.save();
+  //       console.log(`✅ Rider created with email ${riderToSave.email}`);
+  //       const { _id, email, phone } = riderToSave;
+  //       const otp = await this.sendOtp(phone, email);
+  //       return otp;
+  //     } else {
+  //       const { email, phone } = createRiderDto;
+
+  //       const otp = await this.sendOtp(phone, email);
+
+  //       //console.log("pppp",otp);
+  //       return otp;
+  //     }
+  //   }
+  // }
+
+  async checkIfExists(createRiderDto: CreateRiderDto): Promise<Rider | null> {
+    let rider: Rider | null;
+
+    // First, check by phone, then by email
+    if (createRiderDto.phone) {
+      rider = await this.riderModel
+        .findOne({ phone: createRiderDto.phone })
+        .exec();
+    }
+
+    if (!rider && createRiderDto.email) {
+      rider = await this.riderModel
+        .findOne({ email: createRiderDto.email })
+        .exec();
+    }
+
+    return rider;
   }
- async updateBasicInfo(basicInfoDto,rider_id){
-   if(await this.riderModel.findOne({$or:[{"email":basicInfoDto.email,"_id":{$ne:rider_id}},
-   {"phone":basicInfoDto.phone,"_id":{$ne:rider_id}}
-   ]}))
-    {
-      return "ALREADY_EXIST";
-   }
-   return await this.riderModel.findOneAndUpdate({
-    "_id":new mongoose.Types.ObjectId(rider_id)},
-  {
-    $set:{ ...basicInfoDto }
-  },
-  {
-    new:true
+
+  async create(createRiderDto: CreateRiderDto, request: any) {
+    let rider: Rider | null;
+    let encryptedPassword: string;
+    let riderToSave: Rider;
+
+    if (createRiderDto.phone) {
+      rider = await this.riderModel
+        .findOne({ phone: createRiderDto.phone })
+        .exec();
+      if (rider && rider.is_deleted) {
+        return 'ACCOUNT_DEACTIVATED';
+      }
+
+      if (!rider) {
+        // For new riders, set `is_online` to false
+        riderToSave = new this.riderModel({
+          ...createRiderDto,
+          createdAt: new Date(),
+          is_online: false, // New riders are offline by default
+        });
+
+        await riderToSave.save();
+        const { phone, email } = riderToSave;
+        return await this.sendOtp(phone, email);
+      } else {
+        // For existing riders, set `is_online` to true
+        rider.is_online = true;
+        await rider.save();
+        const { phone, email } = rider;
+        return await this.sendOtp(phone, email);
+      }
+    } else if (createRiderDto.email) {
+      rider = await this.riderModel
+        .findOne({ email: createRiderDto.email })
+        .exec();
+
+      if (rider) {
+        return {
+          statusCode: 409,
+          message:
+            'Email already registered. Please login or reset your password.',
+          status: 'failure',
+        };
+      }
+
+      if (!rider) {
+        encryptedPassword = await encryptPassword(createRiderDto.password);
+        // For new riders, set `is_online` to false
+        riderToSave = new this.riderModel({
+          ...createRiderDto,
+          password: encryptedPassword,
+          no_of_tries: 0,
+          createdAt: new Date(),
+          is_online: false, // New riders are offline by default
+        });
+
+        await riderToSave.save();
+        const { phone, email } = riderToSave;
+        return await this.sendOtp(phone, email);
+      }
+    }
   }
-)
- }
+
+  async updateBasicInfo(basicInfoDto, rider_id) {
+    if (
+      await this.riderModel.findOne({
+        $or: [
+          { email: basicInfoDto.email, _id: { $ne: rider_id } },
+          { phone: basicInfoDto.phone, _id: { $ne: rider_id } },
+        ],
+      })
+    ) {
+      return 'ALREADY_EXIST';
+    }
+    return await this.riderModel.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(rider_id),
+      },
+      {
+        $set: { ...basicInfoDto },
+      },
+      {
+        new: true,
+      },
+    );
+  }
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
     const skip = (page - 1) * limit;
 
@@ -140,8 +247,13 @@ export class RidersService {
       totalPages: Math.ceil(total / limit),
     };
   }
-  async allRidersWithoutPagination(){
-   return  await this.riderModel.find({"is_deleted":false,"is_online":true,"availability_status":"available"})
+  // Method in the service to fetch all riders who are online and available
+  async allRidersWithoutPagination() {
+    return await this.riderModel.find({
+      is_deleted: false,
+      is_online: true, //  only online riders are fetched
+      availability_status: 'available',
+    });
   }
 
   async findOne(id: string) {
@@ -157,296 +269,309 @@ export class RidersService {
     }
   }
 
- async updateRider(dto,rider_id,key){
-
-  if (typeof dto === 'string') {
-    dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
-  }
-  if(key!='profile_pic'){
-    let data= new this.riderRequestModel({
-       rider_id:getObjectId(rider_id),
-       type:key,
-       status:'pending'
-    })
-    await data.save()
-  }
-   const user =  await this.riderModel.findOneAndUpdate({
-      "_id":new mongoose.Types.ObjectId(rider_id)
-    },
-     {
-      $set:{...dto}
-     },
-     {
-      new:true,runValidators: true
-     }
-  );
-  if (!user) {
-    console.log('No rider found with that ID.');
-    return null; // or handle accordingly
-  }
-  if(user.profile_pic 
-    && user.vehicle_info && user.vehicle_info.vehicle_type
-    && user.vehicle_license && user.vehicle_license.license_number 
-    && user.rc && user.rc.expiry_date && user.aadhar 
-    && user.aadhar.aadhar_number
-    && user.pan && user.pan.pan_number
-    && user.vehicle_insurance && user.vehicle_insurance.expiry_date
-    && user.pcc && user.pcc.expiry_date
-    && user.bank_detail && user.bank_detail.account_number //checking bank detail
-  ){
-
-    let x=await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(rider_id)},
-    {
-      $set:{is_profile_completed:true}
-    },
-    {
-      new:true
-    })
-    return x  
-   
-  }
-  return user
- }
-
-//old code
- //Update Status fo rder requested docs and also updated to rider schema
-//  async updateRiderStatus(rider_id: string, status: 'pending' | 'approved' | 'declined', type: string) {
-//     const request = await this.riderRequestModel.findOne({
-//       rider_id: new mongoose.Types.ObjectId(rider_id) // Convert string to ObjectId
-//     });
-//     console.log('Request ftchd from db',request);
-
-//     if (!request) {
-//       return { statusCode: 404, status: 'failure', message: 'Request not found' };
-//     }
-
-//     request.status = status;
-//     await request.save();
-
-//     console.log("Updated request:", request);
-
-//     // If approved, update the rider's profile with the requested data
-//     if (status === 'approved') {
-//       await this.riderModel.findByIdAndUpdate(request.rider_id, {
-//         $set: { [request.type]: request.toObject() }, // Ensure only necessary fields are updated
-//       });
-//     }
-
-//     return {
-//       statusCode: 200,
-//       status: 'success',
-//       message: `Request ${status}`,
-//       data: request,
-//     };
-// }
-
-//new code for rider document verifications like pan,viechle info , pcc, bank
-// async updateRiderStatus(
-//   rider_id: string,
-//   status: 'pending' | 'approved' | 'declined',
-//   type: string
-// ) {
-//   // Fetch the request from the database
-//   const request = await this.riderRequestModel.findOne({
-//     rider_id: new mongoose.Types.ObjectId(rider_id),
-//     type, // Ensure we match the specific document type
-//   });
-
-//   console.log('Request fetched from DB:', request);
-
-//   if (!request) {
-//     return { statusCode: 404, status: 'failure', message: 'Request not found' };
-//   }
-
-//   // Update the request status
-//   request.status = status;
-//   await request.save();
-
-//   console.log("Updated request:", request);
-
-//   // If approved, update the rider's profile with the requested data
-//   if (status === 'approved') {
-//     await this.riderModel.findByIdAndUpdate(request.rider_id, {
-//       $set: { [request.type]: request.toObject() },
-//     });
-//   }
-
-//   // Fetch rider details to get the FCM token
-//   const rider = await this.riderModel.findById(rider_id);
-//   // console.log("Rider",rider);
-//   if (!rider || !rider.fcm_token) {
-//     console.log("Rider not found or missing FCM token.");
-//     return {
-//       statusCode: 200,
-//       status: 'success',
-//       message: `Request ${status} but notification not sent`,
-//       data: request,
-//     };
-//   }
-
-//   // Prepare the notification message
-//   const notificationMessage = {
-//     notification: {
-//       title: `Document ${status}`,
-//       body: `Your ${type} document status is now ${status}`,
-//     },
-//     data: {
-//       notification_data: JSON.stringify({
-//         rider_id,
-//         type,
-//         status,
-//       }),
-//       route: 'documentStatusUpdate',
-//     },
-//     token: rider.fcm_token,
-//     android: {
-//       priority: 'high',
-//       notification: {
-//         icon: 'ic_launcher',
-//         color: '#FF5733',
-//       },
-//     },
-//     apns: {
-//       headers: {
-//         'apns-priority': '10',
-//       },
-//       payload: {
-//         aps: {
-//           alert: {
-//             title: `Document ${status}`,
-//             body: `Your ${type} document status is now ${status}`,
-//           },
-//           'content-available': 1,
-//         },
-//       },
-//     },
-//   };
-
-//   // Send the notification
-//   try {
-//     await this.firebaseRider.messaging().send(notificationMessage);
-//     console.log("Notification sent successfully.");
-//   } catch (error) {
-//     console.error("Error sending notification:", error);
-//   }
-
-//   return {
-//     statusCode: 200,
-//     status: 'success',
-//     message: `Request ${status} and notification sent`,
-//     data: request,
-//   };
-// }
-
-//again new code : for rider doc verification
-async updateRiderStatus(
-  rider_id: string,
-  status: 'pending' | 'approved' | 'declined',
-  type: string
-) {
-  // Fetch the request from the database
-  const request = await this.riderRequestModel.findOne({
-    rider_id: new mongoose.Types.ObjectId(rider_id),
-    type, // Ensure we match the specific document type
-  });
-
-  console.log('Request fetched from DB:', request);
-
-  if (!request) {
-    return { statusCode: 404, status: 'failure', message: 'Request not found' };
+  async updateRider(dto, rider_id, key) {
+    if (typeof dto === 'string') {
+      dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
+    }
+    if (key != 'profile_pic') {
+      let data = new this.riderRequestModel({
+        rider_id: getObjectId(rider_id),
+        type: key,
+        status: 'pending',
+      });
+      await data.save();
+    }
+    const user = await this.riderModel.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(rider_id),
+      },
+      {
+        $set: { ...dto },
+      },
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
+    if (!user) {
+      console.log('No rider found with that ID.');
+      return null; // or handle accordingly
+    }
+    if (
+      user.profile_pic &&
+      user.vehicle_info &&
+      user.vehicle_info.vehicle_type &&
+      user.vehicle_license &&
+      user.vehicle_license.license_number &&
+      user.rc &&
+      user.rc.expiry_date &&
+      user.aadhar &&
+      user.aadhar.aadhar_number &&
+      user.pan &&
+      user.pan.pan_number &&
+      user.vehicle_insurance &&
+      user.vehicle_insurance.expiry_date &&
+      user.pcc &&
+      user.pcc.expiry_date &&
+      user.bank_detail &&
+      user.bank_detail.account_number //checking bank detail
+    ) {
+      let x = await this.riderModel.findOneAndUpdate(
+        { _id: new mongoose.Types.ObjectId(rider_id) },
+        {
+          $set: { is_profile_completed: true },
+        },
+        {
+          new: true,
+        },
+      );
+      return x;
+    }
+    return user;
   }
 
-  // Save the previous status before updating
-  const previousStatus = request.status;
+  //old code
+  //Update Status fo rder requested docs and also updated to rider schema
+  //  async updateRiderStatus(rider_id: string, status: 'pending' | 'approved' | 'declined', type: string) {
+  //     const request = await this.riderRequestModel.findOne({
+  //       rider_id: new mongoose.Types.ObjectId(rider_id) // Convert string to ObjectId
+  //     });
+  //     console.log('Request ftchd from db',request);
 
-  // Update the request status
-  request.status = status;
-  await request.save();
+  //     if (!request) {
+  //       return { statusCode: 404, status: 'failure', message: 'Request not found' };
+  //     }
 
-  console.log("Updated request:", request);
+  //     request.status = status;
+  //     await request.save();
 
-  // If approved, update the rider's profile with the requested data
-  if (status === 'approved') {
-    await this.riderModel.findByIdAndUpdate(request.rider_id, {
-      $set: { [request.type]: request.toObject() },
+  //     console.log("Updated request:", request);
+
+  //     // If approved, update the rider's profile with the requested data
+  //     if (status === 'approved') {
+  //       await this.riderModel.findByIdAndUpdate(request.rider_id, {
+  //         $set: { [request.type]: request.toObject() }, // Ensure only necessary fields are updated
+  //       });
+  //     }
+
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: `Request ${status}`,
+  //       data: request,
+  //     };
+  // }
+
+  //new code for rider document verifications like pan,viechle info , pcc, bank
+  // async updateRiderStatus(
+  //   rider_id: string,
+  //   status: 'pending' | 'approved' | 'declined',
+  //   type: string
+  // ) {
+  //   // Fetch the request from the database
+  //   const request = await this.riderRequestModel.findOne({
+  //     rider_id: new mongoose.Types.ObjectId(rider_id),
+  //     type, // Ensure we match the specific document type
+  //   });
+
+  //   console.log('Request fetched from DB:', request);
+
+  //   if (!request) {
+  //     return { statusCode: 404, status: 'failure', message: 'Request not found' };
+  //   }
+
+  //   // Update the request status
+  //   request.status = status;
+  //   await request.save();
+
+  //   console.log("Updated request:", request);
+
+  //   // If approved, update the rider's profile with the requested data
+  //   if (status === 'approved') {
+  //     await this.riderModel.findByIdAndUpdate(request.rider_id, {
+  //       $set: { [request.type]: request.toObject() },
+  //     });
+  //   }
+
+  //   // Fetch rider details to get the FCM token
+  //   const rider = await this.riderModel.findById(rider_id);
+  //   // console.log("Rider",rider);
+  //   if (!rider || !rider.fcm_token) {
+  //     console.log("Rider not found or missing FCM token.");
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: `Request ${status} but notification not sent`,
+  //       data: request,
+  //     };
+  //   }
+
+  //   // Prepare the notification message
+  //   const notificationMessage = {
+  //     notification: {
+  //       title: `Document ${status}`,
+  //       body: `Your ${type} document status is now ${status}`,
+  //     },
+  //     data: {
+  //       notification_data: JSON.stringify({
+  //         rider_id,
+  //         type,
+  //         status,
+  //       }),
+  //       route: 'documentStatusUpdate',
+  //     },
+  //     token: rider.fcm_token,
+  //     android: {
+  //       priority: 'high',
+  //       notification: {
+  //         icon: 'ic_launcher',
+  //         color: '#FF5733',
+  //       },
+  //     },
+  //     apns: {
+  //       headers: {
+  //         'apns-priority': '10',
+  //       },
+  //       payload: {
+  //         aps: {
+  //           alert: {
+  //             title: `Document ${status}`,
+  //             body: `Your ${type} document status is now ${status}`,
+  //           },
+  //           'content-available': 1,
+  //         },
+  //       },
+  //     },
+  //   };
+
+  //   // Send the notification
+  //   try {
+  //     await this.firebaseRider.messaging().send(notificationMessage);
+  //     console.log("Notification sent successfully.");
+  //   } catch (error) {
+  //     console.error("Error sending notification:", error);
+  //   }
+
+  //   return {
+  //     statusCode: 200,
+  //     status: 'success',
+  //     message: `Request ${status} and notification sent`,
+  //     data: request,
+  //   };
+  // }
+
+  //again new code : for rider doc verification
+  async updateRiderStatus(
+    rider_id: string,
+    status: 'pending' | 'approved' | 'declined',
+    type: string,
+  ) {
+    // Fetch the request from the database
+    const request = await this.riderRequestModel.findOne({
+      rider_id: new mongoose.Types.ObjectId(rider_id),
+      type, // Ensure we match the specific document type
     });
-  }
 
-  // If declining an already approved request, remove it from the rider's profile
-  if (previousStatus === 'approved' && status === 'declined') {
-    await this.riderModel.findByIdAndUpdate(request.rider_id, {
-      $unset: { [request.type]: "" }, // Removes the document data
-    });
-  }
+    console.log('Request fetched from DB:', request);
 
+    if (!request) {
+      return {
+        statusCode: 404,
+        status: 'failure',
+        message: 'Request not found',
+      };
+    }
 
-  // Fetch rider details to get the FCM token
-  const rider = await this.riderModel.findById(rider_id);
-  if (!rider || !rider.fcm_token) {
-    console.log("Rider not found or missing FCM token.");
+    // Save the previous status before updating
+    const previousStatus = request.status;
+
+    // Update the request status
+    request.status = status;
+    await request.save();
+
+    console.log('Updated request:', request);
+
+    // If approved, update the rider's profile with the requested data
+    if (status === 'approved') {
+      await this.riderModel.findByIdAndUpdate(request.rider_id, {
+        $set: { [request.type]: request.toObject() },
+      });
+    }
+
+    // If declining an already approved request, remove it from the rider's profile
+    if (previousStatus === 'approved' && status === 'declined') {
+      await this.riderModel.findByIdAndUpdate(request.rider_id, {
+        $unset: { [request.type]: '' }, // Removes the document data
+      });
+    }
+
+    // Fetch rider details to get the FCM token
+    const rider = await this.riderModel.findById(rider_id);
+    if (!rider || !rider.fcm_token) {
+      console.log('Rider not found or missing FCM token.');
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: `Request ${status} but notification not sent`,
+        data: request,
+      };
+    }
+
+    // Prepare the notification message
+    const notificationMessage = {
+      notification: {
+        title: `Document ${status}`,
+        body: `Your ${type} document status is now ${status}`,
+      },
+      data: {
+        notification_data: JSON.stringify({
+          rider_id,
+          type,
+          status,
+        }),
+        route: 'documentStatusUpdate',
+      },
+      token: rider.fcm_token,
+      android: {
+        priority: 'high',
+        notification: {
+          icon: 'ic_launcher',
+          color: '#FF5733',
+        },
+      },
+      apns: {
+        headers: {
+          'apns-priority': '10',
+        },
+        payload: {
+          aps: {
+            alert: {
+              title: `Document ${status}`,
+              body: `Your ${type} document status is now ${status}`,
+            },
+            'content-available': 1,
+          },
+        },
+      },
+    };
+
+    // Send the notification
+    try {
+      await this.firebaseRider.messaging().send(notificationMessage);
+      console.log('Notification sent successfully.');
+    } catch (error) {
+      console.error('Error sending notification:', error);
+    }
+
     return {
       statusCode: 200,
       status: 'success',
-      message: `Request ${status} but notification not sent`,
+      message: `Request ${status} and notification sent`,
       data: request,
     };
   }
 
-  // Prepare the notification message
-  const notificationMessage = {
-    notification: {
-      title: `Document ${status}`,
-      body: `Your ${type} document status is now ${status}`,
-    },
-    data: {
-      notification_data: JSON.stringify({
-        rider_id,
-        type,
-        status,
-      }),
-      route: 'documentStatusUpdate',
-    },
-    token: rider.fcm_token,
-    android: {
-      priority: 'high',
-      notification: {
-        icon: 'ic_launcher',
-        color: '#FF5733',
-      },
-    },
-    apns: {
-      headers: {
-        'apns-priority': '10',
-      },
-      payload: {
-        aps: {
-          alert: {
-            title: `Document ${status}`,
-            body: `Your ${type} document status is now ${status}`,
-          },
-          'content-available': 1,
-        },
-      },
-    },
-  };
-
-  // Send the notification
-  try {
-    await this.firebaseRider.messaging().send(notificationMessage);
-    console.log("Notification sent successfully.");
-  } catch (error) {
-    console.error("Error sending notification:", error);
-  }
-
-  return {
-    statusCode: 200,
-    status: 'success',
-    message: `Request ${status} and notification sent`,
-    data: request,
-  };
-}
-
-// delete a rider profile
+  // delete a rider profile
   async remove(_id: string) {
     const rider = await this.riderModel
       .findOne({
@@ -463,13 +588,12 @@ async updateRiderStatus(
     return { deleted: true };
   }
 
-
-
-  async update( updateRiderDto: UpdateRiderDto,user_id) {
-     return await  this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(user_id)},
-     {$set:{...updateRiderDto,updatedAt: new Date()}},{new:true})
-    
-    
+  async update(updateRiderDto: UpdateRiderDto, user_id) {
+    return await this.riderModel.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(user_id) },
+      { $set: { ...updateRiderDto, updatedAt: new Date() } },
+      { new: true },
+    );
   }
 
   async findOneByPhone(phone: number): Promise<Rider | null> {
@@ -483,15 +607,14 @@ async updateRiderStatus(
   async getLoggedInRiderInfo(riderId) {
     return this.riderModel.findById(riderId).exec();
   }
-  async forgetPassword({email}){
-    let data= await this.findOneByEmail(email)
-      if(data){
-        const otp = await this.sendOtp(null,email)
-        return { otp };
-      }
-      else{
-        return false;
-      }
+  async forgetPassword({ email }) {
+    let data = await this.findOneByEmail(email);
+    if (data) {
+      const otp = await this.sendOtp(null, email);
+      return { otp };
+    } else {
+      return false;
+    }
   }
   async sendOtp(phone?: number, email?: string) {
     let customer: Rider | null;
@@ -502,11 +625,11 @@ async updateRiderStatus(
       customer = await this.findOneByPhone(phone);
     } else if (email) {
       customer = await this.findOneByEmail(email);
-    } 
+    }
     if (customer) {
       // otp = generateNumericOtp(4);
       otp = 1234;
-   
+
       if (phone) {
         customer.otp = otp;
         customer.otpExpiresAt = expiresAt;
@@ -520,89 +643,171 @@ async updateRiderStatus(
         );
         customer.otp = otp;
         customer.otpExpiresAt = expiresAt;
-          await customer.save();
-
+        await customer.save();
 
         return otp;
       }
     } else {
-        return false;
+      return false;
     }
   }
 
-  async verifyOtp(request:any,phone?: number, email?: string, otp?: number) {
-    let customer: Rider | null;
+  // async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
+  //   let customer: Rider | null;
+  //   if (phone) {
+  //     customer = await this.findOneByPhone(phone);
+  //   } else if (email) {
+  //     customer = await this.findOneByEmail(email);
+  //   }
+  //   if (!customer) {
+  //     return 'NOT_EXIST';
+  //   }
+  //   if (customer.otp == otp && Date.now() > customer.otpExpiresAt.getTime()) {
+  //     customer.otp = null;
+  //     customer.otpExpiresAt = null;
+  //     customer.no_of_tries = 0;
+  //     await customer.save();
+  //     return 'OTP_EXPIRED';
+  //   }
+  //   if (customer.otp !== otp) {
+  //     customer.no_of_tries += 1;
+
+  //     if (customer.no_of_tries >= 3) {
+  //       customer.otp = null;
+  //       customer.otpExpiresAt = null;
+  //       customer.no_of_tries = 0;
+  //       await customer.save();
+  //       return 'LIMIT_REACHED';
+  //       // throw new BadRequestException(
+  //       // 'Maximum OTP attempts reached. Please resend OTP.',
+  //       //);
+  //     } else {
+  //       await customer.save();
+  //       return 'INVALID_OTP';
+  //     }
+  //   }
+  //   if (customer.otp == otp) {
+  //     customer.otp = null;
+  //     customer.otpExpiresAt = null;
+  //     customer.no_of_tries = 0;
+  //     let upc = await customer.save();
+
+  //     if (request.body.api_type == 'update_password') {
+  //       return 'OTP_VERIFIED';
+  //     }
+  //     request.user = upc;
+  //     request.body.type = 'rider';
+  //     let rider = await this.authService.login(request);
+  //     rider.access_token = request.user.token;
+  //     return rider;
+  //   }
+
+  //   return 'faliure';
+  //   //let token=await this.authService.login(request);
+  //   //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
+  // }
+
+  async verifyOtp(
+    request: any,
+    phone?: number,
+    email?: string,
+    otp?: number,
+    deviceId?: string,
+  ) {
+    let rider: Rider | null;
+
     if (phone) {
-      customer = await this.findOneByPhone(phone);
+      rider = await this.findOneByPhone(phone);
     } else if (email) {
-      customer = await this.findOneByEmail(email);
-    } 
-     if(!customer){
-        return "NOT_EXIST";
-     }
-    if(customer.otp==otp && Date.now() > customer.otpExpiresAt.getTime()) {
-      customer.otp = null;
-      customer.otpExpiresAt = null;
-      customer.no_of_tries = 0;
-      await customer.save();
-      return "OTP_EXPIRED"; 
+      rider = await this.findOneByEmail(email);
     }
-    if (customer.otp !== otp) {
-      customer.no_of_tries += 1;
 
-      if (customer.no_of_tries >= 3) {
-        customer.otp = null;
-        customer.otpExpiresAt = null;
-        customer.no_of_tries = 0;
-        await customer.save();
-        return "LIMIT_REACHED"
-        // throw new BadRequestException(
-         // 'Maximum OTP attempts reached. Please resend OTP.',
-        //);
+    if (!rider) {
+      return 'NOT_EXIST';
+    }
+
+    // Check if the rider account is deactivated (you might have that check here)
+    if (rider.isDeleted === true) {
+      return 'ACCOUNT_DEACTIVATED';
+    }
+
+    // If OTP is expired
+    if (rider.otp == otp && Date.now() > rider.otpExpiresAt.getTime()) {
+      rider.otp = null;
+      rider.otpExpiresAt = null;
+      rider.no_of_tries = 0;
+      await rider.save();
+      return 'OTP_EXPIRED';
+    }
+
+    // Handle invalid OTP case
+    if (rider.otp !== otp) {
+      rider.no_of_tries += 1;
+      if (rider.no_of_tries >= 3) {
+        rider.otp = null;
+        rider.otpExpiresAt = null;
+        rider.no_of_tries = 0;
+        await rider.save();
+        return 'LIMIT_REACHED';
       } else {
-        await customer.save();
-        return "INVALID_OTP";
+        await rider.save();
+        return 'INVALID_OTP';
       }
     }
-    if(customer.otp==otp){
-      customer.otp = null;
-      customer.otpExpiresAt = null;
-      customer.no_of_tries = 0;
-      let upc=await customer.save();
 
-      if(request.body.api_type=='update_password'){
-          return "OTP_VERIFIED"
-      } 
-       request.user=upc;
-      request.body.type="rider"
-      let rider= await this.authService.login(request)
-       rider.access_token=request.user.token
-       return rider;
+    // If OTP is correct
+    if (rider.otp == otp) {
+      rider.otp = null;
+      rider.otpExpiresAt = null;
+      rider.no_of_tries = 0;
+
+      // If device_id is different, log out from previous device
+      if (rider.device_id !== deviceId) {
+        // Log out from the previous device by clearing old session or token (you can define this logic as per your needs)
+
+        if (rider.device_id && rider.device_id !== deviceId) {
+          rider.device_id = null;
+        }
+        // Update the device_id with the new one
+        rider.device_id = deviceId;
+        await rider.save();
+      }
+
+      // If updating password
+      if (request.body.api_type == 'update_password') {
+        return 'OTP_VERIFIED';
+      }
+
+      request.user = rider;
+      request.body.type = 'rider';
+      let riderData = await this.authService.login(request);
+      riderData.access_token = request.user.token;
+
+      return riderData;
     }
-   
-  return "faliure";
-    //let token=await this.authService.login(request);
-    //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
-    
+
+    return 'failure';
   }
 
-  async updatePassword(newPassword,confirmPassword,email){
-    let customer=await this.findOneByEmail(email);
-     if(!customer){
-       return "NOT_EXIST";
-     }
-     else{
-      let decryptedPassword = await decryptPassword(customer.password,newPassword);
-      if(decryptedPassword==newPassword){
-          return "OLD_PASSWORD"
+  async updatePassword(newPassword, confirmPassword, email) {
+    let customer = await this.findOneByEmail(email);
+    if (!customer) {
+      return 'NOT_EXIST';
+    } else {
+      let decryptedPassword = await decryptPassword(
+        customer.password,
+        newPassword,
+      );
+      if (decryptedPassword == newPassword) {
+        return 'OLD_PASSWORD';
       }
-     let encPassword= await encryptPassword(newPassword);
-      if(encPassword){
+      let encPassword = await encryptPassword(newPassword);
+      if (encPassword) {
         customer.password = encPassword;
         await customer.save();
-        return "PASSWORD_UPDATED";
+        return 'PASSWORD_UPDATED';
       }
-     }
+    }
   }
   async uploadDocumentFile(
     riderId: string,
@@ -651,72 +856,80 @@ async updateRiderStatus(
     await rider.save();
     return { message: 'Document uploaded successfully' };
   }
-  async online(rider_id,is_online){
-   
-   let data= await this.riderModel.findOneAndUpdate(
-    {"_id":new mongoose.Types.ObjectId(rider_id)},
-    {
-    $set:{"is_online":is_online}
-     }, 
-     { new:true })
-   return data;
+  async online(rider_id, is_online) {
+    let data = await this.riderModel.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(rider_id) },
+      {
+        $set: { is_online: is_online },
+      },
+      { new: true },
+    );
+    return data;
   }
-   async AllOrders(){
-      return "okk";
-   }
-  async getAvailaleRiders(){
-    return await this.riderModel.find({"is_deleted":false,"is_online":true,"availability_status":'available'})
-  }  
-  async updateProfile(riderProfileDto,rider_id){
-    let user= await this.riderModel.findOne({ $and: [
-      { email: { $ne: null } },          // Exclude null
-      { email: { $ne: '' } },            // Exclude empty string
-      { email: riderProfileDto.email }    // Match the given email
-  ],"_id":{$ne:rider_id}});
-     if(user){
-       return 'EMAIL_EXIST';
-     } 
-    user=await this.riderModel.findOne({$and: [
-      { phone: { $ne: null } },         // Exclude null
-      { phone: { $ne: '' } },           // Exclude empty string
-      { phone: riderProfileDto.phone },  // Match the given phone
-  ],"_id":{$ne:rider_id}});
-    if(user){
+  async AllOrders() {
+    return 'okk';
+  }
+  async getAvailaleRiders() {
+    return await this.riderModel.find({
+      is_deleted: false,
+      is_online: true,
+      availability_status: 'available',
+    });
+  }
+  async updateProfile(riderProfileDto, rider_id) {
+    let user = await this.riderModel.findOne({
+      $and: [
+        { email: { $ne: null } }, // Exclude null
+        { email: { $ne: '' } }, // Exclude empty string
+        { email: riderProfileDto.email }, // Match the given email
+      ],
+      _id: { $ne: rider_id },
+    });
+    if (user) {
+      return 'EMAIL_EXIST';
+    }
+    user = await this.riderModel.findOne({
+      $and: [
+        { phone: { $ne: null } }, // Exclude null
+        { phone: { $ne: '' } }, // Exclude empty string
+        { phone: riderProfileDto.phone }, // Match the given phone
+      ],
+      _id: { $ne: rider_id },
+    });
+    if (user) {
       console.log(user);
-     return 'PHONE_EXIST';
-  } 
-   return await this.riderModel.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(rider_id)},
-   {$set:riderProfileDto},{new:true});
-   }
-  async updateLocation(rider_id,data){
-    return await this.riderModel.findOneAndUpdate({
-      "_id":new mongoose.Types.ObjectId(rider_id)
-    },
-    {
-      $set:{...data}
-    },
-    {
-      new:true
+      return 'PHONE_EXIST';
     }
-
-
-  )
+    return await this.riderModel.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(rider_id) },
+      { $set: riderProfileDto },
+      { new: true },
+    );
   }
-  async updateRiderAvailability(riderAvailabilityDto,rider_id){
-    
-    return  await this.riderModel.findOneAndUpdate({
-      "_id":new mongoose.Types.ObjectId(rider_id)
-    },{
-      $set:{...riderAvailabilityDto}
-    },
-    {
-      new:true
-    }
-  )
-
+  async updateLocation(rider_id, data) {
+    return await this.riderModel.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(rider_id),
+      },
+      {
+        $set: { ...data },
+      },
+      {
+        new: true,
+      },
+    );
   }
-
-
-
+  async updateRiderAvailability(riderAvailabilityDto, rider_id) {
+    return await this.riderModel.findOneAndUpdate(
+      {
+        _id: new mongoose.Types.ObjectId(rider_id),
+      },
+      {
+        $set: { ...riderAvailabilityDto },
+      },
+      {
+        new: true,
+      },
+    );
+  }
 }
-

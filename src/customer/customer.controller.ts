@@ -230,12 +230,78 @@ export class CustomerController {
       };
     }
   }
+  // @Public()
+  // @Post('/verify-otp')
+  // async verifyOtp(
+  //   @Body('phone') phone: number = null,
+  //   @Body('email') email: string = null,
+  //   @Body('otp') otp: number,
+  //   @Req() request: Request,
+  // ) {
+  //   try {
+  //     let data = await this.customerService.verifyOtp(
+  //       request,
+  //       phone,
+  //       email,
+  //       otp,
+  //     );
+  //     let obj = {
+  //       statusCode: 400,
+  //       data: null,
+  //       status: 'success',
+  //       message: '',
+  //     };
+  //     if (data == 'NOT_EXIST') {
+  //       obj.message = 'Customer does not exists';
+  //       return obj;
+  //     }
+  //     if (data == 'ACCOUNT_DEACTIVATED') {
+  //       obj.message = 'Account is deactivated';
+  //       return obj;
+  //     }
+  //     if (data == 'INVALID_OTP') {
+  //       obj.message = 'Otp is invalid';
+  //       return obj;
+  //     }
+  //     if (data == 'OTP_EXPIRED') {
+  //       obj.message = 'Otp has expired';
+  //       return obj;
+  //     }
+  //     if (data == 'LIMIT_REACHED') {
+  //       obj.message = 'Maximum otp attempts reached. Please resend OTP';
+  //       return obj;
+  //     }
+  //     if (data == 'OTP_VERIFIED') {
+  //       obj.statusCode = 200;
+  //       obj.message = 'Otp verified.';
+  //       return obj;
+  //     }
+  //     if (data == 'faliure') {
+  //       obj.message = 'Something went wrong';
+  //     } else {
+  //       obj.data = data;
+  //       obj.statusCode = 200;
+  //       obj.message = 'Logged in successfully';
+  //       return obj;
+  //     }
+  //     return obj;
+  //   } catch (error) {
+  //     return {
+  //       statusCode: 500,
+  //       data: null,
+  //       status: 'faliure',
+  //       message: 'Something went wrong',
+  //     };
+  //   }
+  // }
+
   @Public()
   @Post('/verify-otp')
   async verifyOtp(
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
+    @Body('device_id') deviceId: string = null, // 👈 Add device_id from request body
     @Req() request: Request,
   ) {
     try {
@@ -244,15 +310,18 @@ export class CustomerController {
         phone,
         email,
         otp,
+        deviceId, // 👈 Pass deviceId to service
       );
+
       let obj = {
         statusCode: 400,
         data: null,
         status: 'success',
         message: '',
       };
+
       if (data == 'NOT_EXIST') {
-        obj.message = 'Customer does not exists';
+        obj.message = 'Customer does not exist';
         return obj;
       }
       if (data == 'ACCOUNT_DEACTIVATED') {
@@ -276,7 +345,7 @@ export class CustomerController {
         obj.message = 'Otp verified.';
         return obj;
       }
-      if (data == 'faliure') {
+      if (data == 'failure') {
         obj.message = 'Something went wrong';
       } else {
         obj.data = data;
@@ -289,11 +358,12 @@ export class CustomerController {
       return {
         statusCode: 500,
         data: null,
-        status: 'faliure',
+        status: 'failure',
         message: 'Something went wrong',
       };
     }
   }
+
   @Public()
   @Post('/forget-password')
   async forgetPassword(@Body() body: { email: string }) {
@@ -452,6 +522,7 @@ export class CustomerController {
       };
     }
   }
+
   @Post('address')
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
@@ -466,6 +537,7 @@ export class CustomerController {
       );
       return data;
     } catch (error) {
+      console.error('Error in addAddress:', error);
       return _500_error;
     }
   }

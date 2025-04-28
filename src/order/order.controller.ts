@@ -224,13 +224,64 @@ export class OrderController {
         updateParcelOrderDto,
         request.user,
       );
+
+      if (!data) {
+        return {
+          statusCode: 400,
+          status: 'error',
+          message: 'Order status not updated',
+          data: null,
+        };
+      }
+
+      // ✅ Get status from request, and order_type from returned data
+      const { status } = updateParcelOrderDto;
+      const { order_type } = data;
+
+      let message = 'Order status updated';
+
+      // Handle messages for 'ride' order type
+      if (order_type === 'ride') {
+        if (status === 'completed') {
+          message = 'Your ride has been completed successfully.';
+        } else if (status === 'rejected') {
+          message = 'The rider has rejected your ride request.';
+        } else if (status === 'deleted') {
+          message = 'The ride request has been deleted.';
+        } else if (status === 'pending') {
+          message = 'Your ride request is pending.';
+        } else if (status === 'accepted') {
+          message = 'Your ride request has been accepted.';
+        } else if (status === 'arrive_to_pick') {
+          message = 'Rider has arrived to pick you up.';
+        } else if (status === 'picked') {
+          message = 'You have been picked up. Enjoy your ride!';
+        } else {
+          message = 'Your ride status has been updated.';
+        }
+      }
+
+      // Handle messages for 'parcel' order type
+      else if (order_type === 'parcel') {
+        if (status === 'pending') {
+          message = 'Parcel order is pending. We will update you soon.';
+        } else if (status === 'deleted') {
+          message = 'The parcel order has been deleted.';
+        } else if (status === 'completed') {
+          message = 'Your parcel has been delivered successfully.';
+        } else if (status === 'rejected') {
+          message = 'Your parcel order was rejected.';
+        } else if (status === 'arrived_to_destination') {
+          message = 'Your parcel has arrived at the destination.';
+        } else {
+          message = "Parcel order's status has been updated.";
+        }
+      }
       return {
-        statusCode: data ? 200 : 400,
+        statusCode: 200,
         status: 'success',
-        message: data
-          ? "Parcel order's status updated"
-          : 'Order status not updated',
-        data: data,
+        message,
+        data,
       };
     } catch (error) {
       return _500_error;
@@ -460,19 +511,21 @@ export class OrderController {
       if (out == 'NOT_MATCHED') {
         return {
           statusCode: 400,
-          status: 'success',
+          status: 'fail',
           data: null,
-          message: 'Otp does not matched.',
+          message: 'The OTP you entered is incorrect.',
         };
       }
+
       if (out == 'WRONG') {
         return {
           statusCode: 400,
-          status: 'success',
+          status: 'error',
           data: null,
-          message: 'Something went wrong.',
+          message: 'An unexpected error occurred. Please try again.',
         };
       }
+
       return {
         statusCode: 200,
         status: 'success',
