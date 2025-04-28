@@ -393,7 +393,7 @@ export class OrderController {
     } catch (error) {
       return _500_error;
     }
-  }
+  }  
 
   @Post('find-rider')
   async FindRider(@Body() findRiderDto: FindRiderDto, @Req() request: any) {

@@ -12,10 +12,12 @@ import { Customer } from './schemas/customer.schema';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { EmailService } from 'src/common/utilities/send_emails';
-import {
-  decryptPassword,
-  encryptPassword,
-} from 'src/common/utilities/encrypting_&_decrypting_password';
+// import {
+//   decryptPassword,
+//   encryptPassword,
+// } from 'src/common/utilities/encrypting_&_decrypting_password';
+import { encryptPassword, decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
+
 import { generateNumericOtp } from 'src/common/utilities/generateOtp';
 import { getDistance } from '../common/utilities/locationService';
 import { AuthService } from '../auth/auth.service';
@@ -31,61 +33,94 @@ export class CustomerService {
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     private readonly walletService: WalletService,
-  ) {}
+  ) { }
   // creating a customer
   async create(createCustomerDto: CreateCustomerDto, request: any) {
     let existingCustomer: Customer | null;
-
+  
+    // ✅ Case 1: Login/Signup using phone only (NO password check)
     if (createCustomerDto.phone) {
       existingCustomer = await this.customerModel
-        .findOne({
-          phone: createCustomerDto.phone,
-          // isDeleted: false,
-        })
+        .findOne({ phone: createCustomerDto.phone })
         .exec();
+  
       if (existingCustomer && existingCustomer.isDeleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
-    } else if (createCustomerDto.email) {
+  
+      if (!existingCustomer) {
+        const newCustomer = new this.customerModel({
+          ...createCustomerDto,
+          isDeleted: false,
+          createdAt: new Date(),
+          noOfTries: 0,
+        });
+  
+        await newCustomer.save();
+        const { phone, email } = newCustomer;
+        const otp = await this.sendOtp(phone, email);
+        return otp;
+      } else {
+        const { phone, email } = createCustomerDto;
+        const otp = await this.sendOtp(phone, email);
+        return otp;
+      }
+    }
+  
+    // ✅ Case 2: Login/Signup using email (password check required)
+    else if (createCustomerDto.email) {
       if (!createCustomerDto.password) {
         return 'NO_PASSWORD';
       }
+  
       existingCustomer = await this.customerModel
-        .findOne({
-          email: createCustomerDto.email,
-          // isDeleted: false,
-        })
+        .findOne({ email: createCustomerDto.email })
         .exec();
-
-      if (existingCustomer && existingCustomer.isDeleted == true) {
+  
+      if (existingCustomer && existingCustomer.isDeleted === true) {
         return 'ACCOUNT_DEACTIVATED';
       }
-    }
-    console.log('existingCustomer', existingCustomer);
-
-    if (!existingCustomer) {
-      const newCustomer = new this.customerModel({
-        ...createCustomerDto,
-        isDeleted: false,
-        createdAt: new Date(),
-      });
-
-      if (createCustomerDto.password) {
-        newCustomer.password = await encryptPassword(
-          createCustomerDto.password,
-        );
+  
+      if (!existingCustomer) {
+        const newCustomer = new this.customerModel({
+          ...createCustomerDto,
+          isDeleted: false,
+          createdAt: new Date(),
+          noOfTries: 0,
+        });
+  
+        newCustomer.password = await encryptPassword(createCustomerDto.password);
+        await newCustomer.save();
+  
+        const { phone, email } = newCustomer;
+        const otp = await this.sendOtp(phone, email);
+        return otp;
+      } else {
+        if (!existingCustomer.password) {
+          return 'PASSWORD_REQUIRED'; // ⚠️ No password set yet
+        }
+        if (existingCustomer.password) {
+          const decryptedPassword = await decryptPassword(
+            existingCustomer.password,
+            createCustomerDto.password
+          );
+          if (decryptedPassword !== createCustomerDto.password) {
+            return 'INVALID_PASSWORD';
+          }
+        } else {
+          return 'PASSWORD_REQUIRED';
+        }
+  
+        const { phone, email } = createCustomerDto;
+        const otp = await this.sendOtp(phone, email);
+        return otp;
       }
-      newCustomer.noOfTries = 0;
-      await newCustomer.save();
-      const { _id, email, lastLogin, phone } = newCustomer;
-      const otp = await this.sendOtp(phone, email);
-      return otp;
-    } else {
-      const { email, phone } = createCustomerDto;
-      const otp = await this.sendOtp(phone, email);
-      return otp;
     }
+  
+    // ✅ If neither phone nor email is provided
+    return 'INVALID_REQUEST';
   }
+  
 
   // Finding customers with limit and skip for pagination and selective field retrieval
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
@@ -120,7 +155,7 @@ export class CustomerService {
       .exec();
 
     const walletBalance = await this.walletService.getWalletByUser(_id);
-    console.log('Wallet Balance', walletBalance);
+    console.log("Wallet Balance", walletBalance);
     if (!customer) {
       throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
@@ -392,22 +427,34 @@ export class CustomerService {
     let customer = await this.findOneByEmail(email);
     if (!customer) {
       return 'NOT_EXIST';
-    } else {
-      let decryptedPassword = await decryptPassword(
-        customer.password,
-        newPassword,
-      );
-      if (decryptedPassword == newPassword) {
-        return 'OLD_PASSWORD';
-      }
-      let encPassword = await encryptPassword(newPassword);
-      if (encPassword) {
-        customer.password = encPassword;
-        await customer.save();
-        return 'PASSWORD_UPDATED';
-      }
     }
+  
+    // If customer has no password yet, allow setting new one
+    if (!customer.password) {
+      let encPassword = await encryptPassword(newPassword);
+      customer.password = encPassword;
+      await customer.save();
+      return { status: 'PASSWORD_SET', data: customer };
+      // return 'PASSWORD_SET';
+    }
+  
+    // If password exists, check if the new password is same as old
+    let decryptedPassword = await decryptPassword(
+      customer.password,
+      newPassword,
+    );
+    if (decryptedPassword == newPassword) {
+      return 'OLD_PASSWORD';
+    }
+  
+    // If everything's fine, update password
+    let encPassword = await encryptPassword(newPassword);
+    customer.password = encPassword;
+    await customer.save();
+    return { status: 'PASSWORD_UPDATED', data: customer };
+    // return 'PASSWORD_UPDATED';
   }
+  
   async addAddress(data, customer_id) {
     /********** add new address *******************/
     // if (data.type == 'add') {

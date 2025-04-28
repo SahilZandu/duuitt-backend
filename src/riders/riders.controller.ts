@@ -686,6 +686,102 @@ export class RidersController {
       return _500_error;
     }
   }
+  // async updateRider(
+  //   @UploadedFiles() files,
+  //   @Body() body: any,
+  //   @Req() request: any,
+  // ) {
+  //   try {
+  //     const { key, ...data } = body;
+  //     if (key == 'vehicle_insurance' || key == 'profile_pic' || key == 'pcc') {
+  //       if (!files.front) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: 'Image  is required',
+  //         };
+  //       }
+  //       key == 'profile_pic'
+  //         ? (data.profile_pic = files.front[0].path)
+  //         : (data.front = files.front[0].path);
+  //     }
+  //     if (
+  //       key == 'rc' ||
+  //       key == 'pan' ||
+  //       key == 'aadhar' ||
+  //       key == 'vehicle_license'
+  //     ) {
+  //       const { front, back } = files;
+
+  //       if (!front) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: 'Front image  is required',
+  //         };
+  //       }
+  //       if (!back) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: 'Back image  is required',
+  //         };
+  //       }
+  //       if (front && back) {
+  //         data.front = front[0].path;
+  //         data.back = back[0].path;
+  //       }
+  //     }
+
+  //     let dto: any = this.getDto(key);
+
+  //     if (!dto) {
+  //       let err = _500_error;
+  //       err.statusCode = 400;
+  //       return err;
+  //     }
+  //     let oWithKey: any = '';
+  //     if (key != 'profile_pic') {
+  //       oWithKey = { [key]: { ...data } };
+  //     } else {
+  //       oWithKey = { [key]: data[key] };
+  //     }
+  //     const dtoInstance = plainToInstance(dto, oWithKey);
+
+  //     const errors = await validate(dtoInstance);
+  //     if (errors && errors.length > 0) {
+  //       const firstConstraintKey = Object.keys(
+  //         errors[0].children[0].constraints,
+  //       )[0];
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: firstConstraintKey
+  //           ? errors[0].children[0].constraints[firstConstraintKey]
+  //           : null,
+  //         status: 'faliure',
+  //       };
+  //     }
+  //     let output = await this.ridersService.updateRider(
+  //       dtoInstance,
+  //       request.user.id,
+  //       key,
+  //     );
+  //     console.log(output, ' this is the output');
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       data: output,
+  //       message: key === 'profile_pic' ? 'Profile picture updated' : 'Vehicle information updated',
+  //     };
+  //   } catch (error) {
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
 
   @Roles(Role.ADMIN)
   @UseGuards(RolesGuard)
@@ -760,30 +856,43 @@ export class RidersController {
         confirmPassword,
         email,
       );
+      console.log(output, ' this is the output data');
+      if (typeof output === 'string') {
+        if (output === 'NOT_EXIST') {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'failure',
+            message: 'Customer does not exist with given email',
+          };
+        }
 
-      if (output == 'NOT_EXIST') {
-        return {
-          statusCode: 400,
-          data: null,
-          status: 'faliure',
-          message: 'Customer does not exist with given email',
-        };
-      }
-      if (output == 'OLD_PASSWORD') {
-        return {
-          statusCode: 400,
-          data: null,
-          status: 'faliure',
-          message: 'You cannot set old password',
-        };
-      }
-      if (output == 'PASSWORD_UPDATED') {
-        return {
-          statusCode: 200,
-          data: null,
-          status: 'success',
-          message: 'Password updated successfully',
-        };
+        if (output === 'OLD_PASSWORD') {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'failure',
+            message: 'You cannot set old password',
+          };
+        }
+      } else {
+        if (output.status === 'PASSWORD_SET') {
+          return {
+            statusCode: 200,
+            data: output.data,
+            status: 'success',
+            message: 'Password set successfully',
+          };
+        }
+
+        if (output.status === 'PASSWORD_UPDATED') {
+          return {
+            statusCode: 200,
+            data: output.data,
+            status: 'success',
+            message: 'Password updated successfully',
+          };
+        }
       }
     } catch (error) {
       return {

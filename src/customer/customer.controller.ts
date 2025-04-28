@@ -32,7 +32,7 @@ import { extname } from 'path';
 import { CustomerAddressDto } from './dto/customer-address-dto';
 @Controller('customers')
 export class CustomerController {
-  constructor(private readonly customerService: CustomerService) {}
+  constructor(private readonly customerService: CustomerService) { }
   @Public() // This route is accessible without authentication
   @Post()
   async create(
@@ -44,39 +44,65 @@ export class CustomerController {
         return {
           statusCode: 400,
           data: null,
-          status: 'success',
+          status: 'failure',
           message: 'Email/phone is required',
         };
       }
-      let data = await this.customerService.create(createCustomerDto, request);
 
-      if (data == 'NO_PASSWORD') {
+      const data = await this.customerService.create(createCustomerDto, request);
+      console.log(data, ' this is the data');
+      if (data === 'PASSWORD_REQUIRED') {
         return {
           statusCode: 400,
           data: null,
-          status: 'success',
+          status: 'failure',
+          message: 'Set your password first',
+        };
+      }
+      if (data === 'NO_PASSWORD' ) {
+        return {
+          statusCode: 422, // Unprocessable Entity
+          data: null,
+          status: 'failure',
           message: 'Password is required',
         };
       }
-      if (data == 'ACCOUNT_DEACTIVATED') {
+
+      if (data === 'INVALID_PASSWORD') {
+        return {
+          statusCode: 409, // Conflict
+          data: null,
+          status: 'failure',
+          message: 'Password is incorrect',
+        };
+      }
+
+      if (data === 'ACCOUNT_DEACTIVATED') {
         return {
           statusCode: 403,
           data: null,
-          status: 'success',
+          status: 'failure',
           message: 'Your account is deactivated',
         };
       }
+
       return {
         statusCode: 200,
-        data: data,
+        data,
         status: 'success',
         message: 'Otp has been sent successfully',
       };
     } catch (error) {
       console.log(error);
-      return _500_error;
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal Server Error',
+        data: null,
+      };
     }
   }
+
 
   @Get()
   async findAll(
@@ -483,36 +509,54 @@ export class CustomerController {
           message: 'Password and confirm password should be same',
         };
       }
+     
+     
       let output = await this.customerService.updatePassword(
         newPassword,
         confirmPassword,
         email,
       );
+      console.log(output,' this is the output');
 
-      if (output == 'NOT_EXIST') {
-        return {
-          statusCode: 400,
-          data: null,
-          status: 'faliure',
-          message: 'Customer does not exist with given email',
-        };
+      if (typeof output === 'string') {
+        if (output === 'NOT_EXIST') {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'failure',
+            message: 'Customer does not exist with given email',
+          };
+        }
+      
+        if (output === 'OLD_PASSWORD') {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'failure',
+            message: 'You cannot set old password',
+          };
+        }
+      } else {
+        if (output.status === 'PASSWORD_SET') {
+          return {
+            statusCode: 200,
+            data: output.data,
+            status: 'success',
+            message: 'Password set successfully',
+          };
+        }
+      
+        if (output.status === 'PASSWORD_UPDATED') {
+          return {
+            statusCode: 200,
+            data: output.data,
+            status: 'success',
+            message: 'Password updated successfully',
+          };
+        }
       }
-      if (output == 'OLD_PASSWORD') {
-        return {
-          statusCode: 400,
-          data: null,
-          status: 'faliure',
-          message: 'You cannot set old password',
-        };
-      }
-      if (output == 'PASSWORD_UPDATED') {
-        return {
-          statusCode: 200,
-          data: null,
-          status: 'success',
-          message: 'Password updated successfully',
-        };
-      }
+      
+      
     } catch (error) {
       return {
         statusCode: 500,

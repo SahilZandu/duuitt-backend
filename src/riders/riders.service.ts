@@ -809,6 +809,7 @@ export class RidersService {
       }
     }
   }
+
   async uploadDocumentFile(
     riderId: string,
     documentType: string,
