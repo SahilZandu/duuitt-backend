@@ -492,10 +492,18 @@ export class RidersService {
     console.log('Updated request:', request);
 
     // If approved, update the rider's profile with the requested data
+    // if (status === 'approved') {
+    //   await this.riderModel.findByIdAndUpdate(request.rider_id, {
+    //     $set: { [request.type]: request.toObject() },
+    //   });
+    // }
     if (status === 'approved') {
-      await this.riderModel.findByIdAndUpdate(request.rider_id, {
-        $set: { [request.type]: request.toObject() },
-      });
+      const rider = await this.riderModel.findById(rider_id);
+      if (rider && rider[type]) {
+        // Update only the status field inside the document type
+        rider[type].status = 'approved';
+        await rider.save();
+      }
     }
 
     // If declining an already approved request, remove it from the rider's profile
