@@ -794,9 +794,7 @@ export class RidersController {
       key: string;
     },
   ) {
-    console.log('request body: ', body.rider_id);
-    console.log('request body: ', body.status);
-    console.log('request body: ', body.key);
+   
     try {
       const result = await this.ridersService.updateRiderStatus(
         body.rider_id,

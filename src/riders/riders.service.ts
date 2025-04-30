@@ -466,45 +466,32 @@ export class RidersService {
     status: 'pending' | 'approved' | 'declined',
     type: string,
   ) {
-    // Fetch the request from the database
+    let previousStatus: 'pending' | 'approved' | 'declined' = 'pending';
+
+    // Try to find the request
     const request = await this.riderRequestModel.findOne({
       rider_id: new mongoose.Types.ObjectId(rider_id),
-      type, // Ensure we match the specific document type
+      type,
     });
 
-    console.log('Request fetched from DB:', request);
-
-    if (!request) {
-      return {
-        statusCode: 404,
-        status: 'failure',
-        message: 'Request not found',
-      };
+    if (request) {
+      // Save previous status and update request
+      previousStatus = request.status as 'pending' | 'approved' | 'declined';
+      request.status = status;
+      await request.save();
+    } else {
+      console.warn(`No matching request found for rider_id=${rider_id}, type=${type}`);
     }
 
-    // Save the previous status before updating
-    const previousStatus = request.status;
-
-    // Update the request status
-    request.status = status;
-    await request.save();
-
-    console.log('Updated request:', request);
-
-    // If approved, update the rider's profile with the requested data
-    // if (status === 'approved') {
-    //   await this.riderModel.findByIdAndUpdate(request.rider_id, {
-    //     $set: { [request.type]: request.toObject() },
-    //   });
-    // }
+    // If approved, update ONLY the `status` field inside the rider's document section
     if (status === 'approved') {
-      const rider = await this.riderModel.findById(rider_id);
-      if (rider && rider[type]) {
-        // Update only the status field inside the document type
-        rider[type].status = 'approved';
-        await rider.save();
-      }
+      await this.riderModel.findByIdAndUpdate(rider_id, {
+        $set: {
+          [`${type}.status`]: 'approved',
+        },
+      });
     }
+
 
     // If declining an already approved request, remove it from the rider's profile
     if (previousStatus === 'approved' && status === 'declined') {
