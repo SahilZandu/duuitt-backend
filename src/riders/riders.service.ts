@@ -933,4 +933,100 @@ export class RidersService {
       },
     );
   }
+
+  // This method checks if the document is approved and not expired   and this is created by Shivendra
+  private isApprovedAndValid(doc: any): boolean {
+    if (!doc) return false;
+    if (doc.status !== 'approved') return false;
+    if (doc.expiry_date && new Date(doc.expiry_date) <= new Date())
+      return false;
+    return true;
+  }
+
+  private areAllRequiredDocsValid(rider: any): boolean {
+    const checks = [
+      this.isApprovedAndValid(rider.vehicle_info),
+      this.isApprovedAndValid(rider.aadhar),
+      this.isApprovedAndValid(rider.vehicle_license),
+      this.isApprovedAndValid(rider.rc),
+      this.isApprovedAndValid(rider.pan),
+      this.isApprovedAndValid(rider.vehicle_insurance),
+      this.isApprovedAndValid(rider.pcc),
+      this.isApprovedAndValid(rider.bank_detail),
+    ];
+    return checks.every(Boolean);
+  }
+
+  private getFilteredApprovedDocs(rider: any) {
+    const result: any = {};
+
+    if (rider.vehicle_type && rider.vehicle_number) {
+      result.vehicle_type = rider.vehicle_type;
+      result.vehicle_number = rider.vehicle_number;
+    }
+
+    if (this.isApprovedAndValid(rider.vehicle_info))
+      result.vehicle_info = rider.vehicle_info;
+    if (this.isApprovedAndValid(rider.vehicle_license))
+      result.vehicle_license = rider.vehicle_license;
+    if (this.isApprovedAndValid(rider.rc)) result.rc = rider.rc;
+    if (this.isApprovedAndValid(rider.aadhar)) result.aadhar = rider.aadhar;
+    if (this.isApprovedAndValid(rider.pan)) result.pan = rider.pan;
+    if (this.isApprovedAndValid(rider.vehicle_insurance))
+      result.vehicle_insurance = rider.vehicle_insurance;
+    if (this.isApprovedAndValid(rider.pcc)) result.pcc = rider.pcc;
+    if (this.isApprovedAndValid(rider.bank_detail))
+      result.bank_detail = rider.bank_detail;
+
+    return result;
+  }
+
+  async checkDeviceId(rider_id: string, device_id: string) {
+    const rider = await this.riderModel
+      .findOne({ _id: new mongoose.Types.ObjectId(rider_id) })
+      .lean();
+
+    if (!rider || rider.device_id !== device_id) {
+      return {
+        status: 'failure',
+        message: 'Device ID mismatch or rider not found',
+      };
+    }
+
+    // Update the rider's online status or other fields if needed
+    await this.riderModel.updateOne(
+      { _id: new mongoose.Types.ObjectId(rider_id) },
+      { is_online: true },
+    );
+
+    // Check if all documents are valid
+    const allDocsValid = this.areAllRequiredDocsValid(rider);
+
+    // Update the profile completion status
+    await this.riderModel.updateOne(
+      { _id: new mongoose.Types.ObjectId(rider_id) },
+      { is_profile_completed: allDocsValid },
+    );
+
+    // Prepare the response data (including rider info)
+    const riderInfo = {
+      rider_id: rider._id.toString(), // Ensure it's converted to string
+      device_id: rider.device_id,
+    };
+
+    if (!allDocsValid) {
+      return {
+        status: 'failure',
+        message: 'Some documents are missing, not approved, or expired',
+        rider_info: riderInfo,
+      };
+    }
+
+    return {
+      status: 'success',
+      message: 'All documents approved and valid',
+      data: this.getFilteredApprovedDocs(rider),
+      rider_info: riderInfo,
+    };
+  }
 }

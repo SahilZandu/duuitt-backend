@@ -32,7 +32,7 @@ import { extname } from 'path';
 import { CustomerAddressDto } from './dto/customer-address-dto';
 @Controller('customers')
 export class CustomerController {
-  constructor(private readonly customerService: CustomerService) { }
+  constructor(private readonly customerService: CustomerService) {}
   @Public() // This route is accessible without authentication
   @Post()
   async create(
@@ -49,7 +49,10 @@ export class CustomerController {
         };
       }
 
-      const data = await this.customerService.create(createCustomerDto, request);
+      const data = await this.customerService.create(
+        createCustomerDto,
+        request,
+      );
       console.log(data, ' this is the data');
       if (data === 'PASSWORD_REQUIRED') {
         return {
@@ -59,7 +62,7 @@ export class CustomerController {
           message: 'Set your password first',
         };
       }
-      if (data === 'NO_PASSWORD' ) {
+      if (data === 'NO_PASSWORD') {
         return {
           statusCode: 422, // Unprocessable Entity
           data: null,
@@ -102,7 +105,6 @@ export class CustomerController {
       };
     }
   }
-
 
   @Get()
   async findAll(
@@ -509,14 +511,13 @@ export class CustomerController {
           message: 'Password and confirm password should be same',
         };
       }
-     
-     
+
       let output = await this.customerService.updatePassword(
         newPassword,
         confirmPassword,
         email,
       );
-      console.log(output,' this is the output');
+      console.log(output, ' this is the output');
 
       if (typeof output === 'string') {
         if (output === 'NOT_EXIST') {
@@ -527,7 +528,7 @@ export class CustomerController {
             message: 'Customer does not exist with given email',
           };
         }
-      
+
         if (output === 'OLD_PASSWORD') {
           return {
             statusCode: 400,
@@ -545,7 +546,7 @@ export class CustomerController {
             message: 'Password set successfully',
           };
         }
-      
+
         if (output.status === 'PASSWORD_UPDATED') {
           return {
             statusCode: 200,
@@ -555,8 +556,6 @@ export class CustomerController {
           };
         }
       }
-      
-      
     } catch (error) {
       return {
         statusCode: 500,
@@ -825,6 +824,48 @@ export class CustomerController {
         status: 'failure',
         data: null,
         message: 'Something went wrong during the update',
+      };
+    }
+  }
+
+  // new add my shivendra
+  // Endpoint to check device info for the customer
+  @Post('check-device-info')
+  @Roles(Role.CUSTOMER)
+  @UseGuards(RolesGuard)
+  async checkDeviceInfo(
+    @Body('device_id') deviceId: string,
+    @Req() request: any,
+  ) {
+    try {
+      // Check if device_id is provided
+      if (!deviceId) {
+        return {
+          statusCode: 400,
+          status: 'failure',
+          data: null,
+          message: 'Device ID is required',
+        };
+      }
+
+      // Call the service to check device info
+      const result = await this.customerService.checkDeviceInfo(
+        request.user.id, // Customer ID from request (authenticated user)
+        deviceId,
+      );
+
+      return {
+        statusCode: 200,
+        data: result.data,
+        status: 'success',
+        message: result.message,
+      };
+    } catch (error) {
+      console.error('Error in checkDeviceInfo:', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        message: 'Internal server error',
       };
     }
   }

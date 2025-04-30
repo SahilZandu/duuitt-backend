@@ -16,6 +16,8 @@ import {
   UseGuards,
   Delete,
   HttpException,
+  UsePipes, // add me
+  ValidationPipe, //add me
 } from '@nestjs/common';
 import { RidersService } from './riders.service';
 import { CreateRiderDto } from './dto/create-rider.dto';
@@ -47,6 +49,7 @@ import { CurrentLocation } from './dto/current-location.dto';
 import { BankDetailDto } from './dto/bank-detail.dto';
 
 import { validate } from 'class-validator';
+import { CheckDeviceIdDto } from './dto/check-device-id.dto'; // the import statement for CheckDeviceIdDto
 
 @Controller('riders')
 export class RidersController {
@@ -1221,5 +1224,36 @@ export class RidersController {
     } catch (err) {
       return _500_error;
     }
+  }
+
+  //   Check Device Id after login
+  @Post('check-device-id')
+  @Roles(Role.RIDER)
+  @UseGuards(RolesGuard)
+  @UsePipes(new ValidationPipe({ whitelist: true })) // Validate the incoming data
+  async checkDeviceId(@Body() body: CheckDeviceIdDto, @Req() request: any) {
+    const { device_id } = body;
+
+    const response = await this.ridersService.checkDeviceId(
+      request.user.id,
+      device_id,
+    );
+
+    if (response.status === 'failure') {
+      return {
+        statusCode: HttpStatus.UNAUTHORIZED,
+        message: response.message,
+        status: 'failure',
+        data: response.rider_info,
+      };
+    }
+
+    return {
+      statusCode: HttpStatus.OK,
+      data: response,
+      status: 'success',
+      message: response.message,
+      rider_info: response.rider_info,
+    };
   }
 }

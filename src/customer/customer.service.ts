@@ -944,4 +944,48 @@ export class CustomerService {
       };
     }
   }
+
+  // new add my shivendra
+  // Check if device info matches and if the customer exists
+  async checkDeviceInfo(customer_id: string, device_id: string) {
+    // Validate if the device_id is in the correct format (optional, based on your use case)
+    if (!this.isValidDeviceId(device_id)) {
+      return {
+        statusCode: 400,
+        status: 'failure',
+        data: null,
+        message: 'Invalid device ID format',
+      };
+    }
+
+    // Find the customer by ID and device_id, ensure customer is not deleted
+    const customer = await this.customerModel.findOne({
+      _id: new mongoose.Types.ObjectId(customer_id),
+      device_id: device_id,
+      isDeleted: false, // Assuming you have an isDeleted field to mark soft deletes
+    });
+
+    if (customer) {
+      return {
+        statusCode: 200,
+        data: customer,
+        status: 'success',
+        message: 'Device ID matched successfully',
+      };
+    } else {
+      return {
+        statusCode: 400,
+        data: null,
+        status: 'failure',
+        message: 'Device ID not matched or customer is deleted',
+      };
+    }
+  }
+
+  // Optional: Validate the device ID format (example validation, adjust as necessary)
+  private isValidDeviceId(deviceId: string): boolean {
+    // Example: Basic regex to validate a device ID pattern (you can adjust based on your needs)
+    const deviceIdRegex = /^[a-zA-Z0-9-]+$/;
+    return deviceIdRegex.test(deviceId);
+  }
 }
