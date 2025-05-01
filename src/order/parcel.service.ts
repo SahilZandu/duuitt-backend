@@ -53,7 +53,7 @@ export class ParcelService {
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
     private readonly topupService: TopupService,
-  ) {}
+  ) { }
   // async create(createParcelDto: any, request: any) {
   //   const sender_address = createParcelDto.sender_address.geo_location;
   //   const receiver_address = createParcelDto.receiver_address.geo_location;
@@ -1002,7 +1002,7 @@ export class ParcelService {
       if (!order) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
-
+      
       const billingDetail = order.billing_detail;
       const platformFee = billingDetail.platform_fee || 0;
       const deliveryFee = billingDetail.delivery_fee || 0;
@@ -1025,6 +1025,7 @@ export class ParcelService {
         currency: 'INR',
         payment_id: generatePaymentId(),
       };
+      console.log(walletUpdateBody,'this is the wallet body');
 
       // Count completed + rejected orders to decide if deduction should be skipped
       const totalOrders = await this.Order.countDocuments({
@@ -1053,12 +1054,14 @@ export class ParcelService {
       } else {
         console.log('Skipping wallet deduction for one of the first 3 orders');
       }
-
+      const riderNetEarnings = skipWalletDeduction
+        ? totalAmount
+        : totalAmount - deductionAmount;
       // Credit total amount to earnings
       const AddTotalEarningBody: UpdateWalletDto = {
         created_by: user.id,
         user_type: 'rider',
-        amount: totalAmount,
+        amount: riderNetEarnings,
         type: 'credit',
         status: 'completed',
         reason: 'added to total earning',
@@ -1385,9 +1388,9 @@ export class ParcelService {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.toRadians(Number(lat1))) *
-        Math.cos(this.toRadians(Number(lat2))) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos(this.toRadians(Number(lat2))) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }
