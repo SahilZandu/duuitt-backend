@@ -135,6 +135,7 @@ export class ParcelService {
   //   return parcel ? parcel[0] : data;
   // }
 
+  ///  Created order
   async create(createParcelDto: any, request: any) {
     try {
       const { sender_address, receiver_address, billing_detail, order_type } =
@@ -210,7 +211,10 @@ export class ParcelService {
         )) / 1000;
 
       // Check if distance exceeds 30km
-      if (distance > 40) {
+      const maxDistance = parseFloat(
+        process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+      );
+      if (distance > maxDistance) {
         return {
           statusCode: 400,
           data: null,
@@ -236,9 +240,9 @@ export class ParcelService {
       // Calculate fees
       const delivery_fee = deliveryFeeRate * distance;
       const distance_fee = distanceFeeRate * distance;
-      const platform_fee = 1.5;
+      const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
       const discount = 0;
-      const gst = 18;
+      const gst = parseFloat(process.env.GST || '18');
 
       // Total calculation
       let amount = delivery_fee + distance_fee + platform_fee - discount;
@@ -335,6 +339,146 @@ export class ParcelService {
       };
     }
   }
+
+  /// Update order   by Shivendra
+  async updateOrderById(id: string, createParcelDto: any, user: any) {
+    try {
+      const customerId = new mongoose.Types.ObjectId(user.id);
+
+      const existingOrder = await this.Order.findById(id);
+      if (!existingOrder) {
+        return {
+          statusCode: 404,
+          data: null,
+          message: 'Order not found',
+          status: 'failure',
+        };
+      }
+      if (existingOrder.status !== 'pending') {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Only pending orders details can be updated',
+          status: 'failure',
+        };
+      }
+
+      //  console.log('Existing Order:', existingOrder);
+
+      const distance =
+        (await this.getRemainingDistence(
+          createParcelDto.sender_address.geo_location.lat,
+          createParcelDto.sender_address.geo_location.lng,
+          createParcelDto.receiver_address.geo_location.lat,
+          createParcelDto.receiver_address.geo_location.lng,
+        )) / 1000;
+
+      const maxDistance = parseFloat(
+        process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+      );
+      if (distance > maxDistance) {
+        return {
+          statusCode: 400,
+          data: null,
+          message:
+            'We currently operate within a 30 kilometer service range. Please ensure the pickup and drop-off locations are within this distance',
+          status: 'failure',
+        };
+      }
+      /**
+       * Calculates the applicable rate based on the given distance using predefined distance tiers.
+       * Each tier defines a maximum distance (`max`) and the rate to be applied up to that distance.
+       * Returns the first matching rate where the distance is less than or equal to `max`.
+       * If the distance exceeds all defined ranges, returns the rate from the last tier.
+       *
+       * @param distance - The distance in kilometers
+       * @param ranges - An array of objects containing `max` distance and corresponding `rate`
+       * @returns The applicable rate for the given distance
+       */
+      function calculateRate(
+        distance: number,
+        ranges: { max: number; rate: number }[],
+      ): number {
+        for (const range of ranges) {
+          if (distance <= range.max) return range.rate;
+        }
+        return ranges[ranges.length - 1].rate;
+      }
+
+      const deliveryFeeRate = calculateRate(distance, [
+        { max: 4, rate: 2 },
+        { max: 6, rate: 2 },
+        { max: 100, rate: 4 },
+      ]);
+
+      const distanceFeeRate = calculateRate(distance, [
+        { max: 4, rate: 8 },
+        { max: 6, rate: 10 },
+        { max: 100, rate: 12 },
+      ]);
+      // Calculate fees
+      const delivery_fee = deliveryFeeRate * distance;
+      const distance_fee = distanceFeeRate * distance;
+      const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
+      const discount = 0;
+      const gst = parseFloat(process.env.GST || '18');
+
+      // console.log('--- Billing Calculation Logs ---');
+      // console.log('Delivery Fee Rate:', deliveryFeeRate);
+      // console.log('Distance Fee Rate:', distanceFeeRate);
+      // console.log('Distance:', distance);
+      // console.log('Delivery Fee:', delivery_fee);
+      // console.log('Distance Fee:', distance_fee);
+      // console.log('Platform Fee:', platform_fee);
+      // console.log('Discount:', discount);
+      // console.log('GST (%):', gst);
+
+      let amount = delivery_fee + distance_fee + platform_fee - discount;
+      const gst_fee = (amount * gst) / 100;
+      amount += gst_fee;
+
+      // console.log('Amount before GST:', amount);
+      // console.log('GST Fee:', gst_fee);
+
+      createParcelDto.billing_detail = {
+        delivery_fee: Math.round(delivery_fee),
+        distance_fee: Math.round(distance_fee),
+        platform_fee,
+        discount,
+        gst_fee,
+      };
+      // console.log('Final Billing Detail:', createParcelDto.billing_detail);
+
+      createParcelDto.total_amount = Math.round(amount);
+      createParcelDto.distance = distance;
+
+      const updatedOrder = await this.Order.findByIdAndUpdate(
+        id,
+        {
+          ...createParcelDto,
+          customer_id: customerId,
+        },
+        { new: true },
+      );
+
+      return {
+        statusCode: 200,
+        data: updatedOrder,
+        message: 'Order updated successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      console.error('Update Order Error:', error);
+      return {
+        statusCode: 500,
+        data: null,
+        message: 'Internal Server Error',
+        status: 'failure',
+      };
+    }
+  }
+
+  /// end here
 
   findAll() {
     return `This action returns all parcel`;

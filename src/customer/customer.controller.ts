@@ -854,6 +854,18 @@ export class CustomerController {
         deviceId,
       );
 
+      if (result.statusCode === 400) {
+        // If device ID not matched, return 401 status code
+        return {
+          statusCode: 401,
+          status: 'failure',
+          data: null,
+          message:
+            result.message ||
+            'Unauthorized: Device ID not matched or customer is deleted',
+        };
+      }
+
       return {
         statusCode: 200,
         data: result.data,

@@ -41,6 +41,8 @@ export class OrderController {
     private readonly rideService: RideService,
     private readonly commonService: CommonService,
   ) {}
+
+  // Create a new  order
   @Post()
   @Roles(Role.CUSTOMER)
   @UseGuards(AuthGuard('jwt'), RolesGuard)
@@ -79,33 +81,53 @@ export class OrderController {
     }
   }
 
-  // async create(
-  //   @Body() createParcelDto: CreateParcelDto,
-  //   @Req() request: Request,
-  // ) {
-  //   try {
-  //     const data = await this.parcelService.create(createParcelDto, request);
-  //     //  if(data=='PENDING_ORDER'){
-  //     //   return {
-  //     //     statusCode: 400,
-  //     //     data: null,
-  //     //     message:'Your previous order is till not accepted.Please try after some time.',
-  //     //     status:"success"
-  //     //   };
-  //     //  }
+  // Update an order by ID   created by Shivendra
+  @Post('/update-order-details/:id')
+  @Roles(Role.CUSTOMER)
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  async updateOrderById(
+    @Param('id') id: string,
+    @Body() createParcelDto: CreateParcelDto,
+    @Req() request: Request,
+  ) {
+    try {
+      const user = (request as any).user; // 👈 avoid typing error without modifying global Request type
+      //  console.log('Request User:', user);
 
-  //     return {
-  //       statusCode: 200,
-  //       data: data,
-  //       message: 'Parcel created successfully',
-  //       status: 'success',
-  //     };
-  //   } catch (error) {
-  //     console.log('eror--', error);
-  //     return _500_error;
-  //   }
-  // }
+      if (!user) {
+        return {
+          statusCode: 401,
+          data: null,
+          message: 'Unauthorized - User not found',
+          status: 'failure',
+        };
+      }
 
+      const data = await this.parcelService.updateOrderById(
+        id,
+        createParcelDto,
+        user,
+      );
+      //  console.log('Order Data:', data);
+
+      return {
+        statusCode: data.statusCode,
+        data: data.data,
+        message: data.message,
+        status: data.status,
+      };
+    } catch (error) {
+      console.error('Error:', error);
+      return {
+        statusCode: 500,
+        data: null,
+        message: 'Internal Server Error',
+        status: 'failure',
+      };
+    }
+  }
+
+  // end of update order by id
   @Get()
   findAll() {
     return this.parcelService.findAll();
@@ -393,7 +415,7 @@ export class OrderController {
     } catch (error) {
       return _500_error;
     }
-  }  
+  }
 
   @Post('find-rider')
   async FindRider(@Body() findRiderDto: FindRiderDto, @Req() request: any) {
