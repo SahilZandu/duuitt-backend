@@ -5,6 +5,8 @@ import {
   forwardRef,
   HttpException,
   HttpStatus,
+  NotFoundException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { UpdateParcelDto } from './dto/update-parcel.dto';
 import { Order } from './schema/order.schema';
@@ -717,7 +719,8 @@ export class ParcelService {
     let u = await this.Order.findOneAndUpdate(
       {
         _id: new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-        status: 'find-rider',
+        //   status: 'find-rider',
+        status: { $in: ['find-rider', 'pending'] }, // ✅ match either status
       },
       {
         $set: {
@@ -931,6 +934,126 @@ export class ParcelService {
     };
     //     console.log(message)
     await this.firebaseCustomer.messaging().send(message);
+
+    // Haversine formula to calculate distance between two points in meters
+    function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371000; // Earth radius in meters
+      const φ1 = lat1 * (Math.PI / 180);
+      const φ2 = lat2 * (Math.PI / 180);
+      const Δφ = (lat2 - lat1) * (Math.PI / 180);
+      const Δλ = (lon2 - lon1) * (Math.PI / 180);
+
+      const a =
+        Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+        Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+      return R * c; // distance in meters
+    }
+
+    const parcelId = riderAcceptOrderDto.parcel_id;
+
+    // Get order details
+    const orderDetails = await this.Order.findOne({
+      _id: new mongoose.Types.ObjectId(parcelId),
+    });
+
+    const currentLocation = orderDetails.sender_address?.geo_location ?? null;
+
+    if (currentLocation) {
+      const radiusInMeters = 10000; // 10km radius
+
+      const totalRiders = await this.riderModel.countDocuments({
+        is_online: true,
+        availability_status: 'available',
+        is_deleted: false,
+        fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
+        'current_location.lat': { $ne: null },
+        'current_location.lng': { $ne: null },
+      });
+
+      console.log(
+        `Total number of available and online riders: ${totalRiders}`,
+      );
+
+      const riders = await this.riderModel.find({
+        is_online: true,
+        availability_status: 'available',
+        is_deleted: false,
+        fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
+        'current_location.lat': { $ne: null },
+        'current_location.lng': { $ne: null },
+      });
+
+      const nearbyRiders = riders.filter((rider) => {
+        const distance = haversine(
+          currentLocation.lat,
+          currentLocation.lng,
+          rider.current_location.lat,
+          rider.current_location.lng,
+        );
+        return distance <= radiusInMeters;
+      });
+
+      console.log(
+        `Number of nearby riders within ${radiusInMeters} meters: ${nearbyRiders.length}`,
+      );
+      for (let rider of nearbyRiders) {
+        if (rider._id.toString() !== rinfo.id.toString()) {
+          const title =
+            orderDetails.order_type === 'parcel'
+              ? 'Parcel order accepted'
+              : 'Ride accepted';
+          const body =
+            orderDetails.order_type === 'parcel'
+              ? 'This parcel order has been accepted by another rider.'
+              : 'This ride request has been accepted by another rider.';
+
+          // ✅ Add log before sending notification
+          console.log(
+            `Sending notification to Rider ID: ${rider._id}, Name: ${rider.name || 'N/A'}, Token: ${rider.fcm_token}`,
+          );
+          const message = {
+            notification: { title, body },
+            token: rider.fcm_token,
+            data: {
+              notification_data: JSON.stringify(data),
+              route: 'homeRefresh',
+            },
+            android: { priority: 'high' },
+            apns: {
+              headers: { 'apns-priority': '10' },
+              payload: {
+                aps: {
+                  alert: { title, body },
+                  'content-available': 1,
+                },
+              },
+            },
+          };
+
+          try {
+            // Send the notification
+            await this.firebaseRider.messaging().send(message);
+            console.log(`🔔 Notification sent to rider ${rider._id}`);
+          } catch (err) {
+            console.error(
+              `Failed to notify rider ${rider._id}:`,
+              err.message || err,
+            );
+            if (err.code === 'messaging/registration-token-not-registered') {
+              await this.riderModel.findByIdAndUpdate(rider._id, {
+                $unset: { fcm_token: '' },
+              });
+              console.log(
+                `🧹 Removed invalid FCM token for rider ${rider._id}`,
+              );
+            }
+          }
+        }
+      }
+    }
+
     return data ? data[0] : u;
   }
   /*****Update Order Status by Rider and Customer********** */
@@ -969,20 +1092,159 @@ export class ParcelService {
       return data;
     }
 
-    if (
-      user.user_type == 'customer' &&
-      updateParcelOrderDto.status == 'deleted'
-    ) {
-      let data = await this.Order.findOneAndUpdate(
-        {
-          _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-          status: { $in: ['pending', 'find-rider'] },
-        },
-        { status: 'deleted' },
-        { new: true },
-      );
-      return data;
+    // From there my Shivendra code start here
+    // Haversine formula to calculate distance between two points in meters
+    function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371000; // Earth radius in meters
+      const φ1 = lat1 * (Math.PI / 180); // Convert latitude to radians
+      const φ2 = lat2 * (Math.PI / 180); // Convert latitude to radians
+      const Δφ = (lat2 - lat1) * (Math.PI / 180); // Latitude difference in radians
+      const Δλ = (lon2 - lon1) * (Math.PI / 180); // Longitude difference in radians
+
+      // Apply Haversine formula
+      const a =
+        Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+        Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+      // Distance in meters
+      const distance = R * c;
+      return distance; // Returns distance in meters
     }
+    if (
+      user.user_type === 'customer' &&
+      updateParcelOrderDto.status === 'deleted'
+    ) {
+      try {
+        const parcelId = updateParcelOrderDto.parcel_id;
+
+        // Attempt to update the order status to "deleted"
+        const data = await this.Order.findOneAndUpdate(
+          {
+            _id: new mongoose.Types.ObjectId(parcelId),
+            status: { $in: ['pending', 'find-rider'] },
+          },
+          { status: 'deleted' },
+          { new: true },
+        );
+
+        // If no order was found and updated
+        if (!data) {
+          throw new NotFoundException('No matching order found to cancel');
+        }
+
+        // Get sender location for nearby rider search
+        const currentLocation = data.sender_address?.geo_location ?? null;
+
+        if (currentLocation) {
+          const radiusInMeters = 10000; // 1km radius
+
+          // Log total riders in the system
+          const totalRiders = await this.riderModel.countDocuments({
+            is_online: true, // Only online riders
+            availability_status: 'available', // Only available riders
+            is_deleted: false, // Exclude deleted riders
+            fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
+            'current_location.lat': { $ne: null }, // Ensure the rider has a valid latitude
+            'current_location.lng': { $ne: null }, // Ensure the rider has a valid longitude
+          });
+
+          console.log(
+            `Total number of available and online riders: ${totalRiders}`,
+          );
+
+          // Fetch all riders who are online and available (no geospatial filter yet)
+          const riders = await this.riderModel.find({
+            is_online: true, // Only online riders
+            availability_status: 'available', // Only available riders
+            is_deleted: false, // Exclude deleted riders
+            fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
+            'current_location.lat': { $ne: null }, // Ensure the rider has a valid latitude
+            'current_location.lng': { $ne: null }, // Ensure the rider has a valid longitude
+          });
+
+          // Filter riders manually within the specified radius using the Haversine formula
+          const nearbyRiders = riders.filter((rider) => {
+            const distance = haversine(
+              currentLocation.lat,
+              currentLocation.lng,
+              rider.current_location.lat,
+              rider.current_location.lng,
+            );
+            return distance <= radiusInMeters; // Only riders within 1km
+          });
+
+          console.log(
+            `Number of nearby riders within ${radiusInMeters} meters: ${nearbyRiders.length}`,
+          );
+
+          // Loop through the nearby riders and send them a notification
+          for (let rider of nearbyRiders) {
+            const title =
+              data.order_type === 'parcel'
+                ? 'Parcel order cancelled'
+                : 'Ride cancelled';
+            const body =
+              data.order_type === 'parcel'
+                ? 'Your parcel order has been cancelled.'
+                : 'Your ride request has been cancelled.';
+
+            if (rider.fcm_token) {
+              // ✅ Add log before sending notification
+              console.log(
+                `Sending notification to Rider ID: ${rider._id}, Name: ${rider.name || 'N/A'}, Token: ${rider.fcm_token}`,
+              );
+              const message = {
+                notification: { title, body },
+                token: rider.fcm_token,
+                data: {
+                  notification_data: JSON.stringify(data),
+                  route: 'homeRefresh',
+                },
+                android: { priority: 'high' },
+                apns: {
+                  headers: { 'apns-priority': '10' },
+                  payload: {
+                    aps: {
+                      alert: { title, body },
+                      'content-available': 1,
+                    },
+                  },
+                },
+              };
+
+              try {
+                // Send the notification
+                await this.firebaseRider.messaging().send(message);
+                console.log(`Notification sent to rider ${rider._id}`);
+              } catch (err) {
+                console.error(
+                  `Failed to notify rider ${rider._id}:`,
+                  err.message || err,
+                );
+                if (
+                  err.code === 'messaging/registration-token-not-registered'
+                ) {
+                  await this.riderModel.findByIdAndUpdate(rider._id, {
+                    $unset: { fcm_token: '' },
+                  });
+                  console.log(
+                    `🧹 Removed invalid FCM token for rider ${rider._id}`,
+                  );
+                }
+              }
+            }
+          }
+        }
+
+        return data;
+      } catch (error) {
+        console.error('Error while cancelling parcel order:', error);
+        throw new InternalServerErrorException('Something went wrong');
+      }
+    }
+
+    // End of shivendra code of status deleted
 
     if (
       user.user_type == 'rider' &&
