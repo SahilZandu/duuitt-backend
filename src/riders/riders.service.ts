@@ -198,12 +198,14 @@ export class RidersService {
   //   }
   // }
   async create(createRiderDto: CreateRiderDto, request: any) {
+    console.log('hrea');
     const { phone, email, password } = createRiderDto;
+    const phoneStr = phone?.toString(); // Ensure consistent string format
     let existingRider: Rider | null;
 
     // ✅ Case 1: Phone-based login/signup (no password check)
     if (phone) {
-      existingRider = await this.riderModel.findOne({ phone }).exec();
+      existingRider = await this.riderModel.findOne({ phone: phone}).exec();
 
       if (existingRider?.is_deleted) {
         return 'ACCOUNT_DEACTIVATED';
@@ -214,15 +216,16 @@ export class RidersService {
       if (!otpResult) {
         throw new BadRequestException('OTP generation failed');
       }
+console.log(otpResult,'this si the ootp result')
+      const otp =
+        typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
+          ? otpResult.otp
+          : otpResult;
 
-      const otp = typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
-        ? otpResult.otp
-        : otpResult;
-
-      await this.tempOtpModel.findOneAndUpdate(
-        { phone, type: 'rider' },
+      const data = await this.tempOtpModel.findOneAndUpdate(
+        { phone: phoneStr, type: 'rider' },
         {
-          phone,
+          phone: phoneStr,
           email,
           otp,
           otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
@@ -231,6 +234,7 @@ export class RidersService {
         { upsert: true, new: true }
       );
 
+      console.log(data, 'Stored OTP in tempOtpModel for phone login');
       return otp;
     }
 
@@ -246,23 +250,24 @@ export class RidersService {
         return 'ACCOUNT_DEACTIVATED';
       }
 
-      if (!existingRider) {
-        const otpResult = await this.sendOtp(phone, email);
+      const otpResult = await this.sendOtp(phone, email);
 
-        if (!otpResult) {
-          throw new BadRequestException('OTP generation failed');
-        }
+      if (!otpResult) {
+        throw new BadRequestException('OTP generation failed');
+      }
 
-        const otp = typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
+      const otp =
+        typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
           ? otpResult.otp
           : otpResult;
 
+      if (!existingRider) {
         const encryptedPassword = await encryptPassword(password);
 
-        await this.tempOtpModel.findOneAndUpdate(
+        const data = await this.tempOtpModel.findOneAndUpdate(
           { email, type: 'rider' },
           {
-            phone,
+            phone: phoneStr,
             email,
             password: encryptedPassword,
             otp,
@@ -272,6 +277,7 @@ export class RidersService {
           { upsert: true, new: true }
         );
 
+        console.log(data, 'Stored OTP in tempOtpModel for new email rider');
         return otp;
       } else {
         if (!existingRider.password) {
@@ -283,20 +289,10 @@ export class RidersService {
           return 'INVALID_PASSWORD';
         }
 
-        const otpResult = await this.sendOtp(phone, email);
-
-        if (!otpResult) {
-          throw new BadRequestException('OTP generation failed');
-        }
-
-        const otp = typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
-          ? otpResult.otp
-          : otpResult;
-
-        await this.tempOtpModel.findOneAndUpdate(
+        const data = await this.tempOtpModel.findOneAndUpdate(
           { email, type: 'rider' },
           {
-            phone,
+            phone: phoneStr,
             email,
             otp,
             otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
@@ -305,12 +301,14 @@ export class RidersService {
           { upsert: true, new: true }
         );
 
+        console.log(data, 'Stored OTP in tempOtpModel for existing email rider');
         return otp;
       }
     }
 
     return 'INVALID_REQUEST';
   }
+
 
 
 

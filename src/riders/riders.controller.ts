@@ -53,7 +53,7 @@ import { CheckDeviceIdDto } from './dto/check-device-id.dto'; // the import stat
 
 @Controller('riders')
 export class RidersController {
-  constructor(private readonly ridersService: RidersService) {}
+  constructor(private readonly ridersService: RidersService) { }
   /**********CREATE RIDER API**************/
   getDto(key) {
     switch (key) {
@@ -183,35 +183,35 @@ export class RidersController {
       }
 
       // Check if phone or email is already registered (login process)
-      const existingRider =
-        await this.ridersService.checkIfExists(createRiderDto);
-      if (existingRider) {
-        // If account is deactivated
-        if (existingRider.is_deleted) {
-          return {
-            statusCode: 403,
-            data: null,
-            status: 'failure',
-            message: 'Your account is deactivated',
-          };
-        }
+      // const existingRider =
+      //   await this.ridersService.checkIfExists(createRiderDto);
+      // if (existingRider) {
+      //   // If account is deactivated
+      //   if (existingRider.is_deleted) {
+      //     return {
+      //       statusCode: 403,
+      //       data: null,
+      //       status: 'failure',
+      //       message: 'Your account is deactivated',
+      //     };
+      //   }
 
-        // Set `is_online` to true for existing riders
-        existingRider.is_online = true;
-        await existingRider.save();
+      //   // Set `is_online` to true for existing riders
+      //   existingRider.is_online = true;
+      //   await existingRider.save();
 
-        // Return OTP if account exists
-        const otp = await this.ridersService.sendOtp(
-          existingRider.phone,
-          existingRider.email,
-        );
-        return {
-          statusCode: 200,
-          status: 'success',
-          message: 'OTP has been sent successfully',
-          data: otp,
-        };
-      }
+      //   // Return OTP if account exists
+      //   const otp = await this.ridersService.sendOtp(
+      //     existingRider.phone,
+      //     existingRider.email,
+      //   );
+      //   return {
+      //     statusCode: 200,
+      //     status: 'success',
+      //     message: 'OTP has been sent successfully',
+      //     data: otp,
+      //   };
+      // }
 
       // Create a new rider if no existing rider
       const data = await this.ridersService.create(createRiderDto, request);
@@ -456,23 +456,20 @@ export class RidersController {
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
-    @Body('device_id') deviceId: string, // Added device_id to body
+    @Body('device_id') deviceId: string,
     @Req() request: Request,
   ) {
     try {
-      let obj = {
-        statusCode: 400,
-        data: null,
-        status: 'success',
-        message: '',
-      };
-
       if (!otp) {
-        obj.message = 'Otp is required';
-        return obj;
+        return {
+          statusCode: 400,
+          status: 'failure',
+          data: null,
+          message: 'Otp is required',
+        };
       }
 
-      let data = await this.ridersService.verifyOtp(
+      const data = await this.ridersService.verifyOtp(
         request,
         phone,
         email,
@@ -480,44 +477,72 @@ export class RidersController {
         deviceId,
       );
 
-      if (data == 'NOT_EXIST') {
-        obj.message = 'Rider does not exist';
-        return obj;
+      switch (data) {
+        case 'OTP_NOT_FOUND':
+          return {
+            statusCode: 404,
+            status: 'failure',
+            data: null,
+            message: 'Otp not found',
+          };
+        case 'NOT_EXIST':
+          return {
+            statusCode: 404,
+            status: 'failure',
+            data: null,
+            message: 'Rider does not exist',
+          };
+        case 'INVALID_OTP':
+          return {
+            statusCode: 401,
+            status: 'failure',
+            data: null,
+            message: 'Otp is invalid',
+          };
+        case 'OTP_EXPIRED':
+          return {
+            statusCode: 410,
+            status: 'failure',
+            data: null,
+            message: 'Otp has expired',
+          };
+        case 'LIMIT_REACHED':
+          return {
+            statusCode: 429,
+            status: 'failure',
+            data: null,
+            message: 'Maximum OTP attempts reached. Please resend OTP',
+          };
+        case 'OTP_VERIFIED':
+          return {
+            statusCode: 200,
+            status: 'success',
+            data: null,
+            message: 'Otp verified.',
+          };
+        case 'faliure':
+          return {
+            statusCode: 500,
+            status: 'failure',
+            data: null,
+            message: 'Something went wrong',
+          };
+        default:
+          return {
+            statusCode: 200,
+            status: 'success',
+            data: data, // this is user object from AuthService.login()
+            message: 'Logged in successfully',
+          };
       }
-      if (data == 'INVALID_OTP') {
-        obj.message = 'Otp is invalid';
-        return obj;
-      }
-      if (data == 'OTP_EXPIRED') {
-        obj.message = 'Otp has expired';
-        return obj;
-      }
-      if (data == 'LIMIT_REACHED') {
-        obj.message = 'Maximum otp attempts reached. Please resend OTP';
-        return obj;
-      }
-      if (data == 'OTP_VERIFIED') {
-        obj.statusCode = 200;
-        obj.message = 'Otp verified.';
-        return obj;
-      }
-      if (data == 'faliure') {
-        obj.message = 'Something went wrong';
-        return obj;
-      } else {
-        obj.data = data;
-        obj.statusCode = 200;
-        obj.message = 'Logged in successfully';
-        return obj;
-      }
-      return obj;
+      
     } catch (error) {
-      console.log(error);
+      console.error(error);
       return {
         statusCode: 500,
-        data: null,
         status: 'failure',
-        message: 'Something went wrong',
+        data: null,
+        message: 'Internal server error',
       };
     }
   }
@@ -797,7 +822,7 @@ export class RidersController {
       key: string;
     },
   ) {
-   
+
     try {
       const result = await this.ridersService.updateRiderStatus(
         body.rider_id,
