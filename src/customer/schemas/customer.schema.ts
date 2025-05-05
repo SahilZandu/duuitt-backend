@@ -78,6 +78,9 @@ export class Customer extends Document {
   @Prop({ type: String, default: null })
   fcm_token: string;
 
+  @Prop({ default: false })
+  isVerified: boolean;
+
   createdAt: Date;
   updatedAt: Date;
 }
