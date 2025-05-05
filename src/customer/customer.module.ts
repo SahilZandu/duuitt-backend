@@ -4,6 +4,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { CustomerService } from './customer.service';
 import { CustomerController } from './customer.controller';
 import { Customer, CustomerSchema } from './schemas/customer.schema';
+import { TempOtp, TempOtpSchema } from './schemas/temp-otp.schema';
 import { EmailService } from 'src/common/utilities/send_emails';
 import { AuthModule } from '../auth/auth.module';
 import { JwtService } from '@nestjs/jwt';
@@ -22,6 +23,7 @@ import { WalletModule } from 'src/wallet/wallet.module';
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
+      { name: 'TempOtp', schema: TempOtpSchema }, 
       { name: Vendor.name, schema: VendorSchema },
       { name: Admin.name, schema: AdminSchema },
     ]),

@@ -32,7 +32,7 @@ import { extname } from 'path';
 import { CustomerAddressDto } from './dto/customer-address-dto';
 @Controller('customers')
 export class CustomerController {
-  constructor(private readonly customerService: CustomerService) {}
+  constructor(private readonly customerService: CustomerService) { }
   @Public() // This route is accessible without authentication
   @Post()
   async create(
@@ -48,7 +48,6 @@ export class CustomerController {
           message: 'Email/phone is required',
         };
       }
-
       const data = await this.customerService.create(
         createCustomerDto,
         request,
@@ -329,66 +328,50 @@ export class CustomerController {
     @Body('phone') phone: number = null,
     @Body('email') email: string = null,
     @Body('otp') otp: number,
-    @Body('device_id') deviceId: string = null, // 👈 Add device_id from request body
+    @Body('device_id') deviceId: string = null,
     @Req() request: Request,
   ) {
+    const createResponse = (statusCode: number, message: string, data: any = null) => ({
+      statusCode,
+      message,
+      status: statusCode === 200 ? 'success' : 'failure',
+      data,
+    });
+  
     try {
-      let data = await this.customerService.verifyOtp(
+      const result = await this.customerService.verifyOtp(
         request,
         phone,
         email,
         otp,
-        deviceId, // 👈 Pass deviceId to service
+        deviceId,
+        
       );
-
-      let obj = {
-        statusCode: 400,
-        data: null,
-        status: 'success',
-        message: '',
-      };
-
-      if (data == 'NOT_EXIST') {
-        obj.message = 'Customer does not exist';
-        return obj;
+  
+      switch (result) {
+        case 'NOT_EXIST':
+          return createResponse(404, 'Customer does not exist');
+        case 'ACCOUNT_DEACTIVATED':
+          return createResponse(403, 'Account is deactivated');
+        case 'OTP_NOT_FOUND':
+          return createResponse(404, 'OTP not found for the given contact');
+        case 'INVALID_OTP':
+          return createResponse(400, 'OTP is invalid');
+        case 'OTP_EXPIRED':
+          return createResponse(410, 'OTP has expired');
+        case 'LIMIT_REACHED':
+          return createResponse(429, 'Maximum OTP attempts reached. Please resend OTP');
+        case 'OTP_VERIFIED':
+          return createResponse(200, 'OTP verified.');
+        case 'failure':
+          return createResponse(500, 'Something went wrong');
+        default:
+          return createResponse(200, 'Logged in successfully', result);
       }
-      if (data == 'ACCOUNT_DEACTIVATED') {
-        obj.message = 'Account is deactivated';
-        return obj;
-      }
-      if (data == 'INVALID_OTP') {
-        obj.message = 'Otp is invalid';
-        return obj;
-      }
-      if (data == 'OTP_EXPIRED') {
-        obj.message = 'Otp has expired';
-        return obj;
-      }
-      if (data == 'LIMIT_REACHED') {
-        obj.message = 'Maximum otp attempts reached. Please resend OTP';
-        return obj;
-      }
-      if (data == 'OTP_VERIFIED') {
-        obj.statusCode = 200;
-        obj.message = 'Otp verified.';
-        return obj;
-      }
-      if (data == 'failure') {
-        obj.message = 'Something went wrong';
-      } else {
-        obj.data = data;
-        obj.statusCode = 200;
-        obj.message = 'Logged in successfully';
-        return obj;
-      }
-      return obj;
+  
     } catch (error) {
-      return {
-        statusCode: 500,
-        data: null,
-        status: 'failure',
-        message: 'Something went wrong',
-      };
+      console.error('OTP verification error:', error);
+      return createResponse(500, 'Something went wrong');
     }
   }
 

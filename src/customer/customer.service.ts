@@ -26,9 +26,11 @@ import { getDistance } from '../common/utilities/locationService';
 import { AuthService } from '../auth/auth.service';
 import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
 import { WalletService } from 'src/wallet/wallet.service';
+import { TempOtp } from './schemas/temp-otp.schema';
 @Injectable()
 export class CustomerService {
   constructor(
+    @InjectModel('TempOtp') private tempOtpModel: Model<TempOtp>,
     @InjectModel(Customer.name)
     private readonly customerModel: Model<Customer>,
     @InjectModel(Wallet.name)
@@ -36,95 +38,199 @@ export class CustomerService {
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     private readonly walletService: WalletService,
-  ) {}
+  ) { }
   // creating a customer
+  // async create(createCustomerDto: CreateCustomerDto, request: any) {
+  //   let existingCustomer: Customer | null;
+
+  //   // ✅ Case 1: Login/Signup using phone only (NO password check)
+  //   if (createCustomerDto.phone) {
+  //     existingCustomer = await this.customerModel
+  //       .findOne({ phone: createCustomerDto.phone })
+  //       .exec();
+
+  //     if (existingCustomer && existingCustomer.isDeleted === true) {
+  //       return 'ACCOUNT_DEACTIVATED';
+  //     }
+
+  //     if (!existingCustomer) {
+  //       const newCustomer = new this.customerModel({
+  //         ...createCustomerDto,
+  //         isDeleted: false,
+  //         createdAt: new Date(),
+  //         noOfTries: 0,
+  //       });
+
+  //       await newCustomer.save();
+  //       const { phone, email } = newCustomer;
+  //       const otp = await this.sendOtp(phone, email);
+  //       return otp;
+  //     } else {
+  //       const { phone, email } = createCustomerDto;
+  //       const otp = await this.sendOtp(phone, email);
+  //       return otp;
+  //     }
+  //   }
+
+  //   // ✅ Case 2: Login/Signup using email (password check required)
+  //   else if (createCustomerDto.email) {
+  //     if (!createCustomerDto.password) {
+  //       return 'NO_PASSWORD';
+  //     }
+
+  //     existingCustomer = await this.customerModel
+  //       .findOne({ email: createCustomerDto.email })
+  //       .exec();
+
+  //     if (existingCustomer && existingCustomer.isDeleted === true) {
+  //       return 'ACCOUNT_DEACTIVATED';
+  //     }
+
+  //     if (!existingCustomer) {
+  //       const newCustomer = new this.customerModel({
+  //         ...createCustomerDto,
+  //         isDeleted: false,
+  //         createdAt: new Date(),
+  //         noOfTries: 0,
+  //       });
+
+  //       newCustomer.password = await encryptPassword(
+  //         createCustomerDto.password,
+  //       );
+  //       await newCustomer.save();
+
+  //       const { phone, email } = newCustomer;
+  //       const otp = await this.sendOtp(phone, email);
+  //       return otp;
+  //     } else {
+  //       if (!existingCustomer.password) {
+  //         return 'PASSWORD_REQUIRED'; // ⚠️ No password set yet
+  //       }
+  //       if (existingCustomer.password) {
+  //         const decryptedPassword = await decryptPassword(
+  //           existingCustomer.password,
+  //           createCustomerDto.password,
+  //         );
+  //         if (decryptedPassword !== createCustomerDto.password) {
+  //           return 'INVALID_PASSWORD';
+  //         }
+  //       } else {
+  //         return 'PASSWORD_REQUIRED';
+  //       }
+
+  //       const { phone, email } = createCustomerDto;
+  //       const otp = await this.sendOtp(phone, email);
+  //       return otp;
+  //     }
+  //   }
+
+  //   // ✅ If neither phone nor email is provided
+  //   return 'INVALID_REQUEST';
+  // }
   async create(createCustomerDto: CreateCustomerDto, request: any) {
     let existingCustomer: Customer | null;
 
-    // ✅ Case 1: Login/Signup using phone only (NO password check)
-    if (createCustomerDto.phone) {
-      existingCustomer = await this.customerModel
-        .findOne({ phone: createCustomerDto.phone })
-        .exec();
+    const { phone, email, password } = createCustomerDto;
 
-      if (existingCustomer && existingCustomer.isDeleted === true) {
+    // ✅ Case 1: Phone-based login/signup (no password check)
+    if (phone) {
+      existingCustomer = await this.customerModel.findOne({ phone }).exec();
+
+      if (existingCustomer?.isDeleted) {
         return 'ACCOUNT_DEACTIVATED';
       }
 
-      if (!existingCustomer) {
-        const newCustomer = new this.customerModel({
-          ...createCustomerDto,
-          isDeleted: false,
-          createdAt: new Date(),
-          noOfTries: 0,
-        });
+      const otpResult = await this.sendOtp(phone, email);
 
-        await newCustomer.save();
-        const { phone, email } = newCustomer;
-        const otp = await this.sendOtp(phone, email);
-        return otp;
-      } else {
-        const { phone, email } = createCustomerDto;
-        const otp = await this.sendOtp(phone, email);
-        return otp;
+      if (!otpResult) {
+        throw new BadRequestException('OTP generation failed');
       }
+
+      const { otp } = otpResult; // ✅ destructure OTP
+
+      // Save OTP to temporary store
+      await this.tempOtpModel.findOneAndUpdate(
+        { phone },
+        {
+          phone,
+          email,
+          otp,
+          otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+          type: 'customer', // OTP valid for 5 minutes
+        },
+        { upsert: true, new: true }
+      );
+
+      return otp; // Send OTP back to user
     }
 
-    // ✅ Case 2: Login/Signup using email (password check required)
-    else if (createCustomerDto.email) {
-      if (!createCustomerDto.password) {
+    // ✅ Case 2: Email-based login/signup (password required)
+    else if (email) {
+      if (!password) {
         return 'NO_PASSWORD';
       }
 
-      existingCustomer = await this.customerModel
-        .findOne({ email: createCustomerDto.email })
-        .exec();
+      existingCustomer = await this.customerModel.findOne({ email }).exec();
 
-      if (existingCustomer && existingCustomer.isDeleted === true) {
+      if (existingCustomer?.isDeleted) {
         return 'ACCOUNT_DEACTIVATED';
       }
 
       if (!existingCustomer) {
-        const newCustomer = new this.customerModel({
-          ...createCustomerDto,
-          isDeleted: false,
-          createdAt: new Date(),
-          noOfTries: 0,
-        });
+        const otpResult = await this.sendOtp(phone, email);
 
-        newCustomer.password = await encryptPassword(
-          createCustomerDto.password,
+        if (!otpResult) {
+          throw new BadRequestException('OTP generation failed');
+        }
+
+        const { otp } = otpResult; // ✅ destructure OTP
+
+        // Save hashed password and OTP to temporary store
+        const encryptedPassword = await encryptPassword(password);
+
+        await this.tempOtpModel.findOneAndUpdate(
+          { email },
+          {
+            phone,
+            email,
+            password: encryptedPassword,
+            otp,
+            otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+            type: 'customer',
+            // OTP valid for 5 minutes
+          },
+          { upsert: true, new: true }
         );
-        await newCustomer.save();
 
-        const { phone, email } = newCustomer;
-        const otp = await this.sendOtp(phone, email);
-        return otp;
+        return otp; // Send OTP back to user
       } else {
         if (!existingCustomer.password) {
-          return 'PASSWORD_REQUIRED'; // ⚠️ No password set yet
-        }
-        if (existingCustomer.password) {
-          const decryptedPassword = await decryptPassword(
-            existingCustomer.password,
-            createCustomerDto.password,
-          );
-          if (decryptedPassword !== createCustomerDto.password) {
-            return 'INVALID_PASSWORD';
-          }
-        } else {
           return 'PASSWORD_REQUIRED';
         }
 
-        const { phone, email } = createCustomerDto;
-        const otp = await this.sendOtp(phone, email);
-        return otp;
+        const decryptedPassword = await decryptPassword(existingCustomer.password, password);
+
+        if (decryptedPassword !== password) {
+          return 'INVALID_PASSWORD';
+        }
+
+        const otpResult = await this.sendOtp(phone, email);
+
+        if (!otpResult) {
+          throw new BadRequestException('OTP generation failed');
+        }
+
+        const { otp } = otpResult; // ✅ destructure OTP
+
+        return otp; // Send OTP back to user
       }
     }
 
-    // ✅ If neither phone nor email is provided
-    return 'INVALID_REQUEST';
+    return 'INVALID_REQUEST'; // If neither phone nor email provided
   }
+
+
+
 
   // Finding customers with limit and skip for pagination and selective field retrieval
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
@@ -194,46 +300,81 @@ export class CustomerService {
   }
 
   // sending an OTP to a customer
-  async sendOtp(phone?: number, email?: string) {
-    let customer: Customer | null;
-    let otp: number;
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+  // async sendOtp(phone?: number, email?: string) {
+  //   let customer: Customer | null;
+  //   let otp: number;
+  //   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+
+  //   if (phone) {
+  //     customer = await this.findOneByPhone(phone);
+  //   } else if (email) {
+  //     customer = await this.findOneByEmail(email);
+  //   }
+  //   if (customer) {
+  //     // otp = generateNumericOtp(4);
+  //     otp = 1234;
+  //     //  console.log(customer);
+  //     //  console.log(phone);
+  //     //  console.log(email)
+  //     if (phone) {
+  //       customer.otp = otp;
+  //       customer.otpExpiresAt = expiresAt;
+  //       await customer.save();
+  //       return { otp };
+  //     } else if (email) {
+  //       console.log('email---');
+  //       customer.otp = otp;
+  //       customer.otpExpiresAt = expiresAt;
+  //       await customer.save();
+  //       await this.emailService.sendEmail(
+  //         email,
+  //         'Your OTP Code',
+  //         `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+  //       );
+  //       // customer.otp = otp;
+  //       // customer.otpExpiresAt = expiresAt;
+  //       // await customer.save();
+  //       return otp;
+  //     }
+  //   } else {
+  //     return false;
+  //   }
+  // }
+  async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
+    const otp = 1234; // Or use a random generator
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes validity
 
     if (phone) {
-      customer = await this.findOneByPhone(phone);
-    } else if (email) {
-      customer = await this.findOneByEmail(email);
-    }
-    if (customer) {
-      // otp = generateNumericOtp(4);
-      otp = 1234;
-      //  console.log(customer);
-      //  console.log(phone);
-      //  console.log(email)
-      if (phone) {
+      const customer = await this.findOneByPhone(phone);
+      if (customer) {
         customer.otp = otp;
         customer.otpExpiresAt = expiresAt;
         await customer.save();
-        return { otp };
-      } else if (email) {
-        console.log('email---');
-        customer.otp = otp;
-        customer.otpExpiresAt = expiresAt;
-        await customer.save();
-        await this.emailService.sendEmail(
-          email,
-          'Your OTP Code',
-          `Your OTP code is ${otp}. It is valid for 15 minutes.`,
-        );
-        // customer.otp = otp;
-        // customer.otpExpiresAt = expiresAt;
-        // await customer.save();
-        return otp;
       }
-    } else {
-      return false;
+      return { otp };
     }
+
+    if (email) {
+      const customer = await this.findOneByEmail(email);
+      if (customer) {
+        customer.otp = otp;
+        customer.otpExpiresAt = expiresAt;
+        await customer.save();
+      }
+
+      await this.emailService.sendEmail(
+        email,
+        'Your OTP Code',
+        `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+      );
+
+      return { otp };
+    }
+
+    throw new BadRequestException('Phone or email is required for OTP');
   }
+
+
 
   // async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
   //   let customer: Customer | null;
@@ -299,9 +440,11 @@ export class CustomerService {
     phone?: number,
     email?: string,
     otp?: number,
-    deviceId?: string, // 👈 Add deviceId parameter
+    deviceId?: string,
   ) {
-    let customer: Customer | null;
+    const type = 'customer'; // define statically
+
+    let customer: Customer | null = null;
 
     if (phone) {
       customer = await this.findOneByPhone(phone);
@@ -309,73 +452,85 @@ export class CustomerService {
       customer = await this.findOneByEmail(email);
     }
 
-    if (!customer) {
-      return 'NOT_EXIST';
-    }
+    const tempOtp = await this.tempOtpModel.findOne({
+      ...(phone && { phone }),
+      ...(email && !phone && { email }),
+      type,
+    });
 
-    if (customer.isDeleted === true) {
-      return 'ACCOUNT_DEACTIVATED';
-    }
+    if (!tempOtp) return 'OTP_NOT_FOUND';
 
-    // Check if OTP expired
-    if (customer.otp === otp && Date.now() > customer.otpExpiresAt.getTime()) {
-      customer.otp = null;
-      customer.otpExpiresAt = null;
-      customer.noOfTries = 0;
-      await customer.save();
+    if (Date.now() > tempOtp.otpExpiresAt.getTime()) {
+      await this.tempOtpModel.deleteOne({ ...(phone && { phone }), ...(email && !phone && { email }), type });
       return 'OTP_EXPIRED';
     }
 
-    // Invalid OTP
-    if (customer.otp !== otp) {
-      customer.noOfTries += 1;
-      if (customer.noOfTries >= 3) {
-        customer.otp = null;
-        customer.otpExpiresAt = null;
-        customer.noOfTries = 0;
+    if (tempOtp.otp !== otp) {
+      if (customer) {
+        customer.noOfTries += 1;
+        if (customer.noOfTries >= 3) {
+          await this.tempOtpModel.deleteOne({ ...(phone && { phone }), ...(email && !phone && { email }), type });
+          customer.otp = null;
+          customer.otpExpiresAt = null;
+          customer.noOfTries = 0;
+          await customer.save();
+          return 'LIMIT_REACHED';
+        }
         await customer.save();
-        return 'LIMIT_REACHED';
-      } else {
-        await customer.save();
-        return 'INVALID_OTP';
       }
+      return 'INVALID_OTP';
     }
 
-    // OTP verified
-    if (customer.otp === otp) {
-      // Reset OTP fields
+    if (!customer) {
+      const newCustomer = new this.customerModel({
+        phone: tempOtp.phone ?? null,
+        email: tempOtp.email ?? null,
+        noOfTries: 0,
+        isDeleted: false,
+        isVerified: true,
+        device_id: deviceId ?? null,
+      });
+      customer = await newCustomer.save();
+    } else {
       customer.otp = null;
       customer.otpExpiresAt = null;
       customer.noOfTries = 0;
+      customer.isVerified = true;
 
-      // 🔥 Check if device_id is provided
       if (deviceId) {
-        // Logout old device by resetting old device_id
         if (customer.device_id && customer.device_id !== deviceId) {
           customer.device_id = null;
         }
-        // Update new device_id
         customer.device_id = deviceId;
       }
 
       await customer.save();
-
-      if (request.body.api_type === 'update_password') {
-        return 'OTP_VERIFIED';
-      }
-
-      // Generate new token
-      request.user = customer;
-      request.body.type = 'customer';
-
-      const user = await this.authService.login(request);
-
-      user.access_token = request.user.token;
-      return user;
     }
 
-    return 'failure';
+    await this.tempOtpModel.deleteOne({
+      ...(phone && { phone }),
+      ...(email && !phone && { email }),
+      type,
+    });
+
+    if (request.body.api_type === 'update_password') {
+      return 'OTP_VERIFIED';
+    }
+
+    request.user = customer;
+    request.body.type = type;
+
+    const user = await this.authService.login(request);
+    user.access_token = request.user.token;
+
+    return user;
   }
+
+
+
+
+
+
 
   async findOneByPhone(phone: number): Promise<Customer | null> {
     return await this.customerModel.findOne({ phone }).exec();
@@ -872,7 +1027,7 @@ export class CustomerService {
       { new: true },
     );
   }
-  async updateProfileImage() {}
+  async updateProfileImage() { }
 
   // start form here   of update of customer personal info
   // check for uniqueness of email and phone number

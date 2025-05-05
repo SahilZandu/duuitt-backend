@@ -11,10 +11,10 @@ export class GeoLocation {
 }
 @Schema({ collection: 'riders', timestamps: true })
 export class Rider extends Document {
-  @Prop({ type: Number, required: false, default:null })
+  @Prop({ type: Number, required: false, default: null })
   phone?: number;
 
-  @Prop({ type: String, required: false , default:null})
+  @Prop({ type: String, required: false, default: null })
   email?: string;
 
   @Prop({ type: String, required: false })
@@ -26,17 +26,17 @@ export class Rider extends Document {
   @Prop({ type: Date, required: false })
   otpExpiresAt: Date;
 
-  @Prop({ type: String, required: false , default:null})
+  @Prop({ type: String, required: false, default: null })
   name?: string;
 
   // @Prop({ type: String, required: false ,default:null})
   // last_name?: string;
 
-  @Prop({ type: Date, required: false ,default:null})
+  @Prop({ type: Date, required: false, default: null })
   date_of_birth?: Date;
 
-  @Prop({type:String,enum:['male','female','others'],required:false ,default:null})
-  gender?:string
+  @Prop({ type: String, enum: ['male', 'female', 'others'], required: false, default: null })
+  gender?: string
 
 
 
@@ -49,10 +49,10 @@ export class Rider extends Document {
   @Prop({ type: Number, default: 0 })
   no_of_tries: number;
   @Prop({
-    type: [{ title:String , address:String }],
+    type: [{ title: String, address: String }],
     required: false,
   })
-  addresses:{title:string,address:string}
+  addresses: { title: string, address: string }
   @Prop({
     type: {
       vehicleRegistration: {
@@ -107,7 +107,7 @@ export class Rider extends Document {
       },
     },
     required: false,
-     _id: false 
+    _id: false
   })
   documents?: {
     vehicleRegistration?: {
@@ -161,17 +161,17 @@ export class Rider extends Document {
       updatedAt?: Date;
     };
   };
-  @Prop({type:{lat: String, lng: String},default:{lat:null,lng:null}, _id: false})
-  current_location:{lat:string,lng:string} 
-   
-  @Prop({type:String,required:false}) 
-  availability_status?:string
+  @Prop({ type: { lat: String, lng: String }, default: { lat: null, lng: null }, _id: false })
+  current_location: { lat: string, lng: string }
+
+  @Prop({ type: String, required: false })
+  availability_status?: string
 
   @Prop({ type: GeoLocation, required: false })
   geo_location?: GeoLocation;
 
- @Prop({type:Boolean,required:false})
- is_deleted:boolean 
+  @Prop({ type: Boolean, required: false })
+  is_deleted: boolean
 
   @Prop({ type: Date, required: false })
   createdAt: Date;
@@ -179,50 +179,53 @@ export class Rider extends Document {
   @Prop({ type: Date, required: false })
   updatedAt: Date;
 
- @Prop({type:String,required:false, default:null})
- profile_pic?:string 
+  @Prop({ type: String, required: false, default: null })
+  profile_pic?: string
 
- @Prop({type:String,default:null,enum:['bike','scooty'],required:false})
- vehicle_type?:string=null
+  @Prop({ type: String, default: null, enum: ['bike', 'scooty'], required: false })
+  vehicle_type?: string = null
 
- @Prop({type:String,required:false,default:null})
- vehicle_number?:string=null
+  @Prop({ type: String, required: false, default: null })
+  vehicle_number?: string = null
 
- @Prop({type:Boolean,required:false, default:false})
- is_profile_completed?:boolean=false
+  @Prop({ type: Boolean, required: false, default: false })
+  is_profile_completed?: boolean = false
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'], default:{vehicle_type:null,vehicle_number:null,status:''}})
- vehicle_info:{vehicle_type:string,vehicle_number:string,status:string}
+  @Prop({ type: {}, required: false, enum: ['pending', 'approved', 'declined'], default: { vehicle_type: null, vehicle_number: null, status: '' } })
+  vehicle_info: { vehicle_type: string, vehicle_number: string, status: string }
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'], default:{license_number:null,expiry_date:null,front:null,back:null,status:''}})
- vehicle_license:{license_number:string,expiry_date:string,front:string,back:string,status:string}
+  @Prop({ type: {}, required: false, enum: ['pending', 'approved', 'declined'], default: { license_number: null, expiry_date: null, front: null, back: null, status: '' } })
+  vehicle_license: { license_number: string, expiry_date: string, front: string, back: string, status: string }
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{"expiry_date":null,front:null,back:null,status:''}})
- rc?:{expiry_date:string,front:string,back:string,status:string}
- 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{aadhar_number:null,front:null,back:null,status:''}}) 
- aadhar:{aadhar_number:string,front:string,back:string,status:string}
+  @Prop({ type: {}, required: false, enum: ['pending', 'approved', 'declined'], default: { "expiry_date": null, front: null, back: null, status: '' } })
+  rc?: { expiry_date: string, front: string, back: string, status: string }
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{pan_number:null,front:null,back:null,status:''}}) 
- pan:{pan_number:string,front:string,back:string,status:string}
+  @Prop({ type: {}, required: false, enum: ['pending', 'approved', 'declined'], default: { aadhar_number: null, front: null, back: null, status: '' } })
+  aadhar: { aadhar_number: string, front: string, back: string, status: string }
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:''}}) 
- vehicle_insurance:{expiry_date:string,front:string,status:string}
+  @Prop({ type: {}, required: false, enum: ['pending', 'approved', 'declined'], default: { pan_number: null, front: null, back: null, status: '' } })
+  pan: { pan_number: string, front: string, back: string, status: string }
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:''}}) 
- pcc:{expiry_date:string,front:string,status:string}
+  @Prop({ type: {}, required: false, enum: ['pending', 'approved', 'declined'], default: { expiry_date: null, front: null, status: '' } })
+  vehicle_insurance: { expiry_date: string, front: string, status: string }
 
- @Prop({type:{},required:false,enum:['pending','approved','declined'],default:{expiry_date:null,front:null,status:''}}) 
- bank_detail:{bank_name:string,account_number:string,ifsc_scode:string,status:string}
+  @Prop({ type: {}, required: false, enum: ['pending', 'approved', 'declined'], default: { expiry_date: null, front: null, status: '' } })
+  pcc: { expiry_date: string, front: string, status: string }
 
- @Prop({type:String,default:null})
- device_id?:string
+  @Prop({ type: {}, required: false, enum: ['pending', 'approved', 'declined'], default: { expiry_date: null, front: null, status: '' } })
+  bank_detail: { bank_name: string, account_number: string, ifsc_scode: string, status: string }
 
- @Prop({ type: Boolean, default: false })
+  @Prop({ type: String, default: null })
+  device_id?: string
+
+  @Prop({ type: Boolean, default: false })
   isDeleted?: boolean;
 
- @Prop({type:String,default:null})
- fcm_token:string
+  @Prop({ default: false })
+  isVerified: boolean;
+
+  @Prop({ type: String, default: null })
+  fcm_token: string
 }
 
 export const RiderSchema = SchemaFactory.createForClass(Rider);

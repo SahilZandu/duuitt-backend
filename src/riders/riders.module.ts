@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { RidersService } from './riders.service';
 import { RidersController } from './riders.controller';
+import { TempOtp, TempOtpSchema } from './../customer/schemas/temp-otp.schema';
 import { Rider, RiderSchema } from './entities/rider.schema';
 import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
 import { AuthModule } from '../auth/auth.module';
@@ -14,6 +15,7 @@ import { FirebaseModule } from 'src/firebase/firebase-module.module';
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
+      { name: 'TempOtp', schema: TempOtpSchema }, 
       { name: Vendor.name, schema: VendorSchema },
       { name: Admin.name, schema: AdminSchema },
       { name: RiderRequest.name, schema: RiderRequestSchema },
