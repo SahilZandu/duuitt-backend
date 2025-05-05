@@ -639,6 +639,7 @@ export class CommonService {
         return data ? data : null;
       } else {
         //return body
+        // RIDER CANCEL FLOW //////////////////////////////////////////////////
         let data = await this.Order.findOneAndUpdate(
           {
             _id: new mongoose.Types.ObjectId(body.order_id),
@@ -650,16 +651,25 @@ export class CommonService {
               rider_id: null,
               status: 'find-rider',
             },
+            $addToSet: {
+              rejected_by_riders: body.user_id, // So this rider doesn't see it again   me
+            },
           },
           { new: true },
         );
         //return data
+        // Make rider available again
         await this.riderModel.findOneAndUpdate(
           { _id: new mongoose.Types.ObjectId(body.user_id.toString()) },
           {
             $set: { availability_status: 'available' },
           },
         );
+        // Remove tracking  me
+        this.location.server.emit('remove-tracking-id', {
+          user_id: body.user_id,
+          order_id: data._id, // ✅ use `data`, not `order`
+        });
 
         let data2 = await this.customerModel.findOne({
           _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
