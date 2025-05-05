@@ -52,6 +52,7 @@ export class ParcelService {
     private readonly riderService: RidersService,
     private readonly commonService: CommonService,
     private readonly location: LocationGateway,
+    private readonly locationGateway: LocationGateway,
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
     private readonly topupService: TopupService,
@@ -1557,9 +1558,9 @@ export class ParcelService {
   // }
   //new-code
   async findRiderInRange(findRiderDto: FindRiderDto) {
-    let riders = await this.riderService.allRidersWithoutPagination();
+    const riders = await this.riderService.allRidersWithoutPagination();
 
-    let order = await this.Order.findOneAndUpdate(
+    const order = await this.Order.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
       {
         $set: {
@@ -1570,11 +1571,10 @@ export class ParcelService {
       { new: true },
     );
 
-    let searchRadius = 5; // Start with 5km
-    let searchDuration = 20000; // 20 seconds
+    let searchRadius = 5;
+    let searchDuration = 20000;
     let foundRiders = [];
 
-    // Loop to check for riders within 20 seconds
     const startTime = Date.now();
     while (Date.now() - startTime < searchDuration) {
       foundRiders = await this.findRidersWithinRadius(
@@ -1583,12 +1583,10 @@ export class ParcelService {
         searchRadius,
         order.total_amount,
       );
-
-      if (foundRiders.length > 0) break; // Stop searching if riders are found
-      await this.delay(2000); // Wait for 2 seconds before next check
+      if (foundRiders.length > 0) break;
+      await this.delay(2000);
     }
 
-    // If no riders found, expand search to 10km
     if (foundRiders.length === 0) {
       searchRadius = 10;
       foundRiders = await this.findRidersWithinRadius(
@@ -1597,6 +1595,47 @@ export class ParcelService {
         searchRadius,
         order.total_amount,
       );
+    }
+
+    // Emit using LocationGateway
+
+    //  console.log('Found riders:', foundRiders); // Log the list of found riders
+
+    if (foundRiders.length > 0) {
+      // If riders are found, get the first rider's data and pass it to the handler
+      const rider = foundRiders[0];
+
+      // Log the data of the first rider
+      //  console.log('First rider details:', rider);
+
+      // Convert lat and lng to numbers
+      const userLat = parseFloat(rider?.geo_location?.lat) || 0; // Convert to number, default to 0 if invalid
+      const userLon = parseFloat(rider?.geo_location?.lng) || 0; // Convert to number, default to 0 if invalid
+      const userId = rider?.rider_id || 'default_user_id'; // Default user_id if not found
+
+      // Log the final values that will be passed to the handler
+      // console.log('Sending data to handleFindNearbyRiders:', {
+      //   userLat,
+      //   userLon,
+      //   userId,
+      // });
+
+      // Call the function to handle nearby riders
+      this.locationGateway.handleFindNearbyRiders({
+        userLat,
+        userLon,
+        userId,
+      });
+    } else {
+      // Log when no riders are found
+      //  console.log('No riders found, sending default values.');
+
+      // Handle the case where no riders were found
+      this.locationGateway.handleFindNearbyRiders({
+        userLat: 0, // Provide a default or error message
+        userLon: 0,
+        userId: 'no_riders', // Maybe send a different message or handle this scenario
+      });
     }
 
     return foundRiders;

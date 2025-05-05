@@ -360,6 +360,7 @@ export class OrderController {
     try {
       cancelOrderDto.user_type = request.user.user_type;
       cancelOrderDto.user_id = request.user.id;
+
       let data = await this.commonService.cancelOrder(cancelOrderDto);
       return {
         statusCode: 200,
@@ -372,6 +373,7 @@ export class OrderController {
       return _500_error;
     }
   }
+
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
   @Post('rate-to-rider')
