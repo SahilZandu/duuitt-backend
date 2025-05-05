@@ -1,17 +1,27 @@
-import { Schema, Document } from 'mongoose';
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Document } from 'mongoose';
 
-export interface TempOtp extends Document {
-  phone?: string; // Store phone number as string to handle international formats
+export type TempOtpDocument = TempOtp & Document;
+
+@Schema({ timestamps: true })
+export class TempOtp {
+  @Prop()
+  phone?: string;
+
+  @Prop()
   email?: string;
-  otp: number; // OTP value
-  otpExpiresAt: Date; // Expiration time for OTP
-  password?: string; // Store password temporarily (optional, only if needed)
+
+  @Prop({ required: true })
+  otp: number;
+
+  @Prop({ required: true })
+  otpExpiresAt: Date;
+
+  @Prop()
+  password?: string;
+
+  @Prop({ required: true, enum: ['customer', 'rider', 'vendor'] })
+  type: string;
 }
 
-export const TempOtpSchema = new Schema<TempOtp>({
-  phone: { type: String, required: false }, // optional field for phone number
-  email: { type: String, required: false }, // optional field for email
-  otp: { type: Number, required: true }, // OTP field
-  otpExpiresAt: { type: Date, required: true }, // expiration time for OTP
-  password: { type: String, required: false }, // optional field for password (only if needed)
-}, { timestamps: true }); // Adds createdAt and updatedAt automatically
+export const TempOtpSchema = SchemaFactory.createForClass(TempOtp);

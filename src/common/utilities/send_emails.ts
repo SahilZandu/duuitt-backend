@@ -28,6 +28,7 @@ export class EmailService {
       subject,
       text,
     };
+    console.log(mailOptions,' this is the mail data');
 
     return this.transporter.sendMail(mailOptions);
   }

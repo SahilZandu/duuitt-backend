@@ -345,6 +345,7 @@ export class CustomerController {
         email,
         otp,
         deviceId,
+        
       );
   
       switch (result) {

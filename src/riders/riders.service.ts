@@ -21,16 +21,18 @@ import { EmailService } from 'src/common/utilities/send_emails';
 import { AuthService } from '../auth/auth.service';
 import { _500_error, getObjectId } from 'src/common/utilities/500';
 import { RiderRequest } from './entities/rider-request';
+import { TempOtp } from 'src/customer/schemas/temp-otp.schema';
 @Injectable()
 export class RidersService {
   constructor(
+    @InjectModel('TempOtp') private tempOtpModel: Model<TempOtp>,
     @InjectModel(Rider.name) private readonly riderModel: Model<Rider>,
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     @InjectModel(RiderRequest.name)
     private readonly riderRequestModel: Model<RiderRequest>,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
-  ) {}
+  ) { }
 
   // async create(createRiderDto: CreateRiderDto, request: any) {
   //   let rider: Rider | null;
@@ -133,68 +135,184 @@ export class RidersService {
     return rider;
   }
 
-  async create(createRiderDto: CreateRiderDto, request: any) {
-    let rider: Rider | null;
-    let encryptedPassword: string;
-    let riderToSave: Rider;
+  // async create(createRiderDto: CreateRiderDto, request: any) {
+  //   let rider: Rider | null;
+  //   let encryptedPassword: string;
+  //   let riderToSave: Rider;
 
-    if (createRiderDto.phone) {
-      rider = await this.riderModel
-        .findOne({ phone: createRiderDto.phone })
-        .exec();
-      if (rider && rider.is_deleted) {
+  //   if (createRiderDto.phone) {
+  //     rider = await this.riderModel
+  //       .findOne({ phone: createRiderDto.phone })
+  //       .exec();
+  //     if (rider && rider.is_deleted) {
+  //       return 'ACCOUNT_DEACTIVATED';
+  //     }
+
+  //     if (!rider) {
+  //       // For new riders, set `is_online` to false
+  //       riderToSave = new this.riderModel({
+  //         ...createRiderDto,
+  //         createdAt: new Date(),
+  //         is_online: false, // New riders are offline by default
+  //       });
+
+  //       await riderToSave.save();
+  //       const { phone, email } = riderToSave;
+  //       return await this.sendOtp(phone, email);
+  //     } else {
+  //       // For existing riders, set `is_online` to true
+  //       rider.is_online = true;
+  //       await rider.save();
+  //       const { phone, email } = rider;
+  //       return await this.sendOtp(phone, email);
+  //     }
+  //   } else if (createRiderDto.email) {
+  //     rider = await this.riderModel
+  //       .findOne({ email: createRiderDto.email })
+  //       .exec();
+
+  //     if (rider) {
+  //       return {
+  //         statusCode: 409,
+  //         message:
+  //           'Email already registered. Please login or reset your password.',
+  //         status: 'failure',
+  //       };
+  //     }
+
+  //     if (!rider) {
+  //       encryptedPassword = await encryptPassword(createRiderDto.password);
+  //       // For new riders, set `is_online` to false
+  //       riderToSave = new this.riderModel({
+  //         ...createRiderDto,
+  //         password: encryptedPassword,
+  //         no_of_tries: 0,
+  //         createdAt: new Date(),
+  //         is_online: false, // New riders are offline by default
+  //       });
+
+  //       await riderToSave.save();
+  //       const { phone, email } = riderToSave;
+  //       return await this.sendOtp(phone, email);
+  //     }
+  //   }
+  // }
+  async create(createRiderDto: CreateRiderDto, request: any) {
+    const { phone, email, password } = createRiderDto;
+    let existingRider: Rider | null;
+
+    // ✅ Case 1: Phone-based login/signup (no password check)
+    if (phone) {
+      existingRider = await this.riderModel.findOne({ phone }).exec();
+
+      if (existingRider?.is_deleted) {
         return 'ACCOUNT_DEACTIVATED';
       }
 
-      if (!rider) {
-        // For new riders, set `is_online` to false
-        riderToSave = new this.riderModel({
-          ...createRiderDto,
-          createdAt: new Date(),
-          is_online: false, // New riders are offline by default
-        });
+      const otpResult = await this.sendOtp(phone, email);
 
-        await riderToSave.save();
-        const { phone, email } = riderToSave;
-        return await this.sendOtp(phone, email);
+      if (!otpResult) {
+        throw new BadRequestException('OTP generation failed');
+      }
+
+      const otp = typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
+        ? otpResult.otp
+        : otpResult;
+
+      await this.tempOtpModel.findOneAndUpdate(
+        { phone, type: 'rider' },
+        {
+          phone,
+          email,
+          otp,
+          otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+          type: 'rider',
+        },
+        { upsert: true, new: true }
+      );
+
+      return otp;
+    }
+
+    // ✅ Case 2: Email-based login/signup (password required)
+    else if (email) {
+      if (!password) {
+        return 'NO_PASSWORD';
+      }
+
+      existingRider = await this.riderModel.findOne({ email }).exec();
+
+      if (existingRider?.is_deleted) {
+        return 'ACCOUNT_DEACTIVATED';
+      }
+
+      if (!existingRider) {
+        const otpResult = await this.sendOtp(phone, email);
+
+        if (!otpResult) {
+          throw new BadRequestException('OTP generation failed');
+        }
+
+        const otp = typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
+          ? otpResult.otp
+          : otpResult;
+
+        const encryptedPassword = await encryptPassword(password);
+
+        await this.tempOtpModel.findOneAndUpdate(
+          { email, type: 'rider' },
+          {
+            phone,
+            email,
+            password: encryptedPassword,
+            otp,
+            otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+            type: 'rider',
+          },
+          { upsert: true, new: true }
+        );
+
+        return otp;
       } else {
-        // For existing riders, set `is_online` to true
-        rider.is_online = true;
-        await rider.save();
-        const { phone, email } = rider;
-        return await this.sendOtp(phone, email);
-      }
-    } else if (createRiderDto.email) {
-      rider = await this.riderModel
-        .findOne({ email: createRiderDto.email })
-        .exec();
+        if (!existingRider.password) {
+          return 'PASSWORD_REQUIRED';
+        }
 
-      if (rider) {
-        return {
-          statusCode: 409,
-          message:
-            'Email already registered. Please login or reset your password.',
-          status: 'failure',
-        };
-      }
+        const decryptedPassword = await decryptPassword(existingRider.password, password);
+        if (decryptedPassword !== password) {
+          return 'INVALID_PASSWORD';
+        }
 
-      if (!rider) {
-        encryptedPassword = await encryptPassword(createRiderDto.password);
-        // For new riders, set `is_online` to false
-        riderToSave = new this.riderModel({
-          ...createRiderDto,
-          password: encryptedPassword,
-          no_of_tries: 0,
-          createdAt: new Date(),
-          is_online: false, // New riders are offline by default
-        });
+        const otpResult = await this.sendOtp(phone, email);
 
-        await riderToSave.save();
-        const { phone, email } = riderToSave;
-        return await this.sendOtp(phone, email);
+        if (!otpResult) {
+          throw new BadRequestException('OTP generation failed');
+        }
+
+        const otp = typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
+          ? otpResult.otp
+          : otpResult;
+
+        await this.tempOtpModel.findOneAndUpdate(
+          { email, type: 'rider' },
+          {
+            phone,
+            email,
+            otp,
+            otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+            type: 'rider',
+          },
+          { upsert: true, new: true }
+        );
+
+        return otp;
       }
     }
+
+    return 'INVALID_REQUEST';
   }
+
+
 
   async updateBasicInfo(basicInfoDto, rider_id) {
     if (
@@ -224,9 +342,9 @@ export class RidersService {
 
     const projection = selectFields
       ? selectFields.reduce((acc, field) => {
-          acc[field] = 1;
-          return acc;
-        }, {})
+        acc[field] = 1;
+        return acc;
+      }, {})
       : {};
 
     const [riders, total] = await Promise.all([
@@ -467,21 +585,21 @@ export class RidersService {
     type: string,
   ) {
     let previousStatus: 'pending' | 'approved' | 'declined' = 'pending';
-  
+
     // Try to find the request
     const request = await this.riderRequestModel.findOne({
       rider_id: new mongoose.Types.ObjectId(rider_id),
       type,
     });
-  
+
     if (request) {
       // Save previous status
       previousStatus = request.status as 'pending' | 'approved' | 'declined';
-  
+
       // Update request status
       request.status = status;
       await request.save();
-  
+
       // If previous status was pending and it's now approved/declined, mark profile incomplete
       if (previousStatus === 'pending') {
         await this.riderModel.findByIdAndUpdate(rider_id, {
@@ -499,7 +617,7 @@ export class RidersService {
         message: 'Request not found',
       };
     }
-  
+
     // If approved, update ONLY the `status` field inside the rider's document section
     if (status === 'approved') {
       await this.riderModel.findByIdAndUpdate(rider_id, {
@@ -508,14 +626,14 @@ export class RidersService {
         },
       });
     }
-  
+
     // If declining an already approved request, remove it from the rider's profile
     if (previousStatus === 'approved' && status === 'declined') {
       await this.riderModel.findByIdAndUpdate(rider_id, {
         $unset: { [type]: '' },
       });
     }
-  
+
     // Fetch rider details for FCM
     const rider = await this.riderModel.findById(rider_id);
     if (!rider || !rider.fcm_token) {
@@ -527,9 +645,9 @@ export class RidersService {
         data: request,
       };
     }
-  
+
     console.log(`Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`);
-  
+
     // Prepare FCM message
     const notificationMessage = {
       notification: {
@@ -567,14 +685,14 @@ export class RidersService {
         },
       },
     };
-  
+
     // Send notification
     try {
       await this.firebaseRider.messaging().send(notificationMessage);
       console.log('Notification sent successfully.');
     } catch (error) {
       console.error('Error sending notification:', error);
-  
+
       // Handle invalid FCM token
       if (error.errorInfo?.code === 'messaging/registration-token-not-registered') {
         console.warn('Invalid FCM token, removing from DB');
@@ -583,7 +701,7 @@ export class RidersService {
         });
       }
     }
-  
+
     return {
       statusCode: 200,
       status: 'success',
@@ -591,7 +709,7 @@ export class RidersService {
       data: request,
     };
   }
-  
+
 
   // delete a rider profile
   async remove(_id: string) {
@@ -638,40 +756,74 @@ export class RidersService {
       return false;
     }
   }
-  async sendOtp(phone?: number, email?: string) {
-    let customer: Rider | null;
-    let otp: number;
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+  // async sendOtp(phone?: number, email?: string) {
+  //   let customer: Rider | null;
+  //   let otp: number;
+  //   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+
+  //   if (phone) {
+  //     customer = await this.findOneByPhone(phone);
+  //   } else if (email) {
+  //     customer = await this.findOneByEmail(email);
+  //   }
+  //   if (customer) {
+  //     // otp = generateNumericOtp(4);
+  //     otp = 1234;
+
+  //     if (phone) {
+  //       customer.otp = otp;
+  //       customer.otpExpiresAt = expiresAt;
+  //       await customer.save();
+  //       return { otp };
+  //     } else if (email) {
+  //       await this.emailService.sendEmail(
+  //         email,
+  //         'Your OTP Code',
+  //         `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+  //       );
+  //       customer.otp = otp;
+  //       customer.otpExpiresAt = expiresAt;
+  //       await customer.save();
+
+  //       return otp;
+  //     }
+  //   } else {
+  //     return false;
+  //   }
+  // }
+
+  async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
+    const otp = 1234; // Or use a random generator
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes validity
 
     if (phone) {
-      customer = await this.findOneByPhone(phone);
-    } else if (email) {
-      customer = await this.findOneByEmail(email);
-    }
-    if (customer) {
-      // otp = generateNumericOtp(4);
-      otp = 1234;
-
-      if (phone) {
+      const customer = await this.findOneByPhone(phone);
+      if (customer) {
         customer.otp = otp;
         customer.otpExpiresAt = expiresAt;
         await customer.save();
-        return { otp };
-      } else if (email) {
-        await this.emailService.sendEmail(
-          email,
-          'Your OTP Code',
-          `Your OTP code is ${otp}. It is valid for 15 minutes.`,
-        );
-        customer.otp = otp;
-        customer.otpExpiresAt = expiresAt;
-        await customer.save();
-
-        return otp;
       }
-    } else {
-      return false;
+      return { otp };
     }
+
+    if (email) {
+      const customer = await this.findOneByEmail(email);
+      if (customer) {
+        customer.otp = otp;
+        customer.otpExpiresAt = expiresAt;
+        await customer.save();
+      }
+
+      await this.emailService.sendEmail(
+        email,
+        'Your OTP Code',
+        `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+      );
+
+      return { otp };
+    }
+
+    throw new BadRequestException('Phone or email is required for OTP');
   }
 
   // async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
@@ -729,6 +881,87 @@ export class RidersService {
   //   //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
   // }
 
+  // async verifyOtp(
+  //   request: any,
+  //   phone?: number,
+  //   email?: string,
+  //   otp?: number,
+  //   deviceId?: string,
+  // ) {
+  //   let rider: Rider | null;
+
+  //   if (phone) {
+  //     rider = await this.findOneByPhone(phone);
+  //   } else if (email) {
+  //     rider = await this.findOneByEmail(email);
+  //   }
+
+  //   if (!rider) {
+  //     return 'NOT_EXIST';
+  //   }
+
+  //   // Check if the rider account is deactivated (you might have that check here)
+  //   if (rider.isDeleted === true) {
+  //     return 'ACCOUNT_DEACTIVATED';
+  //   }
+
+  //   // If OTP is expired
+  //   if (rider.otp == otp && Date.now() > rider.otpExpiresAt.getTime()) {
+  //     rider.otp = null;
+  //     rider.otpExpiresAt = null;
+  //     rider.no_of_tries = 0;
+  //     await rider.save();
+  //     return 'OTP_EXPIRED';
+  //   }
+
+  //   // Handle invalid OTP case
+  //   if (rider.otp !== otp) {
+  //     rider.no_of_tries += 1;
+  //     if (rider.no_of_tries >= 3) {
+  //       rider.otp = null;
+  //       rider.otpExpiresAt = null;
+  //       rider.no_of_tries = 0;
+  //       await rider.save();
+  //       return 'LIMIT_REACHED';
+  //     } else {
+  //       await rider.save();
+  //       return 'INVALID_OTP';
+  //     }
+  //   }
+
+  //   // If OTP is correct
+  //   if (rider.otp == otp) {
+  //     rider.otp = null;
+  //     rider.otpExpiresAt = null;
+  //     rider.no_of_tries = 0;
+
+  //     // If device_id is different, log out from previous device
+  //     if (rider.device_id !== deviceId) {
+  //       // Log out from the previous device by clearing old session or token (you can define this logic as per your needs)
+
+  //       if (rider.device_id && rider.device_id !== deviceId) {
+  //         rider.device_id = null;
+  //       }
+  //       // Update the device_id with the new one
+  //       rider.device_id = deviceId;
+  //       await rider.save();
+  //     }
+
+  //     // If updating password
+  //     if (request.body.api_type == 'update_password') {
+  //       return 'OTP_VERIFIED';
+  //     }
+
+  //     request.user = rider;
+  //     request.body.type = 'rider';
+  //     let riderData = await this.authService.login(request);
+  //     riderData.access_token = request.user.token;
+
+  //     return riderData;
+  //   }
+
+  //   return 'failure';
+  // }
   async verifyOtp(
     request: any,
     phone?: number,
@@ -736,7 +969,9 @@ export class RidersService {
     otp?: number,
     deviceId?: string,
   ) {
-    let rider: Rider | null;
+    const type = 'rider'; // statically defined
+
+    let rider: Rider | null = null;
 
     if (phone) {
       rider = await this.findOneByPhone(phone);
@@ -744,72 +979,88 @@ export class RidersService {
       rider = await this.findOneByEmail(email);
     }
 
-    if (!rider) {
-      return 'NOT_EXIST';
-    }
+    const tempOtp = await this.tempOtpModel.findOne({
+      ...(phone && { phone }),
+      ...(email && !phone && { email }),
+      type,
+    });
 
-    // Check if the rider account is deactivated (you might have that check here)
-    if (rider.isDeleted === true) {
-      return 'ACCOUNT_DEACTIVATED';
-    }
+    if (!tempOtp) return 'OTP_NOT_FOUND';
 
-    // If OTP is expired
-    if (rider.otp == otp && Date.now() > rider.otpExpiresAt.getTime()) {
-      rider.otp = null;
-      rider.otpExpiresAt = null;
-      rider.no_of_tries = 0;
-      await rider.save();
+    if (Date.now() > tempOtp.otpExpiresAt.getTime()) {
+      await this.tempOtpModel.deleteOne({
+        ...(phone && { phone }),
+        ...(email && !phone && { email }),
+        type,
+      });
       return 'OTP_EXPIRED';
     }
 
-    // Handle invalid OTP case
-    if (rider.otp !== otp) {
-      rider.no_of_tries += 1;
-      if (rider.no_of_tries >= 3) {
-        rider.otp = null;
-        rider.otpExpiresAt = null;
-        rider.no_of_tries = 0;
+    if (tempOtp.otp !== otp) {
+      if (rider) {
+        rider.no_of_tries += 1;
+        if (rider.no_of_tries >= 3) {
+          await this.tempOtpModel.deleteOne({
+            ...(phone && { phone }),
+            ...(email && !phone && { email }),
+            type,
+          });
+          rider.otp = null;
+          rider.otpExpiresAt = null;
+          rider.no_of_tries = 0;
+          await rider.save();
+          return 'LIMIT_REACHED';
+        }
         await rider.save();
-        return 'LIMIT_REACHED';
-      } else {
-        await rider.save();
-        return 'INVALID_OTP';
       }
+      return 'INVALID_OTP';
     }
 
-    // If OTP is correct
-    if (rider.otp == otp) {
+    if (!rider) {
+      const newRider = new this.riderModel({
+        phone: tempOtp.phone ?? null,
+        email: tempOtp.email ?? null,
+        no_of_tries: 0,
+        isDeleted: false,
+        isVerified: true,
+        device_id: deviceId ?? null,
+      });
+      rider = await newRider.save();
+    } else {
       rider.otp = null;
       rider.otpExpiresAt = null;
       rider.no_of_tries = 0;
+      rider.isVerified = true;
 
-      // If device_id is different, log out from previous device
-      if (rider.device_id !== deviceId) {
-        // Log out from the previous device by clearing old session or token (you can define this logic as per your needs)
-
+      if (deviceId) {
         if (rider.device_id && rider.device_id !== deviceId) {
           rider.device_id = null;
         }
-        // Update the device_id with the new one
         rider.device_id = deviceId;
-        await rider.save();
       }
 
-      // If updating password
-      if (request.body.api_type == 'update_password') {
-        return 'OTP_VERIFIED';
-      }
-
-      request.user = rider;
-      request.body.type = 'rider';
-      let riderData = await this.authService.login(request);
-      riderData.access_token = request.user.token;
-
-      return riderData;
+      await rider.save();
     }
 
-    return 'failure';
+    await this.tempOtpModel.deleteOne({
+      ...(phone && { phone }),
+      ...(email && !phone && { email }),
+      type,
+    });
+
+    if (request.body.api_type === 'update_password') {
+      return 'OTP_VERIFIED';
+    }
+
+    request.user = rider;
+    request.body.type = type;
+
+    const user = await this.authService.login(request);
+    user.access_token = request.user.token;
+
+    return user;
   }
+
 
   async updatePassword(newPassword, confirmPassword, email) {
     let customer = await this.findOneByEmail(email);

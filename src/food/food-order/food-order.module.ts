@@ -29,6 +29,8 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Vendor, VendorSchema } from '../vendor/entities/vendor.schema';
 import { Admin, AdminSchema } from '../../admin/entities/admin.entity';
+import { TempOtp, TempOtpSchema } from '../../customer/schemas/temp-otp.schema';
+
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -41,6 +43,7 @@ import { Admin, AdminSchema } from '../../admin/entities/admin.entity';
       { name: RiderRequest.name, schema: RiderRequestSchema },
       { name: Vendor.name, schema: VendorSchema },
       { name: Admin.name, schema: AdminSchema },
+      { name: 'TempOtp', schema: TempOtpSchema }, 
     ]),
     FirebaseModule.forRoot(
       {

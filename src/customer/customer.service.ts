@@ -155,7 +155,8 @@ export class CustomerService {
           phone,
           email,
           otp,
-          otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000), // OTP valid for 5 minutes
+          otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+          type: 'customer', // OTP valid for 5 minutes
         },
         { upsert: true, new: true }
       );
@@ -194,7 +195,9 @@ export class CustomerService {
             email,
             password: encryptedPassword,
             otp,
-            otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000), // OTP valid for 5 minutes
+            otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+            type: 'customer',
+            // OTP valid for 5 minutes
           },
           { upsert: true, new: true }
         );
@@ -439,41 +442,34 @@ export class CustomerService {
     otp?: number,
     deviceId?: string,
   ) {
+    const type = 'customer'; // define statically
+
     let customer: Customer | null = null;
-  
-    // Try to fetch existing customer
+
     if (phone) {
       customer = await this.findOneByPhone(phone);
     } else if (email) {
       customer = await this.findOneByEmail(email);
     }
-  
-    // Find OTP record
+
     const tempOtp = await this.tempOtpModel.findOne({
       ...(phone && { phone }),
       ...(email && !phone && { email }),
+      type,
     });
-  
+
     if (!tempOtp) return 'OTP_NOT_FOUND';
-  
-    // Check OTP expiry
+
     if (Date.now() > tempOtp.otpExpiresAt.getTime()) {
-      await this.tempOtpModel.deleteOne({
-        ...(phone && { phone }),
-        ...(email && !phone && { email }),
-      });
+      await this.tempOtpModel.deleteOne({ ...(phone && { phone }), ...(email && !phone && { email }), type });
       return 'OTP_EXPIRED';
     }
-  
-    // Invalid OTP
+
     if (tempOtp.otp !== otp) {
       if (customer) {
         customer.noOfTries += 1;
         if (customer.noOfTries >= 3) {
-          await this.tempOtpModel.deleteOne({
-            ...(phone && { phone }),
-            ...(email && !phone && { email }),
-          });
+          await this.tempOtpModel.deleteOne({ ...(phone && { phone }), ...(email && !phone && { email }), type });
           customer.otp = null;
           customer.otpExpiresAt = null;
           customer.noOfTries = 0;
@@ -484,57 +480,54 @@ export class CustomerService {
       }
       return 'INVALID_OTP';
     }
-  
-    // OTP verified, create customer if not exists
+
     if (!customer) {
       const newCustomer = new this.customerModel({
         phone: tempOtp.phone ?? null,
         email: tempOtp.email ?? null,
         noOfTries: 0,
         isDeleted: false,
-        isVerified: true,  // ✅ Mark verified
+        isVerified: true,
         device_id: deviceId ?? null,
       });
-  
       customer = await newCustomer.save();
     } else {
-      // Existing customer - reset fields and mark verified
       customer.otp = null;
       customer.otpExpiresAt = null;
       customer.noOfTries = 0;
-      customer.isVerified = true; // ✅ Mark verified
-  
+      customer.isVerified = true;
+
       if (deviceId) {
         if (customer.device_id && customer.device_id !== deviceId) {
           customer.device_id = null;
         }
         customer.device_id = deviceId;
       }
-  
+
       await customer.save();
     }
-  
-    // Delete OTP after use
+
     await this.tempOtpModel.deleteOne({
       ...(phone && { phone }),
       ...(email && !phone && { email }),
+      type,
     });
-  
-    // If request is for password reset only
+
     if (request.body.api_type === 'update_password') {
       return 'OTP_VERIFIED';
     }
-  
-    // Proceed to login
+
     request.user = customer;
-    request.body.type = 'customer';
-  
+    request.body.type = type;
+
     const user = await this.authService.login(request);
     user.access_token = request.user.token;
-  
+
     return user;
   }
-  
+
+
+
 
 
 
