@@ -56,7 +56,7 @@ export class ParcelService {
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
     private readonly topupService: TopupService,
-  ) { }
+  ) {}
   // async create(createParcelDto: any, request: any) {
   //   const sender_address = createParcelDto.sender_address.geo_location;
   //   const receiver_address = createParcelDto.receiver_address.geo_location;
@@ -1246,26 +1246,30 @@ export class ParcelService {
     }
 
     // End of shivendra code of status deleted
+    console.log('Order Status:', updateParcelOrderDto.status);
 
     if (
       user.user_type == 'rider' &&
       updateParcelOrderDto.status == 'completed'
     ) {
-      // Mark rider as available
+      // ✅ Mark rider as available
       let riderAvailableDto = new RiderAvailableDto();
       riderAvailableDto.availability_status = 'available';
       let rider_data = await this.riderService.updateRiderAvailability(
         riderAvailableDto,
         user.id,
       );
+      console.log('✅ Rider marked as available');
 
+      // ✅ Fetch the completed order
       const order = await this.Order.findOne({
         _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
       }).lean();
       if (!order) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
-      
+      console.log('✅ Parcel order fetched:', order);
+
       const billingDetail = order.billing_detail;
       const platformFee = billingDetail.platform_fee || 0;
       const deliveryFee = billingDetail.delivery_fee || 0;
@@ -1274,9 +1278,12 @@ export class ParcelService {
       const totalAmount = order.total_amount || 0;
       const riderId = order.rider_id;
 
+      // ✅ Generate unique payment ID
       const generatePaymentId = () => {
         return 'pay_' + randomBytes(10).toString('hex').substring(0, 14);
       };
+      const paymentId = generatePaymentId();
+      console.log('✅ Generated payment ID:', paymentId);
 
       const walletUpdateBody: UpdateWalletDto = {
         created_by: user.id,
@@ -1284,22 +1291,25 @@ export class ParcelService {
         amount: deductionAmount,
         type: 'debit',
         status: 'completed',
-        reason: 'deducted platform_fee and gst',
+        reason: 'deducted deliveryFee, platform_fee and gst',
         currency: 'INR',
-        payment_id: generatePaymentId(),
+        payment_id: paymentId,
       };
-      console.log(walletUpdateBody,'this is the wallet body');
+      console.log('💰 Wallet deduction payload:', walletUpdateBody);
 
-      // Count completed + rejected orders to decide if deduction should be skipped
+      // ✅ Count rider's completed/rejected orders
       const totalOrders = await this.Order.countDocuments({
         rider_id: user.id,
         status: { $in: ['completed', 'rejected'] },
       });
+      console.log('📦 Rider order count:', totalOrders);
+
       const skipWalletDeduction = totalOrders < 3;
 
       const checkSufficientBalance = await this.walletModel.findOne({
         created_by: riderId,
       });
+      console.log('💰 Rider wallet found:', checkSufficientBalance);
 
       if (!skipWalletDeduction) {
         if (
@@ -1312,24 +1322,36 @@ export class ParcelService {
           );
         }
 
-        // Deduct the amount from the rider's wallet
-        await this.walletService.updateBalance(walletUpdateBody, user);
+        const existingTxn = await this.walletModel.findOne({
+          payment_id: walletUpdateBody.payment_id,
+          type: 'debit',
+          user_type: 'rider',
+          created_by: user.id,
+        });
+
+        if (!existingTxn) {
+          await this.walletService.updateBalance(walletUpdateBody, user);
+          console.log('✅ Rider wallet debited');
+        } else {
+          console.warn('⚠️ Duplicate wallet deduction prevented');
+        }
       } else {
-        console.log('Skipping wallet deduction for one of the first 3 orders');
+        console.log('🟡 Wallet deduction skipped for early rider');
       }
+
       const riderNetEarnings = skipWalletDeduction
         ? totalAmount
         : totalAmount - deductionAmount;
-      // Credit total amount to earnings
+
       const AddTotalEarningBody: UpdateWalletDto = {
         created_by: user.id,
         user_type: 'rider',
         amount: riderNetEarnings,
-        type: 'credit',
+        type: 'credit-earning',
         status: 'completed',
         reason: 'added to total earning',
         currency: 'INR',
-        payment_id: generatePaymentId(),
+        payment_id: generatePaymentId(), // NEW unique ID
       };
 
       const parcel_id = new mongoose.Types.ObjectId(
@@ -1349,8 +1371,8 @@ export class ParcelService {
         receipt: `order_${Date.now()}`,
         status: 'pending',
       });
-
       await PaymentOrder.save();
+      console.log('✅ Payment order created');
 
       const payment = new this.paymentModel({
         order_id: PaymentOrder.order_id,
@@ -1359,8 +1381,8 @@ export class ParcelService {
         currency: 'INR',
         status: 'completed',
       });
-
       await payment.save();
+      console.log('✅ Internal payment record saved');
 
       const paymentOrder = await this.paymentOrderModel.findOne({
         order_id: payment.order_id,
@@ -1373,39 +1395,33 @@ export class ParcelService {
       paymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
       paymentOrder.status = 'completed';
       await paymentOrder.save();
+      console.log('✅ Razorpay order marked completed');
 
       await this.walletService.updateBalance(AddTotalEarningBody, {
         ...user,
         parcel_id: parcel_id,
         payment_id: payment.razorpay_payment_id,
       });
+      console.log('✅ Rider earnings credited to wallet');
 
-      // Mark order as completed
       let data: any = await this.Order.findOneAndUpdate(
         { _id: parcel_id },
         { status: 'completed' },
         { new: true },
       );
+      console.log('✅ Order status updated to completed');
 
       this.location.server.emit('remove-tracking-id', {
         user_id: data.rider_id,
         order_id: data._id,
       });
 
-      let customer = await this.customerModel.findOne({
+      const customer = await this.customerModel.findOne({
         _id: new mongoose.Types.ObjectId(data.customer_id),
       });
 
       data.vehicle_info = rider_data.vehicle_info;
 
-      // ✅ Log order data before notification
-      // console.log('==== Order Completed ====');
-      // console.log('Order ID:', data._id.toString());
-      // console.log('Order Status:', data.status);
-      // console.log('Order Type:', data.order_type);
-      // console.log('Full Order Data:', JSON.stringify(data, null, 2));
-
-      // 🧾 Console log for debug
       console.log('📦 Order Notification Payload:', {
         status: data.status,
         order_type: data.order_type,
@@ -1416,84 +1432,35 @@ export class ParcelService {
       let notificationBody = '';
 
       if (data.order_type === 'parcel') {
-        switch (data.status) {
-          case 'pending':
-            notificationTitle = 'Parcel order is pending';
-            notificationBody = 'Your parcel order is now pending.';
-            break;
-          case 'deleted':
-            notificationTitle = 'Parcel order cancelled';
-            notificationBody = 'Your parcel order has been cancelled.';
-            break;
-          case 'completed':
-            notificationTitle = 'Parcel order delivered';
-            notificationBody = 'Your parcel order has been delivered.';
-            break;
-          case 'rejected':
-            notificationTitle = 'Parcel order rejected';
-            notificationBody = 'Your parcel order has been rejected.';
-            break;
-        }
-      } else if (data.order_type === 'ride') {
-        switch (data.status) {
-          case 'pending':
-            notificationTitle = 'Ride is pending';
-            notificationBody = 'Your ride request is now pending.';
-            break;
-          case 'deleted':
-            notificationTitle = 'Ride cancelled';
-            notificationBody = 'Your ride request has been cancelled.';
-            break;
-          case 'completed':
-            notificationTitle = 'Ride completed';
-            notificationBody = 'Your ride has been completed.';
-            break;
-          case 'rejected':
-            notificationTitle = 'Ride rejected';
-            notificationBody = 'Your ride request has been rejected.';
-            break;
-        }
+        if (data.status === 'completed') {
+          notificationTitle = 'Parcel order delivered';
+          notificationBody = 'Your parcel order has been delivered.';
+        } else if (data.status === 'deleted') {
+          notificationTitle = 'Parcel order cancelled';
+          notificationBody = 'Your parcel order has been cancelled.';
+        } // Add others as needed
       }
 
-      var message: any = {
+      const message: any = {
         notification: {
-          // title: 'Order delivered',
-          // body: 'Your order is delivered',
           title: notificationTitle,
           body: notificationBody,
         },
         token: customer.fcm_token,
         data: { notification_data: JSON.stringify(data), route: 'dropped' },
-        android: {
-          priority: 'high',
-        },
+        android: { priority: 'high' },
         apns: {
-          headers: {
-            'apns-priority': '10',
-          },
+          headers: { 'apns-priority': '10' },
           payload: {
             aps: {
-              alert: {
-                // title: 'Order delivered',
-                // body: 'Your order is delivered',
-                title: notificationTitle,
-                body: notificationBody,
-              },
+              alert: { title: notificationTitle, body: notificationBody },
               'content-available': 1,
             },
           },
         },
       };
 
-      // 🔍 Log which notification is sent
-      // console.log('🔥 Notification Sent:', {
-      //   notificationTitle,
-      //   notificationBody,
-      //   status: data.status,
-      //   order_type: data.order_type,
-      //   fcm: customer.fcm_token,
-      // });
-
+      console.log('📲 Sending FCM notification to customer...');
       await this.firebaseCustomer.messaging().send(message);
       return data;
     }
@@ -1605,39 +1572,31 @@ export class ParcelService {
     //  console.log('Found riders:', foundRiders); // Log the list of found riders
 
     if (foundRiders.length > 0) {
-      // If riders are found, get the first rider's data and pass it to the handler
       const rider = foundRiders[0];
+      // Get location of the first rider
+      const userLat = parseFloat(rider?.geo_location?.lat) || 0;
+      const userLon = parseFloat(rider?.geo_location?.lng) || 0;
+      const userId = rider?.rider_id || 'default_user_id';
 
-      // Log the data of the first rider
-      //  console.log('First rider details:', rider);
+      console.log('Sending data to handleFindNearbyRiders:', {
+        userLat,
+        userLon,
+        userId,
+      });
 
-      // Convert lat and lng to numbers
-      const userLat = parseFloat(rider?.geo_location?.lat) || 0; // Convert to number, default to 0 if invalid
-      const userLon = parseFloat(rider?.geo_location?.lng) || 0; // Convert to number, default to 0 if invalid
-      const userId = rider?.rider_id || 'default_user_id'; // Default user_id if not found
-
-      // Log the final values that will be passed to the handler
-      // console.log('Sending data to handleFindNearbyRiders:', {
-      //   userLat,
-      //   userLon,
-      //   userId,
-      // });
-
-      // Call the function to handle nearby riders
+      // Call the handler with the rider data
       this.locationGateway.handleFindNearbyRiders({
         userLat,
         userLon,
         userId,
       });
     } else {
-      // Log when no riders are found
-      //  console.log('No riders found, sending default values.');
-
-      // Handle the case where no riders were found
+      console.log('No riders found, sending default values.');
+      // Handle case where no riders found
       this.locationGateway.handleFindNearbyRiders({
-        userLat: 0, // Provide a default or error message
+        userLat: 0,
         userLon: 0,
-        userId: 'no_riders', // Maybe send a different message or handle this scenario
+        userId: 'no_riders',
       });
     }
 
@@ -1689,9 +1648,9 @@ export class ParcelService {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.toRadians(Number(lat1))) *
-      Math.cos(this.toRadians(Number(lat2))) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+        Math.cos(this.toRadians(Number(lat2))) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }

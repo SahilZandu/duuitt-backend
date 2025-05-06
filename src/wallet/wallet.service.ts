@@ -204,29 +204,177 @@ export class WalletService {
   }
 
   //new code
+  // async updateBalance(
+  //   dto: UpdateWalletDto,
+  //   user_details: any,
+  // ): Promise<WalletDocument> {
+  //   const { created_by, amount, type, status, reason, payment_id } = dto;
+
+  //   const wallet = await this.getWallet(user_details, created_by);
+  //   console.log(user_details, 'this is the user details');
+  //   console.log(wallet, 'this is the wallet details');
+
+  //   if (user_details.user_type === 'rider') {
+  //     if (type === 'debit') {
+  //       if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
+  //         wallet.free_rides_used++;
+  //         wallet.balance -= amount;
+  //       } else if (wallet.balance - amount < -this.MIN_BALANCE_REQUIRED) {
+  //         throw new BadRequestException(
+  //           `Insufficient balance. Maintain at least ₹${this.MIN_BALANCE_REQUIRED} to accept more rides.`,
+  //         );
+  //       } else {
+  //         wallet.balance -= amount;
+  //       }
+
+  //       wallet.transaction_history.push({
+  //         amount,
+  //         payment_id: payment_id || '',
+  //         user_type: user_details.user_type,
+  //         type,
+  //         status,
+  //         reason,
+  //         timestamp: new Date(),
+  //       });
+  //     }
+
+  //     if (type === 'credit') {
+  //       let checkPaymentStatus = null;
+
+  //       if (user_details.payment_id?.trim()) {
+  //         checkPaymentStatus = await this.paymentModel.findOne({
+  //           razorpay_payment_id: user_details.payment_id.trim(),
+  //         });
+  //       }
+
+  //       if (!checkPaymentStatus && payment_id?.trim()) {
+  //         checkPaymentStatus = await this.paymentModel.findOne({
+  //           razorpay_payment_id: payment_id.trim(),
+  //         });
+  //       }
+
+  //       if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
+  //         throw new BadRequestException(
+  //           'Payment not completed. Rider cannot purchase Wallet.',
+  //         );
+  //       }
+
+  //       if (status === 'recharge') {
+  //         wallet.balance += amount;
+  //       } else {
+  //         wallet.total_earnings_today += amount;
+  //         wallet.total_earnings += amount;
+  //       }
+
+  //       wallet.transaction_history.push({
+  //         amount,
+  //         payment_id,
+  //         user_type: user_details.user_type,
+  //         type,
+  //         status,
+  //         reason,
+  //         timestamp: new Date(),
+  //       });
+  //     }
+  //   }
+
+  //   else if (user_details.user_type === 'customer') {
+  //     if (type === 'debit') {
+  //       if (wallet.balance - amount < 0) {
+  //         throw new BadRequestException(`Insufficient balance.`);
+  //       }
+
+  //       wallet.balance -= amount;
+
+  //       wallet.transaction_history.push({
+  //         amount,
+  //         payment_id: '',
+  //         user_type: user_details.user_type,
+  //         type,
+  //         status,
+  //         reason,
+  //         timestamp: new Date(),
+  //       });
+  //     }
+
+  //     if (type === 'credit') {
+  //       const checkPaymentStatus = await this.paymentModel.findOne({
+  //         razorpay_payment_id: payment_id?.trim(),
+  //       });
+
+  //       console.log('checkPaymentStatus', checkPaymentStatus);
+
+  //       if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
+  //         throw new BadRequestException(
+  //           'Payment not completed. Customer cannot purchase Wallet.',
+  //         );
+  //       }
+
+  //       if (status === 'deposits') {
+  //         wallet.deposits += amount;
+  //       } else if (status === 'duuitt_credits') {
+  //         wallet.duuitt_credits += amount;
+  //       } else if (status === 'recharge') {
+  //         wallet.balance += amount;
+  //       }
+
+  //       if (status !== 'recharge') {
+  //         wallet.balance = wallet.deposits + wallet.duuitt_credits;
+  //       }
+
+  //       wallet.transaction_history.push({
+  //         amount,
+  //         payment_id,
+  //         user_type: user_details.user_type,
+  //         type,
+  //         status,
+  //         reason,
+  //         timestamp: new Date(),
+  //       });
+  //     }
+  //   }
+
+  //   wallet.last_updated = new Date();
+  //   await wallet.save();
+
+  //   return wallet;
+  // }
+
+  //   Wallet Updated Code By Shivendra Start
   async updateBalance(
     dto: UpdateWalletDto,
     user_details: any,
   ): Promise<WalletDocument> {
     const { created_by, amount, type, status, reason, payment_id } = dto;
-  
+
+    // Fetch wallet for the user
     const wallet = await this.getWallet(user_details, created_by);
-    console.log(user_details, 'this is the user details');
-    console.log(wallet, 'this is the wallet details');
-  
+    console.log('User Details:', user_details);
+    console.log('Wallet Fetched:', wallet);
+
+    // Process wallet update for RIDER
     if (user_details.user_type === 'rider') {
+      console.log('Processing wallet update for Rider');
+
+      // Handle DEBIT
       if (type === 'debit') {
+        console.log('Debit request for Rider:', { amount, reason });
+
         if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
           wallet.free_rides_used++;
           wallet.balance -= amount;
+          console.log('Free ride used, updated balance:', wallet.balance);
         } else if (wallet.balance - amount < -this.MIN_BALANCE_REQUIRED) {
+          console.log('Insufficient balance for Rider');
           throw new BadRequestException(
             `Insufficient balance. Maintain at least ₹${this.MIN_BALANCE_REQUIRED} to accept more rides.`,
           );
         } else {
           wallet.balance -= amount;
+          console.log('Debited normally, updated balance:', wallet.balance);
         }
-  
+
+        // Log the transaction
         wallet.transaction_history.push({
           amount,
           payment_id: payment_id || '',
@@ -237,35 +385,48 @@ export class WalletService {
           timestamp: new Date(),
         });
       }
-  
+
+      // Handle CREDIT
       if (type === 'credit') {
+        console.log('Credit request for Rider:', { amount, status });
+
         let checkPaymentStatus = null;
-  
+
+        // Try payment_id from user_details
         if (user_details.payment_id?.trim()) {
           checkPaymentStatus = await this.paymentModel.findOne({
             razorpay_payment_id: user_details.payment_id.trim(),
           });
         }
-  
+
+        // Fallback to dto payment_id
         if (!checkPaymentStatus && payment_id?.trim()) {
           checkPaymentStatus = await this.paymentModel.findOne({
             razorpay_payment_id: payment_id.trim(),
           });
         }
-  
+
+        console.log('Payment Status:', checkPaymentStatus);
+
         if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
+          console.log('Payment not completed for Rider');
           throw new BadRequestException(
             'Payment not completed. Rider cannot purchase Wallet.',
           );
         }
-  
+
         if (status === 'recharge') {
           wallet.balance += amount;
+          console.log('Wallet recharged, new balance:', wallet.balance);
         } else {
-          wallet.total_earnings_today += amount;
+          wallet.total_earnings_today += amount; // Increase today’s earnings
           wallet.total_earnings += amount;
+          console.log('Earnings added, new totals:', {
+            today: wallet.total_earnings_today,
+            overall: wallet.total_earnings,
+          });
         }
-  
+
         wallet.transaction_history.push({
           amount,
           payment_id,
@@ -276,16 +437,76 @@ export class WalletService {
           timestamp: new Date(),
         });
       }
-    }
-  
-    else if (user_details.user_type === 'customer') {
-      if (type === 'debit') {
-        if (wallet.balance - amount < 0) {
-          throw new BadRequestException(`Insufficient balance.`);
+
+      // Credit Rider Earning
+      if (type === 'credit-earning') {
+        console.log('Credit-earning request for Rider:', { amount, status });
+
+        let checkPaymentStatus = null;
+
+        // Try payment_id from user_details
+        if (user_details.payment_id?.trim()) {
+          checkPaymentStatus = await this.paymentModel.findOne({
+            razorpay_payment_id: user_details.payment_id.trim(),
+          });
         }
-  
+
+        // Fallback to dto payment_id
+        if (!checkPaymentStatus && payment_id?.trim()) {
+          checkPaymentStatus = await this.paymentModel.findOne({
+            razorpay_payment_id: payment_id.trim(),
+          });
+        }
+
+        console.log('Payment Status:', checkPaymentStatus);
+
+        if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
+          console.log('Payment not completed for Rider');
+          throw new BadRequestException(
+            'Payment not completed. Rider cannot earn Wallet.',
+          );
+        }
+
+        wallet.total_earnings_today += amount; // Increase today's earnings for credit-earning
+        wallet.total_earnings += amount;
+        console.log('Earnings added to rider account, new totals:', {
+          today: wallet.total_earnings_today,
+          overall: wallet.total_earnings,
+        });
+
+        // Log to earning_transaction_history for credit-earning type
+        wallet.earning_transaction_history.push({
+          amount,
+          payment_id: payment_id || '',
+          user_type: user_details.user_type, // Add user_type
+          type: 'credit-earning', // Ensure this is logged as 'credit-earning'
+          status: status || 'pending', // Set a default status if necessary
+          reason,
+          created_at: new Date(), // Set created_at to current date
+        });
+
+        console.log(
+          'Credit-earning transaction recorded in earning_transaction_history',
+        );
+      }
+    }
+
+    // Process wallet update for CUSTOMER
+    else if (user_details.user_type === 'customer') {
+      console.log('Processing wallet update for Customer');
+
+      // Handle DEBIT
+      if (type === 'debit') {
+        console.log('Debit request for Customer:', { amount });
+
+        if (wallet.balance - amount < 0) {
+          console.log('Insufficient balance for Customer');
+          throw new BadRequestException('Insufficient balance.');
+        }
+
         wallet.balance -= amount;
-  
+        console.log('Debited, new balance:', wallet.balance);
+
         wallet.transaction_history.push({
           amount,
           payment_id: '',
@@ -296,32 +517,40 @@ export class WalletService {
           timestamp: new Date(),
         });
       }
-  
+
+      // Handle CREDIT
       if (type === 'credit') {
+        console.log('Credit request for Customer:', { amount, status });
+
         const checkPaymentStatus = await this.paymentModel.findOne({
           razorpay_payment_id: payment_id?.trim(),
         });
-  
-        console.log('checkPaymentStatus', checkPaymentStatus);
-  
+
+        console.log('Payment Status:', checkPaymentStatus);
+
         if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
+          console.log('Payment not completed for Customer');
           throw new BadRequestException(
             'Payment not completed. Customer cannot purchase Wallet.',
           );
         }
-  
+
         if (status === 'deposits') {
           wallet.deposits += amount;
+          console.log('Deposits added:', wallet.deposits);
         } else if (status === 'duuitt_credits') {
           wallet.duuitt_credits += amount;
+          console.log('Duuitt credits added:', wallet.duuitt_credits);
         } else if (status === 'recharge') {
           wallet.balance += amount;
+          console.log('Wallet recharged, new balance:', wallet.balance);
         }
-  
+
         if (status !== 'recharge') {
           wallet.balance = wallet.deposits + wallet.duuitt_credits;
+          console.log('Updated balance from credits:', wallet.balance);
         }
-  
+
         wallet.transaction_history.push({
           amount,
           payment_id,
@@ -333,13 +562,16 @@ export class WalletService {
         });
       }
     }
-  
+
+    // Final wallet save
     wallet.last_updated = new Date();
     await wallet.save();
-  
+    console.log('Wallet successfully updated:', wallet);
+
     return wallet;
   }
-  
+
+  /// Wallet Updated Code By Shivendra End
 
   async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
     const wallet = await this.getWallet(user_details, rider_id);
