@@ -1200,7 +1200,7 @@ export class ParcelService {
                 token: rider.fcm_token,
                 data: {
                   notification_data: JSON.stringify(data),
-                  route: 'homeRefresh',
+                  route: 'home',
                 },
                 android: { priority: 'high' },
                 apns: {
