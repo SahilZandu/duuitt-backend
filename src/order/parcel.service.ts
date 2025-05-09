@@ -1216,7 +1216,7 @@ export class ParcelService {
 
               try {
                 // Send the notification
-                await this.firebaseRider.messaging().send(message);
+                //   await this.firebaseRider.messaging().send(message);
                 console.log(`Notification sent to rider ${rider._id}`);
               } catch (err) {
                 console.error(
