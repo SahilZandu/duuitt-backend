@@ -205,7 +205,7 @@ export class RidersService {
 
     // ✅ Case 1: Phone-based login/signup (no password check)
     if (phone) {
-      existingRider = await this.riderModel.findOne({ phone: phone}).exec();
+      existingRider = await this.riderModel.findOne({ phone: phone }).exec();
 
       if (existingRider?.is_deleted) {
         return 'ACCOUNT_DEACTIVATED';
@@ -216,7 +216,7 @@ export class RidersService {
       if (!otpResult) {
         throw new BadRequestException('OTP generation failed');
       }
-console.log(otpResult,'this si the ootp result')
+      console.log(otpResult, 'this si the ootp result')
       const otp =
         typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
           ? otpResult.otp
@@ -590,24 +590,7 @@ console.log(otpResult,'this si the ootp result')
       type,
     });
 
-    if (request) {
-      // Save previous status
-      previousStatus = request.status as 'pending' | 'approved' | 'declined';
-
-      // Update request status
-      request.status = status;
-      await request.save();
-
-      // If previous status was pending and it's now approved/declined, mark profile incomplete
-      if (previousStatus === 'pending') {
-        await this.riderModel.findByIdAndUpdate(rider_id, {
-          $set: {
-            is_profile_completed: false,
-            [`${type}.status`]: 'pending',
-          },
-        });
-      }
-    } else {
+    if (!request) {
       console.warn(`No matching request found for rider_id=${rider_id}, type=${type}`);
       return {
         statusCode: 404,
@@ -616,24 +599,55 @@ console.log(otpResult,'this si the ootp result')
       };
     }
 
-    // If approved, update ONLY the `status` field inside the rider's document section
-    if (status === 'approved') {
-      await this.riderModel.findByIdAndUpdate(rider_id, {
-        $set: {
-          [`${type}.status`]: 'approved',
-        },
-      });
-    }
+    // Save previous status
+    previousStatus = request.status as 'pending' | 'approved' | 'declined';
 
-    // If declining an already approved request, remove it from the rider's profile
+    // Update request status
+    request.status = status;
+    await request.save();
+
+    // Always update the rider's document status and reset profile completion
+    await this.riderModel.findByIdAndUpdate(rider_id, {
+      $set: {
+        is_profile_completed: false,
+        [`${type}.status`]: status,
+      },
+    });
+
+    // If transitioning from approved to declined, remove the document
     if (previousStatus === 'approved' && status === 'declined') {
       await this.riderModel.findByIdAndUpdate(rider_id, {
         $unset: { [type]: '' },
       });
     }
 
-    // Fetch rider details for FCM
+    // After updates, check if ALL documents are approved
+    const requiredDocs = [
+      'vehicle_info',
+      'vehicle_license',
+      'rc',
+      'aadhar',
+      'pan',
+      'vehicle_insurance',
+      'pcc',
+      'bank_detail',
+    ];
+
     const rider = await this.riderModel.findById(rider_id);
+
+    if (rider) {
+      const allApproved = requiredDocs.every(doc => {
+        return rider[doc]?.status === 'approved';
+      });
+console.log(allApproved,'is a; approved');
+      if (allApproved && rider.is_profile_completed !== true) {
+        await this.riderModel.findByIdAndUpdate(rider_id, {
+          $set: { is_profile_completed: true },
+        });
+      }
+    }
+
+    // If no rider or no FCM token, exit early
     if (!rider || !rider.fcm_token) {
       console.log('Rider not found or missing FCM token.');
       return {
@@ -707,6 +721,8 @@ console.log(otpResult,'this si the ootp result')
       data: request,
     };
   }
+
+
 
 
   // delete a rider profile
