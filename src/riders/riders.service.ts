@@ -32,7 +32,7 @@ export class RidersService {
     @InjectModel(RiderRequest.name)
     private readonly riderRequestModel: Model<RiderRequest>,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
-  ) { }
+  ) {}
 
   // async create(createRiderDto: CreateRiderDto, request: any) {
   //   let rider: Rider | null;
@@ -215,9 +215,12 @@ export class RidersService {
         throw new BadRequestException('OTP generation failed');
       }
 
-      const otp = typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
-        ? otpResult.otp
-        : otpResult;
+      const otp =
+        typeof otpResult === 'object' &&
+        otpResult !== null &&
+        'otp' in otpResult
+          ? otpResult.otp
+          : otpResult;
 
       await this.tempOtpModel.findOneAndUpdate(
         { phone, type: 'rider' },
@@ -228,7 +231,7 @@ export class RidersService {
           otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
           type: 'rider',
         },
-        { upsert: true, new: true }
+        { upsert: true, new: true },
       );
 
       return otp;
@@ -253,9 +256,12 @@ export class RidersService {
           throw new BadRequestException('OTP generation failed');
         }
 
-        const otp = typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
-          ? otpResult.otp
-          : otpResult;
+        const otp =
+          typeof otpResult === 'object' &&
+          otpResult !== null &&
+          'otp' in otpResult
+            ? otpResult.otp
+            : otpResult;
 
         const encryptedPassword = await encryptPassword(password);
 
@@ -269,7 +275,7 @@ export class RidersService {
             otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
             type: 'rider',
           },
-          { upsert: true, new: true }
+          { upsert: true, new: true },
         );
 
         return otp;
@@ -278,7 +284,10 @@ export class RidersService {
           return 'PASSWORD_REQUIRED';
         }
 
-        const decryptedPassword = await decryptPassword(existingRider.password, password);
+        const decryptedPassword = await decryptPassword(
+          existingRider.password,
+          password,
+        );
         if (decryptedPassword !== password) {
           return 'INVALID_PASSWORD';
         }
@@ -289,9 +298,12 @@ export class RidersService {
           throw new BadRequestException('OTP generation failed');
         }
 
-        const otp = typeof otpResult === 'object' && otpResult !== null && 'otp' in otpResult
-          ? otpResult.otp
-          : otpResult;
+        const otp =
+          typeof otpResult === 'object' &&
+          otpResult !== null &&
+          'otp' in otpResult
+            ? otpResult.otp
+            : otpResult;
 
         await this.tempOtpModel.findOneAndUpdate(
           { email, type: 'rider' },
@@ -302,7 +314,7 @@ export class RidersService {
             otpExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
             type: 'rider',
           },
-          { upsert: true, new: true }
+          { upsert: true, new: true },
         );
 
         return otp;
@@ -311,8 +323,6 @@ export class RidersService {
 
     return 'INVALID_REQUEST';
   }
-
-
 
   async updateBasicInfo(basicInfoDto, rider_id) {
     if (
@@ -342,9 +352,9 @@ export class RidersService {
 
     const projection = selectFields
       ? selectFields.reduce((acc, field) => {
-        acc[field] = 1;
-        return acc;
-      }, {})
+          acc[field] = 1;
+          return acc;
+        }, {})
       : {};
 
     const [riders, total] = await Promise.all([
@@ -610,7 +620,9 @@ export class RidersService {
         });
       }
     } else {
-      console.warn(`No matching request found for rider_id=${rider_id}, type=${type}`);
+      console.warn(
+        `No matching request found for rider_id=${rider_id}, type=${type}`,
+      );
       return {
         statusCode: 404,
         status: 'failure',
@@ -646,7 +658,9 @@ export class RidersService {
       };
     }
 
-    console.log(`Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`);
+    console.log(
+      `Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`,
+    );
 
     // Prepare FCM message
     const notificationMessage = {
@@ -694,7 +708,9 @@ export class RidersService {
       console.error('Error sending notification:', error);
 
       // Handle invalid FCM token
-      if (error.errorInfo?.code === 'messaging/registration-token-not-registered') {
+      if (
+        error.errorInfo?.code === 'messaging/registration-token-not-registered'
+      ) {
         console.warn('Invalid FCM token, removing from DB');
         await this.riderModel.findByIdAndUpdate(rider_id, {
           $unset: { fcm_token: '' },
@@ -709,7 +725,6 @@ export class RidersService {
       data: request,
     };
   }
-
 
   // delete a rider profile
   async remove(_id: string) {
@@ -978,7 +993,16 @@ export class RidersService {
     } else if (email) {
       rider = await this.findOneByEmail(email);
     }
+    // ✅ CASE 1: If rider exists , allow login
+    if (rider) {
+      request.user = rider;
+      request.body.type = type;
 
+      const user = await this.authService.login(request);
+      user.access_token = request.user.token;
+      return user;
+    }
+    // ✅ CASE 2: Rider doesn't exist or not verified — check OTP
     const tempOtp = await this.tempOtpModel.findOne({
       ...(phone && { phone }),
       ...(email && !phone && { email }),
@@ -1017,9 +1041,17 @@ export class RidersService {
     }
 
     if (!rider) {
+      // ✅ NEW: Encrypt password if passed in request
+      let encryptedPassword = '';
+      if (tempOtp.password) {
+        // ✅ NEW: Use password from tempOtp if available
+        encryptedPassword = tempOtp.password;
+      }
+
       const newRider = new this.riderModel({
         phone: tempOtp.phone ?? null,
         email: tempOtp.email ?? null,
+        password: encryptedPassword ?? null, // ✅ Save password here
         no_of_tries: 0,
         isDeleted: false,
         isVerified: true,
@@ -1061,26 +1093,45 @@ export class RidersService {
     return user;
   }
 
-
-  async updatePassword(newPassword, confirmPassword, email) {
-    let customer = await this.findOneByEmail(email);
+  // async updatePassword(newPassword, confirmPassword, email) {
+  //   let customer = await this.findOneByEmail(email);
+  //   if (!customer) {
+  //     return 'NOT_EXIST';
+  //   } else {
+  //     let decryptedPassword = await decryptPassword(
+  //       customer.password,
+  //       newPassword,
+  //     );
+  //     if (decryptedPassword == newPassword) {
+  //       return 'OLD_PASSWORD';
+  //     }
+  //     let encPassword = await encryptPassword(newPassword);
+  //     if (encPassword) {
+  //       customer.password = encPassword;
+  //       await customer.save();
+  //       return 'PASSWORD_UPDATED';
+  //     }
+  //   }
+  // }
+  async updatePassword(
+    newPassword: string,
+    confirmPassword: string,
+    email: string,
+  ) {
+    const customer = await this.findOneByEmail(email);
     if (!customer) {
       return 'NOT_EXIST';
-    } else {
-      let decryptedPassword = await decryptPassword(
-        customer.password,
-        newPassword,
-      );
-      if (decryptedPassword == newPassword) {
-        return 'OLD_PASSWORD';
-      }
-      let encPassword = await encryptPassword(newPassword);
-      if (encPassword) {
-        customer.password = encPassword;
-        await customer.save();
-        return 'PASSWORD_UPDATED';
-      }
     }
+
+    // ✅ Encrypt and save the new password
+    const encPassword = await encryptPassword(newPassword);
+    customer.password = encPassword;
+    await customer.save();
+
+    return {
+      status: 'PASSWORD_UPDATED',
+      data: customer,
+    };
   }
 
   async uploadDocumentFile(

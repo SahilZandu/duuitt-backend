@@ -50,6 +50,7 @@ import { BankDetailDto } from './dto/bank-detail.dto';
 
 import { validate } from 'class-validator';
 import { CheckDeviceIdDto } from './dto/check-device-id.dto'; // the import statement for CheckDeviceIdDto
+import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
 
 @Controller('riders')
 export class RidersController {
@@ -199,6 +200,20 @@ export class RidersController {
         // Set `is_online` to true for existing riders
         existingRider.is_online = true;
         await existingRider.save();
+
+        // Ensure you're decrypting the password and comparing it to the provided password
+        const decryptedPassword = await decryptPassword(
+          existingRider.password,
+          createRiderDto.password, // Use the password from the DTO
+        );
+        if (decryptedPassword !== createRiderDto.password) {
+          return {
+            statusCode: 400,
+            status: 'failure',
+            message: 'INVALID_PASSWORD',
+            data: null,
+          };
+        }
 
         // Return OTP if account exists
         const otp = await this.ridersService.sendOtp(
@@ -797,7 +812,6 @@ export class RidersController {
       key: string;
     },
   ) {
-   
     try {
       const result = await this.ridersService.updateRiderStatus(
         body.rider_id,
@@ -904,6 +918,95 @@ export class RidersController {
   //     };
   //   }
   // }
+  // @Public()
+  // @Post('/update-password')
+  // async updatePassword(
+  //   @Body('newPassword') newPassword: string,
+  //   @Body('confirmPassword') confirmPassword: string,
+  //   @Body('email') email: string = null,
+  // ) {
+  //   try {
+  //     if (!confirmPassword || !newPassword) {
+  //       return {
+  //         statusCode: 200,
+  //         status: 'failure',
+  //         data: null,
+  //         message: 'Password and confirm password required',
+  //       };
+  //     }
+  //     if (!email) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'failure',
+  //         data: null,
+  //         message: 'Email is required',
+  //       };
+  //     }
+  //     if (confirmPassword != newPassword) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'failure',
+  //         data: null,
+  //         message: 'Password and confirm password should be same',
+  //       };
+  //     }
+
+  //     const output = await this.ridersService.updatePassword(
+  //       newPassword,
+  //       confirmPassword,
+  //       email,
+  //     );
+
+  //     console.log(output, ' this is the output data');
+
+  //     if (typeof output === 'string') {
+  //       if (output === 'NOT_EXIST') {
+  //         return {
+  //           statusCode: 400,
+  //           data: null,
+  //           status: 'failure',
+  //           message: 'Customer does not exist with given email',
+  //         };
+  //       }
+
+  //       if (output === 'OLD_PASSWORD') {
+  //         return {
+  //           statusCode: 400,
+  //           data: null,
+  //           status: 'failure',
+  //           message: 'You cannot set old password',
+  //         };
+  //       }
+  //     } else {
+  //       const typedOutput = output as { status: string; data: any }; // 👈 fix here
+  //       if (typedOutput.status === 'PASSWORD_SET') {
+  //         return {
+  //           statusCode: 200,
+  //           data: typedOutput.data,
+  //           status: 'success',
+  //           message: 'Password set successfully',
+  //         };
+  //       }
+
+  //       if (typedOutput.status === 'PASSWORD_UPDATED') {
+  //         return {
+  //           statusCode: 200,
+  //           data: typedOutput.data,
+  //           status: 'success',
+  //           message: 'Password updated successfully',
+  //         };
+  //       }
+  //     }
+  //   } catch (error) {
+  //     console.log(error);
+  //     return {
+  //       statusCode: 500,
+  //       data: null,
+  //       status: 'failure',
+  //       message: 'Something went wrong',
+  //     };
+  //   }
+  // }
   @Public()
   @Post('/update-password')
   async updatePassword(
@@ -920,6 +1023,7 @@ export class RidersController {
           message: 'Password and confirm password required',
         };
       }
+
       if (!email) {
         return {
           statusCode: 400,
@@ -928,7 +1032,8 @@ export class RidersController {
           message: 'Email is required',
         };
       }
-      if (confirmPassword != newPassword) {
+
+      if (confirmPassword !== newPassword) {
         return {
           statusCode: 400,
           status: 'failure',
@@ -943,8 +1048,7 @@ export class RidersController {
         email,
       );
 
-      console.log(output, ' this is the output data');
-
+      // Output is string if an error message, or object if success
       if (typeof output === 'string') {
         if (output === 'NOT_EXIST') {
           return {
@@ -964,22 +1068,22 @@ export class RidersController {
           };
         }
       } else {
-        const typedOutput = output as { status: string; data: any }; // 👈 fix here
-        if (typedOutput.status === 'PASSWORD_SET') {
+        // ✅ Handle success responses
+        if (output.status === 'PASSWORD_UPDATED') {
           return {
             statusCode: 200,
-            data: typedOutput.data,
+            data: output.data,
             status: 'success',
-            message: 'Password set successfully',
+            message: 'Password updated successfully',
           };
         }
 
-        if (typedOutput.status === 'PASSWORD_UPDATED') {
+        if (output.status === 'PASSWORD_SET') {
           return {
             statusCode: 200,
-            data: typedOutput.data,
+            data: output.data,
             status: 'success',
-            message: 'Password updated successfully',
+            message: 'Password set successfully',
           };
         }
       }
