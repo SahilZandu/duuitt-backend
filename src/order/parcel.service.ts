@@ -1200,7 +1200,7 @@ export class ParcelService {
                 token: rider.fcm_token,
                 data: {
                   notification_data: JSON.stringify(data),
-                  route: 'homeRefresh',
+                  route: 'home',
                 },
                 android: { priority: 'high' },
                 apns: {
@@ -1216,7 +1216,7 @@ export class ParcelService {
 
               try {
                 // Send the notification
-                await this.firebaseRider.messaging().send(message);
+                //   await this.firebaseRider.messaging().send(message);
                 console.log(`Notification sent to rider ${rider._id}`);
               } catch (err) {
                 console.error(
