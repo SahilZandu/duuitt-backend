@@ -23,218 +23,6 @@ export class ChatService {
   ) {}
 
   // Send a message from either rider or customer
-  // async sendMessage(
-  //   orderId: string,
-  //   senderRole: string,
-  //   message: string,
-  //   riderId: string,
-  //   customerId: string,
-  // ): Promise<any> {
-  //   try {
-  //     // Validate input parameters
-  //     if (!orderId || !riderId || !customerId || !message || !senderRole) {
-  //       return {
-  //         statusCode: 400,
-  //         message:
-  //           'Missing required fields: orderId, riderId, customerId, message, senderRole',
-  //         data: null,
-  //         status: 'failure',
-  //       };
-  //     }
-  //     // Check if the order exists
-  //     const existingOrder = await this.Order.findOne({
-  //       _id: new Types.ObjectId(orderId),
-  //       rider_id: new Types.ObjectId(riderId),
-  //       customer_id: new Types.ObjectId(customerId),
-  //     });
-  //     //  console.log('Order found:', existingOrder);
-  //     if (!existingOrder) {
-  //       return {
-  //         statusCode: 404,
-  //         message:
-  //           'Order not found with the given orderId, riderId, and customerId',
-  //         data: null,
-  //         status: 'failure',
-  //       };
-  //     }
-
-  //     // Check order status
-  //     if (
-  //       ['completed', 'cancelled', 'deleted', 'delivered', 'rejected'].includes(
-  //         existingOrder.status,
-  //       )
-  //     ) {
-  //       return {
-  //         statusCode: 403,
-  //         message: `Chat is not allowed. This order has already been ${existingOrder.status}.`,
-  //         data: null,
-  //         status: 'failure',
-  //       };
-  //     }
-
-  //     const allowedStatuses = [
-  //       'accepted',
-  //       'arrive_to_pick',
-  //       'picked',
-  //       'arrived_to_destination',
-  //     ];
-
-  //     if (!allowedStatuses.includes(existingOrder.status)) {
-  //       return {
-  //         statusCode: 403,
-  //         message:
-  //           'Chat is only allowed after the rider has accepted and is processing the order.',
-  //         data: null,
-  //         status: 'failure',
-  //       };
-  //     }
-
-  //     // Create a new message
-  //     const newMessage = {
-  //       message,
-  //       senderRole,
-  //       seen: false,
-  //       timestamp: new Date(),
-  //     };
-
-  //     // Update the chat record with the new message
-  //     const updatedChat = await this.chatModel.findOneAndUpdate(
-  //       { orderId, riderId, customerId },
-  //       { $push: { messages: newMessage } },
-  //       { upsert: true, new: true },
-  //     );
-
-  //     //    Trigger real-time notification
-  //     console.log('Triggering sendRealTimeNotification with:', {
-  //       orderId,
-  //       senderRole,
-  //       message,
-  //       riderId,
-  //       customerId,
-  //     });
-
-  //     await this.chatGateway.sendRealTimeNotification(
-  //       orderId,
-  //       senderRole,
-  //       message,
-  //       riderId,
-  //       customerId,
-  //     );
-
-  //     console.log('Notification sent');
-
-  //     // Send notification based on senderRole
-  //     if (senderRole === 'rider') {
-  //       const customer = await this.customerModel.findOne({
-  //         _id: new Types.ObjectId(customerId),
-  //       });
-
-  //       if (customer?.fcm_token) {
-  //         const notificationTitle = 'New message from Rider';
-  //         const notificationBody = message;
-  //         const data = { orderId };
-
-  //         const fcmMessage: any = {
-  //           notification: {
-  //             title: notificationTitle,
-  //             body: notificationBody,
-  //           },
-  //           token: customer.fcm_token,
-  //           data: {
-  //             notification_data: JSON.stringify(data),
-  //             route: 'chat',
-  //           },
-  //           android: { priority: 'high' },
-  //           apns: {
-  //             headers: { 'apns-priority': '10' },
-  //             payload: {
-  //               aps: {
-  //                 alert: { title: notificationTitle, body: notificationBody },
-  //                 'content-available': 1,
-  //               },
-  //             },
-  //           },
-  //         };
-
-  //         // console.log('📲 Sending FCM notification to customer...');
-  //         // await this.firebaseCustomer.messaging().send(fcmMessage);
-  //         try {
-  //           //  console.log('📲 Sending FCM notification to customer...');
-  //           await this.firebaseCustomer.messaging().send(fcmMessage);
-  //           //    console.log('✅ Notification sent to customer');
-  //         } catch (error) {
-  //           console.error('❌ Error sending notification to customer:', error);
-  //         }
-  //       }
-  //     }
-
-  //     if (senderRole === 'customer') {
-  //       const rider = await this.riderModel.findOne({
-  //         _id: new Types.ObjectId(riderId),
-  //       });
-
-  //       if (rider?.fcm_token) {
-  //         const notificationTitle = 'New message from Customer';
-  //         const notificationBody = message;
-  //         const data = { orderId };
-
-  //         const fcmMessage: any = {
-  //           notification: {
-  //             title: notificationTitle,
-  //             body: notificationBody,
-  //           },
-  //           token: rider.fcm_token,
-  //           data: {
-  //             notification_data: JSON.stringify(data),
-  //             route: 'chat',
-  //           },
-  //           android: { priority: 'high' },
-  //           apns: {
-  //             headers: { 'apns-priority': '10' },
-  //             payload: {
-  //               aps: {
-  //                 alert: { title: notificationTitle, body: notificationBody },
-  //                 'content-available': 1,
-  //               },
-  //             },
-  //           },
-  //         };
-
-  //         // console.log('📲 Sending FCM notification to rider...');
-  //         // await this.firebaseRider.messaging().send(fcmMessage);
-  //         try {
-  //           //  console.log('📲 Sending FCM notification to rider...');
-  //           await this.firebaseRider.messaging().send(fcmMessage);
-  //           //  console.log('✅ Notification sent to rider');
-  //         } catch (error) {
-  //           console.error('❌ Error sending notification to rider:', error);
-  //         }
-  //       }
-  //     }
-  //     // Sort messages so that the latest one is first
-  //     if (updatedChat?.messages?.length) {
-  //       updatedChat.messages.sort(
-  //         (a, b) =>
-  //           new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-  //       );
-  //     }
-
-  //     return {
-  //       statusCode: 200,
-  //       message: 'Message sent successfully',
-  //       data: updatedChat,
-  //       status: 'success',
-  //     };
-  //   } catch (error) {
-  //     console.error('Error sending message:', error);
-  //     return {
-  //       statusCode: 500,
-  //       message: 'Internal server error',
-  //       data: null,
-  //       status: 'failure',
-  //     };
-  //   }
-  // }
   async sendMessage(
     orderId: string,
     senderRole: string,
@@ -350,11 +138,22 @@ export class ChatService {
         const customer = await this.customerModel.findOne({
           _id: new Types.ObjectId(customerId),
         });
+        // Sort all messages so the latest is first
+        const sortedMessages = updatedChat?.messages?.sort(
+          (a, b) =>
+            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        );
+
+        // Prepare the entire sorted message list for sending in notifications
+        const messagePayload = {
+          orderId,
+          senderRole,
+          messages: sortedMessages,
+        };
 
         if (customer?.fcm_token) {
           const notificationTitle = 'New message from Rider';
           const notificationBody = message;
-          const data = { orderId };
 
           const fcmMessage: any = {
             notification: {
@@ -363,7 +162,7 @@ export class ChatService {
             },
             token: customer.fcm_token,
             data: {
-              notification_data: JSON.stringify(data),
+              notification_data: JSON.stringify(messagePayload),
               route: 'chat',
             },
             android: { priority: 'high' },
@@ -377,7 +176,10 @@ export class ChatService {
               },
             },
           };
-
+          console.log(
+            '📦 Sending FCM message to rider:',
+            JSON.stringify(fcmMessage, null, 2),
+          );
           try {
             await this.firebaseCustomer.messaging().send(fcmMessage);
           } catch (error) {
@@ -391,10 +193,23 @@ export class ChatService {
           _id: new Types.ObjectId(riderId),
         });
 
+        // Sort all messages so the latest is first
+        const sortedMessages = updatedChat?.messages?.sort(
+          (a, b) =>
+            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        );
+
+        // Prepare the entire sorted message list for sending in notifications
+        const messagePayload = {
+          orderId,
+          senderRole,
+          messages: sortedMessages,
+        };
+
         if (rider?.fcm_token) {
           const notificationTitle = 'New message from Customer';
           const notificationBody = message;
-          const data = { orderId };
+          // const data = { orderId };
 
           const fcmMessage: any = {
             notification: {
@@ -403,7 +218,7 @@ export class ChatService {
             },
             token: rider.fcm_token,
             data: {
-              notification_data: JSON.stringify(data),
+              notification_data: JSON.stringify(messagePayload),
               route: 'chat',
             },
             android: { priority: 'high' },
@@ -417,7 +232,10 @@ export class ChatService {
               },
             },
           };
-
+          console.log(
+            '📦 Sending FCM message to rider:',
+            JSON.stringify(fcmMessage, null, 2),
+          );
           try {
             await this.firebaseRider.messaging().send(fcmMessage);
           } catch (error) {
@@ -504,31 +322,44 @@ export class ChatService {
     }
   }
 
-  // async getMessagesByOrder(orderId: string): Promise<any> {
-  //   try {
-  //     console.log('Fetching messages for order ID:', orderId); // Log the incoming request
-  //     const messages = await this.chatModel
-  //       .find({ orderId })
-  //       .sort({ timestamp: -1 })
-  //       .exec();
-  //     console.log('Fetched messages:', messages); // Log the result
+  // Check unseen messages for a given orderId and senderRole
+  async checkUnseenMessages(orderId: string, senderRole: string): Promise<any> {
+    try {
+      const targetRole = senderRole === 'rider' ? 'customer' : 'rider';
 
-  //     return {
-  //       statusCode: 200,
-  //       status: 'success',
-  //       message: 'Messages retrieved successfully!',
-  //       data: messages,
-  //     };
-  //   } catch (error) {
-  //     console.error('Error in fetching messages:', error); // Error logging
-  //     return {
-  //       statusCode: 500,
-  //       status: 'error',
-  //       message: 'Failed to fetch messages!',
-  //       data: null,
-  //     };
-  //   }
-  // }
+      const chat = await this.chatModel.findOne({ orderId });
+
+      if (!chat) {
+        return {
+          statusCode: 404,
+          message: 'No chat found for the given order and role.',
+          data: null,
+          status: 'failure',
+        };
+      }
+
+      const unseenMessages = chat.messages.filter(
+        (msg) => msg.senderRole === targetRole && msg.seen === false,
+      );
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: unseenMessages.length
+          ? `${unseenMessages.length}`
+          : 'No unseen messages found.',
+        data: unseenMessages,
+      };
+    } catch (error) {
+      console.error('Error checking unseen messages:', error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Failed to check unseen messages!',
+        data: null,
+      };
+    }
+  }
 
   async getMessagesByOrder(orderId: string): Promise<any> {
     try {

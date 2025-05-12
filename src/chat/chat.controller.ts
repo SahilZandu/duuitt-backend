@@ -43,6 +43,21 @@ export class ChatController {
     return response;
   }
 
+  /// Check how many unseen messages - all params in body
+  @Post('unseen-messages')
+  async checkUnseenMessages(
+    @Body('orderId') orderId: string,
+    @Body('senderRole') senderRole: string,
+  ) {
+    //   console.log('Checking unseen messages:', { orderId, senderRole });
+
+    const response = await this.chatService.checkUnseenMessages(
+      orderId,
+      senderRole,
+    );
+    return response;
+  }
+
   ///    Get Chat Messages -  all in orderid
   @Get(':orderId')
   async getMessages(@Param('orderId') orderId: string) {

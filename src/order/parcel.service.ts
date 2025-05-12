@@ -1998,4 +1998,31 @@ export class ParcelService {
   //     ""
   //    })
   // }
+  async deleteOldOrders() {
+    const sixHoursAgo = new Date(Date.now() - 6 * 60 * 60 * 1000);
+    // console.log('Checking for orders older than:', sixHoursAgo);
+
+    // First, find all orders that match
+    const oldOrders = await this.Order.find({
+      status: { $in: ['find-rider', 'pending'] },
+      createdAt: { $lte: sixHoursAgo },
+    });
+
+    //   console.log(`Found ${oldOrders.length} old orders`);
+
+    // Then update their status to 'deleted'
+    const updateResult = await this.Order.updateMany(
+      {
+        status: { $in: ['find-rider', 'pending'] },
+        createdAt: { $lte: sixHoursAgo },
+      },
+      {
+        $set: { status: 'deleted' },
+      },
+    );
+
+    //   console.log(`Marked ${updateResult.modifiedCount} orders as deleted`);
+
+    return { updatedCount: updateResult.modifiedCount };
+  }
 }

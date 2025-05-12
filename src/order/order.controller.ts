@@ -696,4 +696,14 @@ export class OrderController {
       return _500_error;
     }
   }
+  @Get('delete-old-orders')
+  async deleteOldOrders() {
+    const result = await this.parcelService.deleteOldOrders();
+    return {
+      statusCode: 200,
+      data: result,
+      message: 'Old orders deleted successfully',
+      status: 'success',
+    };
+  }
 }
