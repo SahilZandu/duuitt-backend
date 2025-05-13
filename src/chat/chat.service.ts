@@ -376,8 +376,6 @@ export class ChatService {
         return { ...doc.toObject(), messages: sortedMessages };
       });
 
-      //  console.log('Sorted messages:', sortedMessagesDoc);
-
       return {
         statusCode: 200,
         status: 'success',
