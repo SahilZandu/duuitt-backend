@@ -19,48 +19,39 @@ import { Server, Socket } from 'socket.io';
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server: Server;
 
-  private rooms: Set<string> = new Set(); // A Set to track created rooms
+  // Room registry
+  private rooms: Set<string> = new Set();
 
-  constructor() {
-    // Initialize server here if needed, or ensure server is created in the decorator
-  }
-
-  // Method to handle client connection
   handleConnection(client: Socket) {
     console.log(`🔌 Client connected: ${client.id}`);
   }
 
-  // Method to handle client disconnection
   handleDisconnect(client: Socket) {
     console.log(`❌ Client disconnected: ${client.id}`);
   }
 
-  // Method to check if the room exists
   isRoomExists(room: string): boolean {
     return this.rooms.has(room);
   }
 
-  // Method to create a new room
   createRoom(room: string): void {
     if (!this.isRoomExists(room)) {
       this.rooms.add(room);
-      console.log(`Room created: ${room}`);
+      console.log(`📁 Room created: ${room}`);
     }
   }
 
-  // Method to join a room
   joinRoom(socket: Socket, room: string): void {
     socket.join(room);
-    console.log(`Socket ${socket.id} joined room ${room}`);
+    console.log(`✅ Socket ${socket.id} joined room ${room}`);
   }
 
-  // Method to leave a room
   leaveRoom(socket: Socket, room: string): void {
     socket.leave(room);
-    console.log(`Socket ${socket.id} left room ${room}`);
+    console.log(`👋 Socket ${socket.id} left room ${room}`);
   }
 
-  // Method to send messages in real-time to clients in a room
+  // This method assumes users are already joined to the room
   sendRealTimeNotification(
     orderId: string,
     senderRole: string,
@@ -70,12 +61,11 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {
     const chatRoom = `${orderId}-${riderId}-${customerId}`;
 
-    // Check if the room exists, if not, create it
     if (!this.isRoomExists(chatRoom)) {
-      this.createRoom(chatRoom);
+      this.createRoom(chatRoom); // only tracks room existence
     }
 
-    // Emit the message to the clients in the room
+    // Emit message to all sockets in the room
     this.server.to(chatRoom).emit('chat-message', {
       senderRole,
       message,
@@ -83,42 +73,36 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       customerId,
     });
 
-    console.log(`✅ Message sent to room ${chatRoom}`);
+    console.log(`📨 Message sent to room ${chatRoom}`);
   }
 
-  // Subscription to the 'join' event to allow clients to join rooms
   @SubscribeMessage('join')
   handleJoin(
     @MessageBody() data: { roomId: string },
     @ConnectedSocket() client: Socket,
   ) {
     const roomId = data.roomId;
-    console.log(`Client ${client.id} is joining room: ${roomId}`);
+    console.log(`🛎️ Client ${client.id} joining room: ${roomId}`);
 
     if (!this.isRoomExists(roomId)) {
-      this.createRoom(roomId); // Create the room if it doesn't exist
+      this.createRoom(roomId);
     }
 
-    this.joinRoom(client, roomId); // Add client to the room
-    console.log(`✅ Client ${client.id} joined room ${roomId}`);
+    this.joinRoom(client, roomId);
   }
 
-  // Subscription to the 'leave' event to allow clients to leave rooms
   @SubscribeMessage('leave')
   handleLeave(
     @MessageBody() data: { roomId: string },
     @ConnectedSocket() client: Socket,
   ) {
     const roomId = data.roomId;
-    console.log(`Client ${client.id} is leaving room: ${roomId}`);
 
     if (this.isRoomExists(roomId)) {
-      this.leaveRoom(client, roomId); // Remove client from the room
-      console.log(`✅ Client ${client.id} left room ${roomId}`);
+      this.leaveRoom(client, roomId);
     }
   }
 
-  // Method to handle custom events (like sending a chat message)
   @SubscribeMessage('chat-message')
   handleChatMessage(
     @MessageBody()
@@ -132,9 +116,17 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
   ) {
     const { message, senderRole, orderId, riderId, customerId } = data;
-    console.log(`Received chat message from ${senderRole}: ${message}`);
+    const chatRoom = `${orderId}-${riderId}-${customerId}`;
 
-    // Send the real-time notification to the relevant room
+    console.log(`💬 Received chat message from ${senderRole}: ${message}`);
+
+    if (!this.isRoomExists(chatRoom)) {
+      this.createRoom(chatRoom);
+    }
+
+    // Optional: Force client to join room if needed
+    this.joinRoom(client, chatRoom);
+
     this.sendRealTimeNotification(
       orderId,
       senderRole,
@@ -144,9 +136,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     );
   }
 
-  // Optional: Send notification to a specific user
   sendNotificationToUser(userSocketId: string, message: string) {
     this.server.to(userSocketId).emit('notification', { message });
-    console.log(`✅ Notification sent to socket ${userSocketId}`);
+    console.log(`📣 Notification sent to socket ${userSocketId}`);
   }
 }

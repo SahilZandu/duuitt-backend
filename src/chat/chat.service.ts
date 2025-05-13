@@ -176,10 +176,10 @@ export class ChatService {
               },
             },
           };
-          console.log(
-            '📦 Sending FCM message to rider:',
-            JSON.stringify(fcmMessage, null, 2),
-          );
+          // console.log(
+          //   '📦 Sending FCM message to rider:',
+          //   JSON.stringify(fcmMessage, null, 2),
+          // );
           try {
             await this.firebaseCustomer.messaging().send(fcmMessage);
           } catch (error) {
@@ -232,10 +232,10 @@ export class ChatService {
               },
             },
           };
-          console.log(
-            '📦 Sending FCM message to rider:',
-            JSON.stringify(fcmMessage, null, 2),
-          );
+          // console.log(
+          //   '📦 Sending FCM message to rider:',
+          //   JSON.stringify(fcmMessage, null, 2),
+          // );
           try {
             await this.firebaseRider.messaging().send(fcmMessage);
           } catch (error) {
