@@ -10,6 +10,7 @@ import {
   NotFoundException,
   BadRequestException,
   InternalServerErrorException,
+  Query,
 } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { CreateAdminDto } from './dto/create-admin.dto';
@@ -18,7 +19,7 @@ import { _500_error } from 'src/common/utilities/500';
 import { Public } from 'src/common/decorators/public.decorator';
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(private readonly adminService: AdminService) { }
 
   @Public()
   @Post()
@@ -50,7 +51,7 @@ export class AdminController {
   ) {
     try {
       let data = await this.adminService.login(body.email, body.password, req);
-console.log(data,' yserbdshfshdafusdhui');
+      console.log(data, ' yserbdshfshdafusdhui');
       if (data === 'NOT_FOUND') {
         throw new NotFoundException('Admin not found');
       }
@@ -100,4 +101,28 @@ console.log(data,' yserbdshfshdafusdhui');
       return _500_error;
     }
   }
+
+  @Post('dashboard-data')
+  async getDashboardData(
+    @Body('startDate') startDate?: string,
+    @Body('endDate') endDate?: string,
+  ) {
+    try {
+      console.log({ startDate, endDate }, 'this is the body');
+  
+      const data = await this.adminService.dashboardInfo(startDate, endDate);
+  
+      return {
+        statusCode: 200,
+        status: 'success',
+        data,
+        message: 'Dashboard data retrieved successfully',
+      };
+    } catch (err) {
+      console.error(err);
+      return _500_error;
+    }
+  }
+  
+
 }
