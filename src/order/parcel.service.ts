@@ -839,6 +839,8 @@ export class ParcelService {
             profile_pic: '$rider.profile_pic',
             geo_location: '$rider.current_location',
             vehicle_info: '$rider.vehicle_info',
+            average_rating: '$rider.average_rating',
+            review_count: '$rider.review_count',
           },
           customer: {
             _id: '$customer._id',

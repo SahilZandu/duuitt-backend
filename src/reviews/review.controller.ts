@@ -36,6 +36,28 @@ export class ReviewController {
           message: 'User already give review to this order',
         };
       }
+      // Code add my shivendra
+      // Add feedback to the order
+      const orderFeedback = await this.reviewService.addReviewFeedbackToOrder(
+        createReviewDto.order_id,
+        createReviewDto.rating,
+        createReviewDto.feedback,
+        createReviewDto.review_to_rider,
+      );
+      // Update rider stats with the rating
+      // Check if the review type is NOT for FOOD
+      if (createReviewDto.type !== 'FOOD') {
+        // If the review is meant for the rider (review_to_rider = true)
+        if (createReviewDto.review_to_rider) {
+          // Update the rider's review statistics (average rating and review count)
+          await this.reviewService.updateRiderReviewStats(
+            createReviewDto.rider_id, // ID of the rider being reviewed
+            createReviewDto.rating, // Rating given by the user
+          );
+        }
+      }
+
+      // Code add my shivendra   End
       return {
         statusCode: 200,
         data: data,

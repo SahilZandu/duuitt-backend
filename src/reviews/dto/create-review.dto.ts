@@ -37,5 +37,8 @@ export class CreateReviewDto {
   restaurant_id: any;
 
   @IsNotEmpty()
-  review_to_rider:any
+  review_to_rider: any;
+
+  // Add the feedback field
+  feedback?: string; // Optional field to store feedback text
 }
