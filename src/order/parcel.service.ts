@@ -608,6 +608,9 @@ export class ParcelService {
           },
         },
         {
+          $sort: { createdAt: -1 }
+        },
+        {
           $limit: limit,
         },
       ]);
@@ -678,6 +681,9 @@ export class ParcelService {
               phone: '$customer.phone',
             },
           },
+        },
+        {
+          $sort: { createdAt: -1 }
         },
         { $limit: limit },
       ]);
