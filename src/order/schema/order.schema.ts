@@ -122,6 +122,8 @@ export class Order extends Document {
 
   @Prop({ type: Boolean, default: false })
   secure?: boolean;
+
+  feedback: string | null;
 }
 
 // Create a Mongoose schema from the Parcel class

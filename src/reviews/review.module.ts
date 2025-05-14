@@ -13,12 +13,14 @@ import {
   DishItem,
   DishItemSchema,
 } from 'src/food/dish-items/entities/dish-item.entity';
+import { Rider, RiderSchema } from 'src/riders/entities/rider.schema'; // Import Rider schema
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Review.name, schema: ReviewSchema },
-      { name:Riderreview.name,schema:RiderreviewSchema
-    }]),
+    MongooseModule.forFeature([
+      { name: Review.name, schema: ReviewSchema },
+      { name: Riderreview.name, schema: RiderreviewSchema },
+    ]),
     MongooseModule.forFeature([{ name: Order.name, schema: OrderSchema }]),
     MongooseModule.forFeature([
       { name: FoodOrder.name, schema: FoodOrderSchema },
@@ -26,6 +28,7 @@ import {
     MongooseModule.forFeature([
       { name: DishItem.name, schema: DishItemSchema },
     ]),
+    MongooseModule.forFeature([{ name: Rider.name, schema: RiderSchema }]), // Add Rider schema to the imports
   ],
   controllers: [ReviewController],
   providers: [ReviewService],
