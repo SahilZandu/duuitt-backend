@@ -77,9 +77,7 @@ export class LocationGateway
       }
     }
   }
-  handleDisconnect(client: Socket) {
-
-  }
+  handleDisconnect(client: Socket) {}
   @SubscribeMessage('update-location')
   async handleUpdateLocation(
     @MessageBody()
@@ -130,7 +128,7 @@ export class LocationGateway
         tracking_id: [],
       });
       const newData = new this.testModel({
-        feedback: { 'new user joined': Array.from(this.users.values())}, //rider.toString(),
+        feedback: { 'new user joined': Array.from(this.users.values()) }, //rider.toString(),
       });
       await newData.save();
     }
@@ -394,11 +392,19 @@ export class LocationGateway
         lat2 = this.users.get(data.customer_id).lat;
         lng2 = this.users.get(data.customer_id).lng;
         let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
+        // === Added code for estimated time to arrival (ETA) ===shivendra
+        const averageSpeed = 8.33; // meters per second (~30 km/h)
+        const estimatedTimeInSeconds = Math.round(
+          remaining_distance / averageSpeed,
+        );
+        const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
+        // === End of added ETA code ===shivendra
         this.server
           .to(this.users.get(data.rider_id).client_id)
           .emit('getremainingdistance', {
             data: remaining_distance / 1000,
             location: { lat: lat2, lng: lng2 },
+            eta_minutes: etaMinutes, // <-- added field shivendra
           });
         //   const newData = new this.testModel({
         //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
@@ -413,6 +419,15 @@ export class LocationGateway
         lng2 = this.users.get(data.rider_id).lng;
         //  console.log(data,lat2,lng2);
         let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
+
+        // === Added code for estimated time to arrival (ETA) ===  shivendra
+        const averageSpeed = 8.33; // meters per second (~30 km/h)
+        const estimatedTimeInSeconds = Math.round(
+          remaining_distance / averageSpeed,
+        );
+        const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
+        // === End of added ETA code === shivendra
+
         console.log(
           'remaining-diatance-----',
           remaining_distance,
@@ -427,6 +442,7 @@ export class LocationGateway
           .emit('getremainingdistance', {
             data: remaining_distance / 1000,
             location: { lat: lat2, lng: lng2 },
+            eta_minutes: etaMinutes, // <-- added field  shivendra
           });
         //    const newData1 = new this.testModel({
         //     feedback:"output for customer-----"+d//rider.toString(),
