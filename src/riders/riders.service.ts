@@ -589,6 +589,142 @@ export class RidersService {
   // }
 
   //again new code : for rider doc verification
+  // async updateRiderStatus(
+  //   rider_id: string,
+  //   status: 'pending' | 'approved' | 'declined',
+  //   type: string,
+  // ) {
+  //   let previousStatus: 'pending' | 'approved' | 'declined' = 'pending';
+
+  //   // Try to find the request
+  //   const request = await this.riderRequestModel.findOne({
+  //     rider_id: new mongoose.Types.ObjectId(rider_id),
+  //     type,
+  //   });
+
+  //   if (request) {
+  //     // Save previous status
+  //     previousStatus = request.status as 'pending' | 'approved' | 'declined';
+
+  //     // Update request status
+  //     request.status = status;
+  //     await request.save();
+
+  //     // If previous status was pending and it's now approved/declined, mark profile incomplete
+  //     if (previousStatus === 'pending') {
+  //       await this.riderModel.findByIdAndUpdate(rider_id, {
+  //         $set: {
+  //           is_profile_completed: false,
+  //           [`${type}.status`]: 'pending',
+  //         },
+  //       });
+  //     }
+  //   } else {
+  //     console.warn(
+  //       `No matching request found for rider_id=${rider_id}, type=${type}`,
+  //     );
+  //     return {
+  //       statusCode: 404,
+  //       status: 'failure',
+  //       message: 'Request not found',
+  //     };
+  //   }
+
+  //   // If approved, update ONLY the `status` field inside the rider's document section
+  //   if (status === 'approved') {
+  //     await this.riderModel.findByIdAndUpdate(rider_id, {
+  //       $set: {
+  //         [`${type}.status`]: 'approved',
+  //       },
+  //     });
+  //   }
+
+  //   // If declining an already approved request, remove it from the rider's profile
+  //   if (previousStatus === 'approved' && status === 'declined') {
+  //     await this.riderModel.findByIdAndUpdate(rider_id, {
+  //       $unset: { [type]: '' },
+  //     });
+  //   }
+
+  //   // Fetch rider details for FCM
+  //   const rider = await this.riderModel.findById(rider_id);
+  //   if (!rider || !rider.fcm_token) {
+  //     console.log('Rider not found or missing FCM token.');
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: `Request ${status} but notification not sent`,
+  //       data: request,
+  //     };
+  //   }
+
+  //   console.log(
+  //     `Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`,
+  //   );
+
+  //   // Prepare FCM message
+  //   const notificationMessage = {
+  //     notification: {
+  //       title: `Document ${status}`,
+  //       body: `Your ${type} document status is now ${status}`,
+  //     },
+  //     data: {
+  //       notification_data: JSON.stringify({
+  //         rider_id,
+  //         type,
+  //         status,
+  //       }),
+  //       route: 'documentStatusUpdate',
+  //     },
+  //     token: rider.fcm_token,
+  //     android: {
+  //       priority: 'high',
+  //       notification: {
+  //         icon: 'ic_launcher',
+  //         color: '#FF5733',
+  //       },
+  //     },
+  //     apns: {
+  //       headers: {
+  //         'apns-priority': '10',
+  //       },
+  //       payload: {
+  //         aps: {
+  //           alert: {
+  //             title: `Document ${status}`,
+  //             body: `Your ${type} document status is now ${status}`,
+  //           },
+  //           'content-available': 1,
+  //         },
+  //       },
+  //     },
+  //   };
+
+  //   // Send notification
+  //   try {
+  //     await this.firebaseRider.messaging().send(notificationMessage);
+  //     console.log('Notification sent successfully.');
+  //   } catch (error) {
+  //     console.error('Error sending notification:', error);
+
+  //     // Handle invalid FCM token
+  //     if (
+  //       error.errorInfo?.code === 'messaging/registration-token-not-registered'
+  //     ) {
+  //       console.warn('Invalid FCM token, removing from DB');
+  //       await this.riderModel.findByIdAndUpdate(rider_id, {
+  //         $unset: { fcm_token: '' },
+  //       });
+  //     }
+  //   }
+
+  //   return {
+  //     statusCode: 200,
+  //     status: 'success',
+  //     message: `Request ${status} and notification sent`,
+  //     data: request,
+  //   };
+  // }
   async updateRiderStatus(
     rider_id: string,
     status: 'pending' | 'approved' | 'declined',
@@ -602,27 +738,8 @@ export class RidersService {
       type,
     });
 
-    if (request) {
-      // Save previous status
-      previousStatus = request.status as 'pending' | 'approved' | 'declined';
-
-      // Update request status
-      request.status = status;
-      await request.save();
-
-      // If previous status was pending and it's now approved/declined, mark profile incomplete
-      if (previousStatus === 'pending') {
-        await this.riderModel.findByIdAndUpdate(rider_id, {
-          $set: {
-            is_profile_completed: false,
-            [`${type}.status`]: 'pending',
-          },
-        });
-      }
-    } else {
-      console.warn(
-        `No matching request found for rider_id=${rider_id}, type=${type}`,
-      );
+    if (!request) {
+      console.warn(`No matching request found for rider_id=${rider_id}, type=${type}`);
       return {
         statusCode: 404,
         status: 'failure',
@@ -630,24 +747,55 @@ export class RidersService {
       };
     }
 
-    // If approved, update ONLY the `status` field inside the rider's document section
-    if (status === 'approved') {
-      await this.riderModel.findByIdAndUpdate(rider_id, {
-        $set: {
-          [`${type}.status`]: 'approved',
-        },
-      });
-    }
+    // Save previous status
+    previousStatus = request.status as 'pending' | 'approved' | 'declined';
 
-    // If declining an already approved request, remove it from the rider's profile
+    // Update request status
+    request.status = status;
+    await request.save();
+
+    // Always update the rider's document status and reset profile completion
+    await this.riderModel.findByIdAndUpdate(rider_id, {
+      $set: {
+        is_profile_completed: false,
+        [`${type}.status`]: status,
+      },
+    });
+
+    // If transitioning from approved to declined, remove the document
     if (previousStatus === 'approved' && status === 'declined') {
       await this.riderModel.findByIdAndUpdate(rider_id, {
         $unset: { [type]: '' },
       });
     }
 
-    // Fetch rider details for FCM
+    // After updates, check if ALL documents are approved
+    const requiredDocs = [
+      'vehicle_info',
+      'vehicle_license',
+      'rc',
+      'aadhar',
+      'pan',
+      'vehicle_insurance',
+      'pcc',
+      'bank_detail',
+    ];
+
     const rider = await this.riderModel.findById(rider_id);
+
+    if (rider) {
+      const allApproved = requiredDocs.every(doc => {
+        return rider[doc]?.status === 'approved';
+      });
+      console.log(allApproved, 'is a; approved');
+      if (allApproved && rider.is_profile_completed !== true) {
+        await this.riderModel.findByIdAndUpdate(rider_id, {
+          $set: { is_profile_completed: true },
+        });
+      }
+    }
+
+    // If no rider or no FCM token, exit early
     if (!rider || !rider.fcm_token) {
       console.log('Rider not found or missing FCM token.');
       return {
@@ -658,9 +806,7 @@ export class RidersService {
       };
     }
 
-    console.log(
-      `Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`,
-    );
+    console.log(`Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`);
 
     // Prepare FCM message
     const notificationMessage = {
@@ -708,9 +854,7 @@ export class RidersService {
       console.error('Error sending notification:', error);
 
       // Handle invalid FCM token
-      if (
-        error.errorInfo?.code === 'messaging/registration-token-not-registered'
-      ) {
+      if (error.errorInfo?.code === 'messaging/registration-token-not-registered') {
         console.warn('Invalid FCM token, removing from DB');
         await this.riderModel.findByIdAndUpdate(rider_id, {
           $unset: { fcm_token: '' },
