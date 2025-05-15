@@ -374,94 +374,6 @@ export class LocationGateway
     //  newData3.save();
     return R * c; // Distance in km
   }
-  // @SubscribeMessage('remaining-distance')
-  // remainingDistance(
-  //   @MessageBody()
-  //   data: {
-  //     lat: string;
-  //     lng: string;
-  //     rider_id: string;
-  //     customer_id;
-  //     user_type: string;
-  //   },
-  // ) {
-  //   let lat2 = '',
-  //     lng2 = '';
-  //   try {
-  //     if (data.user_type == 'rider') {
-  //       lat2 = this.users.get(data.customer_id).lat;
-  //       lng2 = this.users.get(data.customer_id).lng;
-  //       let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
-  //       // === Added code for estimated time to arrival (ETA) ===shivendra
-  //       const averageSpeed = 8.33; // meters per second (~30 km/h)
-  //       const estimatedTimeInSeconds = Math.round(
-  //         remaining_distance / averageSpeed,
-  //       );
-  //       const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
-  //       // === End of added ETA code ===shivendra
-  //       this.server
-  //         .to(this.users.get(data.rider_id).client_id)
-  //         .emit('getremainingdistance', {
-  //           data: remaining_distance / 1000,
-  //           location: { lat: lat2, lng: lng2 },
-  //           eta_minutes: etaMinutes, // <-- added field shivendra
-  //         });
-  //       //   const newData = new this.testModel({
-  //       //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
-  //       //  });
-  //       //  newData.save();
-  //       this.server.emit('testevent', {
-  //         data: 0,
-  //         users: Array.from(this.users.values()),
-  //       });
-  //     } else {
-  //       lat2 = this.users.get(data.rider_id).lat;
-  //       lng2 = this.users.get(data.rider_id).lng;
-  //       //  console.log(data,lat2,lng2);
-  //       let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
-
-  //       // === Added code for estimated time to arrival (ETA) ===  shivendra
-  //       const averageSpeed = 8.33; // meters per second (~30 km/h)
-  //       const estimatedTimeInSeconds = Math.round(
-  //         remaining_distance / averageSpeed,
-  //       );
-  //       const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
-  //       // === End of added ETA code === shivendra
-
-  //       console.log(
-  //         'remaining-diatance-----',
-  //         remaining_distance,
-  //         this.users.get(data.customer_id),
-  //       );
-  //       //   const newData = new this.testModel({
-  //       //     feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
-  //       //  });
-  //       //  newData.save();
-  //       let d = this.server
-  //         .to(this.users.get(data.customer_id).client_id)
-  //         .emit('getremainingdistance', {
-  //           data: remaining_distance / 1000,
-  //           location: { lat: lat2, lng: lng2 },
-  //           eta_minutes: etaMinutes, // <-- added field  shivendra
-  //         });
-  //       //    const newData1 = new this.testModel({
-  //       //     feedback:"output for customer-----"+d//rider.toString(),
-  //       //  });
-  //       //  newData1.save();
-  //       this.server.emit('testevent', {
-  //         data: 0,
-  //         users: Array.from(this.users.values()),
-  //       });
-  //     }
-  //   } catch (err) {
-  //     const newData = new this.testModel({
-  //       feedback: err, //rider.toString(),
-  //     });
-  //     newData.save();
-  //     //  this.server.emit('testevent',{data:0,users:err})
-  //   }
-  // }
-
   @SubscribeMessage('remaining-distance')
   remainingDistance(
     @MessageBody()
@@ -469,82 +381,84 @@ export class LocationGateway
       lat: string;
       lng: string;
       rider_id: string;
-      customer_id: string;
+      customer_id;
       user_type: string;
     },
   ) {
+    let lat2 = '',
+      lng2 = '';
     try {
-      const lat1 = parseFloat(data.lat);
-      const lng1 = parseFloat(data.lng);
+      if (data.user_type == 'rider') {
+        lat2 = this.users.get(data.customer_id).lat;
+        lng2 = this.users.get(data.customer_id).lng;
+        let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
+        // === Added code for estimated time to arrival (ETA) ===shivendra
+        const averageSpeed = 8.33; // meters per second (~30 km/h)
+        const estimatedTimeInSeconds = Math.round(
+          remaining_distance / averageSpeed,
+        );
+        const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
+        // === End of added ETA code ===shivendra
+        this.server
+          .to(this.users.get(data.rider_id).client_id)
+          .emit('getremainingdistance', {
+            data: remaining_distance / 1000,
+            location: { lat: lat2, lng: lng2 },
+            eta_minutes: etaMinutes, // <-- added field shivendra
+          });
+        //   const newData = new this.testModel({
+        //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
+        //  });
+        //  newData.save();
+        this.server.emit('testevent', {
+          data: 0,
+          users: Array.from(this.users.values()),
+        });
+      } else {
+        lat2 = this.users.get(data.rider_id).lat;
+        lng2 = this.users.get(data.rider_id).lng;
+        //  console.log(data,lat2,lng2);
+        let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
 
-      if (isNaN(lat1) || isNaN(lng1)) {
-        throw new Error('Invalid latitude or longitude from sender');
+        // === Added code for estimated time to arrival (ETA) ===  shivendra
+        const averageSpeed = 8.33; // meters per second (~30 km/h)
+        const estimatedTimeInSeconds = Math.round(
+          remaining_distance / averageSpeed,
+        );
+        const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
+        // === End of added ETA code === shivendra
+
+        console.log(
+          'remaining-diatance-----',
+          remaining_distance,
+          this.users.get(data.customer_id),
+        );
+        //   const newData = new this.testModel({
+        //     feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
+        //  });
+        //  newData.save();
+        let d = this.server
+          .to(this.users.get(data.customer_id).client_id)
+          .emit('getremainingdistance', {
+            data: remaining_distance / 1000,
+            location: { lat: lat2, lng: lng2 },
+            eta_minutes: etaMinutes, // <-- added field  shivendra
+          });
+        //    const newData1 = new this.testModel({
+        //     feedback:"output for customer-----"+d//rider.toString(),
+        //  });
+        //  newData1.save();
+        this.server.emit('testevent', {
+          data: 0,
+          users: Array.from(this.users.values()),
+        });
       }
-
-      let lat2: number;
-      let lng2: number;
-
-      const targetUserId =
-        data.user_type === 'rider' ? data.customer_id : data.rider_id;
-      const targetUser = this.users.get(targetUserId);
-
-      if (!targetUser) {
-        throw new Error(`User with ID ${targetUserId} not found`);
-      }
-
-      lat2 = parseFloat(targetUser.lat ?? '');
-      lng2 = parseFloat(targetUser.lng ?? '');
-
-      if (isNaN(lat2) || isNaN(lng2)) {
-        throw new Error('Invalid latitude or longitude from target user');
-      }
-
-      const remaining_distance = getDistance(
-        lat1.toString(),
-        lng1.toString(),
-        lat2.toString(),
-        lng2.toString(),
-      ); // in meters
-
-      if (isNaN(remaining_distance)) {
-        throw new Error('Distance calculation returned NaN');
-      }
-
-      // === Estimated Time of Arrival (ETA) calculation ===
-      const averageSpeed = 8.33; // meters/second (~30 km/h)
-      const estimatedTimeInSeconds = Math.round(
-        remaining_distance / averageSpeed,
-      );
-      const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
-      // === End ETA ===
-
-      const recipientId =
-        data.user_type === 'rider' ? data.rider_id : data.customer_id;
-      const recipient = this.users.get(recipientId);
-
-      if (!recipient) {
-        throw new Error(`Recipient with ID ${recipientId} not found`);
-      }
-
-      this.server.to(recipient.client_id).emit('getremainingdistance', {
-        data: remaining_distance / 1000, // convert to km
-        location: { lat: lat2, lng: lng2 },
-        eta_minutes: etaMinutes,
-      });
-
-      // Optional debug/test emit
-      this.server.emit('testevent', {
-        data: 0,
-        users: Array.from(this.users.values()),
-      });
     } catch (err) {
-      console.error('Error in remainingDistance:', err.message);
-
       const newData = new this.testModel({
-        feedback: `Error in remainingDistance: ${err.message}`,
+        feedback: err, //rider.toString(),
       });
-
       newData.save();
+      //  this.server.emit('testevent',{data:0,users:err})
     }
   }
 
