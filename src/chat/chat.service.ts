@@ -139,17 +139,13 @@ export class ChatService {
           _id: new Types.ObjectId(customerId),
         });
         // Sort all messages so the latest is first
-        const sortedMessages = updatedChat?.messages?.sort(
-          (a, b) =>
-            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-        );
+        // const sortedMessages = updatedChat?.messages?.sort(
+        //   (a, b) =>
+        //     new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        // );
 
         // Prepare the entire sorted message list for sending in notifications
-        const messagePayload = {
-          orderId,
-          senderRole,
-          messages: sortedMessages,
-        };
+        const fullOrderDetails = existingOrder.toObject();
 
         if (customer?.fcm_token) {
           const notificationTitle = 'New message from Rider';
@@ -162,7 +158,7 @@ export class ChatService {
             },
             token: customer.fcm_token,
             data: {
-              notification_data: JSON.stringify(messagePayload),
+              notification_data: JSON.stringify(fullOrderDetails),
               route: 'chat',
             },
             android: { priority: 'high' },
@@ -176,10 +172,10 @@ export class ChatService {
               },
             },
           };
-          // console.log(
-          //   '📦 Sending FCM message to rider:',
-          //   JSON.stringify(fcmMessage, null, 2),
-          // );
+          console.log(
+            '📦 Sending FCM message to rider:',
+            JSON.stringify(fcmMessage, null, 2),
+          );
           try {
             await this.firebaseCustomer.messaging().send(fcmMessage);
           } catch (error) {
@@ -193,18 +189,13 @@ export class ChatService {
           _id: new Types.ObjectId(riderId),
         });
 
-        // Sort all messages so the latest is first
-        const sortedMessages = updatedChat?.messages?.sort(
-          (a, b) =>
-            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-        );
-
         // Prepare the entire sorted message list for sending in notifications
-        const messagePayload = {
-          orderId,
-          senderRole,
-          messages: sortedMessages,
-        };
+        // const messagePayload = {
+        //   orderId,
+        //   senderRole,
+        //   messages: sortedMessages,
+        // };
+        const fullOrderDetails = existingOrder.toObject();
 
         if (rider?.fcm_token) {
           const notificationTitle = 'New message from Customer';
@@ -218,7 +209,7 @@ export class ChatService {
             },
             token: rider.fcm_token,
             data: {
-              notification_data: JSON.stringify(messagePayload),
+              notification_data: JSON.stringify(fullOrderDetails),
               route: 'chat',
             },
             android: { priority: 'high' },
@@ -232,10 +223,10 @@ export class ChatService {
               },
             },
           };
-          // console.log(
-          //   '📦 Sending FCM message to rider:',
-          //   JSON.stringify(fcmMessage, null, 2),
-          // );
+          console.log(
+            '📦 Sending FCM message to rider:',
+            JSON.stringify(fcmMessage, null, 2),
+          );
           try {
             await this.firebaseRider.messaging().send(fcmMessage);
           } catch (error) {
