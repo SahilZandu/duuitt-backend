@@ -10,12 +10,23 @@ import {
   decryptPassword,
   encryptPassword,
 } from 'src/common/utilities/encrypting_&_decrypting_password';
+import { Rider } from 'src/riders/entities/rider.schema';
+import { Customer } from 'src/customer/schemas/customer.schema';
+import { Order } from 'src/order/schema/order.schema';
+import { Payment } from 'src/payment/schemas/payment.schema';
 @Injectable()
 export class AdminService {
   constructor(
     @InjectModel(Admin.name) private readonly adminModel: Model<Admin>,
+    @InjectModel(Rider.name) private readonly RiderModel: Model<Rider>,
+    @InjectModel(Customer.name) private readonly CustomerModel: Model<Customer>,
+    @InjectModel(Order.name) private readonly OrderModel: Model<Order>,
+    @InjectModel(Payment.name) private readonly PaymentModel: Model<Payment>,
+
+
+
     private readonly authService: AuthService,
-  ) {}
+  ) { }
   async create(createAdminDto: CreateAdminDto, request) {
     console.log(request, ' this isthe data');
     let admin = await this.adminModel.findOne({ email: 'admin@example.com' }).exec();
@@ -74,4 +85,84 @@ export class AdminService {
   async info() {
     return await this.adminModel.findOne({}).select('email phone -_id').exec();
   }
+  async dashboardInfo(startDate?: string, endDate?: string) {
+    try {
+      const dateFilter = startDate && endDate ? {
+        createdAt: {
+          $gte: new Date(`${startDate}T00:00:00.000Z`),
+          $lte: new Date(`${endDate}T23:59:59.999Z`),
+        }
+      } : {};
+
+      const [
+        totalOrders,
+        totalPayments,
+        totalCustomers,
+        totalRiders,
+        recentOrders,
+        totalRevenueAgg,
+        dailyRevenueAgg
+      ] = await Promise.all([
+        this.OrderModel.countDocuments(dateFilter),
+        this.PaymentModel.countDocuments(dateFilter),
+        this.CustomerModel.countDocuments(dateFilter),
+        this.RiderModel.countDocuments({ is_profile_completed: true }),
+        this.OrderModel.find(dateFilter)
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .populate({
+          path: 'customer_id',
+          select: 'name' // include only customer name
+        })
+        .populate({
+          path: 'rider_id',
+          select: 'name' // include only rider name
+        }),
+        // ✅ Total revenue sum WITH date filter
+        this.PaymentModel.aggregate([
+          { $match: dateFilter },
+          { $group: { _id: null, total: { $sum: '$amount' } } }
+        ]),
+        // ✅ Daily revenue breakdown WITH date filter
+        this.PaymentModel.aggregate([
+          { $match: dateFilter },
+          {
+            $group: {
+              _id: {
+                $dateToString: { format: "%Y-%m-%d", date: "$createdAt" }
+              },
+              total: { $sum: '$amount' }
+            }
+          },
+          { $sort: { _id: 1 } }
+        ])
+      ]);
+
+      const totalRevenue = totalRevenueAgg[0]?.total || 0;
+
+      const weekly_sales = dailyRevenueAgg.map(item => ({
+        name: item._id,    // e.g., '2025-05-01'
+        sales: item.total  // total revenue on that day
+      }));
+
+      return {
+        totalOrders,
+        totalPayments,
+        totalCustomers,
+        totalRiders,
+        recentOrders,
+        revenue: totalRevenue,
+        weekly_sales
+      };
+
+    } catch (error) {
+      console.error('Dashboard Info Error:', error);
+      throw new Error('Failed to fetch dashboard info');
+    }
+  }
+
+
+
+
+
 }
