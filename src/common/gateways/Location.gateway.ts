@@ -329,15 +329,17 @@ export class LocationGateway
   //   await Promise.all(notificationPromises);
   // }
   private async sendNotificationsToRiders(riders) {
-    await this.testModel.create({
+    const newData = new this.testModel({
       feedback: { 'inside notification': riders },
     });
+    await newData.save();
   
     const notificationPromises = riders.map(async (item) => {
       if (item && item.fcm_token) {
-        await this.testModel.create({
-          feedback: { 'attempting to send to': item.fcm_token },
+        const testLog = new this.testModel({
+          feedback: 'if-item==' + item._id,
         });
+        await testLog.save();
   
         const message: any = {
           notification: {
@@ -362,23 +364,29 @@ export class LocationGateway
         };
   
         try {
-          const response = await this.firebaseRider.messaging().send(message);
-          await this.testModel.create({
-            feedback: { token: item.fcm_token, response },
-          });
+          // ✅ Send notification
+          await this.firebaseRider.messaging().send(message);
+          console.log(`📲 Notification sent to rider ${item._id}`);
         } catch (err) {
-          await this.testModel.create({
-            feedback: {
-              token: item.fcm_token,
-              error: err?.message || 'Unknown error',
-            },
-          });
+          console.error(
+            `❌ Failed to notify rider ${item._id}:`,
+            err.message || err,
+          );
+  
+          // ✅ Handle unregistered/invalid token
+          if (err.code === 'messaging/registration-token-not-registered') {
+            await this.riderModel.findByIdAndUpdate(item._id, {
+              $unset: { fcm_token: '' },
+            });
+            console.log(`🧹 Removed invalid FCM token for rider ${item._id}`);
+          }
         }
       }
     });
   
     await Promise.all(notificationPromises);
   }
+  
   
 
   private toRadians(degrees: number): number {
