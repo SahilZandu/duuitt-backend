@@ -332,13 +332,13 @@ export class LocationGateway
     await this.testModel.create({
       feedback: { 'inside notification': riders },
     });
-  
+
     const notificationPromises = riders.map(async (item) => {
       if (item && item.fcm_token) {
         await this.testModel.create({
           feedback: { 'attempting to send to': item.fcm_token },
         });
-  
+
         const message: any = {
           notification: {
             title: 'New Order Available',
@@ -360,7 +360,7 @@ export class LocationGateway
             },
           },
         };
-  
+
         try {
           const response = await this.firebaseRider.messaging().send(message);
           await this.testModel.create({
@@ -376,10 +376,9 @@ export class LocationGateway
         }
       }
     });
-  
+
     await Promise.all(notificationPromises);
   }
-  
 
   private toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);
@@ -628,92 +627,78 @@ export class LocationGateway
   //       order_id:1234
   //       });
   // }
-
+  // === Start of added code by shivendra ===
   @SubscribeMessage('remaining-distance')
   remainingDistance(
     @MessageBody()
     data: {
-      lat: string;
-      lng: string;
+      rider_lat: string;
+      rider_lng: string;
+      customer_lat: string;
+      customer_lng: string;
       rider_id: string;
       customer_id: string;
       user_type: string;
     },
   ) {
-    let lat2 = '',
-      lng2 = '';
     try {
-      if (data.user_type == 'rider') {
-        lat2 = this.users.get(data.customer_id).lat;
-        lng2 = this.users.get(data.customer_id).lng;
-        let remaining_distance = this.calculateDistance(
-          parseFloat(data.lat),
-          parseFloat(data.lng),
-          parseFloat(lat2),
-          parseFloat(lng2),
-        );
+      let originLat: number;
+      let originLng: number;
+      let destLat: number;
+      let destLng: number;
+      let targetClientId: string;
 
-        // === Added code by shivendra ===
-        const averageSpeed = 8.33; // meters per second (~30 km/h)
-        const estimatedTimeInSeconds = Math.round(
-          remaining_distance / averageSpeed,
-        );
-        const etaFormatted = this.formatEta(estimatedTimeInSeconds);
-        // === End of added code by shivendra ===
-
-        this.server
-          .to(this.users.get(data.rider_id).client_id)
-          .emit('getremainingdistance', {
-            data: remaining_distance / 1000,
-            location: { lat: lat2, lng: lng2 },
-            eta: etaFormatted,
-          });
-
-        this.server.emit('testevent', {
-          data: 0,
-          users: Array.from(this.users.values()),
-        });
+      if (data.user_type === 'rider') {
+        // Rider is sending their location, target is customer
+        originLat = parseFloat(data.rider_lat);
+        originLng = parseFloat(data.rider_lng);
+        destLat = parseFloat(data.customer_lat);
+        destLng = parseFloat(data.customer_lng);
+        targetClientId = this.users.get(data.rider_id)?.client_id;
       } else {
-        lat2 = this.users.get(data.rider_id).lat;
-        lng2 = this.users.get(data.rider_id).lng;
-        let remaining_distance = this.calculateDistance(
-          parseFloat(data.lat),
-          parseFloat(data.lng),
-          parseFloat(lat2),
-          parseFloat(lng2),
-        );
-
-        // === Added code by shivendra ===
-        const averageSpeed = 8.33; // meters per second (~30 km/h)
-        const estimatedTimeInSeconds = Math.round(
-          remaining_distance / averageSpeed,
-        );
-        const etaFormatted = this.formatEta(estimatedTimeInSeconds);
-        // === End of added code by shivendra ===
-
-        this.server
-          .to(this.users.get(data.customer_id).client_id)
-          .emit('getremainingdistance', {
-            data: remaining_distance / 1000,
-            location: { lat: lat2, lng: lng2 },
-            eta: etaFormatted,
-          });
-
-        this.server.emit('testevent', {
-          data: 0,
-          users: Array.from(this.users.values()),
-        });
+        // Customer is sending their location, target is rider
+        originLat = parseFloat(data.customer_lat);
+        originLng = parseFloat(data.customer_lng);
+        destLat = parseFloat(data.rider_lat);
+        destLng = parseFloat(data.rider_lng);
+        targetClientId = this.users.get(data.customer_id)?.client_id;
       }
-    } catch (err) {
-      const newData = new this.testModel({
-        feedback: err,
+
+      if (!targetClientId) {
+        throw new Error('Target client not found');
+      }
+
+      const remaining_distance = this.calculateDistance(
+        originLat,
+        originLng,
+        destLat,
+        destLng,
+      );
+
+      const averageSpeed = 8.33; // meters per second (~30 km/h)
+      const estimatedTimeInSeconds = Math.round(
+        remaining_distance / averageSpeed,
+      );
+      const etaFormatted = this.formatEta(estimatedTimeInSeconds);
+
+      this.server.to(targetClientId).emit('getremainingdistance', {
+        data: remaining_distance / 1000, // kilometers
+        location: { lat: destLat.toString(), lng: destLng.toString() },
+        eta: etaFormatted,
       });
+
+      // Optional: emit for debug to all clients
+      this.server.emit('testevent', {
+        data: 0,
+        users: Array.from(this.users.values()),
+      });
+    } catch (err) {
+      const newData = new this.testModel({ feedback: err });
       newData.save();
     }
   }
 
-  // === Added code by shivendra ===
-  // Function to calculate distance between two lat/lng points in meters using Haversine formula
+  // Calculate distance between two lat/lng points (meters) using Haversine formula
   private calculateDistance(
     lat1: number,
     lng1: number,
@@ -732,22 +717,19 @@ export class LocationGateway
         Math.sin(dLng / 2) *
         Math.sin(dLng / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const distance = R * c;
-    return distance; // in meters
+    return R * c;
   }
 
+  // Format ETA seconds to "X min Y seconds" string
   private formatEta(seconds: number): string {
     if (seconds < 60) {
       return `${seconds} seconds`;
     } else {
       const mins = Math.floor(seconds / 60);
       const secs = seconds % 60;
-      if (secs === 0) {
-        return `${mins} min`;
-      } else {
-        return `${mins} min ${secs} seconds`;
-      }
+      return secs === 0 ? `${mins} min` : `${mins} min ${secs} seconds`;
     }
   }
+
   // === End of added code by shivendra ===
 }
