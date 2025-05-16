@@ -10,13 +10,14 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { Injectable, Inject } from '@nestjs/common';
-import mongoose, { Model } from 'mongoose';
+import mongoose, { Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { Rider } from 'src/riders/entities/rider.schema';
 import { getDistance } from './LocationService';
 import { Test } from 'src/test/entities/test.entity';
 import { JwtService } from '@nestjs/jwt';
 import { decryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
+import { Order } from 'src/order/schema/order.schema';
 @Injectable()
 @WebSocketGateway({ cors: true })
 export class LocationGateway
@@ -29,6 +30,7 @@ export class LocationGateway
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @InjectModel('Test') private readonly testModel: Model<Test>,
+    @InjectModel('Order') private readonly Order: Model<Order>,
     private readonly jwtService: JwtService,
   ) {}
   private users = new Map();
@@ -425,93 +427,93 @@ export class LocationGateway
     //  newData3.save();
     return R * c; // Distance in km
   }
-  // @SubscribeMessage('remaining-distance')
-  // remainingDistance(
-  //   @MessageBody()
-  //   data: {
-  //     lat: string;
-  //     lng: string;
-  //     rider_id: string;
-  //     customer_id;
-  //     user_type: string;
-  //   },
-  // ) {
-  //   let lat2 = '',
-  //     lng2 = '';
-  //   try {
-  //     if (data.user_type == 'rider') {
-  //       lat2 = this.users.get(data.customer_id).lat;
-  //       lng2 = this.users.get(data.customer_id).lng;
-  //       let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
-  //       // === Added code for estimated time to arrival (ETA) ===shivendra
-  //       const averageSpeed = 8.33; // meters per second (~30 km/h)
-  //       const estimatedTimeInSeconds = Math.round(
-  //         remaining_distance / averageSpeed,
-  //       );
-  //       const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
-  //       // === End of added ETA code ===shivendra
-  //       this.server
-  //         .to(this.users.get(data.rider_id).client_id)
-  //         .emit('getremainingdistance', {
-  //           data: remaining_distance / 1000,
-  //           location: { lat: lat2, lng: lng2 },
-  //           eta_minutes: etaMinutes, // <-- added field shivendra
-  //         });
-  //       //   const newData = new this.testModel({
-  //       //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
-  //       //  });
-  //       //  newData.save();
-  //       this.server.emit('testevent', {
-  //         data: 0,
-  //         users: Array.from(this.users.values()),
-  //       });
-  //     } else {
-  //       lat2 = this.users.get(data.rider_id).lat;
-  //       lng2 = this.users.get(data.rider_id).lng;
-  //       //  console.log(data,lat2,lng2);
-  //       let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
+  @SubscribeMessage('remaining-distance')
+  remainingDistance(
+    @MessageBody()
+    data: {
+      lat: string;
+      lng: string;
+      rider_id: string;
+      customer_id;
+      user_type: string;
+    },
+  ) {
+    let lat2 = '',
+      lng2 = '';
+    try {
+      if (data.user_type == 'rider') {
+        lat2 = this.users.get(data.customer_id).lat;
+        lng2 = this.users.get(data.customer_id).lng;
+        let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
+        // === Added code for estimated time to arrival (ETA) ===shivendra
+        const averageSpeed = 8.33; // meters per second (~30 km/h)
+        const estimatedTimeInSeconds = Math.round(
+          remaining_distance / averageSpeed,
+        );
+        const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
+        // === End of added ETA code ===shivendra
+        this.server
+          .to(this.users.get(data.rider_id).client_id)
+          .emit('getremainingdistance', {
+            data: remaining_distance / 1000,
+            location: { lat: lat2, lng: lng2 },
+            eta_minutes: etaMinutes, // <-- added field shivendra
+          });
+        //   const newData = new this.testModel({
+        //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
+        //  });
+        //  newData.save();
+        this.server.emit('testevent', {
+          data: 0,
+          users: Array.from(this.users.values()),
+        });
+      } else {
+        lat2 = this.users.get(data.rider_id).lat;
+        lng2 = this.users.get(data.rider_id).lng;
+        //  console.log(data,lat2,lng2);
+        let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
 
-  //       // === Added code for estimated time to arrival (ETA) ===  shivendra
-  //       const averageSpeed = 8.33; // meters per second (~30 km/h)
-  //       const estimatedTimeInSeconds = Math.round(
-  //         remaining_distance / averageSpeed,
-  //       );
-  //       const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
-  //       // === End of added ETA code === shivendra
+        // === Added code for estimated time to arrival (ETA) ===  shivendra
+        const averageSpeed = 8.33; // meters per second (~30 km/h)
+        const estimatedTimeInSeconds = Math.round(
+          remaining_distance / averageSpeed,
+        );
+        const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
+        // === End of added ETA code === shivendra
 
-  //       console.log(
-  //         'remaining-diatance-----',
-  //         remaining_distance,
-  //         this.users.get(data.customer_id),
-  //       );
-  //       //   const newData = new this.testModel({
-  //       //     feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
-  //       //  });
-  //       //  newData.save();
-  //       let d = this.server
-  //         .to(this.users.get(data.customer_id).client_id)
-  //         .emit('getremainingdistance', {
-  //           data: remaining_distance / 1000,
-  //           location: { lat: lat2, lng: lng2 },
-  //           eta_minutes: etaMinutes, // <-- added field  shivendra
-  //         });
-  //       //    const newData1 = new this.testModel({
-  //       //     feedback:"output for customer-----"+d//rider.toString(),
-  //       //  });
-  //       //  newData1.save();
-  //       this.server.emit('testevent', {
-  //         data: 0,
-  //         users: Array.from(this.users.values()),
-  //       });
-  //     }
-  //   } catch (err) {
-  //     const newData = new this.testModel({
-  //       feedback: err, //rider.toString(),
-  //     });
-  //     newData.save();
-  //     //  this.server.emit('testevent',{data:0,users:err})
-  //   }
-  // }
+        console.log(
+          'remaining-diatance-----',
+          remaining_distance,
+          this.users.get(data.customer_id),
+        );
+        //   const newData = new this.testModel({
+        //     feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
+        //  });
+        //  newData.save();
+        let d = this.server
+          .to(this.users.get(data.customer_id).client_id)
+          .emit('getremainingdistance', {
+            data: remaining_distance / 1000,
+            location: { lat: lat2, lng: lng2 },
+            eta_minutes: etaMinutes, // <-- added field  shivendra
+          });
+        //    const newData1 = new this.testModel({
+        //     feedback:"output for customer-----"+d//rider.toString(),
+        //  });
+        //  newData1.save();
+        this.server.emit('testevent', {
+          data: 0,
+          users: Array.from(this.users.values()),
+        });
+      }
+    } catch (err) {
+      const newData = new this.testModel({
+        feedback: err, //rider.toString(),
+      });
+      newData.save();
+      //  this.server.emit('testevent',{data:0,users:err})
+    }
+  }
 
   @SubscribeMessage('send-notification')
   async updateOrderStatus(
@@ -627,78 +629,85 @@ export class LocationGateway
   //       order_id:1234
   //       });
   // }
-  // === Start of added code by shivendra ===
-  @SubscribeMessage('remaining-distance')
-  remainingDistance(
+
+  @SubscribeMessage('etaToCustomerLocation')
+  async etaToCustomerLocation(
     @MessageBody()
     data: {
+      rider_id: string;
+      order_id: string;
       rider_lat: string;
       rider_lng: string;
-      customer_lat: string;
-      customer_lng: string;
-      rider_id: string;
-      customer_id: string;
-      user_type: string;
     },
   ) {
     try {
-      let originLat: number;
-      let originLng: number;
-      let destLat: number;
-      let destLng: number;
-      let targetClientId: string;
+      // Step 1: Fetch the order
+      const order = await this.Order.findOne({
+        _id: new Types.ObjectId(data.order_id),
+      });
 
-      if (data.user_type === 'rider') {
-        // Rider is sending their location, target is customer
-        originLat = parseFloat(data.rider_lat);
-        originLng = parseFloat(data.rider_lng);
-        destLat = parseFloat(data.customer_lat);
-        destLng = parseFloat(data.customer_lng);
-        targetClientId = this.users.get(data.rider_id)?.client_id;
-      } else {
-        // Customer is sending their location, target is rider
-        originLat = parseFloat(data.customer_lat);
-        originLng = parseFloat(data.customer_lng);
-        destLat = parseFloat(data.rider_lat);
-        destLng = parseFloat(data.rider_lng);
-        targetClientId = this.users.get(data.customer_id)?.client_id;
+      if (
+        !order ||
+        !order.sender_address ||
+        !order.sender_address.geo_location ||
+        !order.sender_address.geo_location.lat ||
+        !order.sender_address.geo_location.lng
+      ) {
+        throw new Error('Order or customer geo location not found');
       }
+
+      // Step 2: Parse coordinates
+      const originLat = parseFloat(data.rider_lat);
+      const originLng = parseFloat(data.rider_lng);
+      const destLat = parseFloat(order.sender_address.geo_location.lat);
+      const destLng = parseFloat(order.sender_address.geo_location.lng);
+
+      if (
+        isNaN(originLat) ||
+        isNaN(originLng) ||
+        isNaN(destLat) ||
+        isNaN(destLng)
+      ) {
+        throw new Error('Invalid coordinates provided');
+      }
+
+      // Step 3: Get customer ID and client socket ID
+      const customer_id = order.customer_id?.toString();
+      const targetClientId = this.users.get(customer_id)?.client_id;
 
       if (!targetClientId) {
-        throw new Error('Target client not found');
+        throw new Error('Customer WebSocket client not found');
       }
 
-      const remaining_distance = this.calculateDistance(
+      // Step 4: Calculate distance and ETA
+      const distance = this.calculateDistance(
         originLat,
         originLng,
         destLat,
         destLng,
-      );
+      ); // in meters
+      const averageSpeed = 8.33; // ~30 km/h in m/s
+      const estimatedSeconds = Math.round(distance / averageSpeed);
+      const formattedEta = this.formatEta(estimatedSeconds);
 
-      const averageSpeed = 8.33; // meters per second (~30 km/h)
-      const estimatedTimeInSeconds = Math.round(
-        remaining_distance / averageSpeed,
-      );
-      const etaFormatted = this.formatEta(estimatedTimeInSeconds);
-
-      this.server.to(targetClientId).emit('getremainingdistance', {
-        data: remaining_distance / 1000, // kilometers
-        location: { lat: destLat.toString(), lng: destLng.toString() },
-        eta: etaFormatted,
+      // Step 5: Emit to customer
+      this.server.to(targetClientId).emit('getEtaToCustomer', {
+        distance_km: +(distance / 1000).toFixed(2),
+        eta: formattedEta,
+        order_id: data.order_id,
+        sender_address: order.sender_address || '',
+        customer_location: {
+          lat: destLat,
+          lng: destLng,
+        },
       });
-
-      // Optional: emit for debug to all clients
-      this.server.emit('testevent', {
-        data: 0,
-        users: Array.from(this.users.values()),
-      });
-    } catch (err) {
-      const newData = new this.testModel({ feedback: err });
-      newData.save();
+    } catch (error) {
+      console.error('[ETA Calculation Error]', error.message);
+      await new this.testModel({ feedback: error.message }).save();
     }
   }
 
-  // Calculate distance between two lat/lng points (meters) using Haversine formula
+  // Haversine formula
   private calculateDistance(
     lat1: number,
     lng1: number,
@@ -706,30 +715,23 @@ export class LocationGateway
     lng2: number,
   ): number {
     const toRad = (value: number) => (value * Math.PI) / 180;
+    const R = 6371000; // Radius of Earth in meters
 
-    const R = 6371000; // Earth's radius in meters
     const dLat = toRad(lat2 - lat1);
     const dLng = toRad(lng2 - lng1);
+
     const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(toRad(lat1)) *
-        Math.cos(toRad(lat2)) *
-        Math.sin(dLng / 2) *
-        Math.sin(dLng / 2);
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   }
 
-  // Format ETA seconds to "X min Y seconds" string
+  // Format ETA from seconds
   private formatEta(seconds: number): string {
-    if (seconds < 60) {
-      return `${seconds} seconds`;
-    } else {
-      const mins = Math.floor(seconds / 60);
-      const secs = seconds % 60;
-      return secs === 0 ? `${mins} min` : `${mins} min ${secs} seconds`;
-    }
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return secs === 0 ? `${mins} min` : `${mins} min ${secs} sec`;
   }
-
-  // === End of added code by shivendra ===
 }
