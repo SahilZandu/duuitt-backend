@@ -706,4 +706,71 @@ export class OrderController {
       status: 'success',
     };
   }
+
+  @Post('remaining-distance')
+  async getLiveRemainingDistance(
+    @Body()
+    body: {
+      rider_lat: string;
+      rider_lng: string;
+      customer_lat: string;
+      customer_lng: string;
+    },
+  ) {
+    const { rider_lat, rider_lng, customer_lat, customer_lng } = body;
+
+    if (!rider_lat || !rider_lng || !customer_lat || !customer_lng) {
+      throw new BadRequestException('All coordinates must be provided');
+    }
+
+    const distance = this.getDistance(
+      rider_lat,
+      rider_lng,
+      customer_lat,
+      customer_lng,
+    );
+
+    const etaSeconds = this.getETA(distance);
+    const etaFormatted = this.formatETA(etaSeconds);
+
+    return {
+      data: {
+        remaining_distance_km: (distance / 1000).toFixed(2),
+        eta: etaFormatted,
+      },
+      message: 'success',
+      status: 'success',
+    };
+  }
+
+  private getDistance(lat1: string, lng1: string, lat2: string, lng2: string) {
+    const R = 6371000; // meters
+    const φ1 = (parseFloat(lat1) * Math.PI) / 180;
+    const φ2 = (parseFloat(lat2) * Math.PI) / 180;
+    const Δφ = ((parseFloat(lat2) - parseFloat(lat1)) * Math.PI) / 180;
+    const Δλ = ((parseFloat(lng2) - parseFloat(lng1)) * Math.PI) / 180;
+
+    const a =
+      Math.sin(Δφ / 2) ** 2 +
+      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return R * c;
+  }
+
+  private getETA(distanceMeters: number) {
+    const averageSpeed = 8.33; // meters/sec (~30 km/h)
+    const estimatedTimeInSeconds = Math.round(distanceMeters / averageSpeed);
+    return estimatedTimeInSeconds;
+  }
+
+  private formatETA(seconds: number) {
+    if (seconds < 60) {
+      return `${seconds} second${seconds > 1 ? 's' : ''}`;
+    }
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes} min ${remainingSeconds} second${remainingSeconds !== 1 ? 's' : ''}`;
+  }
 }

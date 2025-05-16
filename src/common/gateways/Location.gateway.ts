@@ -10,13 +10,14 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { Injectable, Inject } from '@nestjs/common';
-import mongoose, { Model } from 'mongoose';
+import mongoose, { Model, Types } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { Rider } from 'src/riders/entities/rider.schema';
 import { getDistance } from './LocationService';
 import { Test } from 'src/test/entities/test.entity';
 import { JwtService } from '@nestjs/jwt';
 import { decryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
+import { Order } from 'src/order/schema/order.schema';
 @Injectable()
 @WebSocketGateway({ cors: true })
 export class LocationGateway
@@ -29,6 +30,7 @@ export class LocationGateway
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @InjectModel('Test') private readonly testModel: Model<Test>,
+    @InjectModel('Order') private readonly Order: Model<Order>,
     private readonly jwtService: JwtService,
   ) {}
   private users = new Map();
@@ -362,7 +364,7 @@ export class LocationGateway
             },
           },
         };
-  
+
         try {
           // ✅ Send notification
           await this.firebaseRider.messaging().send(message);
@@ -383,7 +385,7 @@ export class LocationGateway
         }
       }
     });
-  
+
     await Promise.all(notificationPromises);
   }
   
@@ -636,4 +638,109 @@ export class LocationGateway
   //       order_id:1234
   //       });
   // }
+
+  @SubscribeMessage('etaToCustomerLocation')
+  async etaToCustomerLocation(
+    @MessageBody()
+    data: {
+      rider_id: string;
+      order_id: string;
+      rider_lat: string;
+      rider_lng: string;
+    },
+  ) {
+    try {
+      // Step 1: Fetch the order
+      const order = await this.Order.findOne({
+        _id: new Types.ObjectId(data.order_id),
+      });
+
+      if (
+        !order ||
+        !order.sender_address ||
+        !order.sender_address.geo_location ||
+        !order.sender_address.geo_location.lat ||
+        !order.sender_address.geo_location.lng
+      ) {
+        throw new Error('Order or customer geo location not found');
+      }
+
+      // Step 2: Parse coordinates
+      const originLat = parseFloat(data.rider_lat);
+      const originLng = parseFloat(data.rider_lng);
+      const destLat = parseFloat(order.sender_address.geo_location.lat);
+      const destLng = parseFloat(order.sender_address.geo_location.lng);
+
+      if (
+        isNaN(originLat) ||
+        isNaN(originLng) ||
+        isNaN(destLat) ||
+        isNaN(destLng)
+      ) {
+        throw new Error('Invalid coordinates provided');
+      }
+
+      // Step 3: Get customer ID and client socket ID
+      const customer_id = order.customer_id?.toString();
+      const targetClientId = this.users.get(customer_id)?.client_id;
+
+      if (!targetClientId) {
+        throw new Error('Customer WebSocket client not found');
+      }
+
+      // Step 4: Calculate distance and ETA
+      const distance = this.calculateDistance(
+        originLat,
+        originLng,
+        destLat,
+        destLng,
+      ); // in meters
+      const averageSpeed = 8.33; // ~30 km/h in m/s
+      const estimatedSeconds = Math.round(distance / averageSpeed);
+      const formattedEta = this.formatEta(estimatedSeconds);
+
+      // Step 5: Emit to customer
+      this.server.to(targetClientId).emit('getEtaToCustomer', {
+        distance_km: +(distance / 1000).toFixed(2),
+        eta: formattedEta,
+        order_id: data.order_id,
+        sender_address: order.sender_address || '',
+        customer_location: {
+          lat: destLat,
+          lng: destLng,
+        },
+      });
+    } catch (error) {
+      console.error('[ETA Calculation Error]', error.message);
+      await new this.testModel({ feedback: error.message }).save();
+    }
+  }
+
+  // Haversine formula
+  private calculateDistance(
+    lat1: number,
+    lng1: number,
+    lat2: number,
+    lng2: number,
+  ): number {
+    const toRad = (value: number) => (value * Math.PI) / 180;
+    const R = 6371000; // Radius of Earth in meters
+
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  // Format ETA from seconds
+  private formatEta(seconds: number): string {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return secs === 0 ? `${mins} min` : `${mins} min ${secs} sec`;
+  }
 }
