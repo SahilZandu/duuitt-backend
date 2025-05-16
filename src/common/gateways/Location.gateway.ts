@@ -335,14 +335,14 @@ export class LocationGateway
       feedback: { 'inside notification': riders },
     });
     await newData.save();
-  
+
     const notificationPromises = riders.map(async (item) => {
       if (item && item.fcm_token) {
         const testLog = new this.testModel({
           feedback: 'if-item==' + item._id,
         });
         await testLog.save();
-  
+
         const message: any = {
           notification: {
             title: 'New Order Available',
@@ -374,7 +374,7 @@ export class LocationGateway
             `❌ Failed to notify rider ${item._id}:`,
             err.message || err,
           );
-  
+
           // ✅ Handle unregistered/invalid token
           if (err.code === 'messaging/registration-token-not-registered') {
             await this.riderModel.findByIdAndUpdate(item._id, {
@@ -388,8 +388,6 @@ export class LocationGateway
 
     await Promise.all(notificationPromises);
   }
-  
-  
 
   private toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);
@@ -454,19 +452,11 @@ export class LocationGateway
         lat2 = this.users.get(data.customer_id).lat;
         lng2 = this.users.get(data.customer_id).lng;
         let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
-        // === Added code for estimated time to arrival (ETA) ===shivendra
-        const averageSpeed = 8.33; // meters per second (~30 km/h)
-        const estimatedTimeInSeconds = Math.round(
-          remaining_distance / averageSpeed,
-        );
-        const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
-        // === End of added ETA code ===shivendra
         this.server
           .to(this.users.get(data.rider_id).client_id)
           .emit('getremainingdistance', {
             data: remaining_distance / 1000,
             location: { lat: lat2, lng: lng2 },
-            eta_minutes: etaMinutes, // <-- added field shivendra
           });
         //   const newData = new this.testModel({
         //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
@@ -481,15 +471,6 @@ export class LocationGateway
         lng2 = this.users.get(data.rider_id).lng;
         //  console.log(data,lat2,lng2);
         let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
-
-        // === Added code for estimated time to arrival (ETA) ===  shivendra
-        const averageSpeed = 8.33; // meters per second (~30 km/h)
-        const estimatedTimeInSeconds = Math.round(
-          remaining_distance / averageSpeed,
-        );
-        const etaMinutes = Math.ceil(estimatedTimeInSeconds / 60);
-        // === End of added ETA code === shivendra
-
         console.log(
           'remaining-diatance-----',
           remaining_distance,
@@ -504,7 +485,6 @@ export class LocationGateway
           .emit('getremainingdistance', {
             data: remaining_distance / 1000,
             location: { lat: lat2, lng: lng2 },
-            eta_minutes: etaMinutes, // <-- added field  shivendra
           });
         //    const newData1 = new this.testModel({
         //     feedback:"output for customer-----"+d//rider.toString(),
@@ -640,7 +620,7 @@ export class LocationGateway
   // }
 
   @SubscribeMessage('etaToCustomerLocation')
-  async etaToCustomerLocation(
+  etaToCustomerLocation(
     @MessageBody()
     data: {
       rider_id: string;
@@ -649,74 +629,75 @@ export class LocationGateway
       rider_lng: string;
     },
   ) {
-    try {
-      // Step 1: Fetch the order
-      const order = await this.Order.findOne({
-        _id: new Types.ObjectId(data.order_id),
+    this.Order.findOne({ _id: new Types.ObjectId(data.order_id) })
+      .then((order) => {
+        if (
+          !order ||
+          !order.sender_address ||
+          !order.sender_address.geo_location ||
+          !order.sender_address.geo_location.lat ||
+          !order.sender_address.geo_location.lng
+        ) {
+          throw new Error('Order or customer geo location not found');
+        }
+
+        const originLat = parseFloat(data.rider_lat);
+        const originLng = parseFloat(data.rider_lng);
+        const destLat = parseFloat(order.sender_address.geo_location.lat);
+        const destLng = parseFloat(order.sender_address.geo_location.lng);
+
+        if (
+          isNaN(originLat) ||
+          isNaN(originLng) ||
+          isNaN(destLat) ||
+          isNaN(destLng)
+        ) {
+          throw new Error('Invalid coordinates provided');
+        }
+
+        const customer_id = order.customer_id?.toString();
+        const targetClient = this.users.get(customer_id);
+
+        if (!targetClient || !targetClient.client_id) {
+          throw new Error('Customer WebSocket client not found');
+        }
+
+        const distance = this.calculateDistance(
+          originLat,
+          originLng,
+          destLat,
+          destLng,
+        );
+        const averageSpeed = 8.33; // ~30 km/h
+        const estimatedSeconds = Math.round(distance / averageSpeed);
+        const formattedEta = this.formatEta(estimatedSeconds);
+
+        this.server.to(targetClient.client_id).emit('getEtaToCustomer', {
+          distance_km: +(distance / 1000).toFixed(2),
+          eta: formattedEta,
+          order_id: data.order_id,
+          sender_address: order.sender_address || '',
+          customer_location: {
+            lat: destLat,
+            lng: destLng,
+          },
+        });
+
+        // Optional: emit test event
+        this.server.emit('testevent', {
+          data: 0,
+          users: Array.from(this.users.values()),
+        });
+      })
+      .catch((error) => {
+        console.error('[ETA Error]', error.message || error);
+        const newData = new this.testModel({
+          feedback: error.message || error,
+        });
+        newData.save();
       });
-
-      if (
-        !order ||
-        !order.sender_address ||
-        !order.sender_address.geo_location ||
-        !order.sender_address.geo_location.lat ||
-        !order.sender_address.geo_location.lng
-      ) {
-        throw new Error('Order or customer geo location not found');
-      }
-
-      // Step 2: Parse coordinates
-      const originLat = parseFloat(data.rider_lat);
-      const originLng = parseFloat(data.rider_lng);
-      const destLat = parseFloat(order.sender_address.geo_location.lat);
-      const destLng = parseFloat(order.sender_address.geo_location.lng);
-
-      if (
-        isNaN(originLat) ||
-        isNaN(originLng) ||
-        isNaN(destLat) ||
-        isNaN(destLng)
-      ) {
-        throw new Error('Invalid coordinates provided');
-      }
-
-      // Step 3: Get customer ID and client socket ID
-      const customer_id = order.customer_id?.toString();
-      const targetClientId = this.users.get(customer_id)?.client_id;
-
-      if (!targetClientId) {
-        throw new Error('Customer WebSocket client not found');
-      }
-
-      // Step 4: Calculate distance and ETA
-      const distance = this.calculateDistance(
-        originLat,
-        originLng,
-        destLat,
-        destLng,
-      ); // in meters
-      const averageSpeed = 8.33; // ~30 km/h in m/s
-      const estimatedSeconds = Math.round(distance / averageSpeed);
-      const formattedEta = this.formatEta(estimatedSeconds);
-
-      // Step 5: Emit to customer
-      this.server.to(targetClientId).emit('getEtaToCustomer', {
-        distance_km: +(distance / 1000).toFixed(2),
-        eta: formattedEta,
-        order_id: data.order_id,
-        sender_address: order.sender_address || '',
-        customer_location: {
-          lat: destLat,
-          lng: destLng,
-        },
-      });
-    } catch (error) {
-      console.error('[ETA Calculation Error]', error.message);
-      await new this.testModel({ feedback: error.message }).save();
-    }
   }
 
-  // Haversine formula
   private calculateDistance(
     lat1: number,
     lng1: number,
@@ -724,7 +705,7 @@ export class LocationGateway
     lng2: number,
   ): number {
     const toRad = (value: number) => (value * Math.PI) / 180;
-    const R = 6371000; // Radius of Earth in meters
+    const R = 6371000;
 
     const dLat = toRad(lat2 - lat1);
     const dLng = toRad(lng2 - lng1);
@@ -737,7 +718,6 @@ export class LocationGateway
     return R * c;
   }
 
-  // Format ETA from seconds
   private formatEta(seconds: number): string {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
