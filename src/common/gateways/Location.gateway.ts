@@ -275,31 +275,80 @@ export class LocationGateway
       }
     }
   }
+  // private async sendNotificationsToRiders(riders) {
+  //   const newData = new this.testModel({
+  //     feedback: { 'inside notification': riders }, //rider.toString()
+  //   });
+  //   await newData.save();
+  //   const notificationPromises = riders.map(async (item) => {
+  //     if (item && item.fcm_token) {
+  //       const newData = new this.testModel({
+  //         feedback: 'if-item==' + item,
+  //       });
+  //       await newData.save();
+  //       var message: any = {
+  //         notification: {
+  //           title: 'New Order Available',
+  //           body: 'You have a new order to pick up. Please check the details in your rider dashboard',
+  //         },
+  //         token: item.fcm_token,
+  //         data: { route: 'homeRefresh' },
+  //         android: {
+  //           priority: 'high',
+  //         },
+  //         apns: {
+  //           headers: {
+  //             'apns-priority': '10',
+  //           },
+  //           payload: {
+  //             aps: {
+  //               alert: {
+  //                 title: 'New Order Available',
+  //                 body: 'You have a new order to pick up. Please check the details in your rider dashboard',
+  //               },
+  //               'content-available': 1,
+  //             },
+  //           },
+  //         },
+  //       };
+  //       try {
+  //         let d = await this.firebaseRider.messaging().send(message);
+  //         const newData = new this.testModel({
+  //           feedback: d, //rider.toString()
+  //         });
+  //         newData.save();
+  //       } catch (err) {
+  //         let d = await this.firebaseRider.messaging().send(message);
+  //         const newData = new this.testModel({
+  //           feedback: err, //rider.toString()
+  //         });
+  //         newData.save();
+  //       }
+  //     }
+  //   });
+  //   await Promise.all(notificationPromises);
+  // }
   private async sendNotificationsToRiders(riders) {
-    const newData = new this.testModel({
-      feedback: { 'inside notification': riders }, //rider.toString()
+    await this.testModel.create({
+      feedback: { 'inside notification': riders },
     });
-    await newData.save();
+  
     const notificationPromises = riders.map(async (item) => {
       if (item && item.fcm_token) {
-        const newData = new this.testModel({
-          feedback: 'if-item==' + item,
+        await this.testModel.create({
+          feedback: { 'attempting to send to': item.fcm_token },
         });
-        await newData.save();
-        var message: any = {
+  
+        const message: any = {
           notification: {
             title: 'New Order Available',
             body: 'You have a new order to pick up. Please check the details in your rider dashboard',
           },
           token: item.fcm_token,
           data: { route: 'homeRefresh' },
-          android: {
-            priority: 'high',
-          },
+          android: { priority: 'high' },
           apns: {
-            headers: {
-              'apns-priority': '10',
-            },
+            headers: { 'apns-priority': '10' },
             payload: {
               aps: {
                 alert: {
@@ -311,23 +360,26 @@ export class LocationGateway
             },
           },
         };
+  
         try {
-          let d = await this.firebaseRider.messaging().send(message);
-          const newData = new this.testModel({
-            feedback: d, //rider.toString()
+          const response = await this.firebaseRider.messaging().send(message);
+          await this.testModel.create({
+            feedback: { token: item.fcm_token, response },
           });
-          newData.save();
         } catch (err) {
-          let d = await this.firebaseRider.messaging().send(message);
-          const newData = new this.testModel({
-            feedback: err, //rider.toString()
+          await this.testModel.create({
+            feedback: {
+              token: item.fcm_token,
+              error: err?.message || 'Unknown error',
+            },
           });
-          newData.save();
         }
       }
     });
+  
     await Promise.all(notificationPromises);
   }
+  
 
   private toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);

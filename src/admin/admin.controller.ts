@@ -11,6 +11,7 @@ import {
   BadRequestException,
   InternalServerErrorException,
   Query,
+  HttpException,
 } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { CreateAdminDto } from './dto/create-admin.dto';
@@ -50,8 +51,8 @@ export class AdminController {
     @Req() req: any,
   ) {
     try {
-      let data = await this.adminService.login(body.email, body.password, req);
-      console.log(data, ' yserbdshfshdafusdhui');
+      const data = await this.adminService.login(body.email, body.password, req);
+
       if (data === 'NOT_FOUND') {
         throw new NotFoundException('Admin not found');
       }
@@ -64,10 +65,17 @@ export class AdminController {
         statusCode: 200,
         status: 'success',
         message: 'Admin logged in successfully',
-        data: data,
+        data,
       };
     } catch (err) {
       console.error('Login Error:', err);
+
+      // 🔁 Re-throw known HTTP errors (like BadRequestException)
+      if (err instanceof HttpException) {
+        throw err;
+      }
+
+      // ❌ Only throw generic error for unexpected issues
       throw new InternalServerErrorException('Something went wrong');
     }
   }
@@ -109,9 +117,9 @@ export class AdminController {
   ) {
     try {
       console.log({ startDate, endDate }, 'this is the body');
-  
+
       const data = await this.adminService.dashboardInfo(startDate, endDate);
-  
+
       return {
         statusCode: 200,
         status: 'success',
@@ -123,6 +131,6 @@ export class AdminController {
       return _500_error;
     }
   }
-  
+
 
 }
