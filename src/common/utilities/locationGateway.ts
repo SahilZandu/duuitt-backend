@@ -20,8 +20,7 @@ import { Injectable } from '@nestjs/common';
   },
 })
 export class LocationGateway
-  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
-{
+  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
@@ -74,6 +73,7 @@ export class LocationGateway
   async handleFindNearbyRiders(
     @MessageBody() data: { userLat: number; userLon: number; userId: string },
   ) {
+    console.log('hello vikcy. i am here ')
     const { userLat, userLon, userId } = data;
 
     const nearbyRiders = Array.from(this.riders.entries())
@@ -89,6 +89,7 @@ export class LocationGateway
       .map(([id, rider]) => rider);
 
     console.log('Nearby riders:', nearbyRiders);
+    return
 
     // Notify the user with nearby riders data
     this.server
@@ -112,10 +113,23 @@ export class LocationGateway
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.toRadians(lat1)) *
-        Math.cos(this.toRadians(lat2)) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos(this.toRadians(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
+  }
+  emitNearbyRiders(
+    userId: string,
+    userLat: number,
+    userLon: number,
+    riders: any[],
+  ) {
+    console.log('Emitting nearby riders to userId:', userId);
+    this.server.to(userId).emit('nearbyRiders', {
+      userLat,
+      userLon,
+      riders,
+    });
   }
 }
