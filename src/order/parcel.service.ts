@@ -1606,19 +1606,24 @@ export class ParcelService {
       });
 
       // Call the handler with the rider data
-      this.locationGateway.handleFindNearbyRiders({
-        userLat,
-        userLon,
-        userId,
-      });
+      // this.locationGateway.handleFindNearbyRiders({
+      //   userLat,
+      //   userLon,
+      //   userId,
+      // });
+      this.locationGateway.emitNearbyRiders(userId, userLat, userLon, foundRiders);
+
     } else {
-      console.log('No riders found, sending default values.');
+
+     
       // Handle case where no riders found
-      this.locationGateway.handleFindNearbyRiders({
-        userLat: 0,
-        userLon: 0,
-        userId: 'no_riders',
-      });
+      // this.locationGateway.handleFindNearbyRiders({
+      //   userLat: 0,
+      //   userLon: 0,
+      //   userId: 'no_riders',
+      // });
+      this.locationGateway.emitNearbyRiders('no_riders', 0, 0, []);
+
     }
 
     return foundRiders;
