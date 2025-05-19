@@ -608,7 +608,7 @@ export class ParcelService {
           },
         },
         {
-          $sort: { createdAt: -1 }
+          $sort: { createdAt: -1 },
         },
         {
           $limit: limit,
@@ -683,7 +683,7 @@ export class ParcelService {
           },
         },
         {
-          $sort: { createdAt: -1 }
+          $sort: { createdAt: -1 },
         },
         { $limit: limit },
       ]);
@@ -1208,9 +1208,15 @@ export class ParcelService {
                 token: rider.fcm_token,
                 data: {
                   notification_data: JSON.stringify(data),
-                  route: 'home',
+                  route: 'deletedOrder',
                 },
-                android: { priority: 'high' },
+                android: {
+                  priority: 'high',
+                  notification: {
+                    icon: 'ic_launcher',
+                    color: '#FF5733', // Optional, sets the color of the icon
+                  },
+                },
                 apns: {
                   headers: { 'apns-priority': '10' },
                   payload: {
@@ -1224,7 +1230,7 @@ export class ParcelService {
 
               try {
                 // Send the notification
-                //   await this.firebaseRider.messaging().send(message);
+                await this.firebaseRider.messaging().send(message);
                 console.log(`Notification sent to rider ${rider._id}`);
               } catch (err) {
                 console.error(
@@ -1456,7 +1462,14 @@ export class ParcelService {
         },
         token: customer.fcm_token,
         data: { notification_data: JSON.stringify(data), route: 'dropped' },
-        android: { priority: 'high' },
+        //  android: { priority: 'high' },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733', // Optional, sets the color of the icon
+          },
+        },
         apns: {
           headers: { 'apns-priority': '10' },
           payload: {

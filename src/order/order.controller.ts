@@ -458,7 +458,7 @@ export class OrderController {
         statusCode: 200,
         status: 'success',
         data: data,
-        message: 'Parcel information fetched successfully',
+        message: 'Order information fetched successfully',
       };
     } catch (error) {
       return _500_error;

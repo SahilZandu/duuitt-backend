@@ -222,67 +222,189 @@ export class CommonService {
   //   ]);
 
   // }
+  // async pendingOrderOfRiderList(rider_id) {
+  //   const currentTime = new Date(); // Get the current system time
+
+  //   const orders = await this.Order.aggregate([
+  //     {
+  //       $match: {
+  //         status: { $in: ['find-rider'] },
+  //         rejected_by_riders: { $nin: [rider_id] },
+  //       },
+  //     },
+  //     {
+  //       $lookup: {
+  //         from: 'customers',
+  //         localField: 'customer_id',
+  //         foreignField: '_id',
+  //         as: 'customer',
+  //       },
+  //     },
+  //     // 🔥 Unwind to flatten customer array to a single object
+  //     {
+  //       $unwind: {
+  //         path: '$customer',
+  //         preserveNullAndEmptyArrays: true, // Optional: keep the order even if customer not found
+  //       },
+  //     },
+  //     { $sort: { createdAt: -1 } }, // Sort by latest createdAt
+  //     {
+  //       $addFields: {
+  //         currentTimestamp: {
+  //           $add: ['$createdAt', { $subtract: [currentTime, '$createdAt'] }],
+  //         },
+  //       },
+  //     },
+  //     {
+  //       $project: {
+  //         _id: 1,
+  //         weight: 1,
+  //         type: 1,
+  //         quanity: 1,
+  //         sender_address: 1,
+  //         receiver_address: 1,
+  //         billing_detail: 1,
+  //         total_amount: 1,
+  //         distance: 1,
+  //         status: 1,
+  //         payment_mode: 1,
+  //         order_type: 1,
+  //         createdAt: 1,
+  //         currentTimestamp: 1,
+  //         customer: {
+  //           _id: '$customer._id',
+  //           name: '$customer.name',
+  //           email: '$customer.email',
+  //           phone: '$customer.phone',
+  //           profile_pic: '$customer.profile_pic',
+  //         },
+  //       },
+  //     },
+  //   ]).exec();
+
+  //   return orders;
+  // }
+
+  // Haversine formula to calculate distance between two points in meters
+  // ✅ Define haversine as a private method
+  private haversine(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number,
+  ): number {
+    const R = 6371000; // Earth radius in meters
+    const φ1 = lat1 * (Math.PI / 180);
+    const φ2 = lat2 * (Math.PI / 180);
+    const Δφ = (lat2 - lat1) * (Math.PI / 180);
+    const Δλ = (lon2 - lon1) * (Math.PI / 180);
+
+    const a =
+      Math.sin(Δφ / 2) ** 2 +
+      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return R * c;
+  }
   async pendingOrderOfRiderList(rider_id) {
-    const currentTime = new Date(); // Get the current system time
+    try {
+      //console.log('Fetching rider with ID:', rider_id);
+      const rider = await this.riderModel.findById(rider_id).lean();
 
-    const orders = await this.Order.aggregate([
-      {
-        $match: {
-          status: { $in: ['find-rider'] },
-          rejected_by_riders: { $nin: [rider_id] },
-        },
-      },
-      {
-        $lookup: {
-          from: 'customers',
-          localField: 'customer_id',
-          foreignField: '_id',
-          as: 'customer',
-        },
-      },
-      // 🔥 Unwind to flatten customer array to a single object
-      {
-        $unwind: {
-          path: '$customer',
-          preserveNullAndEmptyArrays: true, // Optional: keep the order even if customer not found
-        },
-      },
-      { $sort: { createdAt: -1 } }, // Sort by latest createdAt
-      {
-        $addFields: {
-          currentTimestamp: {
-            $add: ['$createdAt', { $subtract: [currentTime, '$createdAt'] }],
+      if (!rider || !rider.current_location) {
+        console.log('Rider not found or missing location:', rider);
+        throw new Error('Rider location not found');
+      }
+
+      const riderLng = Number(rider.current_location.lng);
+      const riderLat = Number(rider.current_location.lat);
+      const radiusInMeters = 10000;
+
+      console.log('Rider location:', { riderLat, riderLng });
+
+      const orders = await this.Order.aggregate([
+        {
+          $match: {
+            status: { $in: ['find-rider'] },
+            rejected_by_riders: { $nin: [rider_id] },
           },
         },
-      },
-      {
-        $project: {
-          _id: 1,
-          weight: 1,
-          type: 1,
-          quanity: 1,
-          sender_address: 1,
-          receiver_address: 1,
-          billing_detail: 1,
-          total_amount: 1,
-          distance: 1,
-          status: 1,
-          payment_mode: 1,
-          order_type: 1,
-          createdAt: 1,
-          currentTimestamp: 1,
-          customer: {
-            _id: '$customer._id',
-            name: '$customer.name',
-            email: '$customer.email',
-            phone: '$customer.phone',
-            profile_pic: '$customer.profile_pic',
+        {
+          $lookup: {
+            from: 'customers',
+            localField: 'customer_id',
+            foreignField: '_id',
+            as: 'customer',
           },
         },
-      },
-    ]).exec();
+        {
+          $unwind: {
+            path: '$customer',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $sort: { createdAt: -1 },
+        },
+        {
+          $project: {
+            _id: 1,
+            weight: 1,
+            type: 1,
+            quanity: 1,
+            sender_address: 1,
+            receiver_address: 1,
+            billing_detail: 1,
+            total_amount: 1,
+            distance: 1,
+            status: 1,
+            payment_mode: 1,
+            order_type: 1,
+            createdAt: 1,
+            customer: {
+              _id: '$customer._id',
+              name: '$customer.name',
+              email: '$customer.email',
+              phone: '$customer.phone',
+              profile_pic: '$customer.profile_pic',
+            },
+          },
+        },
+      ]).exec();
 
-    return orders;
+      console.log('Total orders fetched from DB:', orders.length);
+
+      const filteredOrders = orders.filter((order) => {
+        const geo = order?.sender_address?.geo_location;
+        console.log(`Order ${order._id} geo_location:`, geo);
+
+        if (geo && !isNaN(Number(geo.lat)) && !isNaN(Number(geo.lng))) {
+          const orderLat = Number(geo.lat);
+          const orderLng = Number(geo.lng);
+          const dist = this.haversine(riderLat, riderLng, orderLat, orderLng);
+
+          console.log(`Order ID: ${order._id}`);
+          console.log(`→ Rider Location: lat=${riderLat}, lng=${riderLng}`);
+          console.log(`→ Order Location: lat=${orderLat}, lng=${orderLng}`);
+          console.log(`→ Distance: ${dist.toFixed(2)} meters\n`);
+
+          order.distanceFromRider = dist;
+          return dist <= radiusInMeters;
+        }
+
+        console.log(
+          `Order ${order._id} skipped due to missing or invalid geo location`,
+        );
+        return false;
+      });
+
+      console.log('Orders after filtering by distance:', filteredOrders.length);
+      return filteredOrders;
+    } catch (error) {
+      console.error('Error in pendingOrderOfRiderList:', error);
+      throw new Error('Something went wrong while fetching orders');
+    }
   }
 
   /******Incomplete orders for customer****** */
@@ -584,8 +706,160 @@ export class CommonService {
   }
 
   /***  Order Cancelled by customer/rider/Multiple Riders ****/
+  // async cancelOrder(body) {
+  //   try {
+  //     if (body.user_type == 'customer') {
+  //       let data = await this.Order.findOneAndUpdate(
+  //         {
+  //           _id: new mongoose.Types.ObjectId(body.order_id),
+  //           customer_id: new mongoose.Types.ObjectId(body.user_id),
+  //           status: { $ne: 'cancelled' },
+  //         },
+  //         {
+  //           $set: {
+  //             customer_cancel_order: 'true',
+  //             status: 'cancelled',
+  //           },
+  //         },
+  //         { new: true },
+  //       );
+  //       this.location.server.emit('remove-tracking-id', {
+  //         user_id: data.rider_id,
+  //         order_id: data._id,
+  //       });
+  //       //  console.log(data.rider_id)
+  //       //          return data.rider_id
+
+  //       let data2 = await this.riderModel.findOneAndUpdate(
+  //         { _id: new mongoose.Types.ObjectId(data.rider_id.toString()) },
+  //         {
+  //           $set: { availability_status: 'available' },
+  //         },
+  //       );
+  //       //this.server.to(roomId).emit('message', message);
+  //       let ndata: any = data;
+  //       ndata.route = 'home';
+  //       var message: any = {
+  //         notification: {
+  //           title: 'Order cancelled',
+  //           body: 'Your order cancelled by user',
+  //           //"notification_data":JSON.stringify(ndata)
+  //         },
+  //         token: data2.fcm_token,
+  //         data: { notification_data: JSON.stringify(ndata), route: 'home' },
+  //         android: {
+  //           priority: 'high',
+  //           notification: {
+  //             icon: 'ic_launcher',
+  //             color: '#FF5733', // Optional, sets the color of the icon
+  //           },
+  //         },
+  //         apns: {
+  //           headers: {
+  //             'apns-priority': '10',
+  //           },
+  //           payload: {
+  //             aps: {
+  //               alert: {
+  //                 title: 'Order cancelled',
+  //                 body: 'Your order cancelled by user',
+  //               },
+  //               'content-available': 1,
+  //             },
+  //           },
+  //         },
+  //       };
+  //       ///console.log(message)
+  //       await this.firebaseRider.messaging().send(message);
+  //       /// await new this.cancelledOrders({...body}).save()
+  //       return data ? data : null;
+  //     } else {
+  //       //return body
+  //       // RIDER CANCEL FLOW //////////////////////////////////////////////////
+  //       let data = await this.Order.findOneAndUpdate(
+  //         {
+  //           _id: new mongoose.Types.ObjectId(body.order_id),
+  //           //"rider_id":new mongoose.Types.ObjectId(body.user_id),
+  //           //"status":{$ne:"cancelled"},
+  //         },
+  //         {
+  //           $set: {
+  //             rider_id: null,
+  //             status: 'find-rider',
+  //           },
+  //           $addToSet: {
+  //             rejected_by_riders: body.user_id, // So this rider doesn't see it again   me
+  //           },
+  //         },
+  //         { new: true },
+  //       );
+  //       //return data
+  //       // Make rider available again
+  //       await this.riderModel.findOneAndUpdate(
+  //         { _id: new mongoose.Types.ObjectId(body.user_id.toString()) },
+  //         {
+  //           $set: { availability_status: 'available' },
+  //         },
+  //       );
+  //       // Remove tracking  me
+  //       this.location.server.emit('remove-tracking-id', {
+  //         user_id: body.user_id,
+  //         order_id: data._id, // ✅ use `data`, not `order`
+  //       });
+
+  //       let data2 = await this.customerModel.findOne({
+  //         _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
+  //       });
+  //       let ndata: any = data;
+  //       ndata.route = 'home';
+  //       var message: any = {
+  //         notification: {
+  //           title: 'Order cancelled',
+  //           body: 'Your order cancelled by user',
+  //           //"notification_data":JSON.stringify(ndata)
+  //         },
+  //         token: data2.fcm_token,
+  //         data: { notification_data: JSON.stringify(ndata), route: 'home' },
+  //         android: {
+  //           priority: 'high',
+  //         },
+  //         apns: {
+  //           headers: {
+  //             'apns-priority': '10',
+  //           },
+  //           payload: {
+  //             aps: {
+  //               alert: {
+  //                 title: 'Order cancelled',
+  //                 body: 'Your order cancelled by user',
+  //               },
+  //               'content-available': 1,
+  //             },
+  //           },
+  //         },
+  //       };
+  //       this.location.server.emit('remove-tracking-id', {
+  //         user_id: data.rider_id,
+  //         order_id: data._id,
+  //       });
+  //       await this.firebaseCustomer.messaging().send(message);
+  //       // await new this.cancelledOrders({...body}).save()
+  //       return data ? data : null;
+  //       //return body
+  //     }
+
+  //     return null;
+  //   } catch (e) {
+  //     console.log(e);
+  //     return _500_error;
+  //   }
+  // }
+
   async cancelOrder(body) {
     try {
+      // ✅ Newly added debug log
+      console.log('CancelOrder called with:', body);
+
       if (body.user_type == 'customer') {
         let data = await this.Order.findOneAndUpdate(
           {
@@ -601,27 +875,39 @@ export class CommonService {
           },
           { new: true },
         );
+
+        // ✅ Newly added debug log
+        console.log('Order update result (customer):', data);
+
+        if (!data) {
+          console.warn('No matching order found or already cancelled.');
+          return null;
+        }
+
+        // Remove tracking
         this.location.server.emit('remove-tracking-id', {
           user_id: data.rider_id,
           order_id: data._id,
         });
-        //  console.log(data.rider_id)
-        //          return data.rider_id
 
+        // Set rider as available
         let data2 = await this.riderModel.findOneAndUpdate(
           { _id: new mongoose.Types.ObjectId(data.rider_id.toString()) },
           {
             $set: { availability_status: 'available' },
           },
         );
-        //this.server.to(roomId).emit('message', message);
+
+        // ✅ Newly added debug log
+        console.log('Rider update result:', data2);
+
         let ndata: any = data;
         ndata.route = 'home';
+
         var message: any = {
           notification: {
             title: 'Order cancelled',
             body: 'Your order cancelled by user',
-            //"notification_data":JSON.stringify(ndata)
           },
           token: data2.fcm_token,
           data: { notification_data: JSON.stringify(ndata), route: 'home' },
@@ -629,7 +915,7 @@ export class CommonService {
             priority: 'high',
             notification: {
               icon: 'ic_launcher',
-              color: '#FF5733', // Optional, sets the color of the icon
+              color: '#FF5733',
             },
           },
           apns: {
@@ -647,54 +933,62 @@ export class CommonService {
             },
           },
         };
-        ///console.log(message)
+
+        // ✅ Newly added debug log
+        console.log('Firebase message to rider:', message);
+
         await this.firebaseRider.messaging().send(message);
-        /// await new this.cancelledOrders({...body}).save()
-        return data ? data : null;
+        return data;
       } else {
-        //return body
-        // RIDER CANCEL FLOW //////////////////////////////////////////////////
+        // RIDER CANCEL FLOW
         let data = await this.Order.findOneAndUpdate(
           {
             _id: new mongoose.Types.ObjectId(body.order_id),
-            //"rider_id":new mongoose.Types.ObjectId(body.user_id),
-            //"status":{$ne:"cancelled"},
           },
           {
             $set: {
               rider_id: null,
-              status: 'find-rider',
+              // status: 'find-rider',
+              status: 'pending',
             },
             $addToSet: {
-              rejected_by_riders: body.user_id, // So this rider doesn't see it again   me
+              rejected_by_riders: body.user_id,
             },
           },
           { new: true },
         );
-        //return data
-        // Make rider available again
+
+        // ✅ Newly added debug log
+        console.log('Order update result (rider):', data);
+
+        if (!data) {
+          console.warn('Order not found during rider cancel flow.');
+          return null;
+        }
+
         await this.riderModel.findOneAndUpdate(
           { _id: new mongoose.Types.ObjectId(body.user_id.toString()) },
           {
             $set: { availability_status: 'available' },
           },
         );
-        // Remove tracking  me
+
         this.location.server.emit('remove-tracking-id', {
           user_id: body.user_id,
-          order_id: data._id, // ✅ use `data`, not `order`
+          order_id: data._id,
         });
 
         let data2 = await this.customerModel.findOne({
           _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
         });
+
         let ndata: any = data;
         ndata.route = 'home';
+
         var message: any = {
           notification: {
             title: 'Order cancelled',
             body: 'Your order cancelled by user',
-            //"notification_data":JSON.stringify(ndata)
           },
           token: data2.fcm_token,
           data: { notification_data: JSON.stringify(ndata), route: 'home' },
@@ -716,22 +1010,24 @@ export class CommonService {
             },
           },
         };
-        this.location.server.emit('remove-tracking-id', {
-          user_id: data.rider_id,
-          order_id: data._id,
-        });
-        await this.firebaseCustomer.messaging().send(message);
-        // await new this.cancelledOrders({...body}).save()
-        return data ? data : null;
-        //return body
-      }
 
-      return null;
+        // ✅ Newly added debug log
+        console.log('Firebase message to customer:', message);
+
+        await this.firebaseCustomer.messaging().send(message);
+        return data;
+      }
     } catch (e) {
-      console.log(e);
-      return _500_error;
+      // ✅ Newly added error logging
+      console.error('cancelOrder service error:', e);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: e.message || 'Unexpected error',
+      };
     }
   }
+
   /*****One Order Cancelled By Multiple Riders******/
   async OrderCancelledByRiders(body) {
     await new this.cancelledOrders({ ...body }).save();
