@@ -54,7 +54,7 @@ import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_pa
 
 @Controller('riders')
 export class RidersController {
-  constructor(private readonly ridersService: RidersService) {}
+  constructor(private readonly ridersService: RidersService) { }
   /**********CREATE RIDER API**************/
   getDto(key) {
     switch (key) {
@@ -1114,6 +1114,7 @@ export class RidersController {
     @Body('newPassword') newPassword: string,
     @Body('confirmPassword') confirmPassword: string,
     @Body('email') email: string = null,
+    @Body('old_password') old_password: string = null,
   ) {
     try {
       if (!confirmPassword || !newPassword) {
@@ -1147,7 +1148,9 @@ export class RidersController {
         newPassword,
         confirmPassword,
         email,
+        old_password
       );
+       console.log(output, 'this sis the output data');
 
       // Output is string if an error message, or object if success
       if (typeof output === 'string') {
@@ -1160,6 +1163,14 @@ export class RidersController {
           };
         }
 
+        if (output === 'Mismatch_old_password') {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'failure',
+            message: 'Your oldpassword does not match',
+          };
+        }
         if (output === 'OLD_PASSWORD') {
           return {
             statusCode: 400,

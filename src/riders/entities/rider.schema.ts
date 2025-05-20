@@ -20,6 +20,9 @@ export class Rider extends Document {
   @Prop({ type: String, required: false })
   password?: string;
 
+  @Prop({ type: String, required: false })
+  old_password?: string;
+
   @Prop({ type: Number, required: false })
   otp?: number;
 

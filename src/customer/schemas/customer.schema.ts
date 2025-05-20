@@ -22,6 +22,8 @@ export class Customer extends Document {
 
   @Prop({ type: String, required: false })
   password?: string;
+  @Prop({ type: String, required: false })
+  old_password?: string;
 
   @Prop({ type: Boolean, default: false })
   isDeleted?: boolean;

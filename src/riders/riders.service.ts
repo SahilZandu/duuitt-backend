@@ -1388,13 +1388,32 @@ export class RidersService {
     newPassword: string,
     confirmPassword: string,
     email: string,
+    old_password: string
   ) {
     const customer = await this.findOneByEmail(email);
     if (!customer) {
       return 'NOT_EXIST';
     }
 
-    // ✅ Encrypt and save the new password
+    if (old_password) {
+      try {
+        const decryptedPassword = await decryptPassword(customer.password, '');
+
+        console.log({ decryptedPassword, old_password });
+
+        if (String(decryptedPassword) !== String(old_password)) {
+          return 'Mismatch_old_password';
+        }
+
+        if (String(old_password) === String(newPassword)) {
+          return 'OLD_PASSWORD';
+        }
+      } catch (error) {
+        return 'Mismatch_old_password';
+      }
+    }
+
+
     const encPassword = await encryptPassword(newPassword);
     customer.password = encPassword;
     await customer.save();
@@ -1404,6 +1423,7 @@ export class RidersService {
       data: customer,
     };
   }
+
 
   async uploadDocumentFile(
     riderId: string,

@@ -464,16 +464,101 @@ export class CustomerController {
   }
   @Public()
   @Post('/update-password')
+  // async updatePassword(
+  //   @Body('newPassword') newPassword: string,
+  //   @Body('confirmPassword') confirmPassword: string,
+  //   @Body('email') email: string = null,
+  // ) {
+  //   try {
+  //     if (!confirmPassword || !newPassword) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'faliure',
+  //         data: null,
+  //         message: 'Password and confirm password required',
+  //       };
+  //     }
+  //     if (!email) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'faliure',
+  //         data: null,
+  //         message: 'Email is required',
+  //       };
+  //     }
+  //     if (confirmPassword != newPassword) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'faliure',
+  //         data: null,
+  //         message: 'Password and confirm password should be same',
+  //       };
+  //     }
+
+  //     let output = await this.customerService.updatePassword(
+  //       newPassword,
+  //       confirmPassword,
+  //       email,
+  //     );
+  //     console.log(output, ' this is the output');
+
+  //     if (typeof output === 'string') {
+  //       if (output === 'NOT_EXIST') {
+  //         return {
+  //           statusCode: 400,
+  //           data: null,
+  //           status: 'failure',
+  //           message: 'Customer does not exist with given email',
+  //         };
+  //       }
+
+  //       if (output === 'OLD_PASSWORD') {
+  //         return {
+  //           statusCode: 400,
+  //           data: null,
+  //           status: 'failure',
+  //           message: 'You cannot set old password',
+  //         };
+  //       }
+  //     } else {
+  //       if (output.status === 'PASSWORD_SET') {
+  //         return {
+  //           statusCode: 200,
+  //           data: output.data,
+  //           status: 'success',
+  //           message: 'Password set successfully',
+  //         };
+  //       }
+
+  //       if (output.status === 'PASSWORD_UPDATED') {
+  //         return {
+  //           statusCode: 200,
+  //           data: output.data,
+  //           status: 'success',
+  //           message: 'Password updated successfully',
+  //         };
+  //       }
+  //     }
+  //   } catch (error) {
+  //     return {
+  //       statusCode: 500,
+  //       data: error,
+  //       status: 'faliure',
+  //       message: 'Something went wrong',
+  //     };
+  //   }
+  // }
   async updatePassword(
     @Body('newPassword') newPassword: string,
     @Body('confirmPassword') confirmPassword: string,
     @Body('email') email: string = null,
+    @Body('old_password') old_password: string = null, // <-- add this line
   ) {
     try {
       if (!confirmPassword || !newPassword) {
         return {
           statusCode: 400,
-          status: 'faliure',
+          status: 'failure',
           data: null,
           message: 'Password and confirm password required',
         };
@@ -481,27 +566,27 @@ export class CustomerController {
       if (!email) {
         return {
           statusCode: 400,
-          status: 'faliure',
+          status: 'failure',
           data: null,
           message: 'Email is required',
         };
       }
-      if (confirmPassword != newPassword) {
+      if (confirmPassword !== newPassword) {
         return {
           statusCode: 400,
-          status: 'faliure',
+          status: 'failure',
           data: null,
           message: 'Password and confirm password should be same',
         };
       }
-
-      let output = await this.customerService.updatePassword(
+  
+      const output = await this.customerService.updatePassword(
         newPassword,
         confirmPassword,
         email,
+        old_password // <-- pass old password
       );
-      console.log(output, ' this is the output');
-
+  
       if (typeof output === 'string') {
         if (output === 'NOT_EXIST') {
           return {
@@ -511,13 +596,20 @@ export class CustomerController {
             message: 'Customer does not exist with given email',
           };
         }
-
         if (output === 'OLD_PASSWORD') {
           return {
             statusCode: 400,
             data: null,
             status: 'failure',
             message: 'You cannot set old password',
+          };
+        }
+        if (output === 'Mismatch_old_password') {
+          return {
+            statusCode: 400,
+            data: null,
+            status: 'failure',
+            message: 'Old password does not match',
           };
         }
       } else {
@@ -529,7 +621,7 @@ export class CustomerController {
             message: 'Password set successfully',
           };
         }
-
+  
         if (output.status === 'PASSWORD_UPDATED') {
           return {
             statusCode: 200,
@@ -543,11 +635,12 @@ export class CustomerController {
       return {
         statusCode: 500,
         data: error,
-        status: 'faliure',
+        status: 'failure',
         message: 'Something went wrong',
       };
     }
   }
+  
 
   @Post('address')
   @Roles(Role.CUSTOMER)

@@ -38,7 +38,7 @@ export class CustomerService {
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     private readonly walletService: WalletService,
-  ) {}
+  ) { }
   // creating a customer
   // async create(createCustomerDto: CreateCustomerDto, request: any) {
   //   let existingCustomer: Customer | null;
@@ -699,37 +699,48 @@ export class CustomerService {
       return 'NOT_EXIST';
     }
   }
-  async updatePassword(newPassword, confirmPassword, email) {
-    let customer = await this.findOneByEmail(email);
+  async updatePassword(
+    newPassword: string,
+    confirmPassword: string,
+    email: string,
+    old_password: string
+  ) {
+    const customer = await this.findOneByEmail(email);
     if (!customer) {
       return 'NOT_EXIST';
     }
 
-    // If customer has no password yet, allow setting new one
+    // If no existing password, allow setting it
     if (!customer.password) {
-      let encPassword = await encryptPassword(newPassword);
+      const encPassword = await encryptPassword(newPassword);
       customer.password = encPassword;
       await customer.save();
       return { status: 'PASSWORD_SET', data: customer };
-      // return 'PASSWORD_SET';
     }
 
-    // If password exists, check if the new password is same as old
-    let decryptedPassword = await decryptPassword(
-      customer.password,
-      newPassword,
-    );
-    if (decryptedPassword == newPassword) {
-      return 'OLD_PASSWORD';
-    }
+    // ✅ Check if old password matches
+    try {
+      const decryptedPassword = await decryptPassword(customer.password, '');
 
-    // If everything's fine, update password
-    let encPassword = await encryptPassword(newPassword);
-    customer.password = encPassword;
-    await customer.save();
-    return { status: 'PASSWORD_UPDATED', data: customer };
-    // return 'PASSWORD_UPDATED';
+      if (String(decryptedPassword) !== String(old_password)) {
+        return 'Mismatch_old_password';
+      }
+
+      if (String(newPassword) === String(old_password)) {
+        return 'OLD_PASSWORD';
+      }
+
+      // ✅ Encrypt and save new password
+      const encPassword = await encryptPassword(newPassword);
+      customer.password = encPassword;
+      await customer.save();
+
+      return { status: 'PASSWORD_UPDATED', data: customer };
+    } catch (error) {
+      return 'Mismatch_old_password';
+    }
   }
+
 
   async addAddress(data, customer_id) {
     /********** add new address *******************/
@@ -1144,7 +1155,7 @@ export class CustomerService {
       { new: true },
     );
   }
-  async updateProfileImage() {}
+  async updateProfileImage() { }
 
   // start form here   of update of customer personal info
   // check for uniqueness of email and phone number
