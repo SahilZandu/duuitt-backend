@@ -523,16 +523,49 @@ export class OrderController {
       return _500_error;
     }
   }
+  // @Post('match-order-otp')
+  // async matchOtp(@Req() request: any, @Body() body: MatchOtpDto) {
+  //   try {
+  //     // console.log('🔐 Match OTP Request:', {
+  //     //   userId: request.user?.id,
+  //     //   requestBody: body,
+  //     // });
+
+  //     let out = await this.parcelService.matchOtp(request.user.id, body);
+  //     if (out == 'NOT_MATCHED') {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'fail',
+  //         data: null,
+  //         message: 'The OTP you entered is incorrect.',
+  //       };
+  //     }
+
+  //     if (out == 'WRONG') {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'error',
+  //         data: null,
+  //         message: 'An unexpected error occurred. Please try again.',
+  //       };
+  //     }
+
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'success',
+  //       data: out,
+  //     };
+  //   } catch (err) {
+  //     return _500_error;
+  //   }
+  // }
   @Post('match-order-otp')
   async matchOtp(@Req() request: any, @Body() body: MatchOtpDto) {
     try {
-      // console.log('🔐 Match OTP Request:', {
-      //   userId: request.user?.id,
-      //   requestBody: body,
-      // });
+      const out = await this.parcelService.matchOtp(request.user.id, body);
 
-      let out = await this.parcelService.matchOtp(request.user.id, body);
-      if (out == 'NOT_MATCHED') {
+      if (out === 'NOT_MATCHED') {
         return {
           statusCode: 400,
           status: 'fail',
@@ -541,7 +574,7 @@ export class OrderController {
         };
       }
 
-      if (out == 'WRONG') {
+      if (out === 'WRONG') {
         return {
           statusCode: 400,
           status: 'error',
@@ -557,7 +590,13 @@ export class OrderController {
         data: out,
       };
     } catch (err) {
-      return _500_error;
+      console.error('❌ Error in matchOtp:', err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        data: null,
+        message: 'Something went wrong on the server.',
+      };
     }
   }
 

@@ -620,107 +620,124 @@ export class LocationGateway
   // }
 
   @SubscribeMessage('etaToCustomerLocation')
-  etaToCustomerLocation(
-    @MessageBody()
-    data: {
-      rider_id: string;
-      order_id: string;
-      rider_lat: string;
-      rider_lng: string;
-    },
-  ) {
-    this.Order.findOne({ _id: new Types.ObjectId(data.order_id) })
-      .then((order) => {
-        if (
-          !order ||
-          !order.sender_address ||
-          !order.sender_address.geo_location ||
-          !order.sender_address.geo_location.lat ||
-          !order.sender_address.geo_location.lng
-        ) {
-          throw new Error('Order or customer geo location not found');
-        }
+  async etaToCustomerLocation(@MessageBody() data: { order_id: string }) {
+    try {
+      console.log('[Socket] etaToCustomerLocation received', data);
 
-        const originLat = parseFloat(data.rider_lat);
-        const originLng = parseFloat(data.rider_lng);
-        const destLat = parseFloat(order.sender_address.geo_location.lat);
-        const destLng = parseFloat(order.sender_address.geo_location.lng);
-
-        if (
-          isNaN(originLat) ||
-          isNaN(originLng) ||
-          isNaN(destLat) ||
-          isNaN(destLng)
-        ) {
-          throw new Error('Invalid coordinates provided');
-        }
-
-        const customer_id = order.customer_id?.toString();
-        const targetClient = this.users.get(customer_id);
-
-        if (!targetClient || !targetClient.client_id) {
-          throw new Error('Customer WebSocket client not found');
-        }
-
-        const distance = this.calculateDistance(
-          originLat,
-          originLng,
-          destLat,
-          destLng,
-        );
-        const averageSpeed = 8.33; // ~30 km/h
-        const estimatedSeconds = Math.round(distance / averageSpeed);
-        const formattedEta = this.formatEta(estimatedSeconds);
-
-        this.server.to(targetClient.client_id).emit('getEtaToCustomer', {
-          distance_km: +(distance / 1000).toFixed(2),
-          eta: formattedEta,
-          order_id: data.order_id,
-          sender_address: order.sender_address || '',
-          customer_location: {
-            lat: destLat,
-            lng: destLng,
-          },
-        });
-
-        // Optional: emit test event
-        this.server.emit('testevent', {
-          data: 0,
-          users: Array.from(this.users.values()),
-        });
-      })
-      .catch((error) => {
-        console.error('[ETA Error]', error.message || error);
-        const newData = new this.testModel({
-          feedback: error.message || error,
-        });
-        newData.save();
+      // Step 1: Get the order
+      const order = await this.Order.findOne({
+        _id: new Types.ObjectId(data.order_id),
       });
+
+      if (
+        !order ||
+        !order.sender_address?.geo_location?.lat ||
+        !order.sender_address?.geo_location?.lng
+      ) {
+        throw new Error('Order or sender geo location not found');
+      }
+
+      if (!order.rider_id) {
+        throw new Error('No rider assigned to this order');
+      }
+
+      const customer_id = order.customer_id?.toString();
+      const rider_id = order.rider_id?.toString();
+
+      // Step 2: Get the rider's current location
+      const rider = await this.riderModel.findOne({
+        _id: new Types.ObjectId(rider_id),
+      });
+      if (
+        !rider ||
+        !rider.current_location?.lat ||
+        !rider.current_location?.lng
+      ) {
+        throw new Error('Rider or rider location not found');
+      }
+
+      // Step 3: Parse coordinates
+      const originLat = parseFloat(rider.current_location.lat);
+      const originLng = parseFloat(rider.current_location.lng);
+      const destLat = parseFloat(order.sender_address.geo_location.lat);
+      const destLng = parseFloat(order.sender_address.geo_location.lng);
+
+      if (
+        isNaN(originLat) ||
+        isNaN(originLng) ||
+        isNaN(destLat) ||
+        isNaN(destLng)
+      ) {
+        throw new Error('Invalid coordinates');
+      }
+
+      // Step 4: Calculate distance and ETA
+      const distance = this.calculateDistance(
+        originLat,
+        originLng,
+        destLat,
+        destLng,
+      ); // in meters
+      const averageSpeed = 8.33; // meters per second (~30 km/h)
+      const estimatedSeconds = Math.round(distance / averageSpeed);
+      const formattedEta = this.formatEta(estimatedSeconds);
+
+      const payload = {
+        distance_km: +(distance / 1000).toFixed(2),
+        eta: formattedEta,
+        order_id: data.order_id,
+        sender_address: order.sender_address,
+        customer_location: {
+          lat: destLat,
+          lng: destLng,
+        },
+      };
+
+      // Step 5: Emit result to customer socket
+      const customerClient = this.users.get(customer_id);
+      if (customerClient?.client_id) {
+        this.server
+          .to(customerClient.client_id)
+          .emit('getEtaToCustomer', payload);
+      }
+
+      // (Optional) Debug event
+      this.server.emit('testevent', {
+        data: 0,
+        users: Array.from(this.users.values()),
+      });
+    } catch (error) {
+      console.error('[ETA Error]', error.message || error);
+      const log = new this.testModel({ feedback: error.message || error });
+      await log.save();
+    }
   }
-
-  private calculateDistance(
-    lat1: number,
-    lng1: number,
-    lat2: number,
-    lng2: number,
+  calculateDistance(
+    originLat: number,
+    originLng: number,
+    destLat: number,
+    destLng: number,
   ): number {
-    const toRad = (value: number) => (value * Math.PI) / 180;
-    const R = 6371000;
+    const toRadians = (degree: number) => degree * (Math.PI / 180);
 
-    const dLat = toRad(lat2 - lat1);
-    const dLng = toRad(lng2 - lng1);
+    const R = 6371000; // Earth radius in meters
+    const φ1 = toRadians(originLat);
+    const φ2 = toRadians(destLat);
+    const Δφ = toRadians(destLat - originLat);
+    const Δλ = toRadians(destLng - originLng);
 
     const a =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
 
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
+
+    return R * c; // Distance in meters
   }
 
-  private formatEta(seconds: number): string {
-    const mins = Math.floor(seconds / 60);
+  formatEta(seconds: number): string {
+    const minutes = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return secs === 0 ? `${mins} min` : `${mins} min ${secs} sec`;
+    return `${minutes}m ${secs}s`;
   }
 }
