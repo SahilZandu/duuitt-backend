@@ -32,7 +32,7 @@ export class RidersService {
     @InjectModel(RiderRequest.name)
     private readonly riderRequestModel: Model<RiderRequest>,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
-  ) {}
+  ) { }
 
   // async create(createRiderDto: CreateRiderDto, request: any) {
   //   let rider: Rider | null;
@@ -217,8 +217,8 @@ export class RidersService {
 
       const otp =
         typeof otpResult === 'object' &&
-        otpResult !== null &&
-        'otp' in otpResult
+          otpResult !== null &&
+          'otp' in otpResult
           ? otpResult.otp
           : otpResult;
 
@@ -258,8 +258,8 @@ export class RidersService {
 
         const otp =
           typeof otpResult === 'object' &&
-          otpResult !== null &&
-          'otp' in otpResult
+            otpResult !== null &&
+            'otp' in otpResult
             ? otpResult.otp
             : otpResult;
 
@@ -300,8 +300,8 @@ export class RidersService {
 
         const otp =
           typeof otpResult === 'object' &&
-          otpResult !== null &&
-          'otp' in otpResult
+            otpResult !== null &&
+            'otp' in otpResult
             ? otpResult.otp
             : otpResult;
 
@@ -352,9 +352,9 @@ export class RidersService {
 
     const projection = selectFields
       ? selectFields.reduce((acc, field) => {
-          acc[field] = 1;
-          return acc;
-        }, {})
+        acc[field] = 1;
+        return acc;
+      }, {})
       : {};
 
     const [riders, total] = await Promise.all([
@@ -1503,18 +1503,14 @@ export class RidersService {
     );
   }
   async updateLocation(rider_id, data) {
-    return await this.riderModel.findOneAndUpdate(
-      {
-        _id: new mongoose.Types.ObjectId(rider_id),
-      },
-      {
-        $set: { ...data },
-      },
-      {
-        new: true,
-      },
-    );
+    const objectId = new mongoose.Types.ObjectId(rider_id);
+
+    await this.riderModel.findByIdAndUpdate(objectId, { $set: data });
+    const updated = await this.riderModel.findById(objectId);
+
+    return updated;
   }
+
   async updateRiderAvailability(riderAvailabilityDto, rider_id) {
     return await this.riderModel.findOneAndUpdate(
       {
