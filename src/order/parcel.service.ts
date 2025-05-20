@@ -1086,22 +1086,6 @@ export class ParcelService {
       return rider;
     }
 
-    if (
-      user.user_type == 'customer' &&
-      updateParcelOrderDto.status == 'pending'
-    ) {
-      let data = await this.Order.findOneAndUpdate(
-        {
-          _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-          status: { $in: ['find-rider'] },
-        },
-        { status: 'pending' },
-        { new: true },
-      );
-      return data;
-    }
-
-    // From there my Shivendra code start here
     // Haversine formula to calculate distance between two points in meters
     function haversine(lat1, lon1, lat2, lon2) {
       const R = 6371000; // Earth radius in meters
@@ -1120,6 +1104,159 @@ export class ParcelService {
       const distance = R * c;
       return distance; // Returns distance in meters
     }
+
+    // if (
+    //   user.user_type == 'customer' &&
+    //   updateParcelOrderDto.status == 'pending'
+    // ) {
+    //   let data = await this.Order.findOneAndUpdate(
+    //     {
+    //       _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+    //       status: { $in: ['find-rider'] },
+    //     },
+    //     { status: 'pending' },
+    //     { new: true },
+    //   );
+    //   return data;
+    // }
+
+    if (
+      user.user_type === 'customer' &&
+      updateParcelOrderDto.status === 'pending'
+    ) {
+      try {
+        console.log(
+          '🔄 Attempting to update parcel order:',
+          updateParcelOrderDto.parcel_id,
+        );
+
+        const data = await this.Order.findOneAndUpdate(
+          {
+            _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
+            status: { $in: ['find-rider'] },
+          },
+          { status: 'pending' },
+          { new: true },
+        );
+
+        if (!data) {
+          console.error('❌ Order not found or not in correct status');
+          throw new Error('Order not found or not eligible for update');
+        }
+
+        const currentLocation = data.sender_address?.geo_location ?? null;
+
+        if (!currentLocation) {
+          console.warn(
+            '⚠️ No sender location available, skipping rider search.',
+          );
+          return data;
+        }
+
+        const radiusInMeters = 1000; // 1 km
+
+        const totalRiders = await this.riderModel.countDocuments({
+          is_online: true,
+          availability_status: 'available',
+          is_deleted: false,
+          fcm_token: { $ne: null },
+          'current_location.lat': { $ne: null },
+          'current_location.lng': { $ne: null },
+        });
+
+        console.log(`🧍‍♂️ Total online/available riders: ${totalRiders}`);
+
+        const riders = await this.riderModel.find({
+          is_online: true,
+          availability_status: 'available',
+          is_deleted: false,
+          fcm_token: { $ne: null },
+          'current_location.lat': { $ne: null },
+          'current_location.lng': { $ne: null },
+        });
+
+        const nearbyRiders = riders.filter((rider) => {
+          const distance = haversine(
+            currentLocation.lat,
+            currentLocation.lng,
+            rider.current_location.lat,
+            rider.current_location.lng,
+          );
+          return distance <= radiusInMeters;
+        });
+
+        console.log(
+          `📍 Nearby riders within ${radiusInMeters}m: ${nearbyRiders.length}`,
+        );
+
+        for (const rider of nearbyRiders) {
+          const title =
+            data.order_type === 'parcel'
+              ? 'Parcel order request status change to  pending'
+              : 'Ride pending equest status change to  pending';
+          const body =
+            data.order_type === 'parcel'
+              ? 'Your parcel order has been request status change to  pending.'
+              : 'Your ride request has been request status change to  pending.';
+
+          if (rider.fcm_token) {
+            //  console.log(`📤 Sending notification to rider ${rider._id}`);
+
+            const message = {
+              notification: { title, body },
+              token: rider.fcm_token,
+              data: {
+                notification_data: JSON.stringify(data),
+                route: 'pendingOrder',
+              },
+              android: {
+                priority: 'high',
+                notification: {
+                  icon: 'ic_launcher',
+                  color: '#FF5733',
+                },
+              },
+              apns: {
+                headers: { 'apns-priority': '10' },
+                payload: {
+                  aps: {
+                    alert: { title, body },
+                    'content-available': 1,
+                  },
+                },
+              },
+            };
+
+            try {
+              await this.firebaseRider.messaging().send(message);
+              //  console.log(`✅ Notification sent to rider ${rider._id}`);
+            } catch (err) {
+              console.error(
+                `❌ Notification error for rider ${rider._id}:`,
+                err.message || err,
+              );
+
+              if (err.code === 'messaging/registration-token-not-registered') {
+                await this.riderModel.findByIdAndUpdate(rider._id, {
+                  $unset: { fcm_token: '' },
+                });
+                console.log(
+                  `🧹 Removed invalid FCM token for rider ${rider._id}`,
+                );
+              }
+            }
+          }
+        }
+
+        return data;
+      } catch (error) {
+        console.error('🚨 Unexpected error:', error.message || error);
+        throw new Error('Something went wrong while updating the order status');
+      }
+    }
+
+    // From there my Shivendra code start here
+
     if (
       user.user_type === 'customer' &&
       updateParcelOrderDto.status === 'deleted'
@@ -1611,11 +1748,13 @@ export class ParcelService {
       //   userLon,
       //   userId,
       // });
-      this.locationGateway.emitNearbyRiders(userId, userLat, userLon, foundRiders);
-
+      this.locationGateway.emitNearbyRiders(
+        userId,
+        userLat,
+        userLon,
+        foundRiders,
+      );
     } else {
-
-     
       // Handle case where no riders found
       // this.locationGateway.handleFindNearbyRiders({
       //   userLat: 0,
@@ -1623,7 +1762,6 @@ export class ParcelService {
       //   userId: 'no_riders',
       // });
       this.locationGateway.emitNearbyRiders('no_riders', 0, 0, []);
-
     }
 
     return foundRiders;
@@ -1742,265 +1880,452 @@ export class ParcelService {
   }
 
   /*****Match otp for sender and receiver and update status of order and rider ******** */
+  // async matchOtp(user_id: any, matchOtpDto: any) {
+  //   // old code
+  //   // if (matchOtpDto.type == 'sender_otp') {
+  //   //   let data = await this.Order.findOne({
+  //   //     _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  //   //     rider_id: new mongoose.Types.ObjectId(user_id),
+  //   //     'parcel_otp.sender_otp': matchOtpDto.otp,
+  //   //   });
+  //   //   if (!data) {
+  //   //     return 'NOT_MATCHED';
+  //   //   } else {
+  //   //     let data = await this.Order.findOneAndUpdate(
+  //   //       {
+  //   //         _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  //   //         rider_id: new mongoose.Types.ObjectId(user_id),
+  //   //       },
+  //   //       {
+  //   //         $set: { status: 'picked', tracking_id: uuidv4() },
+  //   //       },
+  //   //       {
+  //   //         new: true,
+  //   //       },
+  //   //     ).select('-rejected_by_riders -parcel_otp');
+  //   //     let data2 = await this.customerModel.findOne({
+  //   //       _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
+  //   //     });
+  //   //     let r = await this.riderModel.findOne({
+  //   //       _id: new mongoose.Types.ObjectId(data.rider_id.toString()),
+  //   //     });
+
+  //   //     let ndata: any = data;
+  //   //     ndata.route = 'picked';
+  //   //     ndata.vehicle_info = r.vehicle_info;
+  //   //     var message = {
+  //   //       notification: {
+  //   //         title: 'Order picked',
+  //   //         body: 'Your order picked by rider',
+  //   //       },
+  //   //       token: data2.fcm_token,
+  //   //       data: { notification_data: JSON.stringify(ndata), route: 'picked' },
+  //   //       android: {
+  //   //         priority: 'high',
+  //   //       },
+  //   //       apns: {
+  //   //         headers: {
+  //   //           'apns-priority': '10',
+  //   //         },
+  //   //         payload: {
+  //   //           aps: {
+  //   //             alert: {
+  //   //               title: 'Order picked',
+  //   //               body: 'Your order picked by rider',
+  //   //             },
+  //   //             'content-available': 1,
+  //   //           },
+  //   //         },
+  //   //       },
+  //   //     };
+  //   //     await this.firebaseCustomer.messaging().send(message);
+
+  //   //     return data;
+  //   //   }
+  //   // }
+
+  //   // new code
+  //   if (matchOtpDto.type == 'sender_otp') {
+  //     let data = await this.Order.findOne({
+  //       _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  //       rider_id: new mongoose.Types.ObjectId(user_id),
+  //       'parcel_otp.sender_otp': matchOtpDto.otp,
+  //     });
+
+  //     //  console.log('🔍 OTP Match Query Result:', data);
+  //     if (!data) {
+  //       return 'NOT_MATCHED';
+  //     } else {
+  //       // Update order status and return the updated document
+  //       let updatedOrder = await this.Order.findOneAndUpdate(
+  //         {
+  //           _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  //           rider_id: new mongoose.Types.ObjectId(user_id),
+  //         },
+  //         {
+  //           $set: {
+  //             status: 'picked',
+  //             tracking_id: Math.random()
+  //               .toString(36)
+  //               .substring(2, 8)
+  //               .toUpperCase(),
+  //           },
+  //           // $set: { status: 'picked', tracking_id: uuidv4() },
+  //         },
+  //         {
+  //           new: true, // Return the updated document
+  //         },
+  //       ).select('-rejected_by_riders -parcel_otp');
+
+  //       // Fetch customer details
+  //       let customer = await this.customerModel.findOne({
+  //         _id: new mongoose.Types.ObjectId(updatedOrder.customer_id.toString()),
+  //       });
+
+  //       // Fetch rider details
+  //       let rider = await this.riderModel.findOne({
+  //         _id: new mongoose.Types.ObjectId(updatedOrder.rider_id.toString()),
+  //       });
+
+  //       // Append additional data
+  //       let ndata: any = updatedOrder.toObject();
+  //       ndata.route = 'picked';
+  //       ndata.rider = {
+  //         _id: rider._id,
+  //         name: rider.name,
+  //         email: rider.email,
+  //         phone: rider.phone,
+  //         availability_status: rider.availability_status,
+  //         profile_pic: rider.profile_pic,
+  //         geo_location: rider.current_location,
+  //         vehicle_info: rider.vehicle_info,
+  //       };
+
+  //       // 🧾 Console log for debug
+  //       // console.log('📦 Order Notification Payload:', {
+  //       //   status: data.status,
+  //       //   order_type: data.order_type,
+  //       // });
+
+  //       // Determine title and message based on order_type
+  //       let notificationTitle = '';
+  //       let notificationBody = '';
+
+  //       if (data.order_type === 'ride') {
+  //         notificationTitle = 'Ride Picked';
+  //         notificationBody = 'Your ride has been picked by the rider.';
+  //       } else if (data.order_type === 'parcel') {
+  //         if (data.secure === false) {
+  //           notificationTitle = 'Parcel Picked';
+  //           notificationBody = 'Your parcel has been picked by the rider.';
+  //         } else {
+  //           notificationTitle = 'Parcel Delivered';
+  //           notificationBody = 'Your parcel has been delivered by the rider.';
+  //         }
+  //       } else {
+  //         notificationTitle = 'Order Picked';
+  //         notificationBody = 'Your order has been picked by the rider.';
+  //       }
+
+  //       // Prepare push notification
+  //       var message = {
+  //         notification: {
+  //           // title: 'Order picked',
+  //           // body: 'Your order picked by rider',
+  //           title: notificationTitle,
+  //           body: notificationBody,
+  //         },
+  //         token: customer.fcm_token,
+  //         data: { notification_data: JSON.stringify(ndata), route: 'picked' },
+  //         android: {
+  //           priority: 'high',
+  //         },
+  //         apns: {
+  //           headers: {
+  //             'apns-priority': '10',
+  //           },
+  //           payload: {
+  //             aps: {
+  //               alert: {
+  //                 // title: 'Order picked',
+  //                 // body: 'Your order picked by rider',
+  //                 title: notificationTitle,
+  //                 body: notificationBody,
+  //               },
+  //               'content-available': 1,
+  //             },
+  //           },
+  //         },
+  //       };
+
+  //       await this.firebaseCustomer.messaging().send(message);
+  //       return ndata;
+  //     }
+  //   }
+
+  //   if (matchOtpDto.type == 'receiver_otp') {
+  //     let out = await this.Order.findOne({
+  //       _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  //       rider_id: new mongoose.Types.ObjectId(user_id),
+  //       'parcel_otp.receiver_otp': matchOtpDto.otp,
+  //     });
+  //     if (!out) {
+  //       return 'NOT_MATCHED';
+  //     } else {
+  //       let u = await this.Order.findOneAndUpdate(
+  //         {
+  //           _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  //           rider_id: new mongoose.Types.ObjectId(user_id),
+  //         },
+  //         {
+  //           $set: { status: 'delivered' },
+  //         },
+  //         {
+  //           new: true,
+  //         },
+  //       ).select('-rejected_by_riders -parcel_otp');
+  //       let riderAvailableDto = new RiderAvailableDto();
+  //       riderAvailableDto.availability_status = 'available';
+  //       let rider_data = await this.riderService.updateRiderAvailability(
+  //         riderAvailableDto,
+  //         user_id,
+  //       );
+  //       let data2 = await this.customerModel.findOne({
+  //         _id: new mongoose.Types.ObjectId(u.customer_id.toString()),
+  //       });
+  //       let ndata: any = u;
+  //       ndata.route = 'dropped';
+  //       ndata.vehicle_info = rider_data.vehicle_info;
+  //       let message = {
+  //         notification: {
+  //           title: 'Order delivered',
+  //           body: 'Your order is delivered',
+  //         },
+  //         token: data2.fcm_token,
+  //         data: { notification_data: JSON.stringify(ndata), route: 'dropped' },
+  //         android: {
+  //           priority: 'high',
+  //         },
+  //         apns: {
+  //           headers: {
+  //             'apns-priority': '10',
+  //           },
+  //           payload: {
+  //             aps: {
+  //               alert: {
+  //                 title: 'Order delivered',
+  //                 body: 'Your order is delivered',
+  //               },
+  //               'content-available': 1,
+  //             },
+  //           },
+  //         },
+  //       };
+  //       await this.firebaseCustomer.messaging().send(message);
+  //       return u;
+  //     }
+
+  //     //  else{
+  //     //   let u= await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
+  //     //   "rider_id":new mongoose.Types.ObjectId(user_id)},
+  //     //  {
+  //     //    $set:{"status":"delivered"}
+  //     //  },{
+  //     //   new:true
+  //     //  }).select('-rejected_by_riders -parcel_otp')
+  //     //  let riderAvailableDto=new RiderAvailableDto();
+  //     //  riderAvailableDto.availability_status='available'
+  //     //  let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
+  //     //   return rider_data
+  //     // }
+  //   }
+  //   return 'WRONG';
+  // }
+
   async matchOtp(user_id: any, matchOtpDto: any) {
-    // old code
-    // if (matchOtpDto.type == 'sender_otp') {
-    //   let data = await this.Order.findOne({
-    //     _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-    //     rider_id: new mongoose.Types.ObjectId(user_id),
-    //     'parcel_otp.sender_otp': matchOtpDto.otp,
-    //   });
-    //   if (!data) {
-    //     return 'NOT_MATCHED';
-    //   } else {
-    //     let data = await this.Order.findOneAndUpdate(
-    //       {
-    //         _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-    //         rider_id: new mongoose.Types.ObjectId(user_id),
-    //       },
-    //       {
-    //         $set: { status: 'picked', tracking_id: uuidv4() },
-    //       },
-    //       {
-    //         new: true,
-    //       },
-    //     ).select('-rejected_by_riders -parcel_otp');
-    //     let data2 = await this.customerModel.findOne({
-    //       _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
-    //     });
-    //     let r = await this.riderModel.findOne({
-    //       _id: new mongoose.Types.ObjectId(data.rider_id.toString()),
-    //     });
+    const parcelId = new mongoose.Types.ObjectId(matchOtpDto.parcel_id);
+    const riderId = new mongoose.Types.ObjectId(user_id);
 
-    //     let ndata: any = data;
-    //     ndata.route = 'picked';
-    //     ndata.vehicle_info = r.vehicle_info;
-    //     var message = {
-    //       notification: {
-    //         title: 'Order picked',
-    //         body: 'Your order picked by rider',
-    //       },
-    //       token: data2.fcm_token,
-    //       data: { notification_data: JSON.stringify(ndata), route: 'picked' },
-    //       android: {
-    //         priority: 'high',
-    //       },
-    //       apns: {
-    //         headers: {
-    //           'apns-priority': '10',
-    //         },
-    //         payload: {
-    //           aps: {
-    //             alert: {
-    //               title: 'Order picked',
-    //               body: 'Your order picked by rider',
-    //             },
-    //             'content-available': 1,
-    //           },
-    //         },
-    //       },
-    //     };
-    //     await this.firebaseCustomer.messaging().send(message);
+    // Normalize OTP to string trimmed
+    const otpValue = matchOtpDto.otp.toString().trim();
 
-    //     return data;
-    //   }
-    // }
+    console.log('🔍 Matching OTP for type:', matchOtpDto.type);
+    console.log('🔍 Parsed parcelId:', parcelId);
+    console.log('🔍 Parsed riderId:', riderId);
+    console.log('🔍 Provided OTP:', otpValue);
 
-    // new code
-    if (matchOtpDto.type == 'sender_otp') {
-      let data = await this.Order.findOne({
-        _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-        rider_id: new mongoose.Types.ObjectId(user_id),
-        'parcel_otp.sender_otp': matchOtpDto.otp,
-      });
-
-      //  console.log('🔍 OTP Match Query Result:', data);
-      if (!data) {
-        return 'NOT_MATCHED';
-      } else {
-        // Update order status and return the updated document
-        let updatedOrder = await this.Order.findOneAndUpdate(
-          {
-            _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-            rider_id: new mongoose.Types.ObjectId(user_id),
-          },
-          {
-            $set: {
-              status: 'picked',
-              tracking_id: Math.random()
-                .toString(36)
-                .substring(2, 8)
-                .toUpperCase(),
-            },
-            // $set: { status: 'picked', tracking_id: uuidv4() },
-          },
-          {
-            new: true, // Return the updated document
-          },
-        ).select('-rejected_by_riders -parcel_otp');
-
-        // Fetch customer details
-        let customer = await this.customerModel.findOne({
-          _id: new mongoose.Types.ObjectId(updatedOrder.customer_id.toString()),
-        });
-
-        // Fetch rider details
-        let rider = await this.riderModel.findOne({
-          _id: new mongoose.Types.ObjectId(updatedOrder.rider_id.toString()),
-        });
-
-        // Append additional data
-        let ndata: any = updatedOrder.toObject();
-        ndata.route = 'picked';
-        ndata.rider = {
-          _id: rider._id,
-          name: rider.name,
-          email: rider.email,
-          phone: rider.phone,
-          availability_status: rider.availability_status,
-          profile_pic: rider.profile_pic,
-          geo_location: rider.current_location,
-          vehicle_info: rider.vehicle_info,
-        };
-
-        // 🧾 Console log for debug
-        // console.log('📦 Order Notification Payload:', {
-        //   status: data.status,
-        //   order_type: data.order_type,
-        // });
-
-        // Determine title and message based on order_type
-        let notificationTitle = '';
-        let notificationBody = '';
-
-        if (data.order_type === 'ride') {
-          notificationTitle = 'Ride Picked';
-          notificationBody = 'Your ride has been picked by the rider.';
-        } else if (data.order_type === 'parcel') {
-          if (data.secure === false) {
-            notificationTitle = 'Parcel Picked';
-            notificationBody = 'Your parcel has been picked by the rider.';
-          } else {
-            notificationTitle = 'Parcel Delivered';
-            notificationBody = 'Your parcel has been delivered by the rider.';
-          }
-        } else {
-          notificationTitle = 'Order Picked';
-          notificationBody = 'Your order has been picked by the rider.';
-        }
-
-        // Prepare push notification
-        var message = {
-          notification: {
-            // title: 'Order picked',
-            // body: 'Your order picked by rider',
-            title: notificationTitle,
-            body: notificationBody,
-          },
-          token: customer.fcm_token,
-          data: { notification_data: JSON.stringify(ndata), route: 'picked' },
-          android: {
-            priority: 'high',
-          },
-          apns: {
-            headers: {
-              'apns-priority': '10',
-            },
-            payload: {
-              aps: {
-                alert: {
-                  // title: 'Order picked',
-                  // body: 'Your order picked by rider',
-                  title: notificationTitle,
-                  body: notificationBody,
-                },
-                'content-available': 1,
-              },
-            },
-          },
-        };
-
-        await this.firebaseCustomer.messaging().send(message);
-        return ndata;
-      }
+    // First, fetch order by parcelId and riderId to check stored data and OTP type
+    const orderDoc = await this.Order.findOne({
+      _id: parcelId,
+      rider_id: riderId,
+    });
+    if (!orderDoc) {
+      console.log('❌ No order found with given parcelId and riderId');
+      return 'NOT_MATCHED';
     }
 
-    if (matchOtpDto.type == 'receiver_otp') {
-      let out = await this.Order.findOne({
-        _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-        rider_id: new mongoose.Types.ObjectId(user_id),
-        'parcel_otp.receiver_otp': matchOtpDto.otp,
+    console.log('📄 Order document found:', JSON.stringify(orderDoc, null, 2));
+
+    // Extract stored OTP from document
+    let storedOtp = null;
+    if (matchOtpDto.type === 'sender_otp') {
+      storedOtp = orderDoc.parcel_otp?.sender_otp;
+    } else if (matchOtpDto.type === 'receiver_otp') {
+      storedOtp = orderDoc.parcel_otp?.receiver_otp;
+    } else {
+      console.log('⚠️ Invalid OTP type provided:', matchOtpDto.type);
+      return 'WRONG';
+    }
+
+    console.log(`🔍 Stored OTP for ${matchOtpDto.type}:`, storedOtp);
+
+    // Convert stored OTP to string and trim (just in case)
+    const storedOtpStr = storedOtp ? storedOtp.toString().trim() : null;
+
+    // Check if OTP matches
+    if (storedOtpStr !== otpValue) {
+      console.log('❌ OTP did not match.');
+      return 'NOT_MATCHED';
+    }
+
+    // Proceed with updating order based on OTP type
+    if (matchOtpDto.type === 'sender_otp') {
+      const updatedOrder = await this.Order.findOneAndUpdate(
+        { _id: parcelId, rider_id: riderId },
+        {
+          $set: {
+            status: 'picked',
+            tracking_id: Math.random()
+              .toString(36)
+              .substring(2, 8)
+              .toUpperCase(),
+          },
+        },
+        { new: true },
+      ).select('-rejected_by_riders -parcel_otp');
+
+      console.log('✅ Order updated to picked:', updatedOrder);
+
+      const customer = await this.customerModel.findOne({
+        _id: new mongoose.Types.ObjectId(updatedOrder.customer_id.toString()),
       });
-      if (!out) {
-        return 'NOT_MATCHED';
+
+      const rider = await this.riderModel.findOne({
+        _id: new mongoose.Types.ObjectId(updatedOrder.rider_id.toString()),
+      });
+
+      const ndata: any = updatedOrder.toObject();
+      ndata.route = 'picked';
+      ndata.rider = {
+        _id: rider._id,
+        name: rider.name,
+        email: rider.email,
+        phone: rider.phone,
+        availability_status: rider.availability_status,
+        profile_pic: rider.profile_pic,
+        geo_location: rider.current_location,
+        vehicle_info: rider.vehicle_info,
+      };
+
+      let notificationTitle = '';
+      let notificationBody = '';
+
+      if (orderDoc.order_type === 'ride') {
+        notificationTitle = 'Ride Picked';
+        notificationBody = 'Your ride has been picked by the rider.';
+      } else if (orderDoc.order_type === 'parcel') {
+        notificationTitle = orderDoc.secure
+          ? 'Parcel Delivered'
+          : 'Parcel Picked';
+        notificationBody = orderDoc.secure
+          ? 'Your parcel has been delivered by the rider.'
+          : 'Your parcel has been picked by the rider.';
       } else {
-        let u = await this.Order.findOneAndUpdate(
-          {
-            _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-            rider_id: new mongoose.Types.ObjectId(user_id),
-          },
-          {
-            $set: { status: 'delivered' },
-          },
-          {
-            new: true,
-          },
-        ).select('-rejected_by_riders -parcel_otp');
-        let riderAvailableDto = new RiderAvailableDto();
-        riderAvailableDto.availability_status = 'available';
-        let rider_data = await this.riderService.updateRiderAvailability(
-          riderAvailableDto,
-          user_id,
-        );
-        let data2 = await this.customerModel.findOne({
-          _id: new mongoose.Types.ObjectId(u.customer_id.toString()),
-        });
-        let ndata: any = u;
-        ndata.route = 'dropped';
-        ndata.vehicle_info = rider_data.vehicle_info;
-        let message = {
-          notification: {
-            title: 'Order delivered',
-            body: 'Your order is delivered',
-          },
-          token: data2.fcm_token,
-          data: { notification_data: JSON.stringify(ndata), route: 'dropped' },
-          android: {
-            priority: 'high',
-          },
-          apns: {
-            headers: {
-              'apns-priority': '10',
-            },
-            payload: {
-              aps: {
-                alert: {
-                  title: 'Order delivered',
-                  body: 'Your order is delivered',
-                },
-                'content-available': 1,
-              },
-            },
-          },
-        };
-        await this.firebaseCustomer.messaging().send(message);
-        return u;
+        notificationTitle = 'Order Picked';
+        notificationBody = 'Your order has been picked by the rider.';
       }
 
-      //  else{
-      //   let u= await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-      //   "rider_id":new mongoose.Types.ObjectId(user_id)},
-      //  {
-      //    $set:{"status":"delivered"}
-      //  },{
-      //   new:true
-      //  }).select('-rejected_by_riders -parcel_otp')
-      //  let riderAvailableDto=new RiderAvailableDto();
-      //  riderAvailableDto.availability_status='available'
-      //  let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
-      //   return rider_data
-      // }
+      const message = {
+        notification: { title: notificationTitle, body: notificationBody },
+        token: customer.fcm_token,
+        data: {
+          notification_data: JSON.stringify(ndata),
+          route: 'picked',
+        },
+        android: { priority: 'high' },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title: notificationTitle, body: notificationBody },
+              'content-available': 1,
+            },
+          },
+        },
+      };
+
+      console.log('📤 Sending FCM to customer (picked):', message);
+      await this.firebaseCustomer.messaging().send(message);
+
+      return ndata;
     }
+
+    if (matchOtpDto.type === 'receiver_otp') {
+      const updatedOrder = await this.Order.findOneAndUpdate(
+        { _id: parcelId, rider_id: riderId },
+        { $set: { status: 'delivered' } },
+        { new: true },
+      ).select('-rejected_by_riders -parcel_otp');
+
+      console.log('✅ Order updated to delivered:', updatedOrder);
+
+      const riderAvailableDto = new RiderAvailableDto();
+      riderAvailableDto.availability_status = 'available';
+      const riderData = await this.riderService.updateRiderAvailability(
+        riderAvailableDto,
+        user_id,
+      );
+
+      const customer = await this.customerModel.findOne({
+        _id: new mongoose.Types.ObjectId(updatedOrder.customer_id.toString()),
+      });
+
+      const ndata: any = updatedOrder.toObject();
+      ndata.route = 'dropped';
+      ndata.vehicle_info = riderData.vehicle_info;
+
+      const message = {
+        notification: {
+          title: 'Order Delivered',
+          body: 'Your order is delivered',
+        },
+        token: customer.fcm_token,
+        data: {
+          notification_data: JSON.stringify(ndata),
+          route: 'dropped',
+        },
+        android: { priority: 'high' },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: {
+                title: 'Order Delivered',
+                body: 'Your order is delivered',
+              },
+              'content-available': 1,
+            },
+          },
+        },
+      };
+
+      console.log('📤 Sending FCM to customer (delivered):', message);
+      await this.firebaseCustomer.messaging().send(message);
+
+      return updatedOrder;
+    }
+
+    console.log('⚠️ Invalid OTP type provided:', matchOtpDto.type);
     return 'WRONG';
   }
 
