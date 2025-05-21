@@ -33,6 +33,11 @@ import { AppReviewService } from './app.service';
 import { RideService } from './ride.service';
 import { CommonService } from './common.service';
 import { AuthGuard } from '@nestjs/passport';
+import { Model, Types } from 'mongoose';
+import { InjectModel } from '@nestjs/mongoose';
+import { Rider } from 'src/riders/entities/rider.schema';
+import { Order } from './schema/order.schema';
+
 @Controller('orders')
 export class OrderController {
   constructor(
@@ -41,7 +46,9 @@ export class OrderController {
     private readonly appReviewService: AppReviewService,
     private readonly rideService: RideService,
     private readonly commonService: CommonService,
-  ) { }
+    @InjectModel('Order') private readonly Order: Model<Order>,
+    @InjectModel('Rider') private readonly riderModel: Model<Rider>,
+  ) {}
 
   // Create a new  order
   @Post()
@@ -797,70 +804,112 @@ export class OrderController {
     };
   }
 
-  @Post('remaining-distance')
-  async getLiveRemainingDistance(
-    @Body()
-    body: {
-      rider_lat: string;
-      rider_lng: string;
-      customer_lat: string;
-      customer_lng: string;
-    },
-  ) {
-    const { rider_lat, rider_lng, customer_lat, customer_lng } = body;
+  @Get('eta-to-customer')
+  async etaToCustomerLocation(@Query('order_id') order_id: string) {
+    try {
+      console.log('[HTTP] etaToCustomerLocation received', { order_id });
 
-    if (!rider_lat || !rider_lng || !customer_lat || !customer_lng) {
-      throw new BadRequestException('All coordinates must be provided');
+      if (!Types.ObjectId.isValid(order_id)) {
+        throw new Error('Invalid order ID');
+      }
+
+      const order = await this.Order.findOne({
+        _id: new Types.ObjectId(order_id),
+      });
+
+      if (
+        !order ||
+        !order.sender_address?.geo_location?.lat ||
+        !order.sender_address?.geo_location?.lng
+      ) {
+        throw new Error('Order or sender geo location not found');
+      }
+
+      if (!order.rider_id) {
+        throw new Error('No rider assigned to this order');
+      }
+
+      const rider = await this.riderModel.findOne({
+        _id: order.rider_id,
+      });
+
+      if (
+        !rider ||
+        !rider.current_location?.lat ||
+        !rider.current_location?.lng
+      ) {
+        throw new Error('Rider or rider location not found');
+      }
+
+      const originLat = parseFloat(rider.current_location.lat);
+      const originLng = parseFloat(rider.current_location.lng);
+      const destLat = parseFloat(order.sender_address.geo_location.lat);
+      const destLng = parseFloat(order.sender_address.geo_location.lng);
+
+      if (
+        isNaN(originLat) ||
+        isNaN(originLng) ||
+        isNaN(destLat) ||
+        isNaN(destLng)
+      ) {
+        throw new Error('Invalid coordinates');
+      }
+
+      const distance = this.calculateDistance(
+        originLat,
+        originLng,
+        destLat,
+        destLng,
+      );
+      const averageSpeed = 8.33; // meters per second
+      const estimatedSeconds = Math.round(distance / averageSpeed);
+      const formattedEta = this.formatEta(estimatedSeconds);
+
+      return {
+        success: true,
+        data: {
+          distance_km: +(distance / 1000).toFixed(2),
+          eta: formattedEta,
+          order_id,
+          sender_address: order.sender_address,
+          customer_location: { lat: destLat, lng: destLng },
+        },
+      };
+    } catch (error) {
+      console.error('[ETA Error]', error.message || error);
+      return {
+        success: false,
+        message: error.message || 'Internal server error',
+      };
     }
-
-    const distance = this.getDistance(
-      rider_lat,
-      rider_lng,
-      customer_lat,
-      customer_lng,
-    );
-
-    const etaSeconds = this.getETA(distance);
-    const etaFormatted = this.formatETA(etaSeconds);
-
-    return {
-      data: {
-        remaining_distance_km: (distance / 1000).toFixed(2),
-        eta: etaFormatted,
-      },
-      message: 'success',
-      status: 'success',
-    };
   }
 
-  private getDistance(lat1: string, lng1: string, lat2: string, lng2: string) {
-    const R = 6371000; // meters
-    const φ1 = (parseFloat(lat1) * Math.PI) / 180;
-    const φ2 = (parseFloat(lat2) * Math.PI) / 180;
-    const Δφ = ((parseFloat(lat2) - parseFloat(lat1)) * Math.PI) / 180;
-    const Δλ = ((parseFloat(lng2) - parseFloat(lng1)) * Math.PI) / 180;
+  calculateDistance(
+    originLat: number,
+    originLng: number,
+    destLat: number,
+    destLng: number,
+  ): number {
+    const toRadians = (degree: number) => degree * (Math.PI / 180);
+
+    const R = 6371000; // Earth radius in meters
+    const φ1 = toRadians(originLat);
+    const φ2 = toRadians(destLat);
+    const Δφ = toRadians(destLat - originLat);
+    const Δλ = toRadians(destLng - originLng);
 
     const a =
-      Math.sin(Δφ / 2) ** 2 +
-      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
+      Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
 
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
-    return R * c;
+    return R * c; // Distance in meters
   }
 
-  private getETA(distanceMeters: number) {
-    const averageSpeed = 8.33; // meters/sec (~30 km/h)
-    const estimatedTimeInSeconds = Math.round(distanceMeters / averageSpeed);
-    return estimatedTimeInSeconds;
-  }
-
-  private formatETA(seconds: number) {
-    if (seconds < 60) {
-      return `${seconds} second${seconds > 1 ? 's' : ''}`;
-    }
+  formatEta(seconds: number): string {
     const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes} min ${remainingSeconds} second${remainingSeconds !== 1 ? 's' : ''}`;
+    const secs = seconds % 60;
+    return `${minutes}m ${secs}s`;
   }
 }
