@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
   BadRequestException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ParcelService } from './parcel.service';
@@ -313,46 +314,96 @@ export class OrderController {
   @Post('/rider-accept-order')
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)
+  // async riderAcceptOrder(
+  //   @Body() riderAcceptOrderDto: RiderAcceptOrderDto,
+  //   @Req() request: any,
+  // ) {
+  //   console.log('here')
+  //   try {
+  //     let data = await this.parcelService.riderAcceptOrder(
+  //       riderAcceptOrderDto,
+  //       request.user,
+  //     );
+  //     let obj = {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'Rider accepted the order',
+  //       data: null,
+  //     };
+  //     if (data == 'UNAVAILABLE') {
+  //       obj.message = 'Rider is unavailable';
+  //       obj.statusCode = 400;
+  //       return obj;
+  //     }
+  //     if (data == 'ALREADY_ACCEPTED') {
+  //       obj.message = 'Order already accepted by another rider';
+  //       obj.statusCode = 400;
+  //       return obj;
+  //     }
+  //     obj.data = data;
+  //     return obj;
+  //   } catch (error) {
+  //     if (error instanceof BadRequestException) {
+  //       return error.getResponse();
+  //     }
+  //     console.log(error);
+  //     return {
+  //       statusCode: 500,
+  //       status: 'error',
+  //       message: 'Internal server error',
+  //     };
+  //   }
+  // }
   async riderAcceptOrder(
     @Body() riderAcceptOrderDto: RiderAcceptOrderDto,
     @Req() request: any,
   ) {
     try {
-      let data = await this.parcelService.riderAcceptOrder(
+      const data = await this.parcelService.riderAcceptOrder(
         riderAcceptOrderDto,
         request.user,
       );
-      let obj = {
+      console.log(data, ' it is the output');
+
+      if (data === 'UNAVAILABLE') {
+        return {
+          statusCode: 400,
+          status: 'error',
+          message: 'Rider is unavailable',
+          data: null,
+        };
+      }
+
+      if (data === 'ALREADY_ACCEPTED') {
+        return {
+          statusCode: 400,
+          status: 'error',
+          message: 'Order already accepted by another rider',
+          data: null,
+        };
+      }
+
+      return {
         statusCode: 200,
         status: 'success',
         message: 'Rider accepted the order',
-        data: null,
+        data,
       };
-      if (data == 'UNAVAILABLE') {
-        obj.message = 'Rider is unavailable';
-        obj.statusCode = 400;
-        return obj;
-      }
-      if (data == 'ALREADY_ACCEPTED') {
-        obj.message = 'Order already accepted by another rider';
-        obj.statusCode = 400;
-        return obj;
-      }
-      obj.data = data;
-      return obj;
     } catch (error) {
-      if (error instanceof BadRequestException) {
+      console.error('❌ riderAcceptOrder Error:', error);
+
+      if (error instanceof BadRequestException || error instanceof InternalServerErrorException) {
         return error.getResponse();
       }
-      console.log(error);
+
       return {
         statusCode: 500,
         status: 'error',
         message: 'Internal server error',
+        data: null,
       };
     }
   }
-
   @Roles(Role.CUSTOMER, Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('cancel')

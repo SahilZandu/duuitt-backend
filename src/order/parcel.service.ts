@@ -56,7 +56,7 @@ export class ParcelService {
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
     private readonly topupService: TopupService,
-  ) {}
+  ) { }
   // async create(createParcelDto: any, request: any) {
   //   const sender_address = createParcelDto.sender_address.geo_location;
   //   const receiver_address = createParcelDto.receiver_address.geo_location;
@@ -690,381 +690,679 @@ export class ParcelService {
     }
   }
   /*****Rider accepted the order **** */
+  // async riderAcceptOrder(riderAcceptOrderDto, user) {
+  //   let rinfo = await this.riderService.getLoggedInRiderInfo(user.id);
+  //   // checking rider can accept ride or not
+  //   const canAcceptViaWallet = await this.walletService.canAcceptRide(
+  //     user.id,
+  //     user,
+  //   );
+  //   console.log(canAcceptViaWallet, 'canAcceptViaWalletcanAcceptViaWallet');
+  //   //as of client need to check topup should not work in this case right now,
+  //   // const canAcceptViaTopup = await this.topupService.canAcceptRide(user.id);
+
+  //   if (!canAcceptViaWallet) {
+  //     throw new BadRequestException({
+  //       statusCode: 400,
+  //       status: 'error',
+  //       message: 'Insufficient balance. Please recharge your wallet.',
+  //     });
+  //   }
+  //   // if (!canAcceptViaTopup) {
+  //   //   throw new BadRequestException({
+  //   //     statusCode: 400,
+  //   //     status: 'error',
+  //   //     message: 'Your top-up has expired or your ride acceptance limit has been reached.',
+  //   //   });
+  //   // }
+
+  //   //  console.log('rider status', rinfo);
+  //   if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
+  //     return 'UNAVAILABLE';
+  //   }
+
+  //   let u = await this.Order.findOneAndUpdate(
+  //     {
+  //       _id: new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+  //       //   status: 'find-rider',
+  //       status: { $in: ['find-rider', 'pending'] }, // ✅ match either status
+  //     },
+  //     {
+  //       $set: {
+  //         rider_id: new mongoose.Types.ObjectId(user.id),
+  //         status: 'accepted',
+  //       },
+  //     },
+  //     {
+  //       new: true,
+  //     },
+  //   );
+  //   if (!u) {
+  //     return 'ALREADY_ACCEPTED';
+  //   }
+  //   this.location.server.emit('remove-tracking-id', {
+  //     user_id: u.rider_id,
+  //     order_id: u._id,
+  //   });
+  //   let riderAvailableDto = new RiderAvailableDto();
+  //   riderAvailableDto.availability_status = 'occupied';
+  //   let rider_data = await this.riderService.updateRiderAvailability(
+  //     riderAvailableDto,
+  //     user.id,
+  //   );
+  //   let data = await this.Order.aggregate([
+  //     {
+  //       $match: {
+  //         _id: new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
+  //       },
+  //     },
+  //     {
+  //       $lookup: {
+  //         from: 'riders',
+  //         localField: 'rider_id',
+  //         foreignField: '_id',
+  //         as: 'rider',
+  //       },
+  //     },
+  //     {
+  //       $lookup: {
+  //         from: 'customers',
+  //         localField: 'customer_id',
+  //         foreignField: '_id',
+  //         as: 'customer',
+  //       },
+  //     },
+  //     {
+  //       $lookup: {
+  //         from: 'reviews',
+  //         let: { riderId: '$rider_id' },
+  //         pipeline: [
+  //           {
+  //             $match: {
+  //               $expr: {
+  //                 $and: [
+  //                   { $eq: ['$rider_id', '$riderId'] },
+  //                   { $eq: ['$review_to_rider', true] },
+  //                   { $in: ['$type', ['RIDE', 'PARCEL']] },
+  //                 ],
+  //               },
+  //             },
+  //           },
+  //           {
+  //             $group: {
+  //               _id: null,
+  //               averageRating: { $avg: '$rating' },
+  //               totalReviews: { $sum: 1 },
+  //             },
+  //           },
+  //         ],
+  //         as: 'riderReviews',
+  //       },
+  //     },
+  //     {
+  //       $unwind: {
+  //         path: '$rider',
+  //         preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
+  //       },
+  //     },
+  //     {
+  //       $unwind: {
+  //         path: '$customer',
+  //         preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
+  //       },
+  //     },
+  //     {
+  //       $project: {
+  //         _id: 1,
+  //         customer_id: 1,
+  //         rider_id: 1,
+  //         sender_address: 1,
+  //         receiver_address: 1,
+  //         billing_detail: 1,
+  //         weight: 1,
+  //         type: 1,
+  //         order_type: 1,
+  //         payment_mode: 1,
+  //         status: 1,
+  //         total_amount: 1,
+  //         distance: 1,
+  //         parcel_otp: 1,
+  //         secure: 1,
+  //         rider: {
+  //           _id: '$rider._id',
+  //           name: '$rider.name',
+  //           email: '$rider.email',
+  //           phone: '$rider.phone',
+  //           availability_status: '$rider.availability_status',
+  //           profile_pic: '$rider.profile_pic',
+  //           geo_location: '$rider.current_location',
+  //           vehicle_info: '$rider.vehicle_info',
+  //           average_rating: '$rider.average_rating',
+  //           review_count: '$rider.review_count',
+  //         },
+  //         customer: {
+  //           _id: '$customer._id',
+  //           name: '$customer.name',
+  //           email: '$customer.email',
+  //           phone: '$customer.phone',
+  //           profile_pic: '$customer.profile_pic',
+  //           geo_location: '$customer.current_location',
+  //         },
+  //         riderReviews: {
+  //           $cond: {
+  //             if: { $gt: [{ $size: '$riderReviews' }, 0] },
+  //             then: {
+  //               averageRating: {
+  //                 $round: [
+  //                   { $arrayElemAt: ['$riderReviews.averageRating', 0] },
+  //                   2,
+  //                 ],
+  //               },
+  //               totalReviews: {
+  //                 $arrayElemAt: ['$riderReviews.totalReviews', 0],
+  //               },
+  //             },
+  //             else: {
+  //               averageRating: 0,
+  //               totalReviews: 0,
+  //             },
+  //           },
+  //         },
+  //       },
+  //     },
+  //   ]);
+  //   // Log the review data for debugging
+  //   // console.log(
+  //   //   'Rider Review Data: ',
+  //   //   data.map((order) => ({
+  //   //     riderId: order.rider_id,
+  //   //     averageRating: order.riderReviews.averageRating,
+  //   //     totalReviews: order.riderReviews.totalReviews,
+  //   //   })),
+  //   // );
+
+  //   // You can also log the whole data if needed
+  //   // console.log('Full Data: ', data);
+  //   const data2 = await this.customerModel.findOne({
+  //     _id: new mongoose.Types.ObjectId(data[0].customer_id),
+  //   });
+  //   // console.log({...data[0],route:"searchingRide"})
+
+  //   const ndata = data[0];
+  //   // console.log('check types', ndata.order_type);
+  //   ndata.route = 'searchingRide';
+  //   const message = {
+  //     notification: {
+  //       // title: 'Order accepted',
+  //       // body: 'Your order is accepted',
+  //       title:
+  //         ndata.order_type === 'ride'
+  //           ? 'Ride request accepted'
+  //           : 'Parcel delivery request accepted',
+  //       body:
+  //         ndata.order_type === 'ride'
+  //           ? 'Your ride request has been accepted. The ride is on the way.'
+  //           : 'Your parcel delivery has been accepted. The ride is on its way.',
+  //     },
+  //     data: {
+  //       notification_data: JSON.stringify(ndata),
+  //       route: 'searchingRide',
+  //     },
+  //     token: data2.fcm_token,
+  //     android: {
+  //       priority: 'high',
+  //       notification: {
+  //         icon: 'ic_launcher',
+  //         color: '#FF5733', // Optional, sets the color of the icon
+  //       },
+  //     },
+  //     apns: {
+  //       headers: {
+  //         'apns-priority': '10',
+  //       },
+  //       payload: {
+  //         aps: {
+  //           alert: {
+  //             // title: 'Order accepted',
+  //             // body: 'Your order is accepted',
+  //             title:
+  //               ndata.order_type === 'ride'
+  //                 ? 'Ride request accepted'
+  //                 : 'Parcel delivery request accepted',
+  //             body:
+  //               ndata.order_type === 'ride'
+  //                 ? 'Your ride request has been accepted. The ride is on the way.'
+  //                 : 'Your parcel delivery has been accepted. The ride is on its way.',
+  //           },
+  //           'content-available': 1,
+  //         },
+  //       },
+  //     },
+  //   };
+  //   //     console.log(message)
+  //   await this.firebaseCustomer.messaging().send(message);
+
+  //   // Haversine formula to calculate distance between two points in meters
+  //   function haversine(lat1, lon1, lat2, lon2) {
+  //     const R = 6371000; // Earth radius in meters
+  //     const φ1 = lat1 * (Math.PI / 180);
+  //     const φ2 = lat2 * (Math.PI / 180);
+  //     const Δφ = (lat2 - lat1) * (Math.PI / 180);
+  //     const Δλ = (lon2 - lon1) * (Math.PI / 180);
+
+  //     const a =
+  //       Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+  //       Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+  //     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  //     return R * c; // distance in meters
+  //   }
+
+  //   const parcelId = riderAcceptOrderDto.parcel_id;
+
+  //   // Get order details
+  //   const orderDetails = await this.Order.findOne({
+  //     _id: new mongoose.Types.ObjectId(parcelId),
+  //   });
+
+  //   const currentLocation = orderDetails.sender_address?.geo_location ?? null;
+
+  //   if (currentLocation) {
+  //     const radiusInMeters = 10000; // 10km radius
+
+  //     const totalRiders = await this.riderModel.countDocuments({
+  //       is_online: true,
+  //       availability_status: 'available',
+  //       is_deleted: false,
+  //       fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
+  //       'current_location.lat': { $ne: null },
+  //       'current_location.lng': { $ne: null },
+  //     });
+
+  //     console.log(
+  //       `Total number of available and online riders: ${totalRiders}`,
+  //     );
+
+  //     const riders = await this.riderModel.find({
+  //       is_online: true,
+  //       availability_status: 'available',
+  //       is_deleted: false,
+  //       fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
+  //       'current_location.lat': { $ne: null },
+  //       'current_location.lng': { $ne: null },
+  //     });
+
+  //     const nearbyRiders = riders.filter((rider) => {
+  //       const distance = haversine(
+  //         currentLocation.lat,
+  //         currentLocation.lng,
+  //         rider.current_location.lat,
+  //         rider.current_location.lng,
+  //       );
+  //       return distance <= radiusInMeters;
+  //     });
+
+  //     console.log(
+  //       `Number of nearby riders within ${radiusInMeters} meters: ${nearbyRiders.length}`,
+  //     );
+  //     for (let rider of nearbyRiders) {
+  //       if (rider._id.toString() !== rinfo.id.toString()) {
+  //         const title =
+  //           orderDetails.order_type === 'parcel'
+  //             ? 'Parcel order accepted'
+  //             : 'Ride accepted';
+  //         const body =
+  //           orderDetails.order_type === 'parcel'
+  //             ? 'This parcel order has been accepted by another rider.'
+  //             : 'This ride request has been accepted by another rider.';
+
+  //         // ✅ Add log before sending notification
+  //         console.log(
+  //           `Sending notification to Rider ID: ${rider._id}, Name: ${rider.name || 'N/A'}, Token: ${rider.fcm_token}`,
+  //         );
+  //         const message = {
+  //           notification: { title, body },
+  //           token: rider.fcm_token,
+  //           data: {
+  //             notification_data: JSON.stringify(data),
+  //             route: 'homeRefresh',
+  //           },
+  //           android: { priority: 'high' },
+  //           apns: {
+  //             headers: { 'apns-priority': '10' },
+  //             payload: {
+  //               aps: {
+  //                 alert: { title, body },
+  //                 'content-available': 1,
+  //               },
+  //             },
+  //           },
+  //         };
+
+  //         try {
+  //           // Send the notification
+  //           await this.firebaseRider.messaging().send(message);
+  //           console.log(`🔔 Notification sent to rider ${rider._id}`);
+  //         } catch (err) {
+  //           console.error(
+  //             `Failed to notify rider ${rider._id}:`,
+  //             err.message || err,
+  //           );
+  //           if (err.code === 'messaging/registration-token-not-registered') {
+  //             await this.riderModel.findByIdAndUpdate(rider._id, {
+  //               $unset: { fcm_token: '' },
+  //             });
+  //             console.log(
+  //               `🧹 Removed invalid FCM token for rider ${rider._id}`,
+  //             );
+  //           }
+  //         }
+  //       }
+  //     }
+  //   }
+
+  //   return data ? data[0] : u;
+  // }
+
   async riderAcceptOrder(riderAcceptOrderDto, user) {
-    let rinfo = await this.riderService.getLoggedInRiderInfo(user.id);
-    // console.log("Rinfo--- ",rider.id);
+    try {
+      const parcelId = new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id);
+      const riderId = new mongoose.Types.ObjectId(user.id);
+      console.log('Step 1: Parsed parcel and rider IDs');
 
-    // checking rider can accept ride or not
-    const canAcceptViaWallet = await this.walletService.canAcceptRide(
-      user.id,
-      user,
-    );
-    console.log(canAcceptViaWallet, 'canAcceptViaWalletcanAcceptViaWallet');
-    //as of client need to check topup should not work in this case right now,
-    // const canAcceptViaTopup = await this.topupService.canAcceptRide(user.id);
+      const rinfo = await this.riderService.getLoggedInRiderInfo(user.id);
+      console.log('Step 2: Fetched rider info:', rinfo);
 
-    if (!canAcceptViaWallet) {
-      throw new BadRequestException({
-        statusCode: 400,
-        status: 'error',
-        message: 'Insufficient balance. Please recharge your wallet.',
-      });
-    }
-    // if (!canAcceptViaTopup) {
-    //   throw new BadRequestException({
-    //     statusCode: 400,
-    //     status: 'error',
-    //     message: 'Your top-up has expired or your ride acceptance limit has been reached.',
-    //   });
-    // }
+      const canAcceptViaWallet = await this.walletService.canAcceptRide(user.id, user);
+      if (!canAcceptViaWallet) {
+        console.log('Step 3: Wallet balance insufficient');
+        throw new BadRequestException({
+          statusCode: 400,
+          status: 'error',
+          message: 'Insufficient balance. Please recharge your wallet.',
+        });
+      }
+      console.log('Step 3: Wallet balance check passed');
 
-    //  console.log('rider status', rinfo);
-    if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
-      return 'UNAVAILABLE';
-    }
+      if (rinfo.availability_status !== 'available' || !rinfo.is_online) {
+        console.log('Step 4: Rider unavailable');
+        return 'UNAVAILABLE';
+      }
+      console.log('Step 4: Rider availability confirmed');
 
-    let u = await this.Order.findOneAndUpdate(
-      {
-        _id: new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-        //   status: 'find-rider',
-        status: { $in: ['find-rider', 'pending'] }, // ✅ match either status
-      },
-      {
-        $set: {
-          rider_id: new mongoose.Types.ObjectId(user.id),
-          status: 'accepted',
+      const updatedOrder = await this.Order.findOneAndUpdate(
+        {
+          _id: parcelId,
+          status: { $in: ['find-rider', 'pending'] },
         },
-      },
-      {
-        new: true,
-      },
-    );
-    if (!u) {
-      return 'ALREADY_ACCEPTED';
-    }
-    this.location.server.emit('remove-tracking-id', {
-      user_id: u.rider_id,
-      order_id: u._id,
-    });
-    let riderAvailableDto = new RiderAvailableDto();
-    riderAvailableDto.availability_status = 'occupied';
-    let rider_data = await this.riderService.updateRiderAvailability(
-      riderAvailableDto,
-      user.id,
-    );
-    let data = await this.Order.aggregate([
-      {
-        $match: {
-          _id: new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-        },
-      },
-      {
-        $lookup: {
-          from: 'riders',
-          localField: 'rider_id',
-          foreignField: '_id',
-          as: 'rider',
-        },
-      },
-      {
-        $lookup: {
-          from: 'customers',
-          localField: 'customer_id',
-          foreignField: '_id',
-          as: 'customer',
-        },
-      },
-      {
-        $lookup: {
-          from: 'reviews',
-          let: { riderId: '$rider_id' },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [
-                    { $eq: ['$rider_id', '$riderId'] },
-                    { $eq: ['$review_to_rider', true] },
-                    { $in: ['$type', ['RIDE', 'PARCEL']] },
-                  ],
-                },
-              },
-            },
-            {
-              $group: {
-                _id: null,
-                averageRating: { $avg: '$rating' },
-                totalReviews: { $sum: 1 },
-              },
-            },
-          ],
-          as: 'riderReviews',
-        },
-      },
-      {
-        $unwind: {
-          path: '$rider',
-          preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
-        },
-      },
-      {
-        $unwind: {
-          path: '$customer',
-          preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
-        },
-      },
-      {
-        $project: {
-          _id: 1,
-          customer_id: 1,
-          rider_id: 1,
-          sender_address: 1,
-          receiver_address: 1,
-          billing_detail: 1,
-          weight: 1,
-          type: 1,
-          order_type: 1,
-          payment_mode: 1,
-          status: 1,
-          total_amount: 1,
-          distance: 1,
-          parcel_otp: 1,
-          secure: 1,
-          rider: {
-            _id: '$rider._id',
-            name: '$rider.name',
-            email: '$rider.email',
-            phone: '$rider.phone',
-            availability_status: '$rider.availability_status',
-            profile_pic: '$rider.profile_pic',
-            geo_location: '$rider.current_location',
-            vehicle_info: '$rider.vehicle_info',
-            average_rating: '$rider.average_rating',
-            review_count: '$rider.review_count',
-          },
-          customer: {
-            _id: '$customer._id',
-            name: '$customer.name',
-            email: '$customer.email',
-            phone: '$customer.phone',
-            profile_pic: '$customer.profile_pic',
-            geo_location: '$customer.current_location',
-          },
-          riderReviews: {
-            $cond: {
-              if: { $gt: [{ $size: '$riderReviews' }, 0] },
-              then: {
-                averageRating: {
-                  $round: [
-                    { $arrayElemAt: ['$riderReviews.averageRating', 0] },
-                    2,
-                  ],
-                },
-                totalReviews: {
-                  $arrayElemAt: ['$riderReviews.totalReviews', 0],
-                },
-              },
-              else: {
-                averageRating: 0,
-                totalReviews: 0,
-              },
-            },
+        {
+          $set: {
+            rider_id: riderId,
+            status: 'accepted',
           },
         },
-      },
-    ]);
-    // Log the review data for debugging
-    // console.log(
-    //   'Rider Review Data: ',
-    //   data.map((order) => ({
-    //     riderId: order.rider_id,
-    //     averageRating: order.riderReviews.averageRating,
-    //     totalReviews: order.riderReviews.totalReviews,
-    //   })),
-    // );
-
-    // You can also log the whole data if needed
-    // console.log('Full Data: ', data);
-    const data2 = await this.customerModel.findOne({
-      _id: new mongoose.Types.ObjectId(data[0].customer_id),
-    });
-    // console.log({...data[0],route:"searchingRide"})
-
-    const ndata = data[0];
-    // console.log('check types', ndata.order_type);
-    ndata.route = 'searchingRide';
-    const message = {
-      notification: {
-        // title: 'Order accepted',
-        // body: 'Your order is accepted',
-        title:
-          ndata.order_type === 'ride'
-            ? 'Ride request accepted'
-            : 'Parcel delivery request accepted',
-        body:
-          ndata.order_type === 'ride'
-            ? 'Your ride request has been accepted. The ride is on the way.'
-            : 'Your parcel delivery has been accepted. The ride is on its way.',
-      },
-      data: {
-        notification_data: JSON.stringify(ndata),
-        route: 'searchingRide',
-      },
-      token: data2.fcm_token,
-      android: {
-        priority: 'high',
-        notification: {
-          icon: 'ic_launcher',
-          color: '#FF5733', // Optional, sets the color of the icon
-        },
-      },
-      apns: {
-        headers: {
-          'apns-priority': '10',
-        },
-        payload: {
-          aps: {
-            alert: {
-              // title: 'Order accepted',
-              // body: 'Your order is accepted',
-              title:
-                ndata.order_type === 'ride'
-                  ? 'Ride request accepted'
-                  : 'Parcel delivery request accepted',
-              body:
-                ndata.order_type === 'ride'
-                  ? 'Your ride request has been accepted. The ride is on the way.'
-                  : 'Your parcel delivery has been accepted. The ride is on its way.',
-            },
-            'content-available': 1,
-          },
-        },
-      },
-    };
-    //     console.log(message)
-    await this.firebaseCustomer.messaging().send(message);
-
-    // Haversine formula to calculate distance between two points in meters
-    function haversine(lat1, lon1, lat2, lon2) {
-      const R = 6371000; // Earth radius in meters
-      const φ1 = lat1 * (Math.PI / 180);
-      const φ2 = lat2 * (Math.PI / 180);
-      const Δφ = (lat2 - lat1) * (Math.PI / 180);
-      const Δλ = (lon2 - lon1) * (Math.PI / 180);
-
-      const a =
-        Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-        Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-      return R * c; // distance in meters
-    }
-
-    const parcelId = riderAcceptOrderDto.parcel_id;
-
-    // Get order details
-    const orderDetails = await this.Order.findOne({
-      _id: new mongoose.Types.ObjectId(parcelId),
-    });
-
-    const currentLocation = orderDetails.sender_address?.geo_location ?? null;
-
-    if (currentLocation) {
-      const radiusInMeters = 10000; // 10km radius
-
-      const totalRiders = await this.riderModel.countDocuments({
-        is_online: true,
-        availability_status: 'available',
-        is_deleted: false,
-        fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
-        'current_location.lat': { $ne: null },
-        'current_location.lng': { $ne: null },
-      });
-
-      console.log(
-        `Total number of available and online riders: ${totalRiders}`,
+        { new: true }
       );
 
-      const riders = await this.riderModel.find({
-        is_online: true,
-        availability_status: 'available',
-        is_deleted: false,
-        fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
-        'current_location.lat': { $ne: null },
-        'current_location.lng': { $ne: null },
-      });
+      if (!updatedOrder) {
+        console.log('Step 5: Order already accepted by another rider');
+        return 'ALREADY_ACCEPTED';
+      }
+      console.log('Step 5: Order accepted by this rider:', updatedOrder._id);
 
-      const nearbyRiders = riders.filter((rider) => {
-        const distance = haversine(
-          currentLocation.lat,
-          currentLocation.lng,
-          rider.current_location.lat,
-          rider.current_location.lng,
-        );
-        return distance <= radiusInMeters;
+      this.location.server.emit('remove-tracking-id', {
+        user_id: updatedOrder.rider_id,
+        order_id: updatedOrder._id,
       });
+      console.log('Step 6: Emitted remove-tracking-id event');
 
-      console.log(
-        `Number of nearby riders within ${radiusInMeters} meters: ${nearbyRiders.length}`,
+      await this.riderService.updateRiderAvailability(
+        { availability_status: 'occupied' },
+        user.id,
       );
-      for (let rider of nearbyRiders) {
-        if (rider._id.toString() !== rinfo.id.toString()) {
-          const title =
-            orderDetails.order_type === 'parcel'
-              ? 'Parcel order accepted'
-              : 'Ride accepted';
-          const body =
-            orderDetails.order_type === 'parcel'
-              ? 'This parcel order has been accepted by another rider.'
-              : 'This ride request has been accepted by another rider.';
+      console.log('Step 7: Rider marked as occupied');
 
-          // ✅ Add log before sending notification
-          console.log(
-            `Sending notification to Rider ID: ${rider._id}, Name: ${rider.name || 'N/A'}, Token: ${rider.fcm_token}`,
+      const data = await this.Order.aggregate([
+        { $match: { _id: parcelId } },
+        {
+          $lookup: {
+            from: 'riders',
+            localField: 'rider_id',
+            foreignField: '_id',
+            as: 'rider',
+          },
+        },
+        {
+          $lookup: {
+            from: 'customers',
+            localField: 'customer_id',
+            foreignField: '_id',
+            as: 'customer',
+          },
+        },
+        {
+          $lookup: {
+            from: 'reviews',
+            let: { riderId: '$rider_id' },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ['$rider_id', '$$riderId'] },
+                      { $eq: ['$review_to_rider', true] },
+                      { $in: ['$type', ['RIDE', 'PARCEL']] },
+                    ],
+                  },
+                },
+              },
+              {
+                $group: {
+                  _id: null,
+                  averageRating: { $avg: '$rating' },
+                  totalReviews: { $sum: 1 },
+                },
+              },
+            ],
+            as: 'riderReviews',
+          },
+        },
+        { $unwind: { path: '$rider', preserveNullAndEmptyArrays: true } },
+        { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
+        {
+          $project: {
+            _id: 1,
+            customer_id: 1,
+            rider_id: 1,
+            sender_address: 1,
+            receiver_address: 1,
+            billing_detail: 1,
+            weight: 1,
+            type: 1,
+            order_type: 1,
+            payment_mode: 1,
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            parcel_otp: 1,
+            secure: 1,
+            rider: {
+              _id: '$rider._id',
+              name: '$rider.name',
+              email: '$rider.email',
+              phone: '$rider.phone',
+              profile_pic: '$rider.profile_pic',
+              geo_location: '$rider.current_location',
+              vehicle_info: '$rider.vehicle_info',
+            },
+            customer: {
+              _id: '$customer._id',
+              name: '$customer.name',
+              email: '$customer.email',
+              phone: '$customer.phone',
+              profile_pic: '$customer.profile_pic',
+              geo_location: '$customer.current_location',
+            },
+            riderReviews: {
+              $cond: {
+                if: { $gt: [{ $size: '$riderReviews' }, 0] },
+                then: {
+                  averageRating: { $round: [{ $arrayElemAt: ['$riderReviews.averageRating', 0] }, 2] },
+                  totalReviews: { $arrayElemAt: ['$riderReviews.totalReviews', 0] },
+                },
+                else: { averageRating: 0, totalReviews: 0 },
+              },
+            },
+          },
+        },
+      ]);
+
+      if (!data || !data[0]) {
+        console.error('Step 8: Aggregation failed or empty data');
+        throw new InternalServerErrorException({
+          statusCode: 500,
+          status: 'error',
+          message: 'Something went wrong while processing the order.',
+        });
+      }
+      console.log('Step 8: Aggregated data ready');
+
+      const customer = await this.customerModel.findById(data[0].customer_id);
+      const ndata = data[0];
+      ndata.route = 'searchingRide';
+      console.log('Step 9: Fetched customer info for FCM');
+
+      if (customer.fcm_token) {
+        const fcmMessage = {
+          notification: {
+            title: ndata.order_type === 'ride' ? 'Ride request accepted' : 'Parcel delivery request accepted',
+            body: ndata.order_type === 'ride'
+              ? 'Your ride request has been accepted. The ride is on the way.'
+              : 'Your parcel delivery has been accepted. The ride is on its way.',
+          },
+          data: {
+            notification_data: JSON.stringify(ndata),
+            route: 'searchingRide',
+          },
+          token: customer.fcm_token,
+          android: { priority: 'high', notification: { icon: 'ic_launcher', color: '#FF5733' } },
+          apns: {
+            headers: { 'apns-priority': '10' },
+            payload: {
+              aps: {
+                alert: {
+                  title: ndata.order_type === 'ride' ? 'Ride request accepted' : 'Parcel delivery request accepted',
+                  body: ndata.order_type === 'ride'
+                    ? 'Your ride request has been accepted. The ride is on the way.'
+                    : 'Your parcel delivery has been accepted. The ride is on its way.',
+                },
+                'content-available': 1,
+              },
+            },
+          },
+        };
+
+        await this.firebaseCustomer.messaging().send(fcmMessage);
+        console.log('Step 10: FCM sent to customer');
+      } else {
+        console.warn(`Customer ${customer._id} has no FCM token. Skipping FCM.`);
+      }
+
+      const currentLocation = updatedOrder.sender_address?.geo_location;
+      if (currentLocation) {
+        console.log('Step 11: Notifying nearby riders...');
+        const radius = 10000;
+
+        const riders = await this.riderModel.find({
+          is_online: true,
+          availability_status: 'available',
+          is_deleted: false,
+          fcm_token: { $ne: null },
+          'current_location.lat': { $ne: null },
+          'current_location.lng': { $ne: null },
+        });
+
+        const haversine = (lat1, lon1, lat2, lon2) => {
+          const R = 6371000;
+          const toRad = (deg) => deg * Math.PI / 180;
+          const dLat = toRad(lat2 - lat1);
+          const dLon = toRad(lon2 - lon1);
+          const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+          return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        };
+
+        for (let rider of riders) {
+          const distance = haversine(
+            currentLocation.lat,
+            currentLocation.lng,
+            rider.current_location.lat,
+            rider.current_location.lng
           );
-          const message = {
-            notification: { title, body },
-            token: rider.fcm_token,
-            data: {
-              notification_data: JSON.stringify(data),
-              route: 'homeRefresh',
-            },
-            android: { priority: 'high' },
-            apns: {
-              headers: { 'apns-priority': '10' },
-              payload: {
-                aps: {
-                  alert: { title, body },
-                  'content-available': 1,
-                },
-              },
-            },
-          };
 
-          try {
-            // Send the notification
-            await this.firebaseRider.messaging().send(message);
-            console.log(`🔔 Notification sent to rider ${rider._id}`);
-          } catch (err) {
-            console.error(
-              `Failed to notify rider ${rider._id}:`,
-              err.message || err,
-            );
-            if (err.code === 'messaging/registration-token-not-registered') {
-              await this.riderModel.findByIdAndUpdate(rider._id, {
-                $unset: { fcm_token: '' },
-              });
-              console.log(
-                `🧹 Removed invalid FCM token for rider ${rider._id}`,
-              );
+          if (distance <= radius && rider._id.toString() !== rinfo.id.toString()) {
+            if (rider.fcm_token) {
+              const message = {
+                notification: {
+                  title: updatedOrder.order_type === 'parcel' ? 'Parcel order accepted' : 'Ride accepted',
+                  body: updatedOrder.order_type === 'parcel'
+                    ? 'This parcel order has been accepted by another rider.'
+                    : 'This ride request has been accepted by another rider.',
+                },
+                data: {
+                  notification_data: JSON.stringify(ndata),
+                  route: 'homeRefresh',
+                },
+                token: rider.fcm_token,
+                android: { priority: 'high' },
+                apns: {
+                  headers: { 'apns-priority': '10' },
+                  payload: {
+                    aps: {
+                      alert: {
+                        title: updatedOrder.order_type === 'parcel' ? 'Parcel order accepted' : 'Ride accepted',
+                        body: updatedOrder.order_type === 'parcel'
+                          ? 'This parcel order has been accepted by another rider.'
+                          : 'This ride request has been accepted by another rider.',
+                      },
+                      'content-available': 1,
+                    },
+                  },
+                },
+              };
+
+              try {
+                await this.firebaseRider.messaging().send(message);
+                console.log(`Step 12: FCM sent to nearby rider ${rider._id}`);
+              } catch (err) {
+                console.error(`Notification error for rider ${rider._id}: ${err.message}`);
+                if (err.code === 'messaging/registration-token-not-registered') {
+                  await this.riderModel.findByIdAndUpdate(rider._id, {
+                    $unset: { fcm_token: '' },
+                  });
+                }
+              }
+            } else {
+              console.warn(`Rider ${rider._id} has no FCM token. Skipping FCM.`);
             }
           }
         }
       }
-    }
 
-    return data ? data[0] : u;
+      console.log('Step 13: Rider accepted order successfully');
+      return ndata;
+    } catch (error) {
+      console.error('Error in riderAcceptOrder:', error.message);
+      throw new InternalServerErrorException({
+        statusCode: 500,
+        status: 'error',
+        message: error.message || 'An error occurred while accepting the order.',
+      });
+    }
   }
+
+
+
   /*****Update Order Status by Rider and Customer********** */
   async UpdateOrderStatus(updateParcelOrderDto, user: any) {
     if (updateParcelOrderDto.status == 'rejected') {
@@ -2011,9 +2309,9 @@ export class ParcelService {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.toRadians(Number(lat1))) *
-        Math.cos(this.toRadians(Number(lat2))) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos(this.toRadians(Number(lat2))) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }
