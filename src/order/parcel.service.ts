@@ -1193,7 +1193,7 @@ export class ParcelService {
           const title =
             data.order_type === 'parcel'
               ? 'Parcel order request status change to  pending'
-              : 'Ride pending equest status change to  pending';
+              : 'Ride pending request status change to  pending';
           const body =
             data.order_type === 'parcel'
               ? 'Your parcel order has been request status change to  pending.'
@@ -1685,9 +1685,92 @@ export class ParcelService {
   //   return filteredResult;
   // }
   //new-code
+  // async findRiderInRange(findRiderDto: FindRiderDto) {
+  //   const riders = await this.riderService.allRidersWithoutPagination();
+
+  //   const order = await this.Order.findOneAndUpdate(
+  //     { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
+  //     {
+  //       $set: {
+  //         payment_mode: findRiderDto.payment_mode,
+  //         total_amount: findRiderDto.total_amount,
+  //       },
+  //     },
+  //     { new: true },
+  //   );
+
+  //   let searchRadius = 5;
+  //   let searchDuration = 20000;
+  //   let foundRiders = [];
+
+  //   const startTime = Date.now();
+  //   while (Date.now() - startTime < searchDuration) {
+  //     foundRiders = await this.findRidersWithinRadius(
+  //       riders,
+  //       findRiderDto,
+  //       searchRadius,
+  //       order.total_amount,
+  //     );
+  //     if (foundRiders.length > 0) break;
+  //     await this.delay(2000);
+  //   }
+
+  //   if (foundRiders.length === 0) {
+  //     searchRadius = 10;
+  //     foundRiders = await this.findRidersWithinRadius(
+  //       riders,
+  //       findRiderDto,
+  //       searchRadius,
+  //       order.total_amount,
+  //     );
+  //   }
+
+  //   // Emit using LocationGateway
+
+  //   //  console.log('Found riders:', foundRiders); // Log the list of found riders
+
+  //   if (foundRiders.length > 0) {
+  //     const rider = foundRiders[0];
+  //     // Get location of the first rider
+  //     const userLat = parseFloat(rider?.geo_location?.lat) || 0;
+  //     const userLon = parseFloat(rider?.geo_location?.lng) || 0;
+  //     const userId = rider?.rider_id || 'default_user_id';
+
+  //     console.log('Sending data to handleFindNearbyRiders:', {
+  //       userLat,
+  //       userLon,
+  //       userId,
+  //     });
+
+  //     // Call the handler with the rider data
+  //     // this.locationGateway.handleFindNearbyRiders({
+  //     //   userLat,
+  //     //   userLon,
+  //     //   userId,
+  //     // });
+  //     this.locationGateway.emitNearbyRiders(
+  //       userId,
+  //       userLat,
+  //       userLon,
+  //       foundRiders,
+  //     );
+  //   } else {
+  //     // Handle case where no riders found
+  //     // this.locationGateway.handleFindNearbyRiders({
+  //     //   userLat: 0,
+  //     //   userLon: 0,
+  //     //   userId: 'no_riders',
+  //     // });
+  //     this.locationGateway.emitNearbyRiders('no_riders', 0, 0, []);
+  //   }
+
+  //   return foundRiders;
+  // }
   async findRiderInRange(findRiderDto: FindRiderDto) {
+    // Fetch all riders without pagination
     const riders = await this.riderService.allRidersWithoutPagination();
 
+    // Update order with payment mode and total amount
     const order = await this.Order.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
       {
@@ -1700,10 +1783,12 @@ export class ParcelService {
     );
 
     let searchRadius = 5;
-    let searchDuration = 20000;
-    let foundRiders = [];
+    const searchDuration = 20000; // 20 seconds
+    let foundRiders: any[] = [];
 
     const startTime = Date.now();
+
+    // Search for riders within increasing radius within time limit
     while (Date.now() - startTime < searchDuration) {
       foundRiders = await this.findRidersWithinRadius(
         riders,
@@ -1712,9 +1797,10 @@ export class ParcelService {
         order.total_amount,
       );
       if (foundRiders.length > 0) break;
-      await this.delay(2000);
+      await this.delay(2000); // wait 2 seconds before retry
     }
 
+    // If no riders found, expand search radius to 10
     if (foundRiders.length === 0) {
       searchRadius = 10;
       foundRiders = await this.findRidersWithinRadius(
@@ -1725,29 +1811,20 @@ export class ParcelService {
       );
     }
 
-    // Emit using LocationGateway
-
-    //  console.log('Found riders:', foundRiders); // Log the list of found riders
-
+    // Emit nearby riders using LocationGateway
     if (foundRiders.length > 0) {
       const rider = foundRiders[0];
-      // Get location of the first rider
-      const userLat = parseFloat(rider?.geo_location?.lat) || 0;
-      const userLon = parseFloat(rider?.geo_location?.lng) || 0;
+      const userLat = Number(rider?.geo_location?.lat) || 0;
+      const userLon = Number(rider?.geo_location?.lng) || 0;
       const userId = rider?.rider_id || 'default_user_id';
 
-      console.log('Sending data to handleFindNearbyRiders:', {
+      console.log('Sending data to emitNearbyRiders:', {
+        userId,
         userLat,
         userLon,
-        userId,
+        foundRidersLength: foundRiders.length,
       });
 
-      // Call the handler with the rider data
-      // this.locationGateway.handleFindNearbyRiders({
-      //   userLat,
-      //   userLon,
-      //   userId,
-      // });
       this.locationGateway.emitNearbyRiders(
         userId,
         userLat,
@@ -1755,16 +1832,138 @@ export class ParcelService {
         foundRiders,
       );
     } else {
-      // Handle case where no riders found
-      // this.locationGateway.handleFindNearbyRiders({
-      //   userLat: 0,
-      //   userLon: 0,
-      //   userId: 'no_riders',
-      // });
       this.locationGateway.emitNearbyRiders('no_riders', 0, 0, []);
     }
+    /// From here Shivendra code is started
+    // Haversine formula to calculate distance between two coordinates in meters
+    function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
+      const R = 6371000;
+      const φ1 = lat1 * (Math.PI / 180);
+      const φ2 = lat2 * (Math.PI / 180);
+      const Δφ = (lat2 - lat1) * (Math.PI / 180);
+      const Δλ = (lon2 - lon1) * (Math.PI / 180);
+      const a =
+        Math.sin(Δφ / 2) ** 2 +
+        Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
 
-    return foundRiders;
+    try {
+      const data = await this.Order.findOne({
+        _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id),
+      });
+
+      if (!data) {
+        console.error('❌ Order not found or not in correct status');
+        throw new Error('Order not found or not eligible for update');
+      }
+
+      const currentLocation = data.sender_address?.geo_location ?? null;
+
+      if (!currentLocation) {
+        console.warn('⚠️ No sender location available, skipping rider search.');
+        return data;
+      }
+
+      const radiusInMeters = 1000;
+
+      const onlineRiders = await this.riderModel.find({
+        is_online: true,
+        availability_status: 'available',
+        is_deleted: false,
+        fcm_token: { $ne: null },
+        'current_location.lat': { $ne: null },
+        'current_location.lng': { $ne: null },
+      });
+
+      const nearbyRiders = onlineRiders.filter((rider) => {
+        const riderLat = Number(rider.current_location.lat);
+        const riderLng = Number(rider.current_location.lng);
+        const senderLat = Number(currentLocation.lat);
+        const senderLng = Number(currentLocation.lng);
+
+        if (
+          isNaN(riderLat) ||
+          isNaN(riderLng) ||
+          isNaN(senderLat) ||
+          isNaN(senderLng)
+        ) {
+          return false;
+        }
+
+        const distance = haversine(senderLat, senderLng, riderLat, riderLng);
+        return distance <= radiusInMeters;
+      });
+
+      // ✅ Function to get dynamic title and body based on order type
+      function getNotificationContent(orderType: string) {
+        switch (orderType) {
+          case 'parcel':
+            return {
+              title: '📦 New Parcel Order Request',
+              body: 'A new parcel order is pending and needs a rider.',
+            };
+          case 'ride':
+            return {
+              title: '🚕 New Ride Request',
+              body: 'A new ride request is waiting for a nearby rider.',
+            };
+          default:
+            return {
+              title: '📢 New Order Request',
+              body: 'A new order is waiting for your response.',
+            };
+        }
+      }
+
+      const { title, body } = getNotificationContent(data.order_type);
+
+      for (const rider of nearbyRiders) {
+        const message = {
+          notification: { title, body },
+          token: rider.fcm_token,
+          data: {
+            notification_data: JSON.stringify(data),
+            route: 'homeRefresh',
+          },
+          android: {
+            priority: 'high',
+            notification: {
+              icon: 'ic_launcher',
+              color: '#FF5733',
+            },
+          },
+          apns: {
+            headers: { 'apns-priority': '10' },
+            payload: {
+              aps: {
+                alert: { title, body },
+                'content-available': 1,
+              },
+            },
+          },
+        };
+
+        try {
+          await this.firebaseRider.messaging().send(message);
+          console.log(`✅ Notification sent to rider ${rider._id}`);
+        } catch (err: any) {
+          console.error(`❌ Error for rider ${rider._id}:`, err.message);
+          if (err.code === 'messaging/registration-token-not-registered') {
+            await this.riderModel.findByIdAndUpdate(rider._id, {
+              $unset: { fcm_token: '' },
+            });
+            console.log(`🧹 Removed invalid FCM token for rider ${rider._id}`);
+          }
+        }
+      }
+
+      return foundRiders;
+    } catch (error) {
+      console.error('Error during rider notification:', error);
+      throw error;
+    }
   }
 
   // Helper function to filter riders within a radius
