@@ -54,7 +54,7 @@ import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_pa
 
 @Controller('riders')
 export class RidersController {
-  constructor(private readonly ridersService: RidersService) { }
+  constructor(private readonly ridersService: RidersService) {}
   /**********CREATE RIDER API**************/
   getDto(key) {
     switch (key) {
@@ -1148,9 +1148,9 @@ export class RidersController {
         newPassword,
         confirmPassword,
         email,
-        old_password
+        old_password,
       );
-       console.log(output, 'this sis the output data');
+      console.log(output, 'this sis the output data');
 
       // Output is string if an error message, or object if success
       if (typeof output === 'string') {
@@ -1268,6 +1268,13 @@ export class RidersController {
   @Post('online')
   async online(@Req() request: any, @Body() body: any) {
     try {
+      return {
+        statusCode: 200,
+        data: null,
+        status: 'success',
+        message: '',
+      };
+
       let data = await this.ridersService.online(
         request.user.id,
         body.is_online,

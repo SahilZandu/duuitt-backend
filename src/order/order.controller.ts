@@ -392,7 +392,10 @@ export class OrderController {
     } catch (error) {
       console.error('❌ riderAcceptOrder Error:', error);
 
-      if (error instanceof BadRequestException || error instanceof InternalServerErrorException) {
+      if (
+        error instanceof BadRequestException ||
+        error instanceof InternalServerErrorException
+      ) {
         return error.getResponse();
       }
 
