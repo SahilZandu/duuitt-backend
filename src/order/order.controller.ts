@@ -32,11 +32,6 @@ import { AppReviewService } from './app.service';
 import { RideService } from './ride.service';
 import { CommonService } from './common.service';
 import { AuthGuard } from '@nestjs/passport';
-import { Model, Types } from 'mongoose';
-import { InjectModel } from '@nestjs/mongoose';
-import { Rider } from 'src/riders/entities/rider.schema';
-import { Order } from './schema/order.schema';
-
 @Controller('orders')
 export class OrderController {
   constructor(
@@ -45,8 +40,6 @@ export class OrderController {
     private readonly appReviewService: AppReviewService,
     private readonly rideService: RideService,
     private readonly commonService: CommonService,
-    @InjectModel('Order') private readonly Order: Model<Order>,
-    @InjectModel('Rider') private readonly riderModel: Model<Rider>,
   ) {}
 
   // Create a new  order
@@ -465,7 +458,7 @@ export class OrderController {
         statusCode: 200,
         status: 'success',
         data: data,
-        message: 'Order information fetched successfully',
+        message: 'Parcel information fetched successfully',
       };
     } catch (error) {
       return _500_error;
@@ -530,49 +523,16 @@ export class OrderController {
       return _500_error;
     }
   }
-  // @Post('match-order-otp')
-  // async matchOtp(@Req() request: any, @Body() body: MatchOtpDto) {
-  //   try {
-  //     // console.log('🔐 Match OTP Request:', {
-  //     //   userId: request.user?.id,
-  //     //   requestBody: body,
-  //     // });
-
-  //     let out = await this.parcelService.matchOtp(request.user.id, body);
-  //     if (out == 'NOT_MATCHED') {
-  //       return {
-  //         statusCode: 400,
-  //         status: 'fail',
-  //         data: null,
-  //         message: 'The OTP you entered is incorrect.',
-  //       };
-  //     }
-
-  //     if (out == 'WRONG') {
-  //       return {
-  //         statusCode: 400,
-  //         status: 'error',
-  //         data: null,
-  //         message: 'An unexpected error occurred. Please try again.',
-  //       };
-  //     }
-
-  //     return {
-  //       statusCode: 200,
-  //       status: 'success',
-  //       message: 'success',
-  //       data: out,
-  //     };
-  //   } catch (err) {
-  //     return _500_error;
-  //   }
-  // }
   @Post('match-order-otp')
   async matchOtp(@Req() request: any, @Body() body: MatchOtpDto) {
     try {
-      const out = await this.parcelService.matchOtp(request.user.id, body);
+      // console.log('🔐 Match OTP Request:', {
+      //   userId: request.user?.id,
+      //   requestBody: body,
+      // });
 
-      if (out === 'NOT_MATCHED') {
+      let out = await this.parcelService.matchOtp(request.user.id, body);
+      if (out == 'NOT_MATCHED') {
         return {
           statusCode: 400,
           status: 'fail',
@@ -581,7 +541,7 @@ export class OrderController {
         };
       }
 
-      if (out === 'WRONG') {
+      if (out == 'WRONG') {
         return {
           statusCode: 400,
           status: 'error',
@@ -597,13 +557,7 @@ export class OrderController {
         data: out,
       };
     } catch (err) {
-      console.error('❌ Error in matchOtp:', err);
-      return {
-        statusCode: 500,
-        status: 'error',
-        data: null,
-        message: 'Something went wrong on the server.',
-      };
+      return _500_error;
     }
   }
 
@@ -751,114 +705,5 @@ export class OrderController {
       message: 'Old orders deleted successfully',
       status: 'success',
     };
-  }
-
-  @Get('eta-to-customer')
-  async etaToCustomerLocation(@Query('order_id') order_id: string) {
-    try {
-      console.log('[HTTP] etaToCustomerLocation received', { order_id });
-
-      if (!Types.ObjectId.isValid(order_id)) {
-        throw new Error('Invalid order ID');
-      }
-
-      const order = await this.Order.findOne({
-        _id: new Types.ObjectId(order_id),
-      });
-
-      if (
-        !order ||
-        !order.sender_address?.geo_location?.lat ||
-        !order.sender_address?.geo_location?.lng
-      ) {
-        throw new Error('Order or sender geo location not found');
-      }
-
-      if (!order.rider_id) {
-        throw new Error('No rider assigned to this order');
-      }
-
-      const rider = await this.riderModel.findOne({
-        _id: order.rider_id,
-      });
-
-      if (
-        !rider ||
-        !rider.current_location?.lat ||
-        !rider.current_location?.lng
-      ) {
-        throw new Error('Rider or rider location not found');
-      }
-
-      const originLat = parseFloat(rider.current_location.lat);
-      const originLng = parseFloat(rider.current_location.lng);
-      const destLat = parseFloat(order.sender_address.geo_location.lat);
-      const destLng = parseFloat(order.sender_address.geo_location.lng);
-
-      if (
-        isNaN(originLat) ||
-        isNaN(originLng) ||
-        isNaN(destLat) ||
-        isNaN(destLng)
-      ) {
-        throw new Error('Invalid coordinates');
-      }
-
-      const distance = this.calculateDistance(
-        originLat,
-        originLng,
-        destLat,
-        destLng,
-      );
-      const averageSpeed = 8.33; // meters per second
-      const estimatedSeconds = Math.round(distance / averageSpeed);
-      const formattedEta = this.formatEta(estimatedSeconds);
-
-      return {
-        success: true,
-        data: {
-          distance_km: +(distance / 1000).toFixed(2),
-          eta: formattedEta,
-          order_id,
-          sender_address: order.sender_address,
-          customer_location: { lat: destLat, lng: destLng },
-        },
-      };
-    } catch (error) {
-      console.error('[ETA Error]', error.message || error);
-      return {
-        success: false,
-        message: error.message || 'Internal server error',
-      };
-    }
-  }
-
-  calculateDistance(
-    originLat: number,
-    originLng: number,
-    destLat: number,
-    destLng: number,
-  ): number {
-    const toRadians = (degree: number) => degree * (Math.PI / 180);
-
-    const R = 6371000; // Earth radius in meters
-    const φ1 = toRadians(originLat);
-    const φ2 = toRadians(destLat);
-    const Δφ = toRadians(destLat - originLat);
-    const Δλ = toRadians(destLng - originLng);
-
-    const a =
-      Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-    return R * c; // Distance in meters
-  }
-
-  formatEta(seconds: number): string {
-    const minutes = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${minutes}m ${secs}s`;
   }
 }
