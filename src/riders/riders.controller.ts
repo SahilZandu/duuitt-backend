@@ -54,7 +54,7 @@ import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_pa
 
 @Controller('riders')
 export class RidersController {
-  constructor(private readonly ridersService: RidersService) { }
+  constructor(private readonly ridersService: RidersService) {}
   /**********CREATE RIDER API**************/
   getDto(key) {
     switch (key) {
@@ -297,7 +297,7 @@ export class RidersController {
         }
 
         // Set `is_online` to true for existing riders
-        existingRider.is_online = true;
+        // existingRider.is_online = true;
         await existingRider.save();
 
         // If email is provided, decrypt and compare the password
@@ -1148,9 +1148,9 @@ export class RidersController {
         newPassword,
         confirmPassword,
         email,
-        old_password
+        old_password,
       );
-       console.log(output, 'this sis the output data');
+      console.log(output, 'this sis the output data');
 
       // Output is string if an error message, or object if success
       if (typeof output === 'string') {
@@ -1265,24 +1265,67 @@ export class RidersController {
       ),
     };
   }
+  // @Post('online')
+  // async online(@Req() request: any, @Body() body: any) {
+  //   try {
+  //     let data = await this.ridersService.online(
+  //       request.user.id,
+  //       body.is_online,
+  //     );
+  //     return {
+  //       statusCode: 200,
+  //       data: data,
+  //       status: 'success',
+  //       message: '',
+  //     };
+  //   } catch (error) {
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
   @Post('online')
-  async online(@Req() request: any, @Body() body: any) {
+  async online(@Req() request: any, @Body() body: { is_online: boolean }) {
     try {
-      let data = await this.ridersService.online(
-        request.user.id,
-        body.is_online,
-      );
+      const riderId = request.user?.id;
+      const { is_online } = body;
+
+      if (typeof is_online !== 'boolean') {
+        return {
+          statusCode: 400,
+          status: 'error',
+          message: 'Invalid value for is_online. Must be true or false.',
+          data: null,
+        };
+      }
+
+      const data = await this.ridersService.online(riderId, is_online);
+
+      if (!data) {
+        return {
+          statusCode: 404,
+          status: 'error',
+          message: 'Rider not found',
+          data: null,
+        };
+      }
+
       return {
         statusCode: 200,
-        data: data,
         status: 'success',
-        message: '',
+        message: `Rider is now ${is_online ? 'online' : 'offline'}`,
+        data: data,
       };
     } catch (error) {
-      console.log(error);
-      return _500_error;
+      console.error('❌ Rider online status update failed:', error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error',
+        data: null,
+      };
     }
   }
+
   @Get('/orders')
   async AllOrders(@Body() type: string) {
     try {
