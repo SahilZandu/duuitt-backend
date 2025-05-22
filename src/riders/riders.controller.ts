@@ -297,7 +297,7 @@ export class RidersController {
         }
 
         // Set `is_online` to true for existing riders
-        existingRider.is_online = true;
+        // existingRider.is_online = true;
         await existingRider.save();
 
         // If email is provided, decrypt and compare the password
