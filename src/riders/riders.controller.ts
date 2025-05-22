@@ -1265,31 +1265,67 @@ export class RidersController {
       ),
     };
   }
+  // @Post('online')
+  // async online(@Req() request: any, @Body() body: any) {
+  //   try {
+  //     let data = await this.ridersService.online(
+  //       request.user.id,
+  //       body.is_online,
+  //     );
+  //     return {
+  //       statusCode: 200,
+  //       data: data,
+  //       status: 'success',
+  //       message: '',
+  //     };
+  //   } catch (error) {
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
   @Post('online')
-  async online(@Req() request: any, @Body() body: any) {
+  async online(@Req() request: any, @Body() body: { is_online: boolean }) {
     try {
-      return {
-        statusCode: 200,
-        data: null,
-        status: 'success',
-        message: '',
-      };
+      const riderId = request.user?.id;
+      const { is_online } = body;
 
-      let data = await this.ridersService.online(
-        request.user.id,
-        body.is_online,
-      );
+      if (typeof is_online !== 'boolean') {
+        return {
+          statusCode: 400,
+          status: 'error',
+          message: 'Invalid value for is_online. Must be true or false.',
+          data: null,
+        };
+      }
+
+      const data = await this.ridersService.online(riderId, is_online);
+
+      if (!data) {
+        return {
+          statusCode: 404,
+          status: 'error',
+          message: 'Rider not found',
+          data: null,
+        };
+      }
+
       return {
         statusCode: 200,
-        data: data,
         status: 'success',
-        message: '',
+        message: `Rider is now ${is_online ? 'online' : 'offline'}`,
+        data: data,
       };
     } catch (error) {
-      console.log(error);
-      return _500_error;
+      console.error('❌ Rider online status update failed:', error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error',
+        data: null,
+      };
     }
   }
+
   @Get('/orders')
   async AllOrders(@Body() type: string) {
     try {

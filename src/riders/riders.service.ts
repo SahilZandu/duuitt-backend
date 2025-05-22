@@ -32,7 +32,7 @@ export class RidersService {
     @InjectModel(RiderRequest.name)
     private readonly riderRequestModel: Model<RiderRequest>,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
-  ) { }
+  ) {}
 
   // async create(createRiderDto: CreateRiderDto, request: any) {
   //   let rider: Rider | null;
@@ -217,8 +217,8 @@ export class RidersService {
 
       const otp =
         typeof otpResult === 'object' &&
-          otpResult !== null &&
-          'otp' in otpResult
+        otpResult !== null &&
+        'otp' in otpResult
           ? otpResult.otp
           : otpResult;
 
@@ -258,8 +258,8 @@ export class RidersService {
 
         const otp =
           typeof otpResult === 'object' &&
-            otpResult !== null &&
-            'otp' in otpResult
+          otpResult !== null &&
+          'otp' in otpResult
             ? otpResult.otp
             : otpResult;
 
@@ -300,8 +300,8 @@ export class RidersService {
 
         const otp =
           typeof otpResult === 'object' &&
-            otpResult !== null &&
-            'otp' in otpResult
+          otpResult !== null &&
+          'otp' in otpResult
             ? otpResult.otp
             : otpResult;
 
@@ -352,9 +352,9 @@ export class RidersService {
 
     const projection = selectFields
       ? selectFields.reduce((acc, field) => {
-        acc[field] = 1;
-        return acc;
-      }, {})
+          acc[field] = 1;
+          return acc;
+        }, {})
       : {};
 
     const [riders, total] = await Promise.all([
@@ -739,7 +739,9 @@ export class RidersService {
     });
 
     if (!request) {
-      console.warn(`No matching request found for rider_id=${rider_id}, type=${type}`);
+      console.warn(
+        `No matching request found for rider_id=${rider_id}, type=${type}`,
+      );
       return {
         statusCode: 404,
         status: 'failure',
@@ -784,7 +786,7 @@ export class RidersService {
     const rider = await this.riderModel.findById(rider_id);
 
     if (rider) {
-      const allApproved = requiredDocs.every(doc => {
+      const allApproved = requiredDocs.every((doc) => {
         return rider[doc]?.status === 'approved';
       });
       console.log(allApproved, 'is a; approved');
@@ -806,7 +808,9 @@ export class RidersService {
       };
     }
 
-    console.log(`Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`);
+    console.log(
+      `Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`,
+    );
 
     // Prepare FCM message
     const notificationMessage = {
@@ -854,7 +858,9 @@ export class RidersService {
       console.error('Error sending notification:', error);
 
       // Handle invalid FCM token
-      if (error.errorInfo?.code === 'messaging/registration-token-not-registered') {
+      if (
+        error.errorInfo?.code === 'messaging/registration-token-not-registered'
+      ) {
         console.warn('Invalid FCM token, removing from DB');
         await this.riderModel.findByIdAndUpdate(rider_id, {
           $unset: { fcm_token: '' },
@@ -1388,7 +1394,7 @@ export class RidersService {
     newPassword: string,
     confirmPassword: string,
     email: string,
-    old_password: string
+    old_password: string,
   ) {
     const customer = await this.findOneByEmail(email);
     if (!customer) {
@@ -1413,7 +1419,6 @@ export class RidersService {
       }
     }
 
-
     const encPassword = await encryptPassword(newPassword);
     customer.password = encPassword;
     await customer.save();
@@ -1423,7 +1428,6 @@ export class RidersService {
       data: customer,
     };
   }
-
 
   async uploadDocumentFile(
     riderId: string,
@@ -1472,15 +1476,22 @@ export class RidersService {
     await rider.save();
     return { message: 'Document uploaded successfully' };
   }
-  async online(rider_id, is_online) {
-    let data = await this.riderModel.findOneAndUpdate(
+  // async online(rider_id, is_online) {
+  //   let data = await this.riderModel.findOneAndUpdate(
+  //     { _id: new mongoose.Types.ObjectId(rider_id) },
+  //     {
+  //       $set: { is_online: is_online },
+  //     },
+  //     { new: true },
+  //   );
+  //   return data;
+  // }
+  async online(rider_id: string, is_online: boolean) {
+    return await this.riderModel.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(rider_id) },
-      {
-        $set: { is_online: is_online },
-      },
+      { $set: { is_online: is_online } },
       { new: true },
     );
-    return data;
   }
   async AllOrders() {
     return 'okk';
