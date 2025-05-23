@@ -92,6 +92,117 @@ export class WalletService {
   }
 
   //new code
+  // async getTransactionHistory(
+  //   user_details: any,
+  //   wallet: WalletDocument,
+  //   page: number,
+  //   limit: number,
+  //   range: 'day' | 'week' | 'month' | 'all' = 'all',
+  //   status?: 'deposits' | 'duuitt_credits' | 'all',
+  // ) {
+  //   const parsedLimit = Math.max(1, Math.min(100, limit)); // Ensure limit is between 1 and 100
+  //   let startDate: Date | null = null;
+  //   const now = new Date();
+
+  //   // Set date range filter
+  //   if (range === 'day') {
+  //     startDate = new Date(
+  //       now.getFullYear(),
+  //       now.getMonth(),
+  //       now.getDate(),
+  //       0,
+  //       0,
+  //       0,
+  //     );
+  //   } else if (range === 'week') {
+  //     const dayOfWeek = now.getDay(); // 0 (Sunday) to 6 (Saturday)
+  //     startDate = new Date(now);
+  //     startDate.setDate(now.getDate() - dayOfWeek);
+  //     startDate.setHours(0, 0, 0, 0);
+  //   } else if (range === 'month') {
+  //     startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
+  //   }
+
+  //   // Filter transactions based on date range
+  //   let filteredTransactions = wallet.transaction_history;
+  //   if (startDate) {
+  //     filteredTransactions = filteredTransactions.filter(
+  //       (transaction) => new Date(transaction.timestamp) >= startDate,
+  //     );
+  //   }
+
+  //   // Different handling for customers and riders
+  //   if (user_details.user_type === 'customer') {
+  //     // Apply status-based filtering
+  //     // console.log("woking on Customer : ", user_details.user_type);
+  //     if (status && status !== 'all') {
+  //       filteredTransactions = filteredTransactions.filter(
+  //         (transaction) => transaction.status === status,
+  //       );
+  //     } else {
+  //       filteredTransactions = filteredTransactions.filter(
+  //         (transaction) =>
+  //           transaction.status === 'deposits' ||
+  //           transaction.status === 'duuitt_credits',
+  //       );
+  //     }
+
+  //     // Fetch total deposits and duuitt_credits from the wallet
+  //     const total_Duuit_Credits = wallet.duuitt_credits || 0;
+  //     const total_deposits = wallet.deposits || 0;
+
+  //     // Pagination logic
+  //     const totalTransactions = filteredTransactions.length;
+  //     const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
+
+  //     // Format response
+  //     const formattedTransactions = paginatedTransactions.map((txn) => ({
+  //       amount: txn.amount,
+  //       payment_id: txn.payment_id,
+  //       date: txn.timestamp,
+  //       status: txn.status,
+  //     }));
+
+  //     return {
+  //       totalTransactions,
+  //       limit: parsedLimit,
+  //       totalPages: Math.ceil(totalTransactions / parsedLimit),
+  //       total_Duuit_Credits,
+  //       total_deposits,
+  //       transactions: formattedTransactions.sort(
+  //         (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+  //       ), // Sort by createdAt in descending order
+  //     };
+  //   } else if (user_details.user_type === 'rider') {
+  //     // Riders only filter by range (no status filtering)
+  //     const totalTransactions = filteredTransactions.length;
+  //     console.log(totalTransactions,' total totalTransactions zre')
+  //     const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
+
+  //     // Format response
+  //     const formattedTransactions = paginatedTransactions.map((txn) => ({
+  //       amount: txn.amount,
+  //       payment_id: txn.payment_id,
+  //       user_type: 'rider',
+  //       type: 'credit',
+  //       status: txn.status,
+  //       reason: txn.reason,
+  //       timestamp: txn.timestamp,
+  //     }));
+
+  //     return {
+  //       totalTransactions,
+  //       limit: parsedLimit,
+  //       totalPages: Math.ceil(totalTransactions / parsedLimit),
+  //       transactions: formattedTransactions.sort(
+  //         (a, b) =>
+  //           new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  //       ), // Sort by createdAt in descending order
+  //     };
+  //   }
+
+  //   return { totalTransactions: 0, transactions: [] }; // Default empty response
+  // }
   async getTransactionHistory(
     user_details: any,
     wallet: WalletDocument,
@@ -100,85 +211,69 @@ export class WalletService {
     range: 'day' | 'week' | 'month' | 'all' = 'all',
     status?: 'deposits' | 'duuitt_credits' | 'all',
   ) {
-    const parsedLimit = Math.max(1, Math.min(100, limit)); // Ensure limit is between 1 and 100
+    const parsedLimit = Math.max(1, Math.min(100, limit));
     let startDate: Date | null = null;
     const now = new Date();
-
-    // Set date range filter
+  
     if (range === 'day') {
-      startDate = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate(),
-        0,
-        0,
-        0,
-      );
+      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
     } else if (range === 'week') {
-      const dayOfWeek = now.getDay(); // 0 (Sunday) to 6 (Saturday)
+      const dayOfWeek = now.getDay();
       startDate = new Date(now);
       startDate.setDate(now.getDate() - dayOfWeek);
       startDate.setHours(0, 0, 0, 0);
     } else if (range === 'month') {
       startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
     }
-
-    // Filter transactions based on date range
+  
     let filteredTransactions = wallet.transaction_history;
     if (startDate) {
       filteredTransactions = filteredTransactions.filter(
         (transaction) => new Date(transaction.timestamp) >= startDate,
       );
     }
-
-    // Different handling for customers and riders
+  
+    // COMMON: sort in descending order
+    const sortedTransactions = filteredTransactions.sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+    );
+  
+    const start = (page - 1) * parsedLimit;
+    const end = start + parsedLimit;
+    const paginatedTransactions = sortedTransactions.slice(start, end);
+  
     if (user_details.user_type === 'customer') {
-      // Apply status-based filtering
-      // console.log("woking on Customer : ", user_details.user_type);
+      // Filter by status
+      let customerFiltered = paginatedTransactions;
       if (status && status !== 'all') {
-        filteredTransactions = filteredTransactions.filter(
-          (transaction) => transaction.status === status,
-        );
+        customerFiltered = customerFiltered.filter(txn => txn.status === status);
       } else {
-        filteredTransactions = filteredTransactions.filter(
-          (transaction) =>
-            transaction.status === 'deposits' ||
-            transaction.status === 'duuitt_credits',
+        customerFiltered = customerFiltered.filter(
+          (txn) => txn.status === 'deposits' || txn.status === 'duuitt_credits',
         );
       }
-
-      // Fetch total deposits and duuitt_credits from the wallet
+  
       const total_Duuit_Credits = wallet.duuitt_credits || 0;
       const total_deposits = wallet.deposits || 0;
-
-      // Pagination logic
-      const totalTransactions = filteredTransactions.length;
-      const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
-
-      // Format response
-      const formattedTransactions = paginatedTransactions.map((txn) => ({
+  
+      const formattedTransactions = customerFiltered.map((txn) => ({
         amount: txn.amount,
         payment_id: txn.payment_id,
         date: txn.timestamp,
         status: txn.status,
       }));
-
+  
       return {
-        totalTransactions,
+        totalTransactions: customerFiltered.length,
         limit: parsedLimit,
-        totalPages: Math.ceil(totalTransactions / parsedLimit),
+        totalPages: Math.ceil(customerFiltered.length / parsedLimit),
         total_Duuit_Credits,
         total_deposits,
-        transactions: formattedTransactions.sort(
-          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-        ), // Sort by createdAt in descending order
+        transactions: formattedTransactions,
       };
-    } else if (user_details.user_type === 'rider') {
-      // Riders only filter by range (no status filtering)
-      const totalTransactions = filteredTransactions.length;
-      const paginatedTransactions = filteredTransactions.slice(0, parsedLimit);
-
-      // Format response
+    }
+  
+    if (user_details.user_type === 'rider') {
       const formattedTransactions = paginatedTransactions.map((txn) => ({
         amount: txn.amount,
         payment_id: txn.payment_id,
@@ -188,20 +283,18 @@ export class WalletService {
         reason: txn.reason,
         timestamp: txn.timestamp,
       }));
-
+  
       return {
-        totalTransactions,
+        totalTransactions: sortedTransactions.length,
         limit: parsedLimit,
-        totalPages: Math.ceil(totalTransactions / parsedLimit),
-        transactions: formattedTransactions.sort(
-          (a, b) =>
-            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-        ), // Sort by createdAt in descending order
+        totalPages: Math.ceil(sortedTransactions.length / parsedLimit),
+        transactions: formattedTransactions,
       };
     }
-
-    return { totalTransactions: 0, transactions: [] }; // Default empty response
+  
+    return { totalTransactions: 0, transactions: [] };
   }
+  
 
   //new code
   // async updateBalance(
