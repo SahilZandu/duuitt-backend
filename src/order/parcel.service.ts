@@ -1922,7 +1922,7 @@ export class ParcelService {
         const rider = await this.riderModel.findOne({ _id: new mongoose.Types.ObjectId(data.rider_id) });
         return rider?.toObject() || null; // return only rider data
       }
-console.log(data, ' hi this is the data ');
+      console.log(data, ' hi this is the data ');
       return data;
     }
   }
@@ -2624,7 +2624,13 @@ console.log(data, ' hi this is the data ');
 
       console.log('📤 Sending FCM to customer (delivered):', message);
       await this.firebaseCustomer.messaging().send(message);
-
+      if (matchOtpDto.type === "receiver_otp") {
+        // const rider = await this.riderModel.findOne({ _id: new mongoose.Types.ObjectId(data.rider_id) });
+        const rider = await this.riderModel.findOne({
+          _id: new mongoose.Types.ObjectId(updatedOrder.rider_id.toString()),
+        });
+        return rider?.toObject() || null;
+      }
       return updatedOrder;
     }
 
