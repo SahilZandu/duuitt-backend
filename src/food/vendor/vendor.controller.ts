@@ -235,7 +235,7 @@ export class VendorController {
           statusCode: 400,
           data: null,
           status: 'faliure',
-          message: 'Customer does not exist with given email',
+          message: 'Vendor does not exist with given email',
         };
       }
       if (output == 'OLD_PASSWORD') {
@@ -465,7 +465,7 @@ export class VendorController {
   @Post('update')
   async update(@Body() body: any) {
     try {
-      if (!body.vendor_id ) {
+      if (!body.vendor_id) {
         return {
           statusCode: 400,
           status: 'success',
