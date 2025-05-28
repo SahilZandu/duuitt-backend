@@ -7,9 +7,10 @@ import {
   IsString,
   IsEmail,
   IsEnum,
+  IsNumber,
 } from 'class-validator';
 
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
   @IsOptional()
   vendor_id: any;
@@ -166,4 +167,14 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
 
   @IsOptional()
   location: { type: string; coordinates: [] };
+
+  @IsOptional()
+  @IsNumber({}, { message: 'gst_percentage must be a number' })
+  @Type(() => Number)
+  gst_percentage: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'restaurant_charge must be a number' })
+  @Type(() => Number)
+  restaurant_charge: number;
 }

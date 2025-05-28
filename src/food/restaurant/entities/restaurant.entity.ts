@@ -163,6 +163,11 @@ export class Restaurant extends Document {
 
   @Prop({ type: String })
   lat: string;
+  @Prop({ type: Number, default: 0 })
+  gst_percentage?: number;
+
+  @Prop({ type: Number, default: 0 })
+  restaurant_charge?: number;
 
   @Prop({ type: String })
   lng: string;

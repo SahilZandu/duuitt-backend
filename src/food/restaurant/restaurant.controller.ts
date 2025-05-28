@@ -289,7 +289,6 @@ export class RestaurantController {
         message: 'Restaurant updated successfully',
       };
     } catch (err) {
-     
       return {
         statusCode: 500,
         status: 'failure',
@@ -365,7 +364,7 @@ export class RestaurantController {
   @Post('/delete-restaurant-timings')
   async deleteRestaurantTimings(@Body() body: any, @Req() req: any) {
     try {
-      let data = await this.restaurantService.deleteRestaurantTimings(
+      const data = await this.restaurantService.deleteRestaurantTimings(
         body,
         req.user.id,
       );

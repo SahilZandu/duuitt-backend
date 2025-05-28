@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import mongoose from 'mongoose';
 import { GlobalValidation } from 'src/common/validations/validations';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 export class CreateRestaurantDto {
   @IsOptional()
   vendor_id?: any;
@@ -164,4 +164,14 @@ export class CreateRestaurantDto {
 
   @IsOptional()
   location: { type: string; coordinates: [] };
+
+  @IsOptional()
+  @IsNumber({}, { message: 'gst_percentage must be a number' })
+  @Type(() => Number)
+  gst_percentage: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'restaurant_charge must be a number' })
+  @Type(() => Number)
+  restaurant_charge: number;
 }

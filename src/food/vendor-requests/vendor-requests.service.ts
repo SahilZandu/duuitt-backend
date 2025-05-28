@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateVendorRequestDto } from './dto/create-vendor-request.dto';
 import { UpdateVendorRequestDto } from './dto/update-vendor-request.dto';
 import { InjectModel } from '@nestjs/mongoose';
@@ -14,6 +14,9 @@ export class VendorRequestService {
   constructor(
     @InjectModel(VendorRequest.name)
     private readonly vendorRequestModel: Model<VendorRequest>,
+    @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
+    @Inject('FIREBASE_RIDER') private readonly firebaseRider,
+
     @InjectModel(Vendor.name) private readonly vendorModel: Model<Vendor>,
   ) {}
   create(createVendorRequestDto: CreateVendorRequestDto, user_id) {
@@ -97,51 +100,197 @@ export class VendorRequestService {
     ]);
   }
 
+  // async update(body) {
+  //   if (body.type == 'profile_update') {
+  //     return await this.vendorModel.findOneAndUpdate(
+  //       {
+  //         _id: new mongoose.Types.ObjectId(body.vendor_id),
+  //       },
+  //       {
+  //         $set: { ...body },
+  //       },
+  //       {
+  //         new: true,
+  //       },
+  //     );
+  //   } else {
+  //     let st = false;
+  //     if (body.status == 'approved') {
+  //       st = true;
+  //     }
+  //     console.log(body, st);
+  //     await this.vendorModel.findOneAndUpdate(
+  //       {
+  //         _id: new mongoose.Types.ObjectId(body.vendor_id),
+  //       },
+  //       {
+  //         $set: { [`${body.type}.completed`]: st },
+  //       },
+  //       {
+  //         new: true,
+  //       },
+  //     );
+  //   }
+  //   let data = await this.vendorRequestModel.findOneAndUpdate(
+  //     {
+  //       _id: new mongoose.Types.ObjectId(body.request_id),
+  //       vendor_id: new mongoose.Types.ObjectId(body.vendor_id),
+  //     },
+  //     {
+  //       status: body.status,
+  //     },
+  //     {
+  //       new: true,
+  //     },
+  //   );
+
+  //   return data;
+  // }
+
   async update(body) {
-    if (body.type == 'profile_update') {
-      return await this.vendorModel.findOneAndUpdate(
+    const allowedTypes = [
+      'fssai_detail',
+      'pan_detail',
+      'gstn_detail',
+      'bank_detail',
+    ];
+
+    const disallowedTypes = [
+      'profile_update',
+      'menu_item_update',
+      'food_item_update',
+    ];
+
+    const vendorId = new mongoose.Types.ObjectId(body.vendor_id);
+
+    // Handle disallowed types with a friendly message
+    if (disallowedTypes.includes(body.type)) {
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'No changes can be applied, currently not setup',
+        data: null,
+      };
+    }
+
+    let updatedVendor: any = null;
+
+    // Allow only defined types to update on vendor table
+    if (allowedTypes.includes(body.type)) {
+      updatedVendor = await this.vendorModel.findOneAndUpdate(
+        { _id: vendorId },
         {
-          _id: new mongoose.Types.ObjectId(body.vendor_id),
+          $set: {
+            [`${body.type}.status`]: body.status,
+          },
         },
-        {
-          $set: { ...body },
-        },
-        {
-          new: true,
-        },
-      );
-    } else {
-      let st = false;
-      if (body.status == 'approved') {
-        st = true;
-      }
-      console.log(body, st);
-      await this.vendorModel.findOneAndUpdate(
-        {
-          _id: new mongoose.Types.ObjectId(body.vendor_id),
-        },
-        {
-          $set: { [`${body.type}.completed`]: st },
-        },
-        {
-          new: true,
-        },
+        { new: true },
       );
     }
-    let data = await this.vendorRequestModel.findOneAndUpdate(
+
+    // Always update request model
+    const updatedRequest = await this.vendorRequestModel.findOneAndUpdate(
       {
         _id: new mongoose.Types.ObjectId(body.request_id),
-        vendor_id: new mongoose.Types.ObjectId(body.vendor_id),
+        vendor_id: vendorId,
       },
       {
-        status: body.status,
+        $set: {
+          status: body.status,
+        },
       },
-      {
-        new: true,
-      },
+      { new: true },
     );
 
-    return data;
+    // Re-fetch the latest vendor to check all KYC fields
+    const freshVendor = await this.vendorModel.findOne({ _id: vendorId });
+
+    const allKycApproved =
+      freshVendor?.fssai_detail?.status === 'approved' &&
+      freshVendor?.pan_detail?.status === 'approved' &&
+      freshVendor?.gstn_detail?.status === 'approved' &&
+      freshVendor?.bank_detail?.status === 'approved';
+
+    // Update is_kyc_completed field accordingly
+    await this.vendorModel.updateOne(
+      { _id: vendorId },
+      {
+        $set: {
+          is_kyc_completed: allKycApproved,
+          // fcm_token:
+          //   'fGibhARdR_mwz5QsRLj9Gi:APA91bEnpMGRrGdA_IeL_vieTun7QRONxdEY-YNKYXmTe-vVSgq8MrfefHrAQXDnlnJvRpXpmAyy-b2LhVAcQOC9eusA5_lH04Z0GgJ1SuMUAA1QTeIT71I',
+        },
+      },
+    );
+    // ✅ Send notification
+    await this.sendVendorNotification(body.vendor_id, body.type, body.status);
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Request status updated successfully',
+      data: updatedRequest,
+    };
+  }
+
+  async sendVendorNotification(vendorId: string, type: string, status: string) {
+    try {
+      const vendor = await this.vendorModel.findById(vendorId);
+      if (!vendor) {
+        console.log(`❌ Vendor not found with ID: ${vendorId}`);
+        return;
+      }
+
+      if (!vendor.fcm_token) {
+        console.log(`❌ FCM token missing for vendor ID: ${vendorId}`);
+        return;
+      }
+
+      let title = 'Vendor KYC Update';
+      let bodyMsg = '';
+
+      switch (type) {
+        case 'fssai_detail':
+          bodyMsg = `FSSAI details have been ${status}`;
+          break;
+        case 'pan_detail':
+          bodyMsg = `PAN details have been ${status}`;
+          break;
+        case 'gstn_detail':
+          bodyMsg = `GSTN details have been ${status}`;
+          break;
+        case 'bank_detail':
+          bodyMsg = `Bank details have been ${status}`;
+          break;
+        case 'profile_update':
+        case 'menu_item_update':
+        case 'food_item_update':
+          bodyMsg = `No changes applied. This section is not yet set up.`;
+          break;
+        default:
+          bodyMsg = `Update on type: ${type} with status: ${status}`;
+      }
+
+      const message = {
+        notification: {
+          title,
+          body: bodyMsg,
+        },
+        token: vendor.fcm_token,
+      };
+
+      const response = await this.firebaseRider.messaging().send(message);
+
+      // console.log(
+      //   `✅ Notification sent successfully to vendor ID: ${vendorId}`,
+      // );
+      // console.log(`📨 Firebase response:`, response);
+    } catch (error) {
+      console.error(
+        `❌ Error sending notification to vendor ID: ${vendorId}`,
+        error,
+      );
+    }
   }
 
   async remove(request_id) {
