@@ -1,6 +1,6 @@
-import { IsOptional, IsEmail, IsBoolean } from 'class-validator';
+import { IsOptional, IsEmail, IsBoolean, IsNumber } from 'class-validator';
 import mongoose from 'mongoose';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { GlobalValidation } from 'src/common/validations/validations';
 export class DefaultRestaurantDto {
   @IsOptional()
@@ -146,4 +146,14 @@ export class DefaultRestaurantDto {
 
   @IsOptional()
   location: { type: string; coordinates: [] };
+
+  @IsOptional()
+  @IsNumber({}, { message: 'gst_percentage must be a number' })
+  @Type(() => Number)
+  gst_percentage: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'restaurant_charge must be a number' })
+  @Type(() => Number)
+  restaurant_charge: number;
 }

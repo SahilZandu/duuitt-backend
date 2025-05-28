@@ -47,13 +47,27 @@ export class VendorService {
         .findOne({ email: createVendorDto.email, is_active: true })
         .exec();
     }
+
+    // if (!existingVendor) {
+    //   return 'NOT_FOUND';
+    // } else {
+    //   const { email, phone } = createVendorDto;
+    //   const otp = await this.sendOtp(phone, email);
+    //   return otp;
+    // }
+
     if (!existingVendor) {
       return 'NOT_FOUND';
-    } else {
-      const { email, phone } = createVendorDto;
-      const otp = await this.sendOtp(phone, email);
-      return otp;
     }
+
+    // ✅ Check if vendor is marked as deleted
+    if (existingVendor.is_deleted === true) {
+      return 'DELETED_VENDOR';
+    }
+
+    const { email, phone } = createVendorDto;
+    const otp = await this.sendOtp(phone, email);
+    return otp;
   }
   async sendOtp(phone?: number, email?: string) {
     let vendor: Vendor | null;
@@ -329,7 +343,7 @@ export class VendorService {
         _id: new mongoose.Types.ObjectId(body.vendor_id),
       },
       {
-        $set:{...body}
+        $set: { ...body },
       },
       { new: true },
     );

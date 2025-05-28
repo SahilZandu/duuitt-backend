@@ -86,6 +86,16 @@ export class VendorController {
           message: 'Record not found',
         };
       }
+
+      if (data === 'DELETED_VENDOR') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'error',
+          message: 'Vendor account is deleted',
+        };
+      }
+
       return {
         staausCode: 200,
         data: data,
