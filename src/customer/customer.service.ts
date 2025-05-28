@@ -930,13 +930,13 @@ export class CustomerService {
       // Validate required fieldss
       const requiredFields = [
         '_id',
-        'name',
+        // 'name',
         'phone',
         'title',
         'address',
         'geo_location',
         'location_id',
-        'landmark',
+        // 'landmark',
       ];
       for (const field of requiredFields) {
         if (!data[field] || data[field].toString().trim() === '') {
@@ -999,8 +999,8 @@ export class CustomerService {
             'addresses.$.address': data.address,
             'addresses.$.geo_location': data.geo_location,
             'addresses.$.address_detail': data.address_detail,
-            'addresses.$.landmark': data.landmark,
-            'addresses.$.name': data.name,
+            'addresses.$.landmark': data?.landmark,
+            'addresses.$.name': data?.name,
             'addresses.$.phone': data.phone,
             'addresses.$.title': data.title,
             'addresses.$.location_id': data.location_id,
