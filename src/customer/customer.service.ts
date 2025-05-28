@@ -800,13 +800,13 @@ export class CustomerService {
 
       // Step 1: Validate required fields
       const requiredFields = [
-        'name',
+        // 'name',
         'phone',
         'title',
         'address',
         'address_detail',
         'geo_location',
-        'landmark',
+        // 'landmark',
         // 'location_id',
       ];
 
