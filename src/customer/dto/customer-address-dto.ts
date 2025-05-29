@@ -26,7 +26,8 @@ export class CustomerAddressDto {
   @IsNotEmpty()
   title: string;
 
-  @IsNotEmpty()
+  // @IsNotEmpty()
+  @IsOptional()
   name: string;
 
   @IsNotEmpty()
