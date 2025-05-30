@@ -75,6 +75,17 @@ export class CartController {
       //    }
       // }
       let data = await this.cartService.findOne(req.user.id);
+      // console.log('c', data);
+
+      if (!data || !data.food_item || data.food_item.length === 0) {
+        return {
+          statusCode: 200,
+          data: null,
+          status: 'success',
+          message: 'No cart found',
+        };
+      }
+
       return {
         statusCode: 200,
         data: data,
@@ -130,27 +141,25 @@ export class CartController {
   }
 
   @Post('/apply-coupon')
-  async applyCoupen(@Body() body:any){
-     try{
-       if(!body.cart_id && !body.offer_id){
-            return {
-               statusCode:400,
-               status:"success",
-               data:null,
-               message:"Cart id and Offer id is required"
-            } 
-       }
-        let data=await this.cartService.applyCoupen(body);
+  async applyCoupen(@Body() body: any) {
+    try {
+      if (!body.cart_id && !body.offer_id) {
         return {
-          statusCode:200,
-          status:"success",
-          data:data,
-          message:"Coupon applied successfully"
-        }
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Cart id and Offer id is required',
+        };
       }
-     catch(err){
-      return _500_error
-     }
+      let data = await this.cartService.applyCoupen(body);
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Coupon applied successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
   }
-
 }
