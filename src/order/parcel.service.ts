@@ -2574,11 +2574,14 @@ export class ParcelService {
     }
 
     if (matchOtpDto.type === 'receiver_otp') {
+
       const updatedOrder = await this.Order.findOneAndUpdate(
         { _id: parcelId, rider_id: riderId },
         { $set: { status: 'delivered' } },
         { new: true },
       ).select('-rejected_by_riders -parcel_otp');
+
+      await this.handleRiderPayoutAndDeduction(updatedOrder, { id: user_id });
 
       console.log('✅ Order updated to delivered:', updatedOrder);
 
@@ -2637,6 +2640,73 @@ export class ParcelService {
     console.log('⚠️ Invalid OTP type provided:', matchOtpDto.type);
     return 'WRONG';
   }
+  /* Vicky's code start here */
+  /* common function to deduct amount for rider */
+  async handleRiderPayoutAndDeduction(order: any, user: any) {
+    const billing = order.billing_detail || {};
+    const deliveryFee = billing.delivery_fee || 0;
+    const platformFee = billing.platform_fee || 0;
+    const gstFee = billing.gst_fee || 0;
+    const deduction = deliveryFee + platformFee + gstFee;
+    const total = order.total_amount || 0;
+    const riderId = order.rider_id;
+
+    const generatePaymentId = () =>
+      'pay_' + randomBytes(10).toString('hex').substring(0, 14);
+
+    const debitTxn: UpdateWalletDto = {
+      created_by: user.id,
+      user_type: 'rider',
+      amount: deduction,
+      type: 'debit',
+      status: 'completed',
+      reason: 'deducted deliveryFee, platform_fee and gst',
+      currency: 'INR',
+      payment_id: generatePaymentId(),
+    };
+
+    const totalOrders = await this.Order.countDocuments({
+      rider_id: user.id,
+      status: { $in: ['completed', 'rejected'] },
+    });
+
+    const skipDeduction = totalOrders < 3;
+
+    const wallet = await this.walletModel.findOne({ created_by: riderId });
+
+    if (!skipDeduction) {
+      if (!wallet || wallet.balance < deduction) {
+        throw new HttpException('Insufficient wallet balance', HttpStatus.BAD_REQUEST);
+      }
+
+      const exists = await this.walletModel.findOne({
+        payment_id: debitTxn.payment_id,
+        type: 'debit',
+        user_type: 'rider',
+        created_by: user.id,
+      });
+
+      if (!exists) {
+        await this.walletService.updateBalance(debitTxn, user);
+      }
+    }
+
+    const netEarning = skipDeduction ? total : total - deduction;
+
+    const creditTxn: UpdateWalletDto = {
+      created_by: user.id,
+      user_type: 'rider',
+      amount: netEarning,
+      type: 'credit-earning',
+      status: 'completed',
+      reason: 'added to total earning',
+      currency: 'INR',
+      payment_id: generatePaymentId(),
+    };
+
+    await this.walletService.updateBalance(creditTxn, user);
+  }
+
 
   async updateParcelPrice(order_id, user_id, amount) {
     return await this.Order.findOneAndUpdate(
