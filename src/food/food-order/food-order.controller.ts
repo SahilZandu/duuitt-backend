@@ -126,13 +126,21 @@ export class FoodOrderController {
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  async deleteorder(@Param('id') id: string) {
     try {
-      return this.foodOrderService.remove(+id);
+      const result = await this.foodOrderService.deleteorder(id);
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Food order deleted successfully',
+        data: result,
+      };
     } catch (err) {
+      console.error('Error in delete:', err);
       return _500_error;
     }
   }
+
   @Get('/repeated-order-list')
   async RepeatOrder(@Body() body: any, @Req() req: any) {
     try {
@@ -161,14 +169,14 @@ export class FoodOrderController {
       return _500_error;
     }
   }
-  
+
   @Post('/accept-order')
   async riderAcceptOrder(
     @Body() riderAcceptOrderDto: RiderAcceptOrderDto,
     @Req() request: any,
   ) {
     try {
-      console.log("hittt ----/accept route");
+      console.log('hittt ----/accept route');
       let data = await this.foodOrderService.riderAcceptOrder(
         riderAcceptOrderDto,
         request.user,
