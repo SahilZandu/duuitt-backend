@@ -155,17 +155,35 @@ export class FoodOrderController {
       return _500_error;
     }
   }
-  @Get('/recomended-items')
-  async RecomendedOrder() {
+  // @Get('/recomended-items')
+  // async RecomendedOrder() {
+  //   try {
+  //     const data = await this.foodOrderService.RecomendedOrder();
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       data: data,
+  //       message: 'Recommended orders fetched',
+  //     };
+  //   } catch (err) {
+  //     return _500_error;
+  //   }
+  // }
+  @Post('/recomended-items')
+  async RecomendedOrder(
+    @Body() body: { near_by: { lat: number; lng: number } },
+  ) {
     try {
-      const data = await this.foodOrderService.RecomendedOrder();
+      const { lat, lng } = body.near_by;
+      const data = await this.foodOrderService.RecomendedOrder(lat, lng);
       return {
         statusCode: 200,
         status: 'success',
-        data: data,
-        message: 'Recommended orders fetched',
+        data,
+        message: 'Restaurants fetched successfully',
       };
     } catch (err) {
+      console.error('Controller Error:', err);
       return _500_error;
     }
   }

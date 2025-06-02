@@ -74,6 +74,106 @@ export class RestaurantService {
     );
     return await vendorWithRestaurant(this.vendorModel, vendor_id);
   }
+  // async findAll(body, customer_id) {
+  //   let geonear = {
+  //     $geoNear: {
+  //       near: {
+  //         type: 'Point',
+  //         coordinates: [
+  //           body.near_by ? body.near_by.lng : 0,
+  //           body.near_by ? body.near_by.lat : 0,
+  //         ],
+  //       }, // Customer's location (longitude, latitude)
+  //       distanceField: 'dist.calculated', // Store the distance in 'dist.calculated'
+  //       maxDistance: 10000, // Max distance to filter restaurants (in meters)
+  //       includeLocs: 'dist.location', // Optionally include location data in result
+  //       spherical: true, // Use spherical calculation for distance
+  //     },
+  //   };
+  //   let match = {
+  //     $match: {
+  //       // Filter for veg/non-veg
+  //       veg_non_veg: body.veg_non_veg || { $exists: true },
+  //     },
+  //   };
+  //   let lookup = {
+  //     $lookup: {
+  //       from: 'vendors', // Name of the Vendor collection
+  //       localField: 'vendor_id', // Field in Restaurant collection
+  //       foreignField: '_id', // Field in Vendor collection
+  //       as: 'vendor', // Alias for the joined data
+  //     },
+  //   };
+  //   let unwind = {
+  //     $unwind: {
+  //       path: '$vendor',
+  //       preserveNullAndEmptyArrays: true, // Keeps restaurants without a vendor
+  //     },
+  //   };
+  //   let likedRestaurant = {
+  //     $lookup: {
+  //       from: 'customer-like-restaurant',
+  //       let: { restaurant_id: '$_id', customer_id: getObjectId(customer_id) },
+  //       pipeline: [
+  //         {
+  //           $match: {
+  //             $expr: {
+  //               $and: [
+  //                 { $eq: ['$customer_id', '$$customer_id'] }, // Match customer_id
+  //                 { $eq: ['$restaurant_id', '$$restaurant_id'] },
+  //               ],
+  //             },
+  //           },
+  //         },
+  //       ],
+  //       as: 'likedRestaurant',
+  //     },
+  //   };
+  //   let sort = {
+  //     $sort: { createdAt: -1 }, // Sorting by creation time
+  //   };
+  //   let addLikedFlag = {
+  //     $addFields: {
+  //       likedRestaurant: {
+  //         $cond: {
+  //           if: { $gt: [{ $size: '$likedRestaurant' }, 0] }, // If likedRestaurant array size > 0
+  //           then: true, // If the customer has liked the restaurant
+  //           else: false, // Otherwise, false
+  //         },
+  //       },
+  //     },
+  //   };
+  //   let arr = [];
+  //   if (body.near_by) {
+  //     arr.push(geonear);
+  //   }
+  //   if (body.veg_non_veg) {
+  //     arr.push(match);
+  //   }
+  //   let projectDistance = {
+  //     $addFields: {
+  //       distanceInKm: { $divide: ['$dist.calculated', 1000] }, // Convert distance from meters to kilometers
+  //     },
+  //   };
+
+  //   let calculateTime = {
+  //     $addFields: {
+  //       timeInHours: {
+  //         // Calculate time in hours (Speed is 60 km/h)
+  //         $divide: ['$distanceInKm', 60], // Time = Distance / Speed (60 km/h)
+  //       },
+  //     },
+  //   };
+  //   arr.push(lookup);
+  //   arr.push(unwind);
+  //   arr.push(likedRestaurant);
+  //   arr.push(addLikedFlag);
+  //   arr.push(projectDistance); // Add this stage to extract 'calculated' distance and convert to km
+  //   arr.push(calculateTime);
+  //   arr.push(sort);
+
+  //   return await this.restaurantModel.aggregate(arr);
+  // }
   async findAll(body, customer_id) {
     let geonear = {
       $geoNear: {
@@ -83,33 +183,51 @@ export class RestaurantService {
             body.near_by ? body.near_by.lng : 0,
             body.near_by ? body.near_by.lat : 0,
           ],
-        }, // Customer's location (longitude, latitude)
-        distanceField: 'dist.calculated', // Store the distance in 'dist.calculated'
-        maxDistance: 10000, // Max distance to filter restaurants (in meters)
-        includeLocs: 'dist.location', // Optionally include location data in result
-        spherical: true, // Use spherical calculation for distance
+        },
+        distanceField: 'dist.calculated',
+        maxDistance: 10000,
+        includeLocs: 'dist.location',
+        spherical: true,
       },
     };
+
     let match = {
       $match: {
-        // Filter for veg/non-veg
         veg_non_veg: body.veg_non_veg || { $exists: true },
+        is_online: true, // Filter only online restaurants
       },
     };
+
     let lookup = {
       $lookup: {
-        from: 'vendors', // Name of the Vendor collection
-        localField: 'vendor_id', // Field in Restaurant collection
-        foreignField: '_id', // Field in Vendor collection
-        as: 'vendor', // Alias for the joined data
+        from: 'vendors',
+        localField: 'vendor_id',
+        foreignField: '_id',
+        as: 'vendor',
       },
     };
+
     let unwind = {
       $unwind: {
         path: '$vendor',
-        preserveNullAndEmptyArrays: true, // Keeps restaurants without a vendor
+        preserveNullAndEmptyArrays: false, // We want only restaurants with vendors matching conditions below
       },
     };
+
+    // Match vendors with all the required conditions
+    let vendorMatch = {
+      $match: {
+        'vendor.is_deleted': false,
+        'vendor.is_kyc_completed': true,
+        'vendor.is_active': true,
+
+        'vendor.bank_detail.status': 'approved',
+        'vendor.fssai_detail.status': 'approved',
+        'vendor.gstn_detail.status': 'approved',
+        'vendor.pan_detail.status': 'approved',
+      },
+    };
+
     let likedRestaurant = {
       $lookup: {
         from: 'customer-like-restaurant',
@@ -119,7 +237,7 @@ export class RestaurantService {
             $match: {
               $expr: {
                 $and: [
-                  { $eq: ['$customer_id', '$$customer_id'] }, // Match customer_id
+                  { $eq: ['$customer_id', '$$customer_id'] },
                   { $eq: ['$restaurant_id', '$$restaurant_id'] },
                 ],
               },
@@ -129,50 +247,54 @@ export class RestaurantService {
         as: 'likedRestaurant',
       },
     };
-    let sort = {
-      $sort: { createdAt: -1 }, // Sorting by creation time
-    };
+
     let addLikedFlag = {
       $addFields: {
         likedRestaurant: {
           $cond: {
-            if: { $gt: [{ $size: '$likedRestaurant' }, 0] }, // If likedRestaurant array size > 0
-            then: true, // If the customer has liked the restaurant
-            else: false, // Otherwise, false
+            if: { $gt: [{ $size: '$likedRestaurant' }, 0] },
+            then: true,
+            else: false,
           },
         },
       },
     };
-    let arr = [];
-    if (body.near_by) {
-      arr.push(geonear);
-    }
-    if (body.veg_non_veg) {
-      arr.push(match);
-    }
+
     let projectDistance = {
       $addFields: {
-        distanceInKm: { $divide: ['$dist.calculated', 1000] }, // Convert distance from meters to kilometers
+        distanceInKm: { $divide: ['$dist.calculated', 1000] },
       },
     };
 
     let calculateTime = {
       $addFields: {
         timeInHours: {
-          // Calculate time in hours (Speed is 60 km/h)
-          $divide: ['$distanceInKm', 60], // Time = Distance / Speed (60 km/h)
+          $divide: ['$distanceInKm', 60],
         },
       },
     };
-    arr.push(lookup);
-    arr.push(unwind);
-    arr.push(likedRestaurant);
-    arr.push(addLikedFlag);
-    arr.push(projectDistance); // Add this stage to extract 'calculated' distance and convert to km
-    arr.push(calculateTime);
-    arr.push(sort);
 
-    return await this.restaurantModel.aggregate(arr);
+    let sort = {
+      $sort: { createdAt: -1 },
+    };
+
+    let pipeline = [];
+
+    if (body.near_by) {
+      pipeline.push(geonear);
+    }
+    pipeline.push(match);
+    pipeline.push(lookup);
+    pipeline.push(unwind);
+    pipeline.push(vendorMatch); // Apply vendor conditions after unwind
+
+    pipeline.push(likedRestaurant);
+    pipeline.push(addLikedFlag);
+    pipeline.push(projectDistance);
+    pipeline.push(calculateTime);
+    pipeline.push(sort);
+
+    return await this.restaurantModel.aggregate(pipeline);
   }
 
   async findOne(restaurant_id) {

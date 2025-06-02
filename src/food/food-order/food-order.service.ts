@@ -715,65 +715,309 @@ export class FoodOrderService {
       throw new Error();
     }
   }
-  async RecomendedOrder() {
-    const session = await this.foodOrderModel.db.startSession();
-    session.startTransaction();
-    try {
-      await session.commitTransaction();
-      session.endSession();
+  // async RecomendedOrder() {
+  //   const session = await this.foodOrderModel.db.startSession();
+  //   session.startTransaction();
+  //   try {
+  //     await session.commitTransaction();
+  //     session.endSession();
 
-      let data = await this.foodOrderModel.aggregate([
+  //     let data = await this.foodOrderModel.aggregate([
+  //       {
+  //         $unwind: '$cart_items', // Unwind the cart_items array
+  //       },
+  //       {
+  //         $group: {
+  //           _id: '$cart_items.food_item_id', // Group by food_item_id
+  //           count: { $sum: 1 }, // Count occurrences of each food_item_id
+  //         },
+  //       },
+  //       {
+  //         $sort: { count: -1 }, // Optional: Sort by count in descending order
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'dish-item', // Collection name for food items
+  //           localField: '_id', // _id here is cart_items.food_item_id
+  //           foreignField: '_id', // Matching with the food item's _id
+  //           as: 'item',
+  //         },
+  //       },
+  //       {
+  //         $unwind: '$item',
+  //       },
+  //       {
+  //         $addFields: { 'item.quantity': 0 },
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'restaurants',
+  //           foreignField: '_id',
+  //           localField: 'item.restaurant_id',
+  //           as: 'restaurant',
+  //         },
+  //       },
+  //       {
+  //         $unwind: {
+  //           path: '$restaurant',
+  //           preserveNullAndEmptyArrays: true, // Optional
+  //         },
+  //       },
+  //     ]);
+
+  //     session.commitTransaction();
+  //     session.endSession();
+  //     return data;
+  //   } catch (err) {
+  //     await session.abortTransaction();
+  //     session.endSession();
+  //     throw new Error();
+  //   }
+  // }
+
+  // async RecomendedOrder(lat: number, lng: number) {
+  //   const maxDistanceInMeters = 10 * 1000; // 10km
+
+  //   // Find nearby restaurants first
+  //   const nearbyRestaurants = await this.foodOrderModel.db
+  //     .collection('restaurants')
+  //     .aggregate([
+  //       {
+  //         $geoNear: {
+  //           near: { type: 'Point', coordinates: [lng, lat] },
+  //           distanceField: 'distance',
+  //           maxDistance: maxDistanceInMeters,
+  //           spherical: true,
+  //         },
+  //       },
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           name: 1,
+  //           vendor_id: 1,
+  //           about: 1,
+  //           address: 1,
+  //           phone: 1,
+  //           email: 1,
+  //           location: 1,
+  //           timings: 1,
+  //           createdAt: 1,
+  //           updatedAt: 1,
+  //           banner: 1,
+  //           reason_to_offline: 1,
+  //           gst_percentage: 1,
+  //           restaurant_charge: 1,
+  //         },
+  //       },
+  //     ])
+  //     .toArray();
+
+  //   if (nearbyRestaurants.length === 0) {
+  //     return {
+  //       data: [],
+  //       message: 'No nearby restaurants found within 10 km',
+  //     };
+  //   }
+
+  //   const restaurantIds = nearbyRestaurants.map((r) => r._id);
+
+  //   // Aggregate popular items from those nearby restaurants
+  //   const data = await this.foodOrderModel.aggregate([
+  //     { $unwind: '$cart_items' },
+
+  //     {
+  //       $group: {
+  //         _id: '$cart_items.food_item_id',
+  //         count: { $sum: 1 },
+  //       },
+  //     },
+
+  //     // Join with dish-item collection to get food item details
+  //     {
+  //       $lookup: {
+  //         from: 'dish-item',
+  //         localField: '_id',
+  //         foreignField: '_id',
+  //         as: 'item',
+  //       },
+  //     },
+  //     { $unwind: '$item' },
+
+  //     // Filter to include only items from nearby restaurants
+  //     {
+  //       $match: {
+  //         'item.restaurant_id': { $in: restaurantIds },
+  //       },
+  //     },
+
+  //     // Join with restaurants collection to get restaurant details
+  //     {
+  //       $lookup: {
+  //         from: 'restaurants',
+  //         localField: 'item.restaurant_id',
+  //         foreignField: '_id',
+  //         as: 'restaurant',
+  //       },
+  //     },
+  //     { $unwind: '$restaurant' },
+
+  //     // Add quantity = 0 to item for frontend convenience (as in your example)
+  //     {
+  //       $addFields: {
+  //         'item.quantity': 0,
+  //       },
+  //     },
+
+  //     // Sort by popularity count descending
+  //     {
+  //       $sort: { count: -1 },
+  //     },
+
+  //     // Limit results to top 10 items
+  //     {
+  //       $limit: 10,
+  //     },
+  //   ]);
+
+  //   return {
+  //     data,
+  //     message: 'Nearby restaurants and recommended items fetched successfully',
+  //   };
+  // }
+  async RecomendedOrder(lat: number, lng: number) {
+    const maxDistanceInMeters = 10 * 1000;
+
+    // Step 1: Find nearby restaurants that are online
+    const nearbyRestaurants = await this.foodOrderModel.db
+      .collection('restaurants')
+      .aggregate([
         {
-          $unwind: '$cart_items', // Unwind the cart_items array
-        },
-        {
-          $group: {
-            _id: '$cart_items.food_item_id', // Group by food_item_id
-            count: { $sum: 1 }, // Count occurrences of each food_item_id
+          $geoNear: {
+            near: { type: 'Point', coordinates: [lng, lat] },
+            distanceField: 'distance',
+            maxDistance: maxDistanceInMeters,
+            spherical: true,
           },
         },
         {
-          $sort: { count: -1 }, // Optional: Sort by count in descending order
+          $match: { is_online: true },
         },
         {
           $lookup: {
-            from: 'dish-item', // Collection name for food items
-            localField: '_id', // _id here is cart_items.food_item_id
-            foreignField: '_id', // Matching with the food item's _id
-            as: 'item',
-          },
-        },
-        {
-          $unwind: '$item',
-        },
-        {
-          $addFields: { 'item.quantity': 0 },
-        },
-        {
-          $lookup: {
-            from: 'restaurants',
+            from: 'vendors',
+            localField: 'vendor_id',
             foreignField: '_id',
-            localField: 'item.restaurant_id',
-            as: 'restaurant',
+            as: 'vendor',
           },
         },
-        {
-          $unwind: {
-            path: '$restaurant',
-            preserveNullAndEmptyArrays: true, // Optional
-          },
-        },
-      ]);
+        { $unwind: '$vendor' },
 
-      session.commitTransaction();
-      session.endSession();
-      return data;
-    } catch (err) {
-      await session.abortTransaction();
-      session.endSession();
-      throw new Error();
+        // Step 2: Filter vendors with conditions
+        {
+          $match: {
+            'vendor.is_deleted': false,
+            'vendor.is_kyc_completed': true,
+            'vendor.is_active': true,
+
+            // Step 3: Check if all vendor document statuses are 'approved'
+            'vendor.bank_detail.status': 'approved',
+            'vendor.fssai_detail.status': 'approved',
+            'vendor.gstn_detail.status': 'approved',
+            'vendor.pan_detail.status': 'approved',
+          },
+        },
+
+        {
+          $project: {
+            _id: 1,
+            name: 1,
+            vendor_id: 1,
+            about: 1,
+            address: 1,
+            phone: 1,
+            email: 1,
+            location: 1,
+            timings: 1,
+            createdAt: 1,
+            updatedAt: 1,
+            banner: 1,
+            reason_to_offline: 1,
+            gst_percentage: 1,
+            restaurant_charge: 1,
+            vendor: 1,
+          },
+        },
+      ])
+      .toArray();
+
+    if (nearbyRestaurants.length === 0) {
+      return {
+        data: [],
+        message: 'No nearby restaurants found matching all criteria',
+      };
     }
+
+    const restaurantIds = nearbyRestaurants.map((r) => r._id);
+
+    // Step 4: Aggregate popular items from filtered nearby restaurants
+    const data = await this.foodOrderModel.aggregate([
+      { $unwind: '$cart_items' },
+
+      {
+        $group: {
+          _id: '$cart_items.food_item_id',
+          count: { $sum: 1 },
+        },
+      },
+
+      {
+        $lookup: {
+          from: 'dish-item',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'item',
+        },
+      },
+      { $unwind: '$item' },
+
+      {
+        $match: {
+          'item.restaurant_id': { $in: restaurantIds },
+        },
+      },
+
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: 'item.restaurant_id',
+          foreignField: '_id',
+          as: 'restaurant',
+        },
+      },
+      { $unwind: '$restaurant' },
+
+      // Add quantity = 0 for frontend
+      {
+        $addFields: {
+          'item.quantity': 0,
+        },
+      },
+
+      {
+        $sort: { count: -1 },
+      },
+
+      {
+        $limit: 10,
+      },
+    ]);
+
+    return {
+      data,
+      message: 'Nearby restaurants and recommended items fetched successfully',
+    };
   }
+
   async OrderOfRestaurant(restaurant_id) {
     const session = this.foodOrderModel.db.startSession();
     try {
