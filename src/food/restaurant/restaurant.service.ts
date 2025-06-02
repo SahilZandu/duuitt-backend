@@ -200,71 +200,149 @@ export class RestaurantService {
       ])
       .exec();
   }
+  // async update(updateRestaurantDto: UpdateRestaurantDto, user_id) {
+  //   updateRestaurantDto.vendor_id = getObjectId(user_id);
+  //   updateRestaurantDto.restaurant_id = getObjectId(
+  //     updateRestaurantDto.restaurant_id,
+  //   );
+  //   // let data = await this.restaurantModel
+  //   //   .findOne({
+  //   //     $and: [
+  //   //       {
+  //   //         $or: [
+  //   //           { name: updateRestaurantDto.name },
+  //   //           { phone: updateRestaurantDto.phone },
+  //   //           { email: updateRestaurantDto.email },
+  //   //         ],
+  //   //       },
+  //   //       { _id: { $ne: updateRestaurantDto.restaurant_id } },
+  //   //     ],
+  //   //   })
+  //   //   .exec();
+  //   // if (data) {
+  //   //   return 'ALREADY_EXIST';
+  //   // }
+  //   // ✅ NEW: Check for duplicate name, phone, or email in other restaurants (excluding the current one)
+  //   const duplicate = await this.restaurantModel
+  //     .findOne({
+  //       $and: [
+  //         {
+  //           $or: [
+  //             { name: updateRestaurantDto.name },
+  //             { phone: updateRestaurantDto.phone },
+  //             { email: updateRestaurantDto.email },
+  //           ],
+  //         },
+  //         { _id: { $ne: updateRestaurantDto.restaurant_id } }, // Exclude the current restaurant ID
+  //       ],
+  //     })
+  //     .exec();
+
+  //   if (duplicate) {
+  //     return 'ALREADY_EXIST'; // Reject if a duplicate exists in a different restaurant
+  //   }
+  //   if (updateRestaurantDto.location) {
+  //     updateRestaurantDto.location = JSON.parse(
+  //       updateRestaurantDto.location.toString(),
+  //     );
+  //   }
+  //   const { restaurant_id, vendor_id, ...updateFields } = updateRestaurantDto;
+
+  //   let x = await this.restaurantModel.findOneAndUpdate(
+  //     {
+  //       _id: updateRestaurantDto.restaurant_id,
+  //       vendor_id: updateRestaurantDto.vendor_id,
+  //     },
+  //     {
+  //       $set: { ...updateFields },
+  //     },
+  //     {
+  //       new: true,
+  //     },
+  //   );
+
+  //   let freshdata = await this.vendorModel.aggregate([
+  //     {
+  //       $match: { _id: getObjectId(user_id) }, // Match by order _id
+  //     },
+  //     {
+  //       $lookup: {
+  //         from: 'restaurants',
+  //         localField: '_id',
+  //         foreignField: 'vendor_id',
+  //         as: 'restaurant',
+  //       },
+  //     },
+  //     {
+  //       $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Flatten the restaurant array
+  //     },
+  //     {
+  //       $limit: 10, // Limit to one restaurant
+  //     },
+  //   ]);
+
+  //   return freshdata[0];
+  // }
+
   async update(updateRestaurantDto: UpdateRestaurantDto, user_id) {
     updateRestaurantDto.vendor_id = getObjectId(user_id);
     updateRestaurantDto.restaurant_id = getObjectId(
       updateRestaurantDto.restaurant_id,
     );
-    // let data = await this.restaurantModel
-    //   .findOne({
-    //     $and: [
-    //       {
-    //         $or: [
-    //           { name: updateRestaurantDto.name },
-    //           { phone: updateRestaurantDto.phone },
-    //           { email: updateRestaurantDto.email },
-    //         ],
-    //       },
-    //       { _id: { $ne: updateRestaurantDto.restaurant_id } },
-    //     ],
-    //   })
-    //   .exec();
-    // if (data) {
-    //   return 'ALREADY_EXIST';
-    // }
-    // ✅ NEW: Check for duplicate name, phone, or email in other restaurants (excluding the current one)
-    const duplicate = await this.restaurantModel
-      .findOne({
-        $and: [
-          {
-            $or: [
-              { name: updateRestaurantDto.name },
-              { phone: updateRestaurantDto.phone },
-              { email: updateRestaurantDto.email },
-            ],
-          },
-          { _id: { $ne: updateRestaurantDto.restaurant_id } }, // Exclude the current restaurant ID
-        ],
-      })
-      .exec();
+
+    // ✅ Check for duplicate restaurant by name, phone, or email
+    const duplicate = await this.restaurantModel.findOne({
+      $and: [
+        {
+          $or: [
+            { name: updateRestaurantDto.name },
+            { phone: updateRestaurantDto.phone },
+            { email: updateRestaurantDto.email },
+          ],
+        },
+        { _id: { $ne: updateRestaurantDto.restaurant_id } }, // Exclude self
+      ],
+    });
 
     if (duplicate) {
-      return 'ALREADY_EXIST'; // Reject if a duplicate exists in a different restaurant
+      return 'ALREADY_EXIST';
     }
-    if (updateRestaurantDto.location) {
-      updateRestaurantDto.location = JSON.parse(
-        updateRestaurantDto.location.toString(),
-      );
+
+    // ✅ Parse location JSON string if needed
+    if (
+      updateRestaurantDto.location &&
+      typeof updateRestaurantDto.location === 'string'
+    ) {
+      try {
+        updateRestaurantDto.location = JSON.parse(updateRestaurantDto.location);
+      } catch (e) {
+        console.warn('Invalid location JSON:', e.message);
+      }
     }
+
+    // ✅ Extract only fields to update
     const { restaurant_id, vendor_id, ...updateFields } = updateRestaurantDto;
 
-    let x = await this.restaurantModel.findOneAndUpdate(
+    // ✅ Log update fields for debugging
+    console.log('Updating restaurant with fields:', updateFields);
+
+    // ✅ Perform DB update
+    const updatedRestaurant = await this.restaurantModel.findOneAndUpdate(
       {
-        _id: updateRestaurantDto.restaurant_id,
-        vendor_id: updateRestaurantDto.vendor_id,
+        _id: restaurant_id,
+        vendor_id: vendor_id,
       },
       {
-        $set: { ...updateFields },
+        $set: updateFields,
       },
       {
         new: true,
       },
     );
 
-    let freshdata = await this.vendorModel.aggregate([
-      {
-        $match: { _id: getObjectId(user_id) }, // Match by order _id
-      },
+    // ✅ Re-fetch restaurant data with vendor info
+    const freshData = await this.vendorModel.aggregate([
+      { $match: { _id: getObjectId(user_id) } },
       {
         $lookup: {
           from: 'restaurants',
@@ -274,14 +352,12 @@ export class RestaurantService {
         },
       },
       {
-        $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Flatten the restaurant array
+        $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
       },
-      {
-        $limit: 10, // Limit to one restaurant
-      },
+      { $limit: 10 },
     ]);
 
-    return freshdata[0];
+    return freshData[0];
   }
 
   remove(id: number) {
@@ -355,7 +431,6 @@ export class RestaurantService {
     newTimings: any,
     vendor_id: string,
   ) {
-    // Fetch the existing restaurant
     const restaurant = await this.restaurantModel
       .findById(new Types.ObjectId(restaurantId))
       .exec();
@@ -364,20 +439,46 @@ export class RestaurantService {
       throw new Error('Restaurant not found');
     }
 
-    // Check overlap & update logic based on is_all_day
-    if (newTimings.is_all_day) {
-      // Only check day 0 (Sunday) of existing timings for overlap
-      const existingSundayTimings =
-        restaurant.timings?.specified?.[0]?.timings || [];
+    // Helper function to check time slot overlaps per day
+    const doTimeSlotsOverlap = (
+      existingSlots: any[],
+      newSlots: any[],
+    ): boolean => {
+      for (const newSlot of newSlots) {
+        for (const existingSlot of existingSlots) {
+          if (
+            newSlot.days_of_week === existingSlot.days_of_week &&
+            !(
+              newSlot.close_time <= existingSlot.open_times ||
+              newSlot.open_times >= existingSlot.close_time
+            )
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
 
-      // Check overlap between existing Sunday timings and new all_days timings
-      if (
-        this.doTimeSlotsOverlap(
-          existingSundayTimings,
-          newTimings.all_days?.timings || [],
-        )
-      ) {
-        // Overlap found - remove old day 0 timings and replace with new all_days timings
+    if (newTimings.is_all_day) {
+      // Check overlap for all days (0 to 6)
+      let overlapFound = false;
+
+      for (let i = 0; i < 7; i++) {
+        const existingDayTimings =
+          restaurant.timings?.specified?.[i]?.timings || [];
+        const newDayTimings =
+          newTimings.all_days?.timings?.filter((t) => t.days_of_week === i) ||
+          [];
+
+        if (doTimeSlotsOverlap(existingDayTimings, newDayTimings)) {
+          overlapFound = true;
+          break;
+        }
+      }
+
+      if (overlapFound) {
+        // Overlap found - only update Sunday (index 0)
         if (!restaurant.timings.specified) {
           restaurant.timings.specified = [
             { outlet_status: false, timings: [] },
@@ -389,6 +490,7 @@ export class RestaurantService {
             { outlet_status: false, timings: [] },
           ];
         }
+
         restaurant.timings.specified[0] = {
           outlet_status: false,
           timings: newTimings.all_days.timings.map((timing) => ({
@@ -397,8 +499,9 @@ export class RestaurantService {
           })),
         };
 
-        // Update is_all_day and clear other specified days except day 0
         restaurant.timings.is_all_day = true;
+
+        // Clear other specified days (1 to 6)
         for (let i = 1; i < 7; i++) {
           if (restaurant.timings.specified[i]) {
             restaurant.timings.specified[i].timings = [];
@@ -406,26 +509,8 @@ export class RestaurantService {
         }
 
         await restaurant.save();
-
-        // Return vendor with updated restaurant info
-        const data = await this.vendorModel.aggregate([
-          { $match: { _id: new Types.ObjectId(vendor_id) } },
-          {
-            $lookup: {
-              from: 'restaurants',
-              localField: '_id',
-              foreignField: 'vendor_id',
-              as: 'restaurant',
-            },
-          },
-          {
-            $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
-          },
-        ]);
-
-        return data.length ? data[0] : {};
       } else {
-        // No overlap found, just update all_days timings and is_all_day flag
+        // No overlap, update all_days with is_edit_delete
         newTimings.all_days.timings = newTimings.all_days.timings.map(
           (timing) => ({
             ...timing,
@@ -433,128 +518,54 @@ export class RestaurantService {
           }),
         );
 
+        const specified = Array(7)
+          .fill(null)
+          .map(() => ({
+            outlet_status: false,
+            timings: [],
+          })) as [
+          { outlet_status: boolean; timings: any[] },
+          { outlet_status: boolean; timings: any[] },
+          { outlet_status: boolean; timings: any[] },
+          { outlet_status: boolean; timings: any[] },
+          { outlet_status: boolean; timings: any[] },
+          { outlet_status: boolean; timings: any[] },
+          { outlet_status: boolean; timings: any[] },
+        ];
+
         restaurant.timings = {
           is_all_day: true,
           all_days: newTimings.all_days,
-          specified: (() => {
-            let arr = Array.isArray(restaurant.timings.specified)
-              ? restaurant.timings.specified.slice(0, 7)
-              : [];
-            while (arr.length < 7) {
-              arr.push({ outlet_status: false, timings: [] });
-            }
-            return arr as [
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-            ];
-          })(),
+          specified,
         };
 
         await restaurant.save();
-
-        const data = await this.vendorModel.aggregate([
-          { $match: { _id: new Types.ObjectId(vendor_id) } },
-          {
-            $lookup: {
-              from: 'restaurants',
-              localField: '_id',
-              foreignField: 'vendor_id',
-              as: 'restaurant',
-            },
-          },
-          {
-            $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
-          },
-        ]);
-
-        return data.length ? data[0] : {};
       }
     } else {
-      // is_all_day == false: check day-wise for days 1 to 6 (Monday to Saturday)
+      // is_all_day === false: day-wise timings
       if (!Array.isArray(newTimings.specified)) {
         throw new Error(
           'Specified timings should be an array when is_all_day is false',
         );
       }
 
-      // Check overlap for days 1-6 only
-      for (let i = 1; i <= 6; i++) {
-        const newDay = newTimings.specified[i];
-        const existingDay = restaurant.timings?.specified?.[i] || {
-          timings: [],
-        };
+      // Check overlap for all 7 days (0 to 6)
+      // for (let i = 0; i <= 6; i++) {
+      //   const newDay = newTimings.specified[i];
+      //   const existingDay = restaurant.timings?.specified?.[i] || {
+      //     timings: [],
+      //   };
 
-        if (
-          newDay?.timings?.length &&
-          this.doTimeSlotsOverlap(existingDay.timings, newDay.timings)
-        ) {
-          return 'OVERLAP_FOUND';
-        }
-      }
+      //   if (
+      //     newDay?.timings?.length &&
+      //     doTimeSlotsOverlap(existingDay.timings, newDay.timings)
+      //   ) {
+      //     return 'OVERLAP_FOUND';
+      //   }
+      // }
 
-      // If no overlap, mark is_edit_delete and update specified days
-      newTimings.specified = newTimings.specified.map((day, idx) => ({
+      // No overlap, apply is_edit_delete and update timings
+      newTimings.specified = newTimings.specified.map((day) => ({
         ...day,
         timings: (day?.timings || []).map((timing) => ({
           ...timing,
@@ -562,7 +573,6 @@ export class RestaurantService {
         })),
       }));
 
-      // Update timings, clear all_days, and set is_all_day false
       restaurant.timings = {
         is_all_day: false,
         all_days: { outlet_status: false, timings: [] },
@@ -570,22 +580,25 @@ export class RestaurantService {
       };
 
       await restaurant.save();
-
-      const data = await this.vendorModel.aggregate([
-        { $match: { _id: new Types.ObjectId(vendor_id) } },
-        {
-          $lookup: {
-            from: 'restaurants',
-            localField: '_id',
-            foreignField: 'vendor_id',
-            as: 'restaurant',
-          },
-        },
-        { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
-      ]);
-
-      return data.length ? data[0] : {};
     }
+
+    // Return updated vendor + restaurant
+    const data = await this.vendorModel.aggregate([
+      { $match: { _id: new Types.ObjectId(vendor_id) } },
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: '_id',
+          foreignField: 'vendor_id',
+          as: 'restaurant',
+        },
+      },
+      {
+        $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
+      },
+    ]);
+
+    return data.length ? data[0] : {};
   }
 
   async updateRestaurantTimings(

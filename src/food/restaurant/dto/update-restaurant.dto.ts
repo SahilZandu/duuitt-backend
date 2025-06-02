@@ -75,10 +75,6 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
   reason_to_offline: string;
 
   @IsOptional()
-  // @Validate(GlobalValidation, ['IsTimeString'], { message: 'Time format should be mi:ss' })
-  minimum_order_preparation_time: string;
-
-  @IsOptional()
   timings?: {
     is_all_day: boolean;
     all_days?: {
@@ -177,4 +173,9 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
   @IsNumber({}, { message: 'restaurant_charge must be a number' })
   @Type(() => Number)
   restaurant_charge: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'minimum_order_preparation_time must be a number' })
+  @Type(() => Number)
+  minimum_order_preparation_time?: number;
 }

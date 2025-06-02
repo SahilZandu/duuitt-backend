@@ -47,10 +47,6 @@ export class Restaurant extends Document {
   @Prop({ type: String })
   reason_to_offline: string;
 
-  @IsNotEmpty()
-  // @Validate(GlobalValidation,['IsTimeString'],{"message":"Time format should be mi:ss"})
-  minimum_order_preparation_time: string;
-
   @Prop({ type: [String] })
   assets: string[];
 
@@ -168,6 +164,9 @@ export class Restaurant extends Document {
 
   @Prop({ type: Number, default: 0 })
   restaurant_charge?: number;
+
+  @Prop({ type: Number, default: 0 })
+  minimum_order_preparation_time?: number;
 
   @Prop({ type: String })
   lng: string;
