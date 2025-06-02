@@ -139,12 +139,124 @@ export class RestaurantController {
     @Body() updateRestaurantDto: UpdateRestaurantDto,
   ) {}
 
+  // @Post('update')
+  // @UseInterceptors(
+  //   FileFieldsInterceptor(
+  //     [
+  //       { name: 'files', maxCount: 10 },
+  //       { name: 'banner', maxCount: 1 },
+  //     ],
+  //     {
+  //       storage: diskStorage({
+  //         destination: (req: any, file, callback) => {
+  //           const uploadPath =
+  //             './public/uploads/restaurants/' + req.user.id + '/assets';
+
+  //           if (!existsSync(uploadPath)) {
+  //             mkdirSync(uploadPath, { recursive: true });
+  //           }
+
+  //           callback(null, uploadPath);
+  //         },
+  //         filename: (req, file, callback) => {
+  //           const uniqueSuffix =
+  //             Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //           const ext = extname(file.originalname);
+  //           const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //           callback(null, filename);
+  //         },
+  //       }),
+  //       fileFilter: (req, file, callback) => {
+  //         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //           return callback(
+  //             new BadRequestException('Only image files are allowed!'),
+  //             false,
+  //           );
+  //         }
+  //         callback(null, true);
+  //       },
+  //       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //     },
+  //   ),
+  // )
+  // async update(
+  //   @UploadedFiles() files,
+  //   @UploadedFile() banner: Express.Multer.File,
+  //   @Body() updateRestaurantDto: UpdateRestaurantDto,
+  //   @Req() req: any,
+  // ) {
+  //   try {
+  //     if (files && files.files) {
+  //       files.files.forEach((file) => {
+  //         updateRestaurantDto.assets.push(file.path);
+  //       });
+  //     }
+  //     if (files && files.banner && files.banner.length > 0) {
+  //       const bannerFile = files.banner[0]; // Get the first banner file
+  //       updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
+  //     }
+  //     if (banner) {
+  //       const bannerFile = banner; // Get the first banner file
+  //       updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
+  //     }
+  //     let user_id = null;
+  //     if (req.body.vendor_id) {
+  //       user_id = req.body.vendor_id;
+  //     } else {
+  //       user_id = req.user.id;
+  //     }
+  //     const data = await this.restaurantService.update(
+  //       updateRestaurantDto,
+  //       user_id,
+  //     );
+  //     if (data == 'ALREADY_EXIST') {
+  //       if (files && files.files) {
+  //         files.files.forEach((file) => {
+  //           fs.unlink(file.path, (err) => {});
+  //         });
+  //       }
+  //       if (files && files.banner) {
+  //         fs.unlink(files.banner[0].path, (err) => {});
+  //       }
+  //       return {
+  //         statusCode: 400,
+  //         data: data,
+  //         status: 'success',
+  //         message: 'Name/phone/email already exists',
+  //       };
+  //     }
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'Restaurant profile updated successfully',
+  //       data: data,
+  //     };
+  //   } catch (err) {
+  //     console.log(err);
+  //     if (files && files.files) {
+  //       files.files.forEach((file) => {
+  //         fs.unlink(file.path, (err) => {});
+  //       });
+  //     }
+  //     if (banner) {
+  //       fs.unlink(banner.path, (err) => {});
+  //     }
+  //     return {
+  //       status: 'faliure',
+  //       data: err,
+  //       statusCode: 500,
+  //       message: 'Something went wrong',
+  //     };
+  //     return _500_error;
+  //   }
+  // }
   @Post('update')
   @UseInterceptors(
     FileFieldsInterceptor(
       [
         { name: 'files', maxCount: 10 },
         { name: 'banner', maxCount: 1 },
+        { name: 'add', maxCount: 1 }, // ✅ Handle 'add' image upload
       ],
       {
         storage: diskStorage({
@@ -153,7 +265,7 @@ export class RestaurantController {
               './public/uploads/restaurants/' + req.user.id + '/assets';
 
             if (!existsSync(uploadPath)) {
-              mkdirSync(uploadPath, { recursive: true });
+              mkdirSync(uploadPath, { recursive: true }); // ✅ Create upload folder if not exists
             }
 
             callback(null, uploadPath);
@@ -163,10 +275,11 @@ export class RestaurantController {
               Date.now() + '-' + Math.round(Math.random() * 1e9);
             const ext = extname(file.originalname);
             const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-            callback(null, filename);
+            callback(null, filename); // ✅ Generate unique file name
           },
         }),
         fileFilter: (req, file, callback) => {
+          // ✅ Allow only specific image types
           if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
             return callback(
               new BadRequestException('Only image files are allowed!'),
@@ -175,7 +288,7 @@ export class RestaurantController {
           }
           callback(null, true);
         },
-        limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+        limits: { fileSize: 5 * 1024 * 1024 }, // ✅ Max 5MB
       },
     ),
   )
@@ -186,38 +299,59 @@ export class RestaurantController {
     @Req() req: any,
   ) {
     try {
-      if (files && files.files) {
+      // ✅ Initialize assets array if not already present
+      if (!updateRestaurantDto.assets) {
+        updateRestaurantDto.assets = [];
+      }
+
+      // ✅ Handle multiple 'files' uploads
+      if (files?.files) {
         files.files.forEach((file) => {
           updateRestaurantDto.assets.push(file.path);
         });
       }
-      if (files && files.banner && files.banner.length > 0) {
-        const bannerFile = files.banner[0]; // Get the first banner file
-        updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
+
+      // ✅ Handle 'add' image upload and store it in assets
+      if (files?.add && files.add.length > 0) {
+        const addFile = files.add[0];
+        updateRestaurantDto.assets.push(addFile.path);
       }
+
+      // ✅ Handle 'banner' image upload
+      if (files?.banner && files.banner.length > 0) {
+        const bannerFile = files.banner[0];
+        updateRestaurantDto.banner = bannerFile.path;
+      }
+
+      // ✅ Handle fallback banner field
       if (banner) {
-        const bannerFile = banner; // Get the first banner file
-        updateRestaurantDto.banner = bannerFile.path; // Assuming you have a field for the banner path
+        updateRestaurantDto.banner = banner.path;
       }
-      let user_id = null;
-      if (req.body.vendor_id) {
-        user_id = req.body.vendor_id;
-      } else {
-        user_id = req.user.id;
-      }
+
+      // ✅ Determine user ID (admin or vendor)
+      let user_id = req.body.vendor_id || req.user.id;
+
+      // ✅ Update restaurant
       const data = await this.restaurantService.update(
         updateRestaurantDto,
         user_id,
       );
-      if (data == 'ALREADY_EXIST') {
-        if (files && files.files) {
+
+      // ✅ Handle duplicate entry case
+      if (data === 'ALREADY_EXIST') {
+        // Cleanup uploaded files
+        if (files?.files) {
           files.files.forEach((file) => {
-            fs.unlink(file.path, (err) => {});
+            fs.unlink(file.path, () => {});
           });
         }
-        if (files && files.banner) {
-          fs.unlink(files.banner[0].path, (err) => {});
+        if (files?.add) {
+          fs.unlink(files.add[0].path, () => {});
         }
+        if (files?.banner) {
+          fs.unlink(files.banner[0].path, () => {});
+        }
+
         return {
           statusCode: 400,
           data: data,
@@ -225,6 +359,8 @@ export class RestaurantController {
           message: 'Name/phone/email already exists',
         };
       }
+
+      // ✅ Success response
       return {
         statusCode: 200,
         status: 'success',
@@ -233,23 +369,29 @@ export class RestaurantController {
       };
     } catch (err) {
       console.log(err);
-      if (files && files.files) {
+
+      // ✅ Cleanup files in case of error
+      if (files?.files) {
         files.files.forEach((file) => {
-          fs.unlink(file.path, (err) => {});
+          fs.unlink(file.path, () => {});
         });
       }
-      if (banner) {
-        fs.unlink(banner.path, (err) => {});
+      if (files?.add) {
+        fs.unlink(files.add[0].path, () => {});
       }
+      if (banner) {
+        fs.unlink(banner.path, () => {});
+      }
+
       return {
         status: 'faliure',
         data: err,
         statusCode: 500,
         message: 'Something went wrong',
       };
-      return _500_error;
     }
   }
+
   //
   @Post('add-restaurant-timings')
   async addRestaurantTimings(
