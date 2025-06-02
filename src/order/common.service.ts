@@ -312,6 +312,11 @@ export class CommonService {
       //console.log('Fetching rider with ID:', rider_id);
       const rider = await this.riderModel.findById(rider_id).lean();
 
+      if (!rider.is_online) {
+        console.log('Rider is offline. No notifications will be shown.');
+        return []; // return empty array or handle as you prefer
+      }
+
       if (!rider || !rider.current_location) {
         console.log('Rider not found or missing location:', rider);
         throw new Error('Rider location not found');
