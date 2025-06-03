@@ -8,6 +8,7 @@ import {
   IsEmail,
   IsEnum,
   IsNumber,
+  IsArray,
 } from 'class-validator';
 
 import { Transform, Type } from 'class-transformer';
@@ -178,4 +179,15 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
   @IsNumber({}, { message: 'minimum_order_preparation_time must be a number' })
   @Type(() => Number)
   minimum_order_preparation_time?: number;
+
+  // ✅ Added fields required by updateRestaurantTimings method
+  @IsOptional()
+  @IsBoolean()
+  @Type(() => Boolean)
+  is_all_day: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  day_of_week?: number; // single number, e.g. 0 for Sunday, 1 for Monday, etc.
 }
