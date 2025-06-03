@@ -861,36 +861,41 @@ export class RestaurantService {
     if (newTimings.is_all_day) {
       restaurant.timings.is_all_day = true;
 
-      // Normalize timings to array and inject days_of_week field
-      const newTimingArray = Array.isArray(newTimings.timings)
-        ? newTimings.timings.map((t) => ({
-            ...t,
-            days_of_week:
-              typeof newTimings.day_of_week === 'number'
-                ? newTimings.day_of_week
-                : 0,
-          }))
-        : [
-            {
-              ...newTimings.timings,
-              days_of_week:
-                typeof newTimings.day_of_week === 'number'
-                  ? newTimings.day_of_week
-                  : 0,
-            },
-          ];
+      // Ensure all_days.timings is an array
+      if (!Array.isArray(restaurant.timings.all_days.timings)) {
+        restaurant.timings.all_days.timings = [];
+      }
 
-      restaurant.timings.all_days.timings = newTimingArray;
-      restaurant.timings.all_days.outlet_status = newTimingArray.length > 0;
+      const index = newTimings.index ?? 0;
+      const timingEntry = {
+        ...newTimings.timings,
+        days_of_week:
+          typeof newTimings.day_of_week === 'number'
+            ? newTimings.day_of_week
+            : 0,
+      };
+
+      // Update or add timing at index
+      if (restaurant.timings.all_days.timings[index]) {
+        restaurant.timings.all_days.timings[index] = timingEntry;
+      } else {
+        restaurant.timings.all_days.timings.push(timingEntry);
+      }
+
+      restaurant.timings.all_days.outlet_status =
+        restaurant.timings.all_days.timings.length > 0;
 
       console.log(
-        'Applied all_day timings:',
-        JSON.stringify(newTimingArray, null, 2),
+        'Updated all_day timings:',
+        JSON.stringify(restaurant.timings.all_days.timings, null, 2),
       );
     } else {
       restaurant.timings.is_all_day = false;
 
-      // Ensure specified is valid array of length 7
+      const dayIndex =
+        typeof newTimings.day_of_week === 'number' ? newTimings.day_of_week : 0;
+
+      // Ensure specified is valid
       if (
         !Array.isArray(restaurant.timings.specified) ||
         restaurant.timings.specified.length !== 7
@@ -906,32 +911,49 @@ export class RestaurantService {
         ];
       }
 
-      if (!Array.isArray(newTimings.specified)) {
-        console.warn('newTimings.specified not found, skipping per-day update');
-      } else {
-        for (let i = 0; i < 7; i++) {
-          if (newTimings.specified[i]?.timings?.length) {
-            restaurant.timings.specified[i] = {
-              outlet_status: true,
-              timings: newTimings.specified[i].timings,
-            };
-          } else {
-            restaurant.timings.specified[i] = {
-              outlet_status: false,
-              timings: [],
-            };
-          }
+      if (!restaurant.timings.specified[dayIndex]) {
+        restaurant.timings.specified[dayIndex] = {
+          outlet_status: false,
+          timings: [],
+        };
+      }
+
+      if (!Array.isArray(restaurant.timings.specified[dayIndex].timings)) {
+        restaurant.timings.specified[dayIndex].timings = [];
+      }
+
+      const index = newTimings.index ?? 0;
+      const timingEntry = newTimings.specified?.[0]?.timings?.[0];
+
+      if (timingEntry) {
+        if (restaurant.timings.specified[dayIndex].timings[index]) {
+          restaurant.timings.specified[dayIndex].timings[index] = timingEntry;
+        } else {
+          restaurant.timings.specified[dayIndex].timings.push(timingEntry);
         }
+
+        restaurant.timings.specified[dayIndex].outlet_status =
+          restaurant.timings.specified[dayIndex].timings.length > 0;
+
         console.log(
-          'Applied specified timings:',
-          JSON.stringify(restaurant.timings.specified, null, 2),
+          `Updated timings for day ${dayIndex}:`,
+          JSON.stringify(
+            restaurant.timings.specified[dayIndex].timings,
+            null,
+            2,
+          ),
         );
+      } else {
+        console.warn('No valid timing entry found to update');
       }
     }
+
+    // Mark fields as modified
     restaurant.markModified('timings.all_days');
     restaurant.markModified('timings.specified');
     restaurant.markModified('timings.is_all_day');
-    // Save updated restaurant timings
+
+    // Save changes
     await restaurant.save();
     console.log('Timings updated and saved successfully');
     console.log(
@@ -939,7 +961,7 @@ export class RestaurantService {
       JSON.stringify(restaurant.timings, null, 2),
     );
 
-    // Fetch and return updated vendor info with populated restaurant
+    // Return updated vendor with populated restaurant
     const data = await this.vendorModel.aggregate([
       { $match: { _id: new Types.ObjectId(vendor_id) } },
       {
