@@ -553,7 +553,11 @@ export class RestaurantService {
     newTimings: any,
     vendor_id: string,
   ) {
-    // Helper to ensure is_edit_delete is always true if missing or false
+    console.log('⏱️ addRestaurantTimings called with:');
+    console.log('restaurantId:', restaurantId);
+    console.log('vendor_id:', vendor_id);
+    console.log('newTimings:', JSON.stringify(newTimings, null, 2));
+
     const ensureIsEditDeleteTrue = (timings: any[]) =>
       timings.map((timing) => ({
         ...timing,
@@ -563,7 +567,6 @@ export class RestaurantService {
             : timing.is_edit_delete || true,
       }));
 
-    // Fetch the existing restaurant
     const restaurant = await this.restaurantModel
       .findById(new Types.ObjectId(restaurantId))
       .exec();
@@ -572,20 +575,47 @@ export class RestaurantService {
       throw new Error('Restaurant not found');
     }
 
-    if (newTimings.is_all_day) {
-      // Only check day 0 (Sunday) of existing timings for overlap
-      const existingSundayTimings =
-        restaurant.timings?.specified?.[0]?.timings || [];
+    console.log('✅ Restaurant found:', restaurant.name);
 
-      // Check overlap between existing Sunday timings and new all_days timings
-      if (
-        this.doTimeSlotsOverlap(
-          existingSundayTimings,
-          newTimings.all_days?.timings || [],
-        )
-      ) {
-        // Overlap found - remove old day 0 timings and replace with new all_days timings
-        if (!restaurant.timings.specified) {
+    if (newTimings.is_all_day) {
+      console.log('🟢 Handling all_days timings');
+
+      // Update the timings object if not exists
+      if (!restaurant.timings) {
+        restaurant.timings = {
+          is_all_day: true,
+          all_days: {
+            outlet_status: newTimings.all_days.outlet_status,
+            timings: ensureIsEditDeleteTrue(newTimings.all_days.timings),
+          },
+          specified: [
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+          ],
+        };
+
+        restaurant.markModified('timings');
+        await restaurant.save();
+        console.log('✅ Restaurant timings saved for all_days');
+      } else {
+        restaurant.timings.is_all_day = true;
+
+        // Set all_days timings
+        restaurant.timings.all_days = {
+          outlet_status: newTimings.all_days.outlet_status,
+          timings: ensureIsEditDeleteTrue(newTimings.all_days.timings),
+        };
+
+        // Reset all specified timings
+        if (
+          !Array.isArray(restaurant.timings.specified) ||
+          restaurant.timings.specified.length !== 7
+        ) {
           restaurant.timings.specified = [
             { outlet_status: false, timings: [] },
             { outlet_status: false, timings: [] },
@@ -595,194 +625,61 @@ export class RestaurantService {
             { outlet_status: false, timings: [] },
             { outlet_status: false, timings: [] },
           ];
-        }
-        restaurant.timings.specified[0] = {
-          outlet_status: false,
-          timings: ensureIsEditDeleteTrue(newTimings.all_days.timings),
-        };
-
-        // Update is_all_day and clear other specified days except day 0
-        restaurant.timings.is_all_day = true;
-        for (let i = 1; i < 7; i++) {
-          if (restaurant.timings.specified[i]) {
+        } else {
+          for (let i = 0; i < 7; i++) {
+            restaurant.timings.specified[i].outlet_status = false;
             restaurant.timings.specified[i].timings = [];
           }
         }
-
-        await restaurant.save();
-
-        const data = await this.vendorModel.aggregate([
-          { $match: { _id: new Types.ObjectId(vendor_id) } },
-          {
-            $lookup: {
-              from: 'restaurants',
-              localField: '_id',
-              foreignField: 'vendor_id',
-              as: 'restaurant',
-            },
-          },
-          {
-            $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
-          },
-        ]);
-
-        return data.length ? data[0] : {};
-      } else {
-        // No overlap found, just update all_days timings and is_all_day flag
-        newTimings.all_days.timings = ensureIsEditDeleteTrue(
-          newTimings.all_days.timings,
-        );
-
-        restaurant.timings = {
-          is_all_day: true,
-          all_days: newTimings.all_days,
-          specified: (() => {
-            let arr = Array.isArray(restaurant.timings.specified)
-              ? restaurant.timings.specified.slice(0, 7)
-              : [];
-            while (arr.length < 7) {
-              arr.push({ outlet_status: false, timings: [] });
-            }
-            return arr as [
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-              {
-                outlet_status: boolean;
-                timings: {
-                  days_of_week: number;
-                  is_edit_delete: boolean;
-                  open_times: string;
-                  close_time: string;
-                }[];
-              },
-            ];
-          })(),
-        };
-
-        await restaurant.save();
-
-        const data = await this.vendorModel.aggregate([
-          { $match: { _id: new Types.ObjectId(vendor_id) } },
-          {
-            $lookup: {
-              from: 'restaurants',
-              localField: '_id',
-              foreignField: 'vendor_id',
-              as: 'restaurant',
-            },
-          },
-          {
-            $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
-          },
-        ]);
-
-        return data.length ? data[0] : {};
       }
+
+      restaurant.markModified('timings');
+      await restaurant.save();
+      console.log('✅ Restaurant timings saved for all_days');
     } else {
-      // is_all_day == false: check day-wise for days 1 to 6 (Monday to Saturday)
+      console.log('🟢 Handling specified day-wise timings');
+
       if (!Array.isArray(newTimings.specified)) {
         throw new Error(
           'Specified timings should be an array when is_all_day is false',
         );
       }
 
-      // Check overlap for days 1-6 only
-      for (let i = 1; i <= 6; i++) {
-        const newDay = newTimings.specified[i];
-        const existingDay = restaurant.timings?.specified?.[i] || {
-          timings: [],
-        };
-
-        // if (
-        //   newDay?.timings?.length &&
-        //   this.doTimeSlotsOverlap(existingDay.timings, newDay.timings)
-        // ) {
-        //   return 'OVERLAP_FOUND';
-        // }
-      }
-
-      // If no overlap, mark is_edit_delete and update specified days
-      newTimings.specified = newTimings.specified.map((day) => ({
-        ...day,
-        timings: ensureIsEditDeleteTrue(day?.timings || []),
-      }));
-
-      // Update timings, clear all_days, and set is_all_day false
       restaurant.timings = {
         is_all_day: false,
-        all_days: { outlet_status: false, timings: [] },
-        specified: newTimings.specified,
+        all_days: {
+          outlet_status: false,
+          timings: [],
+        },
+        specified: newTimings.specified.map((day) => ({
+          outlet_status: day.outlet_status,
+          timings: ensureIsEditDeleteTrue(day.timings || []),
+        })),
       };
 
       await restaurant.save();
-
-      const data = await this.vendorModel.aggregate([
-        { $match: { _id: new Types.ObjectId(vendor_id) } },
-        {
-          $lookup: {
-            from: 'restaurants',
-            localField: '_id',
-            foreignField: 'vendor_id',
-            as: 'restaurant',
-          },
-        },
-        { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
-      ]);
-
-      return data.length ? data[0] : {};
+      console.log('✅ Restaurant timings saved for specified days');
     }
+
+    // Fetch updated vendor data with restaurant
+    const data = await this.vendorModel.aggregate([
+      { $match: { _id: new Types.ObjectId(vendor_id) } },
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: '_id',
+          foreignField: 'vendor_id',
+          as: 'restaurant',
+        },
+      },
+      {
+        $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
+      },
+    ]);
+
+    console.log('✅ Aggregation result:', JSON.stringify(data[0], null, 2));
+
+    return data.length ? data[0] : {};
   }
 
   async updateRestaurantTimings(
