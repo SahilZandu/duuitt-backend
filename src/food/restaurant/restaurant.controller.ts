@@ -11,6 +11,7 @@ import {
   Req,
   UseInterceptors,
   BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import { RestaurantService } from './restaurant.service';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
@@ -694,6 +695,42 @@ export class RestaurantController {
     } catch (err) {
       console.error('Error fetching latest restaurant orders:', err);
       return _500_error;
+    }
+  }
+
+  @Post('delete-restaurant-asset')
+  async deleteRestaurantAsset(
+    @Body() body: { restaurantId: string; index: number },
+  ) {
+    try {
+      console.log('Incoming body:', body);
+      const result = await this.restaurantService.deleteRestaurantAsset(
+        body.restaurantId,
+        body.index,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: result, // full restaurant details after deletion
+        message: 'Asset deleted successfully',
+      };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        // This error is already structured as you threw in the service
+        return {
+          statusCode: 404,
+          status: 'error',
+          message: error.message || 'Asset not found',
+          data: null,
+        };
+      }
+      // Handle other errors as internal server error
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: error.message || 'Internal server error',
+        data: null,
+      };
     }
   }
 }

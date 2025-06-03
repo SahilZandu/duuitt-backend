@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
 import { UpdateRestaurantDto } from './dto/update-restaurant.dto';
 import { Restaurant } from './entities/restaurant.entity';
@@ -17,6 +21,8 @@ import { DishCategory } from '../dish-category/entities/dish-category.entity';
 import { MenuGroup } from '../menu-group/entities/menu-group.entity';
 import { MenuFoodItem } from '../menu-food-item/entities/menu-food-item.entity';
 import { Types } from 'mongoose';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class RestaurantService {
@@ -1659,5 +1665,53 @@ export class RestaurantService {
       console.error('Error fetching latest restaurant offers:', error);
       throw new Error('Failed to fetch latest restaurant offers');
     }
+  }
+  async deleteRestaurantAsset(restaurantId: string, index: number) {
+    console.log(
+      'Deleting asset at index:',
+      index,
+      'for restaurant:',
+      restaurantId,
+    );
+
+    const restaurant = await this.restaurantModel.findById(restaurantId);
+    if (!restaurant) {
+      throw new NotFoundException('Restaurant not found');
+    }
+
+    if (
+      !Array.isArray(restaurant.assets) ||
+      index < 0 ||
+      index >= restaurant.assets.length
+    ) {
+      throw new NotFoundException({
+        statusCode: 404,
+        status: 'error',
+        message: 'Asset not found for the given index',
+        data: null,
+      });
+    }
+
+    const removedAsset = restaurant.assets.splice(index, 1)[0];
+    await restaurant.save();
+
+    // Optional: Delete file from file system
+    const fullPath = path.join(process.cwd(), removedAsset);
+    fs.unlink(fullPath, (err) => {
+      if (err) {
+        console.warn('File deletion failed:', fullPath, err.message);
+      } else {
+        console.log('File deleted:', fullPath);
+      }
+    });
+
+    // Fetch updated restaurant
+    const updatedRestaurant = await this.restaurantModel.findById(restaurantId);
+
+    return {
+      message: 'Asset deleted successfully',
+      deletedAsset: removedAsset,
+      restaurant: updatedRestaurant,
+    };
   }
 }
