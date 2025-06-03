@@ -446,41 +446,90 @@ export class RestaurantController {
     return this.restaurantService.remove(+id);
   }
 
+  // @Post('/update-restaurant-timings')
+  // async updateRestaurantTimings(
+  //   @Body()
+  //   body: {
+  //     restaurant_id: string;
+  //     is_all_day: boolean;
+  //     day_of_week: number;
+  //     index: number;
+  //     item: { is_edit_delete: boolean; open_times: string; close_time: string };
+  //   },
+  //   @Req() req: any,
+  // ) {
+  //   try {
+  //     const data = await this.restaurantService.updateRestaurantTimings(
+  //       body.restaurant_id,
+  //       body,
+  //       req.user.id,
+  //     );
+  //     if (data == 'OVERLAP_FOUND') {
+  //       return {
+  //         sttausCode: 400,
+  //         status: 'success',
+  //         data: null,
+  //         message: 'Restaurant timings overlaped',
+  //       };
+  //     }
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       data: data,
+  //       message: 'Record updated successfully',
+  //     };
+  //   } catch (err) {
+  //     console.log(err);
+  //     return _500_error;
+  //   }
+  // }
+
   @Post('/update-restaurant-timings')
-  async updateRestaurantTimings(
+  async updateTiming(
     @Body()
     body: {
       restaurant_id: string;
-      is_all_day: boolean;
-      day_of_week: number;
-      index: number;
-      item: { is_edit_delete: boolean; open_times: string; close_time: string };
+      timing_id: string;
+      open_times: string;
+      close_time: string;
     },
     @Req() req: any,
   ) {
     try {
-      const data = await this.restaurantService.updateRestaurantTimings(
+      // Assume vendorId from req.user.id (or pass it in body if needed)
+      const vendorId = req.user.id;
+
+      const data = await this.restaurantService.updateTiming(
         body.restaurant_id,
-        body,
-        req.user.id,
+        body.timing_id,
+        body.open_times,
+        body.close_time,
+        vendorId,
       );
-      if (data == 'OVERLAP_FOUND') {
+
+      if (!data) {
         return {
-          sttausCode: 400,
-          status: 'success',
+          statusCode: 404,
+          status: 'error',
+          message: 'Timing not found',
           data: null,
-          message: 'Restaurant timings overlaped',
         };
       }
+
       return {
         statusCode: 200,
         status: 'success',
-        data: data,
-        message: 'Record updated successfully',
+        message: 'Timing updated successfully',
+        data: data, // includes vendor and embedded restaurant details
       };
-    } catch (err) {
-      console.log(err);
-      return _500_error;
+    } catch (error) {
+      console.error(error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error',
+        data: null,
+      };
     }
   }
 
