@@ -2990,4 +2990,17 @@ export class ParcelService {
 
     return { updatedCount: updateResult.modifiedCount };
   }
+
+  async getNoCompletedOrderDetails(orderId: string): Promise<any> {
+    const order = await this.Order.findOne({
+      _id: orderId,
+      status: { $ne: 'completed' }, // Only fetch if not completed
+    }).lean();
+
+    if (!order) {
+      throw new Error('Order not found or already completed');
+    }
+
+    return order;
+  }
 }

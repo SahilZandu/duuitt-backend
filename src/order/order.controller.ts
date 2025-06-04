@@ -760,4 +760,34 @@ export class OrderController {
       status: 'success',
     };
   }
+
+  @Post('get-no-completed-order-details')
+  async getNoCompletedOrderDetails(
+    @Req() request: any,
+    @Body('order_id') order_id: string,
+    @Body() body: any,
+  ) {
+    try {
+      const data =
+        await this.parcelService.getNoCompletedOrderDetails(order_id);
+
+      if (!data) {
+        return {
+          success: false,
+          message: 'Order is already completed. No data available.',
+        };
+      }
+
+      return {
+        success: true,
+        message: `Details fetched for order ${order_id}`,
+        data: data,
+      };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message || 'Something went wrong',
+      };
+    }
+  }
 }
