@@ -1535,7 +1535,7 @@ export class ParcelService {
           const title =
             data.order_type === 'parcel'
               ? 'Parcel order request status change to  pending'
-              : 'Ride pending equest status change to  pending';
+              : 'Ride pending request status change to  pending';
           const body =
             data.order_type === 'parcel'
               ? 'Your parcel order has been request status change to  pending.'
@@ -2257,20 +2257,22 @@ export class ParcelService {
     }
 
     const { title, body } = getNotificationContent(orderData.order_type);
-
+    const getorderData = await this.Order.findById(
+      findRiderDto.parcel_id,
+    ).lean();
     for (const rider of nearbyRiders) {
       const message = {
         notification: { title, body },
         token: rider.fcm_token,
         data: {
-          notification_data: JSON.stringify(orderData),
+          notification_data: JSON.stringify(getorderData),
           route: 'homeRefresh',
         },
         android: {
           priority: 'high',
           notification: {
             icon: 'ic_launcher',
-            color: '#FF5733',
+            color: '#FF5733', // Optional, sets the color of the icon
           },
         },
         apns: {
@@ -2285,6 +2287,7 @@ export class ParcelService {
       };
 
       try {
+        console.log('📤 Sending FCM to customer (picked):', message);
         await this.firebaseRider.messaging().send(message);
         console.log(`✅ Notification sent to rider ${rider._id}`);
       } catch (err: any) {
