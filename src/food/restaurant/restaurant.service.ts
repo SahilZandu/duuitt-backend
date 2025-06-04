@@ -1306,40 +1306,50 @@ export class RestaurantService {
       throw new Error('Restaurant not found');
     }
 
-    let foundTiming = null;
-    let dayIndex = -1;
-    let timingIndex = -1;
+    let found = false;
 
-    for (let i = 0; i < 7; i++) {
-      if (!restaurant.timings?.specified?.[i]?.timings) continue;
-
-      const index = restaurant.timings.specified[i].timings.findIndex(
+    // CASE 1: Update `all_days.timings` if is_all_day = true
+    if (restaurant.timings?.is_all_day) {
+      const index = restaurant.timings.all_days.timings.findIndex(
         (t: any) => t._id.toString() === timingId,
       );
 
       if (index !== -1) {
-        foundTiming = restaurant.timings.specified[i].timings[index];
-        dayIndex = i;
-        timingIndex = index;
-        break;
+        restaurant.timings.all_days.timings[index].open_times = open_times;
+        restaurant.timings.all_days.timings[index].close_time = close_time;
+        found = true;
+        restaurant.markModified('timings.all_days.timings');
       }
     }
 
-    if (foundTiming === null) {
-      return null;
+    // CASE 2: Update `specified[i].timings` if not found and is_all_day = false
+    if (!found && restaurant.timings?.specified) {
+      for (let i = 0; i < 7; i++) {
+        if (!restaurant.timings.specified[i]?.timings) continue;
+
+        const index = restaurant.timings.specified[i].timings.findIndex(
+          (t: any) => t._id.toString() === timingId,
+        );
+
+        if (index !== -1) {
+          restaurant.timings.specified[i].timings[index].open_times =
+            open_times;
+          restaurant.timings.specified[i].timings[index].close_time =
+            close_time;
+          found = true;
+          restaurant.markModified('timings.specified');
+          break;
+        }
+      }
     }
 
-    // Update times
-    restaurant.timings.specified[dayIndex].timings[timingIndex].open_times =
-      open_times;
-    restaurant.timings.specified[dayIndex].timings[timingIndex].close_time =
-      close_time;
-
-    restaurant.markModified('timings.specified');
+    if (!found) {
+      return null; // Not found in either structure
+    }
 
     await restaurant.save();
 
-    // Return updated vendor data with embedded restaurant
+    // Return updated vendor with embedded restaurant
     const data = await this.vendorModel.aggregate([
       { $match: { _id: new Types.ObjectId(vendorId) } },
       {
@@ -1355,6 +1365,7 @@ export class RestaurantService {
 
     return data.length ? data[0] : {};
   }
+
   async deleteRestaurantTimings(data, vendor_id) {
     const query = { _id: getObjectId(data.restaurant_id) };
     const restaurant = await this.restaurantModel.findById(query._id).lean();
