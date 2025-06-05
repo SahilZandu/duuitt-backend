@@ -30,42 +30,100 @@ export class TeamService {
       return await data.save();
     }
   }
-  async updateTeamMember(updateTeamDto, user_id) {
-    updateTeamDto.restaurant_id = new mongoose.Types.ObjectId(
+  // async updateTeamMember(updateTeamDto, user_id) {
+  //   updateTeamDto.restaurant_id = new mongoose.Types.ObjectId(
+  //     updateTeamDto.restaurant_id,
+  //   );
+
+  //   updateTeamDto.vendor_id = new mongoose.Types.ObjectId(user_id);
+  //   const data = await this.teamModel
+  //     .findOne({
+  //       $expr: {
+  //         $and: [
+  //           { $ne: ['$_id', updateTeamDto.team_member_id] },
+  //           { $eq: ['vendor_id', updateTeamDto.team_member_id] },
+  //           { $eq: ['$email', updateTeamDto.email] },
+  //           { $eq: ['$phone', updateTeamDto.phone] },
+  //         ],
+  //       },
+  //     })
+  //     .exec();
+  //   if (data) {
+  //     return 'ALREADY_EXIST';
+  //   }
+  //   return await this.teamModel.findOneAndUpdate(
+  //     {
+  //       vendor_id: new mongoose.Types.ObjectId(user_id),
+  //       restaurant_id: updateTeamDto.restaurant_id,
+  //     },
+  //     {
+  //       $set: {
+  //         ...updateTeamDto,
+  //       },
+  //     },
+  //     {
+  //       new: true,
+  //     },
+  //   );
+  // }
+  async updateTeamMember(updateTeamDto: any, user_id: string) {
+    const teamMemberId = new mongoose.Types.ObjectId(
+      updateTeamDto.team_member_id,
+    );
+    const restaurantId = new mongoose.Types.ObjectId(
       updateTeamDto.restaurant_id,
     );
+    const vendorId = new mongoose.Types.ObjectId(user_id);
 
-    updateTeamDto.vendor_id = new mongoose.Types.ObjectId(user_id);
-    const data = await this.teamModel
-      .findOne({
-        $expr: {
-          $and: [
-            { $ne: ['$_id', updateTeamDto.team_member_id] },
-            { $eq: ['vendor_id', updateTeamDto.team_member_id] },
-            { $eq: ['$email', updateTeamDto.email] },
-            { $eq: ['$phone', updateTeamDto.phone] },
-          ],
-        },
-      })
-      .exec();
-    if (data) {
-      return 'ALREADY_EXIST';
+    // Get current team member
+    const current = await this.teamModel.findOne({ _id: teamMemberId });
+
+    // Validate if email or phone is changing
+    const isSameEmail = current?.email === updateTeamDto.email;
+    const isSamePhone = current?.phone === updateTeamDto.phone;
+
+    // Only check for duplication if either email or phone is changing
+    if (!isSameEmail || !isSamePhone) {
+      const existing = await this.teamModel.findOne({
+        _id: { $ne: teamMemberId },
+        vendor_id: vendorId,
+        restaurant_id: restaurantId,
+        $or: [{ email: updateTeamDto.email }, { phone: updateTeamDto.phone }],
+      });
+
+      if (existing) {
+        return 'ALREADY_EXIST';
+      }
     }
-    return await this.teamModel.findOneAndUpdate(
+
+    // Prepare update payload
+    const updatePayload = {
+      first_name: updateTeamDto.first_name,
+      last_name: updateTeamDto.last_name,
+      email: updateTeamDto.email,
+      phone: updateTeamDto.phone,
+      restaurant_id: restaurantId,
+      vendor_id: vendorId,
+      is_active: updateTeamDto.is_active ?? true,
+      roles: updateTeamDto.roles, // Role object
+      permissions: updateTeamDto.permissions, // Permissions array
+      updated_at: new Date(),
+    };
+
+    // Update the team member
+    const updated = await this.teamModel.findOneAndUpdate(
       {
-        vendor_id: new mongoose.Types.ObjectId(user_id),
-        restaurant_id: updateTeamDto.restaurant_id,
+        _id: teamMemberId,
+        vendor_id: vendorId,
+        restaurant_id: restaurantId,
       },
-      {
-        $set: {
-          ...updateTeamDto,
-        },
-      },
-      {
-        new: true,
-      },
+      { $set: updatePayload },
+      { new: true },
     );
+
+    return updated;
   }
+
   async getTeamMember(body, user_id) {
     return await this.teamModel
       .findOne({
