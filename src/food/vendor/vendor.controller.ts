@@ -751,7 +751,7 @@ export class VendorController {
           statusCode: 400,
           status: 'error',
           data: null,
-          message: 'Email already exists with team',
+          message: 'Email already exists with team or vendor',
         };
       }
 
@@ -760,7 +760,7 @@ export class VendorController {
           statusCode: 400,
           status: 'error',
           data: null,
-          message: 'Phone already exists with team',
+          message: 'Phone already exists with team or vendor',
         };
       }
 
@@ -769,7 +769,7 @@ export class VendorController {
           statusCode: 404,
           status: 'error',
           data: null,
-          message: 'Team member not found',
+          message: 'Team member not found ',
         };
       }
 

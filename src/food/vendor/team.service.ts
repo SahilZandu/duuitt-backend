@@ -4,12 +4,15 @@ import { Team } from './entities/team.schema';
 import mongoose, { Model } from 'mongoose';
 import { role_with_permission } from 'src/common/vendor-roles';
 import { getObjectId } from 'src/common/utilities/500';
+import { Vendor } from './entities/vendor.schema';
 
 @Injectable()
 export class TeamService {
   constructor(
     @InjectModel(Team.name)
     private readonly teamModel: Model<Team>,
+    @InjectModel(Vendor.name)
+    private readonly vendorModel: Model<Vendor>,
   ) {}
   // async addTeamMember(createTeamDto, user_id) {
   //   //  console.log(createTeamDto)
@@ -36,17 +39,31 @@ export class TeamService {
     );
     createTeamDto.vendor_id = new mongoose.Types.ObjectId(user_id);
 
-    // Check for email conflict
-    const emailExists = await this.teamModel.findOne({
+    // Check email in teamModel
+    const emailInTeam = await this.teamModel.findOne({
       email: createTeamDto.email,
     });
-    if (emailExists) return 'EMAIL_EXISTS';
+    // Check email in vendor collection
+    const emailInVendor = await this.vendorModel.findOne({
+      email: createTeamDto.email,
+    });
 
-    // Check for phone conflict
-    const phoneExists = await this.teamModel.findOne({
+    if (emailInTeam || emailInVendor) {
+      return 'EMAIL_EXISTS';
+    }
+
+    // Check phone in teamModel
+    const phoneInTeam = await this.teamModel.findOne({
       phone: createTeamDto.phone,
     });
-    if (phoneExists) return 'PHONE_EXISTS';
+    // Check phone in vendor collection
+    const phoneInVendor = await this.vendorModel.findOne({
+      phone: createTeamDto.phone,
+    });
+
+    if (phoneInTeam || phoneInVendor) {
+      return 'PHONE_EXISTS';
+    }
 
     const data = new this.teamModel({ ...createTeamDto });
     return await data.save();
@@ -97,42 +114,44 @@ export class TeamService {
     );
     const vendorId = new mongoose.Types.ObjectId(user_id);
 
-    // Fetch the current team member
-    const current = await this.teamModel.findOne({
-      _id: teamMemberId,
-      vendor_id: vendorId,
-      restaurant_id: restaurantId,
-    });
-
+    const current = await this.teamModel.findOne({ _id: teamMemberId });
     if (!current) {
       return 'NOT_FOUND';
     }
 
-    // Check for email and phone conflicts in other team members
-    const existingMembers = await this.teamModel.find({
-      _id: { $ne: teamMemberId },
-      // vendor_id: vendorId,
-      // restaurant_id: restaurantId,
-      $or: [{ email: updateTeamDto.email }, { phone: updateTeamDto.phone }],
-    });
+    // 🔍 Check email duplication across team (excluding self)
+    if (current.email !== updateTeamDto.email) {
+      const emailExistsInTeam = await this.teamModel.findOne({
+        _id: { $ne: teamMemberId },
+        email: updateTeamDto.email,
+      });
 
-    let emailConflict = false;
-    let phoneConflict = false;
+      const emailExistsInVendor = await this.vendorModel.findOne({
+        email: updateTeamDto.email,
+      });
 
-    for (const member of existingMembers) {
-      if (member.email === updateTeamDto.email) emailConflict = true;
-      if (member.phone === updateTeamDto.phone) phoneConflict = true;
+      if (emailExistsInTeam || emailExistsInVendor) {
+        return 'EMAIL_EXISTS';
+      }
     }
 
-    if (emailConflict && phoneConflict) {
-      return 'EMAIL_PHONE_EXISTS';
-    } else if (emailConflict) {
-      return 'EMAIL_EXISTS';
-    } else if (phoneConflict) {
-      return 'PHONE_EXISTS';
+    // 🔍 Check phone duplication across team (excluding self)
+    if (current.phone !== updateTeamDto.phone) {
+      const phoneExistsInTeam = await this.teamModel.findOne({
+        _id: { $ne: teamMemberId },
+        phone: updateTeamDto.phone,
+      });
+
+      const phoneExistsInVendor = await this.vendorModel.findOne({
+        phone: updateTeamDto.phone,
+      });
+
+      if (phoneExistsInTeam || phoneExistsInVendor) {
+        return 'PHONE_EXISTS';
+      }
     }
 
-    // Prepare update payload
+    // ✅ Prepare update payload
     const updatePayload = {
       first_name: updateTeamDto.first_name,
       last_name: updateTeamDto.last_name,
@@ -146,7 +165,6 @@ export class TeamService {
       updated_at: new Date(),
     };
 
-    // Update the team member
     const updated = await this.teamModel.findOneAndUpdate(
       {
         _id: teamMemberId,
