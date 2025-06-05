@@ -106,7 +106,8 @@ export class RestaurantController {
   @Post('/all')
   async findAll(@Body() body: any, @Req() req: any) {
     try {
-      let data = await this.restaurantService.findAll(body, req.user.id);
+      console.log(body,'fdsafsdfaf')
+      let data = await this.restaurantService.findAll(body, req.user.id, req.user.user_type);
       return {
         statusCode: 200,
         status: 'success',
