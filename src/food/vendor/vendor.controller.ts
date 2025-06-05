@@ -671,33 +671,71 @@ export class VendorController {
       };
     }
   }
+  // @Post('add-team-member')
+  // async addTeamMember(@Req() req: any, @Body() createTeamDto: CreateTeamDto) {
+  //   try {
+  //     const data = await this.teamService.addTeamMember(
+  //       createTeamDto,
+  //       req.user.id,
+  //     );
+  //     if (data == 'ALREADY_EXIST') {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         status: 'success',
+  //         message: 'Team member already exist',
+  //       };
+  //     } else {
+  //       return {
+  //         statusCode: 200,
+  //         data: data,
+  //         status: 'success',
+  //         message: 'Record created successfully',
+  //       };
+  //     }
+  //   } catch (err) {
+  //     console.log(err);
+  //     return _500_error;
+  //   }
+  // }
   @Post('add-team-member')
   async addTeamMember(@Req() req: any, @Body() createTeamDto: CreateTeamDto) {
     try {
-      const data = await this.teamService.addTeamMember(
+      const result = await this.teamService.addTeamMember(
         createTeamDto,
         req.user.id,
       );
-      if (data == 'ALREADY_EXIST') {
+
+      if (result === 'EMAIL_EXISTS') {
         return {
           statusCode: 400,
+          status: 'error',
           data: null,
-          status: 'success',
-          message: 'Team member already exist',
-        };
-      } else {
-        return {
-          statusCode: 200,
-          data: data,
-          status: 'success',
-          message: 'Record created successfully',
+          message: 'Email already exists with team',
         };
       }
+
+      if (result === 'PHONE_EXISTS') {
+        return {
+          statusCode: 400,
+          status: 'error',
+          data: null,
+          message: 'Phone already exists with team',
+        };
+      }
+
+      return {
+        statusCode: 200,
+        data: result,
+        status: 'success',
+        message: 'Record created successfully',
+      };
     } catch (err) {
       console.log(err);
       return _500_error;
     }
   }
+
   @Post('update-team-member')
   async updateTeamMember(
     @Body() updateTeamDto: UpdateTeamDto,
@@ -708,21 +746,39 @@ export class VendorController {
         updateTeamDto,
         req.user.id,
       );
-      if (data == 'ALREADY_EXIST') {
+      if (data === 'EMAIL_EXISTS') {
         return {
           statusCode: 400,
+          status: 'error',
           data: null,
-          status: 'success',
-          message: 'Team member already exist',
-        };
-      } else {
-        return {
-          statusCode: 200,
-          data: data,
-          status: 'success',
-          message: 'Record updated successfully',
+          message: 'Email already exists with team',
         };
       }
+
+      if (data === 'PHONE_EXISTS') {
+        return {
+          statusCode: 400,
+          status: 'error',
+          data: null,
+          message: 'Phone already exists with team',
+        };
+      }
+
+      if (data === 'NOT_FOUND') {
+        return {
+          statusCode: 404,
+          status: 'error',
+          data: null,
+          message: 'Team member not found',
+        };
+      }
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Team member updated successfully',
+      };
     } catch (err) {
       console.log(err);
       return _500_error;

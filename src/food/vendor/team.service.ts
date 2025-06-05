@@ -11,25 +11,47 @@ export class TeamService {
     @InjectModel(Team.name)
     private readonly teamModel: Model<Team>,
   ) {}
+  // async addTeamMember(createTeamDto, user_id) {
+  //   //  console.log(createTeamDto)
+  //   //  console.log(new mongoose.Types.ObjectId(createTeamDto.restaurant_id))
+  //   createTeamDto.restaurant_id = new mongoose.Types.ObjectId(
+  //     createTeamDto.restaurant_id,
+  //   );
+  //   createTeamDto.vendor_id = new mongoose.Types.ObjectId(user_id);
+  //   const existed = await this.teamModel
+  //     .findOne({
+  //       $or: [{ email: createTeamDto.email }, { phone: createTeamDto.phone }],
+  //     })
+  //     .exec();
+  //   if (existed) {
+  //     return 'ALREADY_EXIST';
+  //   } else {
+  //     const data = new this.teamModel({ ...createTeamDto });
+  //     return await data.save();
+  //   }
+  // }
   async addTeamMember(createTeamDto, user_id) {
-    //  console.log(createTeamDto)
-    //  console.log(new mongoose.Types.ObjectId(createTeamDto.restaurant_id))
     createTeamDto.restaurant_id = new mongoose.Types.ObjectId(
       createTeamDto.restaurant_id,
     );
     createTeamDto.vendor_id = new mongoose.Types.ObjectId(user_id);
-    const existed = await this.teamModel
-      .findOne({
-        $or: [{ email: createTeamDto.email }, { phone: createTeamDto.phone }],
-      })
-      .exec();
-    if (existed) {
-      return 'ALREADY_EXIST';
-    } else {
-      const data = new this.teamModel({ ...createTeamDto });
-      return await data.save();
-    }
+
+    // Check for email conflict
+    const emailExists = await this.teamModel.findOne({
+      email: createTeamDto.email,
+    });
+    if (emailExists) return 'EMAIL_EXISTS';
+
+    // Check for phone conflict
+    const phoneExists = await this.teamModel.findOne({
+      phone: createTeamDto.phone,
+    });
+    if (phoneExists) return 'PHONE_EXISTS';
+
+    const data = new this.teamModel({ ...createTeamDto });
+    return await data.save();
   }
+
   // async updateTeamMember(updateTeamDto, user_id) {
   //   updateTeamDto.restaurant_id = new mongoose.Types.ObjectId(
   //     updateTeamDto.restaurant_id,
@@ -75,25 +97,39 @@ export class TeamService {
     );
     const vendorId = new mongoose.Types.ObjectId(user_id);
 
-    // Get current team member
-    const current = await this.teamModel.findOne({ _id: teamMemberId });
+    // Fetch the current team member
+    const current = await this.teamModel.findOne({
+      _id: teamMemberId,
+      vendor_id: vendorId,
+      restaurant_id: restaurantId,
+    });
 
-    // Validate if email or phone is changing
-    const isSameEmail = current?.email === updateTeamDto.email;
-    const isSamePhone = current?.phone === updateTeamDto.phone;
+    if (!current) {
+      return 'NOT_FOUND';
+    }
 
-    // Only check for duplication if either email or phone is changing
-    if (!isSameEmail || !isSamePhone) {
-      const existing = await this.teamModel.findOne({
-        _id: { $ne: teamMemberId },
-        vendor_id: vendorId,
-        restaurant_id: restaurantId,
-        $or: [{ email: updateTeamDto.email }, { phone: updateTeamDto.phone }],
-      });
+    // Check for email and phone conflicts in other team members
+    const existingMembers = await this.teamModel.find({
+      _id: { $ne: teamMemberId },
+      // vendor_id: vendorId,
+      // restaurant_id: restaurantId,
+      $or: [{ email: updateTeamDto.email }, { phone: updateTeamDto.phone }],
+    });
 
-      if (existing) {
-        return 'ALREADY_EXIST';
-      }
+    let emailConflict = false;
+    let phoneConflict = false;
+
+    for (const member of existingMembers) {
+      if (member.email === updateTeamDto.email) emailConflict = true;
+      if (member.phone === updateTeamDto.phone) phoneConflict = true;
+    }
+
+    if (emailConflict && phoneConflict) {
+      return 'EMAIL_PHONE_EXISTS';
+    } else if (emailConflict) {
+      return 'EMAIL_EXISTS';
+    } else if (phoneConflict) {
+      return 'PHONE_EXISTS';
     }
 
     // Prepare update payload
@@ -105,8 +141,8 @@ export class TeamService {
       restaurant_id: restaurantId,
       vendor_id: vendorId,
       is_active: updateTeamDto.is_active ?? true,
-      roles: updateTeamDto.roles, // Role object
-      permissions: updateTeamDto.permissions, // Permissions array
+      roles: updateTeamDto.roles,
+      permissions: updateTeamDto.permissions,
       updated_at: new Date(),
     };
 
