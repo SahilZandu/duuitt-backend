@@ -843,26 +843,67 @@ export class VendorController {
     }
   }
 
+  // @Post('/manage-profile')
+  // async manageProfile(@Body() body: any, @Req() req: any) {
+  //   try {
+  //     let data = await this.vendorService.manageProfile(body, req.user.id);
+  //     if (data == 'ALREADY_EXIST') {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'success',
+  //         data: null,
+  //         message: 'Email/phone already exists',
+  //       };
+  //     }
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       data: data ? data[0] : null,
+  //       message: 'Profile upated successfully',
+  //     };
+  //   } catch (err) {
+  //     return _500_error;
+  //   }
+  // }
   @Post('/manage-profile')
-  async manageProfile(@Body() body: any, @Req() req: any) {
-    try {
-      let data = await this.vendorService.manageProfile(body, req.user.id);
-      if (data == 'ALREADY_EXIST') {
-        return {
-          statusCode: 400,
-          status: 'success',
-          data: null,
-          message: 'Email/phone already exists',
-        };
-      }
+  @UseInterceptors(
+    FileInterceptor('profile_pic', {
+      storage: diskStorage({
+        destination: './uploads/profile_pics', // 🔁 your upload folder
+        filename: (req, file, cb) => {
+          const uniqueSuffix =
+            Date.now() + '-' + Math.round(Math.random() * 1e9);
+          const ext = extname(file.originalname);
+          cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+        },
+      }),
+    }),
+  )
+  async manageProfile(
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body: any,
+    @Req() req: any,
+  ) {
+    const filePath = file ? `/uploads/profile_pics/${file.filename}` : null;
+    const data = await this.vendorService.manageProfile(
+      { ...body, profile_pic: filePath },
+      req.user.id,
+    );
+
+    if (data === 'ALREADY_EXIST') {
       return {
-        statusCode: 200,
+        statusCode: 400,
         status: 'success',
-        data: data ? data[0] : null,
-        message: 'Profile upated successfully',
+        data: null,
+        message: 'Email/phone already exists',
       };
-    } catch (err) {
-      return _500_error;
     }
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      data,
+      message: 'Profile updated successfully',
+    };
   }
 }

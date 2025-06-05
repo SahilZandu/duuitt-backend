@@ -19,6 +19,9 @@ import {
   vendorWithRestaurant,
 } from 'src/common/utilities/500';
 import { MenuGroup } from '../menu-group/entities/menu-group.entity';
+import { Team } from './entities/team.schema';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class VendorService {
@@ -31,6 +34,8 @@ export class VendorService {
     private readonly authService: AuthService,
     @InjectModel(Restaurant.name)
     private readonly restaurantModel: Model<Restaurant>,
+    @InjectModel(Team.name)
+    private readonly teamModel: Model<Team>,
   ) {}
   async create(createVendorDto: CreateVendorDto) {
     let existingVendor: Vendor | null;
@@ -378,34 +383,107 @@ export class VendorService {
       }
     }
   }
-  async manageProfile(body, vendor_id) {
-    let vendor = await this.vendorModel
-      .findOne({
-        $and: [
-          { _id: { $ne: getObjectId(vendor_id) } }, // Exclude the current vendor by ID
-        ],
-        $or: [
-          { email: body.email }, // Match the given email
-          { phone: body.phone }, // Match the given name
-        ],
-      })
-      .exec();
+  // async manageProfile(body, vendor_id) {
+  //   let vendor = await this.vendorModel
+  //     .findOne({
+  //       $and: [
+  //         { _id: { $ne: getObjectId(vendor_id) } }, // Exclude the current vendor by ID
+  //       ],
+  //       $or: [
+  //         { email: body.email }, // Match the given email
+  //         { phone: body.phone }, // Match the given name
+  //       ],
+  //     })
+  //     .exec();
+  //   if (vendor) {
+  //     return 'ALREADY_EXIST';
+  //   } else {
+  //     body.name = body.first_name + ' ' + body.last_name;
+  //     await this.vendorModel.findOneAndUpdate(
+  //       {
+  //         _id: getObjectId(vendor_id),
+  //       },
+  //       {
+  //         ...body,
+  //       },
+  //       {
+  //         new: true,
+  //       },
+  //     );
+  //   }
+  //   return await vendorWithRestaurant(this.vendorModel, vendor_id);
+  // }
+
+  async manageProfile(body: any, userId: string) {
+    const userObjectId = getObjectId(userId);
+
+    // Check in Vendor table
+    const vendor = await this.vendorModel.findById(userObjectId);
     if (vendor) {
-      return 'ALREADY_EXIST';
-    } else {
-      body.name = body.first_name + ' ' + body.last_name;
-      await this.vendorModel.findOneAndUpdate(
-        {
-          _id: getObjectId(vendor_id),
-        },
-        {
-          ...body,
-        },
-        {
-          new: true,
-        },
-      );
+      const existingVendor = await this.vendorModel.findOne({
+        _id: { $ne: userObjectId },
+        $or: [{ email: body.email }, { phone: body.phone }],
+      });
+      if (existingVendor) return 'ALREADY_EXIST';
+
+      // ✅ Delete old image if new one provided
+      if (
+        body.profile_pic &&
+        vendor.profile_pic &&
+        vendor.profile_pic !== body.profile_pic
+      ) {
+        const oldPath = path.join('public/uploads', vendor.profile_pic);
+        if (fs.existsSync(oldPath)) {
+          fs.unlinkSync(oldPath);
+        }
+      }
+
+      await this.vendorModel.findByIdAndUpdate(userObjectId, {
+        email: body.email,
+        phone: body.phone,
+        name: body.name,
+        gender: body.gender,
+        date_of_birth: body.date_of_birth,
+        profile_pic: body.profile_pic ?? vendor.profile_pic,
+      });
+
+      return await this.vendorModel.findById(userObjectId);
     }
-    return await vendorWithRestaurant(this.vendorModel, vendor_id);
+
+    // Check in Team Members
+    const teamMember = await this.teamModel.findById(userObjectId);
+    if (teamMember) {
+      const existingTeam = await this.teamModel.findOne({
+        _id: { $ne: userObjectId },
+        $or: [{ email: body.email }, { phone: body.phone }],
+      });
+      if (existingTeam) return 'ALREADY_EXIST';
+
+      // ✅ Delete old image if new one provided
+      if (
+        body.profile_pic &&
+        teamMember.profile_pic &&
+        teamMember.profile_pic !== body.profile_pic
+      ) {
+        const oldPath = path.join('public/uploads', teamMember.profile_pic);
+        if (fs.existsSync(oldPath)) {
+          fs.unlinkSync(oldPath);
+        }
+      }
+
+      await this.teamModel.findByIdAndUpdate(userObjectId, {
+        email: body.email,
+        phone: body.phone,
+        first_name: body.first_name,
+        last_name: body.last_name,
+        gender: body.gender,
+        date_of_birth: body.date_of_birth,
+        profile_pic: body.profile_pic ?? teamMember.profile_pic,
+      });
+
+      return await this.teamModel.findById(userObjectId);
+    }
+
+    return null;
   }
 }

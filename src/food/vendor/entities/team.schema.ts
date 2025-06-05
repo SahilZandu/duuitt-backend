@@ -28,5 +28,25 @@ export class Team extends Document {
 
   @Prop({ type: Boolean })
   is_active?: boolean;
+
+  @Prop({ type: String, default: null })
+  profile_pic?: string;
+
+  @Prop({ type: String, default: null })
+  device_id?: string;
+
+  @Prop({ type: String, default: null })
+  fcm_token: string;
+
+  @Prop({ type: Date, required: false, default: null })
+  date_of_birth?: Date;
+
+  @Prop({
+    type: String,
+    enum: ['male', 'female', 'others'],
+    required: false,
+    default: null,
+  })
+  gender?: string;
 }
 export const TeamSchema = SchemaFactory.createForClass(Team);
