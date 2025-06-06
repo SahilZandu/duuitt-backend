@@ -583,6 +583,9 @@ export class CustomerService {
       if (request.body.api_type === 'update_password') {
         return 'OTP_VERIFIED';
       }
+      if(customer.otp!==otp){
+        return 'INVALID_OTP';
+      }
 
       request.user = customer;
       request.body.type = type;

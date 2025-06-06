@@ -41,7 +41,7 @@ export class RestaurantService {
     private readonly menuFoodItemModel: Model<MenuFoodItem>,
     @InjectModel('FoodOrder')
     private readonly foodOrderModel: Model<any>, // Add this line
-  ) {}
+  ) { }
   async create(createRestaurantDto: CreateRestaurantDto, user_id) {
     createRestaurantDto.vendor_id = new mongoose.Types.ObjectId(user_id);
     let data = await this.restaurantModel
@@ -180,7 +180,11 @@ export class RestaurantService {
 
   //   return await this.restaurantModel.aggregate(arr);
   // }
-  async findAll(body, customer_id) {
+  async findAll(body, customer_id, type) {
+    console.log(type,'this is the nodu');
+    if (type === 'admin') {
+      return await this.restaurantModel.find(); // Return all restaurants for admin without any pipeline
+    }
     let geonear = {
       $geoNear: {
         near: {
