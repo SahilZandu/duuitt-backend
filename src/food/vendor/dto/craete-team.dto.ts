@@ -10,6 +10,7 @@ import {
   ValidateNested,
   IsBoolean,
   Validate,
+  IsString,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import { GlobalValidation } from 'src/common/validations/validations';
@@ -91,4 +92,12 @@ export class CreateTeamDto {
   @IsBoolean()
   @Transform(({ value }) => value === true)
   is_active: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  otp?: number;
+
+  @IsOptional()
+  @IsString()
+  token?: string;
 }

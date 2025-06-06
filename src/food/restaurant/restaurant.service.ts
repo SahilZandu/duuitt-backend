@@ -41,7 +41,7 @@ export class RestaurantService {
     private readonly menuFoodItemModel: Model<MenuFoodItem>,
     @InjectModel('FoodOrder')
     private readonly foodOrderModel: Model<any>, // Add this line
-  ) { }
+  ) {}
   async create(createRestaurantDto: CreateRestaurantDto, user_id) {
     createRestaurantDto.vendor_id = new mongoose.Types.ObjectId(user_id);
     let data = await this.restaurantModel
@@ -181,7 +181,7 @@ export class RestaurantService {
   //   return await this.restaurantModel.aggregate(arr);
   // }
   async findAll(body, customer_id, type) {
-    console.log(type,'this is the nodu');
+    console.log(type, 'this is the nodu');
     if (type === 'admin') {
       return await this.restaurantModel.find(); // Return all restaurants for admin without any pipeline
     }
@@ -558,143 +558,6 @@ export class RestaurantService {
     return hours * 60 + minutes;
   }
 
-  // async addRestaurantTimings(
-  //   restaurantId: string,
-  //   newTimings: any,
-  //   vendor_id: string,
-  // ) {
-  //   console.log('⏱️ addRestaurantTimings called with:');
-  //   console.log('restaurantId:', restaurantId);
-  //   console.log('vendor_id:', vendor_id);
-  //   console.log('newTimings:', JSON.stringify(newTimings, null, 2));
-
-  //   // Add unique _id if missing, and ensure is_edit_delete is true
-  //   const ensureIsEditDeleteTrue = (timings: any[]) =>
-  //     timings.map((timing) => {
-  //       // Add _id if it does not exist
-  //       const id = timing._id ? timing._id : new Types.ObjectId();
-  //       if (!timing._id) {
-  //         console.log(`🆕 Adding new _id to timing: ${id.toString()}`);
-  //       }
-
-  //       return {
-  //         _id: id,
-  //         ...timing,
-  //         is_edit_delete:
-  //           timing.is_edit_delete === false
-  //             ? true
-  //             : timing.is_edit_delete || true,
-  //       };
-  //     });
-
-  //   const restaurant = await this.restaurantModel
-  //     .findById(new Types.ObjectId(restaurantId))
-  //     .exec();
-
-  //   if (!restaurant) {
-  //     throw new Error('Restaurant not found');
-  //   }
-
-  //   console.log('✅ Restaurant found:', restaurant.name);
-
-  //   if (newTimings.is_all_day) {
-  //     console.log('🟢 Handling all_days timings');
-
-  //     const allDayTimings = ensureIsEditDeleteTrue(
-  //       newTimings.all_days.timings || [],
-  //     );
-  //     const hasAllDayTimings = allDayTimings.length > 0;
-
-  //     if (!restaurant.timings) {
-  //       restaurant.timings = {
-  //         is_all_day: true,
-  //         all_days: {
-  //           outlet_status: hasAllDayTimings,
-  //           timings: allDayTimings,
-  //         },
-  //         specified: [
-  //           { outlet_status: false, timings: [] },
-  //           { outlet_status: false, timings: [] },
-  //           { outlet_status: false, timings: [] },
-  //           { outlet_status: false, timings: [] },
-  //           { outlet_status: false, timings: [] },
-  //           { outlet_status: false, timings: [] },
-  //           { outlet_status: false, timings: [] },
-  //         ],
-  //       };
-  //     } else {
-  //       restaurant.timings.is_all_day = true;
-  //       restaurant.timings.all_days = {
-  //         outlet_status: hasAllDayTimings,
-  //         timings: allDayTimings,
-  //       };
-
-  //       // Reset specified timings
-  //       restaurant.timings.specified = [
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //       ];
-  //     }
-
-  //     restaurant.markModified('timings');
-  //     await restaurant.save();
-  //     console.log('✅ Restaurant timings saved for all_days');
-  //   } else {
-  //     console.log('🟢 Handling specified day-wise timings');
-
-  //     if (!Array.isArray(newTimings.specified)) {
-  //       throw new Error(
-  //         'Specified timings should be an array when is_all_day is false',
-  //       );
-  //     }
-
-  //     const specified = newTimings.specified.map((day) => {
-  //       const processedTimings = ensureIsEditDeleteTrue(day.timings || []);
-  //       return {
-  //         outlet_status: processedTimings.length > 0,
-  //         timings: processedTimings,
-  //       };
-  //     });
-
-  //     restaurant.timings = {
-  //       is_all_day: false,
-  //       all_days: {
-  //         outlet_status: false,
-  //         timings: [],
-  //       },
-  //       specified,
-  //     };
-
-  //     restaurant.markModified('timings');
-  //     await restaurant.save();
-  //     console.log('✅ Restaurant timings saved for specified days');
-  //   }
-
-  //   // Fetch updated vendor data with restaurant
-  //   const data = await this.vendorModel.aggregate([
-  //     { $match: { _id: new Types.ObjectId(vendor_id) } },
-  //     {
-  //       $lookup: {
-  //         from: 'restaurants',
-  //         localField: '_id',
-  //         foreignField: 'vendor_id',
-  //         as: 'restaurant',
-  //       },
-  //     },
-  //     {
-  //       $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
-  //     },
-  //   ]);
-
-  //   console.log('✅ Aggregation result:', JSON.stringify(data[0], null, 2));
-
-  //   return data.length ? data[0] : {};
-  // }
   async addRestaurantTimings(
     restaurantId: string,
     newTimings: any,
@@ -705,9 +568,10 @@ export class RestaurantService {
     console.log('vendor_id:', vendor_id);
     console.log('newTimings:', JSON.stringify(newTimings, null, 2));
 
-    // Utility: Add _id if missing, and ensure is_edit_delete = true unless explicitly false
+    // Add unique _id if missing, and ensure is_edit_delete is true
     const ensureIsEditDeleteTrue = (timings: any[]) =>
       timings.map((timing) => {
+        // Add _id if it does not exist
         const id = timing._id ? timing._id : new Types.ObjectId();
         if (!timing._id) {
           console.log(`🆕 Adding new _id to timing: ${id.toString()}`);
@@ -730,9 +594,6 @@ export class RestaurantService {
 
     console.log('✅ Restaurant found:', restaurant.name);
 
-    // ====================
-    // ✅ Handle ALL DAY
-    // ====================
     if (newTimings.is_all_day) {
       console.log('🟢 Handling all_days timings');
 
@@ -741,13 +602,32 @@ export class RestaurantService {
       );
       const hasAllDayTimings = allDayTimings.length > 0;
 
-      restaurant.timings = {
-        is_all_day: true,
-        all_days: {
+      if (!restaurant.timings) {
+        restaurant.timings = {
+          is_all_day: true,
+          all_days: {
+            outlet_status: hasAllDayTimings,
+            timings: allDayTimings,
+          },
+          specified: [
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+            { outlet_status: false, timings: [] },
+          ],
+        };
+      } else {
+        restaurant.timings.is_all_day = true;
+        restaurant.timings.all_days = {
           outlet_status: hasAllDayTimings,
           timings: allDayTimings,
-        },
-        specified: [
+        };
+
+        // Reset specified timings
+        restaurant.timings.specified = [
           { outlet_status: false, timings: [] },
           { outlet_status: false, timings: [] },
           { outlet_status: false, timings: [] },
@@ -755,17 +635,13 @@ export class RestaurantService {
           { outlet_status: false, timings: [] },
           { outlet_status: false, timings: [] },
           { outlet_status: false, timings: [] },
-        ],
-      };
+        ];
+      }
 
       restaurant.markModified('timings');
       await restaurant.save();
       console.log('✅ Restaurant timings saved for all_days');
-    }
-    // ========================
-    // ✅ Handle SPECIFIED DAYS
-    // ========================
-    else {
+    } else {
       console.log('🟢 Handling specified day-wise timings');
 
       if (!Array.isArray(newTimings.specified)) {
@@ -774,48 +650,12 @@ export class RestaurantService {
         );
       }
 
-      // Get current timings if any, else initialize
-      const currentTimings =
-        restaurant.timings?.specified ||
-        Array(7).fill({ outlet_status: false, timings: [] });
-
-      // Prepare updated specified timings (0 - 6 days)
-      const updatedSpecified: {
-        outlet_status: boolean;
-        timings: {
-          days_of_week: number;
-          is_edit_delete: boolean;
-          open_times: string;
-          close_time: string;
-        }[];
-      }[] = Array.from({ length: 7 }, (_, dayIndex) => {
-        const incomingDay = newTimings.specified?.[dayIndex];
-        const existingDay = restaurant.timings?.specified?.[dayIndex] || {
-          outlet_status: false,
-          timings: [],
+      const specified = newTimings.specified.map((day) => {
+        const processedTimings = ensureIsEditDeleteTrue(day.timings || []);
+        return {
+          outlet_status: processedTimings.length > 0,
+          timings: processedTimings,
         };
-
-        if (incomingDay) {
-          const newTimingsList = ensureIsEditDeleteTrue(
-            incomingDay.timings || [],
-          );
-          const hasNewTimings = newTimingsList.length > 0;
-
-          let outlet_status = existingDay.outlet_status;
-
-          // Only update outlet_status if any of the new timings are not marked as edit/delete = true
-          if (newTimingsList.some((t) => t.is_edit_delete === false)) {
-            outlet_status = hasNewTimings;
-          }
-
-          return {
-            outlet_status,
-            timings: newTimingsList,
-          };
-        } else {
-          // No update for this day — keep old data
-          return existingDay;
-        }
       });
 
       restaurant.timings = {
@@ -824,71 +664,7 @@ export class RestaurantService {
           outlet_status: false,
           timings: [],
         },
-        specified: updatedSpecified as [
-          {
-            outlet_status: boolean;
-            timings: {
-              days_of_week: number;
-              is_edit_delete: boolean;
-              open_times: string;
-              close_time: string;
-            }[];
-          },
-          {
-            outlet_status: boolean;
-            timings: {
-              days_of_week: number;
-              is_edit_delete: boolean;
-              open_times: string;
-              close_time: string;
-            }[];
-          },
-          {
-            outlet_status: boolean;
-            timings: {
-              days_of_week: number;
-              is_edit_delete: boolean;
-              open_times: string;
-              close_time: string;
-            }[];
-          },
-          {
-            outlet_status: boolean;
-            timings: {
-              days_of_week: number;
-              is_edit_delete: boolean;
-              open_times: string;
-              close_time: string;
-            }[];
-          },
-          {
-            outlet_status: boolean;
-            timings: {
-              days_of_week: number;
-              is_edit_delete: boolean;
-              open_times: string;
-              close_time: string;
-            }[];
-          },
-          {
-            outlet_status: boolean;
-            timings: {
-              days_of_week: number;
-              is_edit_delete: boolean;
-              open_times: string;
-              close_time: string;
-            }[];
-          },
-          {
-            outlet_status: boolean;
-            timings: {
-              days_of_week: number;
-              is_edit_delete: boolean;
-              open_times: string;
-              close_time: string;
-            }[];
-          },
-        ],
+        specified,
       };
 
       restaurant.markModified('timings');
@@ -896,9 +672,7 @@ export class RestaurantService {
       console.log('✅ Restaurant timings saved for specified days');
     }
 
-    // ========================
-    // ✅ Return updated vendor
-    // ========================
+    // Fetch updated vendor data with restaurant
     const data = await this.vendorModel.aggregate([
       { $match: { _id: new Types.ObjectId(vendor_id) } },
       {
@@ -918,6 +692,232 @@ export class RestaurantService {
 
     return data.length ? data[0] : {};
   }
+  // async addRestaurantTimings(
+  //   restaurantId: string,
+  //   newTimings: any,
+  //   vendor_id: string,
+  // ) {
+  //   console.log('⏱️ addRestaurantTimings called with:');
+  //   console.log('restaurantId:', restaurantId);
+  //   console.log('vendor_id:', vendor_id);
+  //   console.log('newTimings:', JSON.stringify(newTimings, null, 2));
+
+  //   // Utility: Add _id if missing, and ensure is_edit_delete = true unless explicitly false
+  //   const ensureIsEditDeleteTrue = (timings: any[]) =>
+  //     timings.map((timing) => {
+  //       const id = timing._id ? timing._id : new Types.ObjectId();
+  //       if (!timing._id) {
+  //         console.log(`🆕 Adding new _id to timing: ${id.toString()}`);
+  //       }
+
+  //       return {
+  //         _id: id,
+  //         ...timing,
+  //         is_edit_delete: true,
+  //       };
+  //     });
+
+  //   const restaurant = await this.restaurantModel
+  //     .findById(new Types.ObjectId(restaurantId))
+  //     .exec();
+
+  //   if (!restaurant) {
+  //     throw new Error('Restaurant not found');
+  //   }
+
+  //   console.log('✅ Restaurant found:', restaurant.name);
+
+  //   // ====================
+  //   // ✅ Handle ALL DAY
+  //   // ====================
+  //   if (newTimings.is_all_day) {
+  //     console.log('🟢 Handling all_days timings');
+
+  //     const allDayTimings = ensureIsEditDeleteTrue(
+  //       newTimings.all_days.timings || [],
+  //     );
+  //     const hasAllDayTimings = allDayTimings.length > 0;
+
+  //     restaurant.timings = {
+  //       is_all_day: true,
+  //       all_days: {
+  //         outlet_status: hasAllDayTimings,
+  //         timings: allDayTimings,
+  //       },
+  //       specified: [
+  //         { outlet_status: false, timings: [] },
+  //         { outlet_status: false, timings: [] },
+  //         { outlet_status: false, timings: [] },
+  //         { outlet_status: false, timings: [] },
+  //         { outlet_status: false, timings: [] },
+  //         { outlet_status: false, timings: [] },
+  //         { outlet_status: false, timings: [] },
+  //       ],
+  //     };
+
+  //     restaurant.markModified('timings');
+  //     await restaurant.save();
+  //     console.log('✅ Restaurant timings saved for all_days');
+  //   }
+  //   // ========================
+  //   // ✅ Handle SPECIFIED DAYS
+  //   // ========================
+  //   else {
+  //     console.log('🟢 Handling specified day-wise timings');
+
+  //     if (!Array.isArray(newTimings.specified)) {
+  //       throw new Error(
+  //         'Specified timings should be an array when is_all_day is false',
+  //       );
+  //     }
+
+  //     // Get current timings if any, else initialize
+  //     const currentTimings =
+  //       restaurant.timings?.specified ||
+  //       Array(7).fill({ outlet_status: false, timings: [] });
+
+  //     // Prepare updated specified timings (0 - 6 days)
+  //     const updatedSpecified: {
+  //       outlet_status: boolean;
+  //       timings: {
+  //         days_of_week: number;
+  //         is_edit_delete: boolean;
+  //         open_times: string;
+  //         close_time: string;
+  //       }[];
+  //     }[] = Array.from({ length: 7 }, (_, dayIndex) => {
+  //       const incomingDay = newTimings.specified?.[dayIndex];
+  //       const existingDay = restaurant.timings?.specified?.[dayIndex] || {
+  //         outlet_status: false,
+  //         timings: [],
+  //       };
+
+  //       if (incomingDay) {
+  //         const newTimingsList = ensureIsEditDeleteTrue(
+  //           incomingDay.timings || [],
+  //         );
+  //         const hasNewTimings = newTimingsList.length > 0;
+
+  //         let outlet_status = existingDay.outlet_status;
+
+  //         // Only update outlet_status if any of the new timings are not marked as edit/delete = true
+  //         if (newTimingsList.some((t) => t.is_edit_delete === false)) {
+  //           outlet_status = hasNewTimings;
+  //         }
+  //         console.log(
+  //           `Day ${dayIndex} — timings count: ${newTimingsList.length}, setting outlet_status = ${hasNewTimings}`,
+  //         );
+
+  //         return {
+  //           outlet_status,
+  //           timings: newTimingsList,
+  //         };
+  //       } else {
+  //         // No update for this day — keep old data
+  //         return existingDay;
+  //       }
+  //     });
+
+  //     restaurant.timings = {
+  //       is_all_day: false,
+  //       all_days: {
+  //         outlet_status: false,
+  //         timings: [],
+  //       },
+  //       specified: updatedSpecified as [
+  //         {
+  //           outlet_status: boolean;
+  //           timings: {
+  //             days_of_week: number;
+  //             is_edit_delete: boolean;
+  //             open_times: string;
+  //             close_time: string;
+  //           }[];
+  //         },
+  //         {
+  //           outlet_status: boolean;
+  //           timings: {
+  //             days_of_week: number;
+  //             is_edit_delete: boolean;
+  //             open_times: string;
+  //             close_time: string;
+  //           }[];
+  //         },
+  //         {
+  //           outlet_status: boolean;
+  //           timings: {
+  //             days_of_week: number;
+  //             is_edit_delete: boolean;
+  //             open_times: string;
+  //             close_time: string;
+  //           }[];
+  //         },
+  //         {
+  //           outlet_status: boolean;
+  //           timings: {
+  //             days_of_week: number;
+  //             is_edit_delete: boolean;
+  //             open_times: string;
+  //             close_time: string;
+  //           }[];
+  //         },
+  //         {
+  //           outlet_status: boolean;
+  //           timings: {
+  //             days_of_week: number;
+  //             is_edit_delete: boolean;
+  //             open_times: string;
+  //             close_time: string;
+  //           }[];
+  //         },
+  //         {
+  //           outlet_status: boolean;
+  //           timings: {
+  //             days_of_week: number;
+  //             is_edit_delete: boolean;
+  //             open_times: string;
+  //             close_time: string;
+  //           }[];
+  //         },
+  //         {
+  //           outlet_status: boolean;
+  //           timings: {
+  //             days_of_week: number;
+  //             is_edit_delete: boolean;
+  //             open_times: string;
+  //             close_time: string;
+  //           }[];
+  //         },
+  //       ],
+  //     };
+
+  //     restaurant.markModified('timings');
+  //     await restaurant.save();
+  //     console.log('✅ Restaurant timings saved for specified days');
+  //   }
+
+  //   // ========================
+  //   // ✅ Return updated vendor
+  //   // ========================
+  //   const data = await this.vendorModel.aggregate([
+  //     { $match: { _id: new Types.ObjectId(vendor_id) } },
+  //     {
+  //       $lookup: {
+  //         from: 'restaurants',
+  //         localField: '_id',
+  //         foreignField: 'vendor_id',
+  //         as: 'restaurant',
+  //       },
+  //     },
+  //     {
+  //       $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
+  //     },
+  //   ]);
+
+  //   console.log('✅ Aggregation result:', JSON.stringify(data[0], null, 2));
+
+  //   return data.length ? data[0] : {};
+  // }
 
   async findById(id: string) {
     return this.restaurantModel.findById(id).exec(); // Assuming you're using Mongoose

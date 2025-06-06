@@ -48,5 +48,11 @@ export class Team extends Document {
     default: null,
   })
   gender?: string;
+
+  @Prop({ type: Date, required: false })
+  otp_expires_at: Date;
+
+  @Prop({ type: Number, required: false })
+  otp: number;
 }
 export const TeamSchema = SchemaFactory.createForClass(Team);
