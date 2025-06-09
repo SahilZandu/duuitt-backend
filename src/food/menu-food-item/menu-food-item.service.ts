@@ -138,30 +138,45 @@ export class ManuFoodItemService {
     };
   }
 
-  async deletemMenuItemIndex(food_item_id: string, index: number) {
-    const objectId = new mongoose.Types.ObjectId(food_item_id);
+  async deletemMenuItemIndex(
+    restaurant_id: string,
+    category_id: string,
+    index: number,
+  ) {
+    const restaurantObjectId = new mongoose.Types.ObjectId(restaurant_id);
+    const categoryObjectId = new mongoose.Types.ObjectId(category_id);
 
-    // Step 1: Find the document
-    const doc = await this.menuFoodItemModel.findById(objectId);
+    const doc = await this.menuFoodItemModel.findOne({
+      restaurant_id: restaurantObjectId,
+      category_id: categoryObjectId,
+    });
 
     if (!doc) {
-      throw new Error('Menu item not found');
+      return {
+        statusCode: 404,
+        status: 'failed',
+        data: null,
+        message: 'Menu item not found.',
+      };
     }
 
-    // Step 2: Remove the element at the given index
     if (
-      Array.isArray(doc.dish_item_id) &&
-      index >= 0 &&
-      index < doc.dish_item_id.length
+      !Array.isArray(doc.dish_item_id) ||
+      index < 0 ||
+      index >= doc.dish_item_id.length
     ) {
-      doc.dish_item_id.splice(index, 1);
-    } else {
-      throw new Error('Invalid index');
+      return {
+        statusCode: 400,
+        status: 'failed',
+        data: null,
+        message: 'Invalid index or dish_item_id is not an array.',
+      };
     }
 
-    // Step 3: Save the updated document
-    await doc.save();
+    // Delete the item from the array
+    doc.dish_item_id.splice(index, 1);
 
+    await doc.save();
     return doc;
   }
 }

@@ -4,10 +4,13 @@ import { UpdateManuGroupDtoDto } from './dto/update-menu-group.dto';
 import { MenuGroup } from './entities/menu-group.entity';
 import { InjectModel } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
+import { MenuFoodItemModule } from '../menu-food-item/manu-food-item.module';
 @Injectable()
 export class MenuGroupService {
   constructor(
     @InjectModel('MenuGroup') private readonly menuGroupModel: Model<MenuGroup>,
+    @InjectModel('MenuFoodItem')
+    private readonly menuFoodItemModel: Model<MenuFoodItemModule>,
   ) {}
   async create(createCategoryDto: CreateManuGroupDto) {
     let session = await this.menuGroupModel.db.startSession();
@@ -126,12 +129,23 @@ export class MenuGroupService {
       .exec();
     return data;
   }
-  async remove(body) {
-    return await this.menuGroupModel.deleteOne({
-      "restaurant_id":new mongoose.Types.ObjectId(body.restaurant_id),
-      "_id":new mongoose.Types.ObjectId(body.category_id),
-      "name":{$neq:"Complete your meal"}
-    }).exec()
+  async remove(body: { restaurant_id: string; category_id: string }) {
+    const query = {
+      restaurant_id: new mongoose.Types.ObjectId(body.restaurant_id),
+      _id: new mongoose.Types.ObjectId(body.category_id),
+    };
+
+    //   console.log('Delete query:', query);
+
+    const deleteMenuItem = await this.menuFoodItemModel.findOneAndDelete({
+      category_id: new mongoose.Types.ObjectId(body.category_id),
+      restaurant_id: new mongoose.Types.ObjectId(body.restaurant_id),
+    });
+    // console.log('Delete menu item result:', deleteMenuItem);
+
+    const result = await this.menuGroupModel.deleteOne(query).exec();
+    //  console.log('Delete result:', result);
+    return result;
   }
   async updateStatus(body) {
     return await this.menuGroupModel.findOneAndUpdate(

@@ -124,26 +124,49 @@ export class ManuFoodItemController {
   @Post('/delete-menu-item-index')
   async deleteMenuItemIndex(@Body() body: any) {
     try {
-      if (!body.food_item_id && !body.index) {
+      if (
+        !body.restaurant_id ||
+        !body.category_id ||
+        typeof body.index !== 'number'
+      ) {
         return {
           statusCode: 400,
-          status: 'success',
+          status: 'failed',
           data: null,
-          message: 'Menu food item and index is required.',
+          message: 'Restaurant ID, Category ID, and index are required.',
         };
       }
-      const data = await this.categoryFoodService.deletemMenuItemIndex(
-        body.food_item_id,
+
+      const result = await this.categoryFoodService.deletemMenuItemIndex(
+        body.restaurant_id,
+        body.category_id,
         body.index,
       );
+
+      // If result returns a structured error response
+      if (
+        result &&
+        typeof result === 'object' &&
+        'statusCode' in result &&
+        (result as any).status !== 'success'
+      ) {
+        return result;
+      }
+
       return {
         statusCode: 200,
-        data: data,
+        data: result,
         status: 'success',
         message: 'Menu Food dish item index deleted successfully!',
       };
     } catch (err) {
-      return _500_error;
+      console.error('Delete menu item index error:', err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        data: null,
+        message: 'Internal server error',
+      };
     }
   }
 }

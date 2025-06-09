@@ -325,15 +325,22 @@ export class RidersService {
   }
 
   async updateBasicInfo(basicInfoDto, rider_id) {
-    if (
-      await this.riderModel.findOne({
-        $or: [
-          { email: basicInfoDto.email, _id: { $ne: rider_id } },
-          { phone: basicInfoDto.phone, _id: { $ne: rider_id } },
-        ],
-      })
-    ) {
-      return 'ALREADY_EXIST';
+    // Check if another rider has the same email
+    const emailOwner = await this.riderModel.findOne({
+      email: basicInfoDto.email,
+    });
+
+    if (emailOwner && emailOwner._id.toString() !== rider_id) {
+      return 'EMAIL_EXISTS';
+    }
+
+    // Check if another rider has the same phone
+    const phoneOwner = await this.riderModel.findOne({
+      phone: basicInfoDto.phone,
+    });
+
+    if (phoneOwner && phoneOwner._id.toString() !== rider_id) {
+      return 'PHONE_EXISTS';
     }
     return await this.riderModel.findOneAndUpdate(
       {
@@ -1252,22 +1259,29 @@ export class RidersService {
   ) {
     const type = 'rider';
     let rider: Rider | null = null;
-  
+
     if (phone) {
       rider = await this.findOneByPhone(phone);
     } else if (email) {
       rider = await this.findOneByEmail(email);
     }
-  
+
     // ✅ CASE 1: Rider exists
     if (rider) {
       console.log(rider, ' this is the otp data');
-      
+
       // 🔐 Check if not verified, then validate OTP
       if (!rider.isVerified) {
         console.log('Rider not verified, checking OTP...');
-        console.log('Stored OTP:', rider.otp, 'Provided OTP:', otp, 'Match:', rider.otp === otp);
-        
+        console.log(
+          'Stored OTP:',
+          rider.otp,
+          'Provided OTP:',
+          otp,
+          'Match:',
+          rider.otp === otp,
+        );
+
         if (!rider.otp || rider.otp !== otp) {
           console.log('OTP mismatch detected');
           rider.no_of_tries += 1;
@@ -1281,7 +1295,7 @@ export class RidersService {
           await rider.save();
           return rider.otp && rider.otp !== otp ? 'WRONG_OTP' : 'INVALID_OTP';
         }
-  
+
         if (Date.now() > new Date(rider.otpExpiresAt).getTime()) {
           console.log('OTP expired');
           rider.otp = null;
@@ -1290,14 +1304,14 @@ export class RidersService {
           await rider.save();
           return 'OTP_EXPIRED';
         }
-  
+
         console.log('OTP verified successfully');
         // ✅ OTP valid, mark verified
         rider.otp = null;
         rider.otpExpiresAt = null;
         rider.no_of_tries = 0;
         rider.isVerified = true;
-        
+
         // ✅ Save device ID for newly verified user
         if (deviceId) {
           if (rider.device_id && rider.device_id !== deviceId) {
@@ -1305,58 +1319,57 @@ export class RidersService {
           }
           rider.device_id = deviceId;
         }
-  
+
         await rider.save();
-  
+
         if (request.body.api_type === 'update_password') {
           return 'OTP_VERIFIED';
         }
-  
+
         request.user = rider;
         request.body.type = type;
-  
+
         const user = await this.authService.login(request);
         user.access_token = request.user.token;
         return user;
-        
       } else {
         // User is already verified, just update device and login
         console.log('Rider already verified, proceeding with login');
-        
+
         if (deviceId) {
           if (rider.device_id && rider.device_id !== deviceId) {
             rider.device_id = null;
           }
           rider.device_id = deviceId;
         }
-  
+
         await rider.save();
-  
+
         if (request.body.api_type === 'update_password') {
           return 'OTP_VERIFIED';
         }
-        if(rider.otp!==otp){
+        if (rider.otp !== otp) {
           return 'INVALID_OTP';
         }
-  
+
         request.user = rider;
         request.body.type = type;
-  
+
         const user = await this.authService.login(request);
         user.access_token = request.user.token;
         return user;
       }
     }
-  
+
     // ✅ CASE 2: New rider — check OTP in tempOtpModel
     const tempOtp = await this.tempOtpModel.findOne({
       ...(phone && { phone }),
       ...(email && !phone && { email }),
       type,
     });
-  
+
     if (!tempOtp) return 'OTP_NOT_FOUND';
-  
+
     if (Date.now() > tempOtp.otpExpiresAt.getTime()) {
       await this.tempOtpModel.deleteOne({
         ...(phone && { phone }),
@@ -1365,15 +1378,15 @@ export class RidersService {
       });
       return 'OTP_EXPIRED';
     }
-  
+
     if (tempOtp.otp !== otp) return 'INVALID_OTP';
-  
+
     // ✅ Create new rider
     let encryptedPassword = '';
     if (tempOtp.password) {
       encryptedPassword = tempOtp.password;
     }
-  
+
     const newRider = new this.riderModel({
       phone: tempOtp.phone ?? null,
       email: tempOtp.email ?? null,
@@ -1383,25 +1396,25 @@ export class RidersService {
       isVerified: true,
       device_id: deviceId ?? null,
     });
-  
+
     rider = await newRider.save();
-  
+
     await this.tempOtpModel.deleteOne({
       ...(phone && { phone }),
       ...(email && !phone && { email }),
       type,
     });
-  
+
     if (request.body.api_type === 'update_password') {
       return 'OTP_VERIFIED';
     }
-  
+
     request.user = rider;
     request.body.type = type;
-  
+
     const user = await this.authService.login(request);
     user.access_token = request.user.token;
-  
+
     return user;
   }
 

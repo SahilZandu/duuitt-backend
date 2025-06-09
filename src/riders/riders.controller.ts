@@ -392,12 +392,22 @@ export class RidersController {
         basicInfoDto,
         request.user.id,
       );
-      if (data == 'ALREADY_EXIST') {
+
+      if (data === 'EMAIL_EXISTS') {
         return {
-          statusCode: 400,
-          status: 'success',
+          statusCode: 404,
+          status: 'error',
           data: null,
-          message: 'Email/Phone is already in use',
+          message: 'Email is already in use',
+        };
+      }
+
+      if (data === 'PHONE_EXISTS') {
+        return {
+          statusCode: 404,
+          status: 'error',
+          data: null,
+          message: 'Phone number is already in use',
         };
       }
       return {
