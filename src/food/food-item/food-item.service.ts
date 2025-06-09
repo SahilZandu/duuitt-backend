@@ -17,6 +17,40 @@ export class FoodItemService {
     @InjectModel(MenuGroup.name) private readonly menuGroup: Model<MenuGroup>,
     @InjectModel(DishItem.name) private readonly dishItemModel: Model<DishItem>,
   ) {}
+  // async create(updateDishItemDto: CreateDishItemDto) {
+  //   updateDishItemDto.restaurant_id = getObjectId(
+  //     updateDishItemDto.restaurant_id,
+  //   );
+  //   updateDishItemDto.dish_category_id = getObjectId(
+  //     updateDishItemDto.dish_category_id,
+  //   );
+  //   const existingFoodItem = await this.dishItemModel.findOne({
+  //     $expr: {
+  //       $and: [
+  //         {
+  //           $eq: [
+  //             { $replaceAll: { input: '$name', find: ' ', replacement: '' } },
+  //             updateDishItemDto.name.replace(/\s+/g, ''),
+  //           ],
+  //         },
+  //         { $eq: ['$restaurant_id', updateDishItemDto.restaurant_id] },
+  //         { $eq: ['$veg_nonveg', updateDishItemDto.veg_nonveg] },
+  //         { $eq: ['$dish_category_id', updateDishItemDto.dish_category_id] },
+  //       ],
+  //     },
+  //   });
+  //   if (existingFoodItem) {
+  //     return 'ALREDY_EXIST';
+  //   } else {
+  //     updateDishItemDto.variants = JSON.parse(updateDishItemDto.variants);
+  //     updateDishItemDto.combinations = JSON.parse(
+  //       updateDishItemDto.combinations,
+  //     );
+  //     updateDishItemDto.addon = JSON.parse(updateDishItemDto.addon);
+  //     let data = new this.dishItemModel({ ...updateDishItemDto });
+  //     return await data.save();
+  //   }
+  // }
   async create(updateDishItemDto: CreateDishItemDto) {
     updateDishItemDto.restaurant_id = getObjectId(
       updateDishItemDto.restaurant_id,
@@ -24,33 +58,39 @@ export class FoodItemService {
     updateDishItemDto.dish_category_id = getObjectId(
       updateDishItemDto.dish_category_id,
     );
+
+    const normalizedName = updateDishItemDto.name.replace(/\s+/g, '');
+
     const existingFoodItem = await this.dishItemModel.findOne({
       $expr: {
         $and: [
           {
             $eq: [
               { $replaceAll: { input: '$name', find: ' ', replacement: '' } },
-              updateDishItemDto.name.replace(/\s+/g, ''),
+              normalizedName,
             ],
           },
           { $eq: ['$restaurant_id', updateDishItemDto.restaurant_id] },
           { $eq: ['$veg_nonveg', updateDishItemDto.veg_nonveg] },
-          { $eq: ['$dish_category_id', updateDishItemDto.dish_category_id] },
         ],
       },
     });
+
     if (existingFoodItem) {
-      return 'ALREDY_EXIST';
-    } else {
-      updateDishItemDto.variants = JSON.parse(updateDishItemDto.variants);
-      updateDishItemDto.combinations = JSON.parse(
-        updateDishItemDto.combinations,
-      );
-      updateDishItemDto.addon = JSON.parse(updateDishItemDto.addon);
-      let data = new this.dishItemModel({ ...updateDishItemDto });
-      return await data.save();
+      return 'ALREADY_EXIST';
     }
+
+    // Safely parse JSON fields
+    updateDishItemDto.variants = JSON.parse(updateDishItemDto.variants || '[]');
+    updateDishItemDto.combinations = JSON.parse(
+      updateDishItemDto.combinations || '[]',
+    );
+    updateDishItemDto.addon = JSON.parse(updateDishItemDto.addon || '[]');
+
+    const newItem = new this.dishItemModel({ ...updateDishItemDto });
+    return await newItem.save();
   }
+
   async findAll(restaurant_id) {
     return await this.dishItemModel
       .find({
@@ -68,6 +108,62 @@ export class FoodItemService {
       .exec();
   }
 
+  // async update(updateDishItemDto: UpdateDishItemDto) {
+  //   updateDishItemDto.restaurant_id = getObjectId(
+  //     updateDishItemDto.restaurant_id,
+  //   );
+  //   updateDishItemDto.dish_category_id = getObjectId(
+  //     updateDishItemDto.dish_category_id,
+  //   );
+  //   updateDishItemDto.dish_item_id = getObjectId(
+  //     updateDishItemDto.dish_item_id,
+  //   );
+  //   if (updateDishItemDto.name) {
+  //     const existingFoodItem = await this.dishItemModel.findOne({
+  //       $expr: {
+  //         $and: [
+  //           {
+  //             $eq: [
+  //               { $replaceAll: { input: '$name', find: ' ', replacement: '' } },
+  //               updateDishItemDto.name.replace(/\s+/g, ''),
+  //             ],
+  //           },
+  //           { $eq: ['$restaurant_id', updateDishItemDto.restaurant_id] },
+  //           { $eq: ['$veg_nonveg', updateDishItemDto.veg_nonveg] },
+  //           { $ne: ['$_id', updateDishItemDto.dish_item_id] },
+  //           { $eq: ['$dish_category_id', updateDishItemDto.dish_category_id] },
+  //         ],
+  //       },
+  //     });
+
+  //     if (existingFoodItem) {
+  //       return 'ALREADY_EXIST';
+  //     }
+  //   }
+
+  //   //return updateDishItemDto
+  //   updateDishItemDto.variants = updateDishItemDto.variants
+  //     ? JSON.parse(updateDishItemDto.variants)
+  //     : [];
+  //   updateDishItemDto.combinations = updateDishItemDto.combinations
+  //     ? JSON.parse(updateDishItemDto.combinations)
+  //     : [];
+  //   updateDishItemDto.addon = updateDishItemDto.addon
+  //     ? JSON.parse(updateDishItemDto.addon)
+  //     : [];
+  //   return await this.dishItemModel.findOneAndUpdate(
+  //     {
+  //       restaurant_id: updateDishItemDto.restaurant_id,
+  //       _id: updateDishItemDto.dish_item_id,
+  //     },
+  //     {
+  //       $set: { ...updateDishItemDto },
+  //     },
+  //     {
+  //       new: true,
+  //     },
+  //   );
+  // }
   async update(updateDishItemDto: UpdateDishItemDto) {
     updateDishItemDto.restaurant_id = getObjectId(
       updateDishItemDto.restaurant_id,
@@ -78,20 +174,29 @@ export class FoodItemService {
     updateDishItemDto.dish_item_id = getObjectId(
       updateDishItemDto.dish_item_id,
     );
+
     if (updateDishItemDto.name) {
+      const normalizedName = updateDishItemDto.name
+        .replace(/\s+/g, '')
+        .toLowerCase();
+
       const existingFoodItem = await this.dishItemModel.findOne({
         $expr: {
           $and: [
             {
               $eq: [
-                { $replaceAll: { input: '$name', find: ' ', replacement: '' } },
-                updateDishItemDto.name.replace(/\s+/g, ''),
+                {
+                  $toLower: {
+                    $replaceAll: { input: '$name', find: ' ', replacement: '' },
+                  },
+                },
+                normalizedName,
               ],
             },
             { $eq: ['$restaurant_id', updateDishItemDto.restaurant_id] },
             { $eq: ['$veg_nonveg', updateDishItemDto.veg_nonveg] },
-            { $ne: ['$_id', updateDishItemDto.dish_item_id] },
             { $eq: ['$dish_category_id', updateDishItemDto.dish_category_id] },
+            { $ne: ['$_id', updateDishItemDto.dish_item_id] }, // Exclude self
           ],
         },
       });
@@ -101,21 +206,27 @@ export class FoodItemService {
       }
     }
 
-    //return updateDishItemDto
-    updateDishItemDto.variants = updateDishItemDto.variants ? JSON.parse(updateDishItemDto.variants):[];
-    updateDishItemDto.combinations = updateDishItemDto.combinations ? JSON.parse(updateDishItemDto.combinations):[];
-    updateDishItemDto.addon = updateDishItemDto.addon ? JSON.parse(updateDishItemDto.addon):[];
+    // Parse fields safely
+    updateDishItemDto.variants = updateDishItemDto.variants
+      ? JSON.parse(updateDishItemDto.variants)
+      : [];
+    updateDishItemDto.combinations = updateDishItemDto.combinations
+      ? JSON.parse(updateDishItemDto.combinations)
+      : [];
+    updateDishItemDto.addon = updateDishItemDto.addon
+      ? JSON.parse(updateDishItemDto.addon)
+      : [];
+
+    // Perform update
     return await this.dishItemModel.findOneAndUpdate(
       {
-        restaurant_id: updateDishItemDto.restaurant_id,
         _id: updateDishItemDto.dish_item_id,
+        restaurant_id: updateDishItemDto.restaurant_id,
       },
       {
         $set: { ...updateDishItemDto },
       },
-      {
-        new: true,
-      },
+      { new: true },
     );
   }
 
@@ -649,7 +760,6 @@ export class FoodItemService {
           },
         },
       },
-
 
       {
         $project: {

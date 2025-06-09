@@ -69,6 +69,7 @@ export class ManuFoodItemService {
           },
         },
       ])
+      .sort({ _id: -1 }) // Descending order
       .exec();
   }
 
@@ -138,13 +139,14 @@ export class ManuFoodItemService {
     };
   }
 
-  async deletemMenuItemIndex(
+  async deleteMenuItemById(
     restaurant_id: string,
     category_id: string,
-    index: number,
+    dish_item_id: string,
   ) {
     const restaurantObjectId = new mongoose.Types.ObjectId(restaurant_id);
     const categoryObjectId = new mongoose.Types.ObjectId(category_id);
+    const dishItemObjectId = new mongoose.Types.ObjectId(dish_item_id);
 
     const doc = await this.menuFoodItemModel.findOne({
       restaurant_id: restaurantObjectId,
@@ -160,21 +162,29 @@ export class ManuFoodItemService {
       };
     }
 
-    if (
-      !Array.isArray(doc.dish_item_id) ||
-      index < 0 ||
-      index >= doc.dish_item_id.length
-    ) {
+    if (!Array.isArray(doc.dish_item_id)) {
       return {
         statusCode: 400,
         status: 'failed',
         data: null,
-        message: 'Invalid index or dish_item_id is not an array.',
+        message: 'dish_item_id is not an array.',
       };
     }
 
-    // Delete the item from the array
-    doc.dish_item_id.splice(index, 1);
+    const originalLength = doc.dish_item_id.length;
+
+    doc.dish_item_id = doc.dish_item_id.filter(
+      (id) => id.toString() !== dishItemObjectId.toString(),
+    );
+
+    if (doc.dish_item_id.length === originalLength) {
+      return {
+        statusCode: 404,
+        status: 'failed',
+        data: null,
+        message: 'Dish item ID not found in the list.',
+      };
+    }
 
     await doc.save();
     return doc;

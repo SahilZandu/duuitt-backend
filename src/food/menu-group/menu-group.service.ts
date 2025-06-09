@@ -57,6 +57,7 @@ export class MenuGroupService {
       .find({
         restaurant_id: new mongoose.Types.ObjectId(body.restaurant_id),
       })
+      .sort({ _id: -1 }) // Descending order
       .exec();
   }
 
@@ -69,6 +70,7 @@ export class MenuGroupService {
           restaurant_id: new mongoose.Types.ObjectId(body.restaurant_id),
           _id: new mongoose.Types.ObjectId(body.category_id),
         })
+        .sort({ _id: -1 }) // Descending order
         .exec();
       session.commitTransaction();
       session.endSession();

@@ -70,12 +70,13 @@ export class DishItemsController {
         createDishItemDto.dish_category_id,
       );
       const data = await this.menuItemsService.create(createDishItemDto);
-      return {
-        statusCode: 200,
-        data: data,
-        status: 'success',
-        message: 'Dish item created successfully',
-      };
+      // return {
+      //   statusCode: 200,
+      //   data: data,
+      //   status: 'success',
+      //   message: 'Dish item created successfully',
+      // };
+      return data;
     } catch (err) {
       return _500_error;
     }
@@ -196,12 +197,13 @@ export class DishItemsController {
         };
       }
       const data = await this.menuItemsService.update(updateDishItemDto);
-      return {
-        statusCode: 200,
-        status: 'success',
-        data: data,
-        message: 'Product updated successfully',
-      };
+      // return {
+      //   statusCode: 200,
+      //   status: 'success',
+      //   data: data,
+      //   message: 'Product updated successfully',
+      // };
+      return data;
     } catch (err) {
       _500_error.data = err;
       return _500_error;

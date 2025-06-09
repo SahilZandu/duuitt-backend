@@ -13,31 +13,98 @@ export class DishItemsService {
     @InjectModel('MenuFoodItem')
     private readonly menuFoodItemModel: Model<MenuFoodItem>,
   ) {}
+  // async create(createDishItemDto: CreateDishItemDto) {
+  //   const session = await this.dishItemModel.db.startSession();
+  //   session.startTransaction();
+  //   try {
+  //     createDishItemDto.restaurant_id = getObjectId(
+  //       createDishItemDto.restaurant_id,
+  //     );
+  //     createDishItemDto.dish_category_id = getObjectId(
+  //       createDishItemDto.dish_category_id,
+  //     );
+  //     createDishItemDto.variants = JSON.parse(createDishItemDto.variants);
+  //     createDishItemDto.combinations = JSON.parse(
+  //       createDishItemDto.combinations,
+  //     );
+  //     createDishItemDto.addon = JSON.parse(createDishItemDto.addon);
+  //     createDishItemDto.title = '';
+  //     let data = new this.dishItemModel({ ...createDishItemDto });
+  //     data = await data.save();
+  //     session.commitTransaction();
+  //     session.endSession();
+  //     return data;
+  //   } catch (err) {
+  //     session.abortTransaction();
+  //     session.endSession();
+  //     throw Error();
+  //   }
+  // }
   async create(createDishItemDto: CreateDishItemDto) {
     const session = await this.dishItemModel.db.startSession();
     session.startTransaction();
+
     try {
+      // Convert IDs
       createDishItemDto.restaurant_id = getObjectId(
         createDishItemDto.restaurant_id,
       );
       createDishItemDto.dish_category_id = getObjectId(
         createDishItemDto.dish_category_id,
       );
+
+      // Parse JSON fields
       createDishItemDto.variants = JSON.parse(createDishItemDto.variants);
       createDishItemDto.combinations = JSON.parse(
         createDishItemDto.combinations,
       );
       createDishItemDto.addon = JSON.parse(createDishItemDto.addon);
-      createDishItemDto.title = '';
+
+      // Normalize name
+      const dishName = createDishItemDto.name?.trim().toLowerCase();
+
+      // Check for existing dish
+      const existingDish = await this.dishItemModel.findOne({
+        restaurant_id: createDishItemDto.restaurant_id,
+        name: { $regex: new RegExp('^' + dishName + '$', 'i') },
+        veg_nonveg: createDishItemDto.veg_nonveg,
+      });
+
+      if (existingDish) {
+        await session.abortTransaction();
+        session.endSession();
+        return {
+          statusCode: 400,
+          message:
+            'Dish item with the same name and veg/non-veg type already exists for this restaurant.',
+          status: 'failure',
+          data: null,
+        };
+      }
+
+      // Proceed with save
+      createDishItemDto.title = dishName;
       let data = new this.dishItemModel({ ...createDishItemDto });
-      data = await data.save();
-      session.commitTransaction();
+      data = await data.save({ session });
+
+      await session.commitTransaction();
       session.endSession();
-      return data;
+
+      return {
+        statusCode: 200,
+        message: 'Dish item created successfully',
+        status: 'success',
+        data: data,
+      };
     } catch (err) {
-      session.abortTransaction();
+      await session.abortTransaction();
       session.endSession();
-      throw Error();
+      return {
+        statusCode: 500,
+        message: 'Something went wrong while creating the dish item.',
+        status: 'failure',
+        data: null,
+      };
     }
   }
 
@@ -61,7 +128,7 @@ export class DishItemsService {
       session.endSession();
       return f;
     } catch (err) {
-      console.log(err)
+      console.log(err);
       await session.abortTransaction();
       session.endSession();
       throw Error();
@@ -113,9 +180,34 @@ export class DishItemsService {
       data.dish_category_id = getObjectId(data.dish_category_id);
       data.dish_item_id = getObjectId(data.dish_item_id);
       data.restaurant_id = getObjectId(data.restaurant_id);
-      data.variants = data.variants ? JSON.parse(data.variants):[];
-      data.combinations = data.combinations ? JSON.parse(data.combinations):[];
-      data.addon = data.addon ? JSON.parse(data.addon):[];
+      data.variants = data.variants ? JSON.parse(data.variants) : [];
+      data.combinations = data.combinations
+        ? JSON.parse(data.combinations)
+        : [];
+      data.addon = data.addon ? JSON.parse(data.addon) : [];
+      // Normalize name for consistent comparison
+      const dishName = data.name?.trim().toLowerCase();
+
+      // Check for duplicates — exclude current item by ID
+      const duplicateDish = await this.dishItemModel.findOne({
+        _id: { $ne: data.dish_item_id },
+        restaurant_id: data.restaurant_id,
+        name: { $regex: new RegExp('^' + dishName + '$', 'i') },
+        veg_nonveg: data.veg_nonveg,
+      });
+
+      if (duplicateDish) {
+        await session.abortTransaction();
+        session.endSession();
+        return {
+          statusCode: 400,
+          status: 'failure',
+          message:
+            'Dish item with the same name and veg/non-veg type already exists for this restaurant.',
+          data: null,
+        };
+      }
+
       let output = await this.dishItemModel.findOneAndUpdate(
         {
           _id: data.dish_item_id,

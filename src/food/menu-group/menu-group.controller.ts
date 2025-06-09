@@ -104,7 +104,7 @@ export class MenuGroupController {
 
       if (result && result.deletedCount > 0) {
         return {
-          statusCode: 201,
+          statusCode: 200,
           status: 'success',
           message: 'Record deleted successfully',
         };
