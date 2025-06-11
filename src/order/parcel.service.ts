@@ -2814,7 +2814,7 @@ export class ParcelService {
         { new: true },
       ).select('-rejected_by_riders -parcel_otp');
 
-      await this.handleRiderPayoutAndDeduction(updatedOrder, { id: user_id });
+      // await this.handleRiderPayoutAndDeduction(updatedOrder, { id: user_id });
 
       console.log('✅ Order updated to delivered:', updatedOrder);
 
