@@ -1570,8 +1570,8 @@ export class ParcelService {
             };
 
             try {
-              await this.firebaseRider.messaging().send(message);
-              console.log(`✅ Notification sent to rider ${rider._id}`);
+              // await this.firebaseRider.messaging().send(message);
+              // console.log(`✅ Notification sent to rider ${rider._id}`);
             } catch (err) {
               console.error(
                 `❌ Notification error for rider ${rider._id}:`,
@@ -3046,7 +3046,7 @@ export class ParcelService {
       riderNetEarnings,
       skipWalletDeduction,
     });
-  }
+  }                                                                            
 
   async updateParcelPrice(order_id, user_id, amount) {
     return await this.Order.findOneAndUpdate(
