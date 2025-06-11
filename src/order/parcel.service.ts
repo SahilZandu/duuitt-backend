@@ -56,7 +56,7 @@ export class ParcelService {
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
     private readonly topupService: TopupService,
-  ) {}
+  ) { }
   // async create(createParcelDto: any, request: any) {
   //   const sender_address = createParcelDto.sender_address.geo_location;
   //   const receiver_address = createParcelDto.receiver_address.geo_location;
@@ -1315,8 +1315,8 @@ export class ParcelService {
           const a =
             Math.sin(dLat / 2) ** 2 +
             Math.cos(toRad(lat1)) *
-              Math.cos(toRad(lat2)) *
-              Math.sin(dLon / 2) ** 2;
+            Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) ** 2;
           return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         };
 
@@ -2349,9 +2349,9 @@ export class ParcelService {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.toRadians(Number(lat1))) *
-        Math.cos(this.toRadians(Number(lat2))) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos(this.toRadians(Number(lat2))) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }
@@ -2814,7 +2814,7 @@ export class ParcelService {
         { new: true },
       ).select('-rejected_by_riders -parcel_otp');
 
-      // await this.handleRiderPayoutAndDeduction(updatedOrder, { id: user_id });
+      await this.handleRiderPayoutAndDeduction(updatedOrder, { id: user_id });
 
       console.log('✅ Order updated to delivered:', updatedOrder);
 
@@ -2880,67 +2880,172 @@ export class ParcelService {
     const deliveryFee = billing.delivery_fee || 0;
     const platformFee = billing.platform_fee || 0;
     const gstFee = billing.gst_fee || 0;
-    const deduction = deliveryFee + platformFee + gstFee;
-    const total = order.total_amount || 0;
+    const deductionAmount = deliveryFee + platformFee + gstFee;
+    const totalAmount = order.total_amount || 0;
     const riderId = order.rider_id;
+    const parcel_id = new mongoose.Types.ObjectId(order._id);
 
-    const generatePaymentId = () =>
-      'pay_' + randomBytes(10).toString('hex').substring(0, 14);
-
-    const debitTxn: UpdateWalletDto = {
-      created_by: user.id,
-      user_type: 'rider',
-      amount: deduction,
-      type: 'debit',
-      status: 'completed',
-      reason: 'deducted deliveryFee, platform_fee and gst',
-      currency: 'INR',
-      payment_id: generatePaymentId(),
+    const generatePaymentId = () => {
+      return 'pay_' + randomBytes(10).toString('hex').substring(0, 14);
     };
 
+    console.log('💰 Starting payment deduction and payout process');
+    console.log('💰 Order details:', {
+      orderId: order._id,
+      totalAmount,
+      deductionAmount,
+      riderId: user.id
+    });
+
+    // ✅ Count rider's completed/rejected orders
     const totalOrders = await this.Order.countDocuments({
       rider_id: user.id,
       status: { $in: ['completed', 'rejected'] },
     });
+    console.log('📦 Rider order count:', totalOrders);
 
-    const skipDeduction = totalOrders < 3;
+    const skipWalletDeduction = totalOrders < 3;
 
-    const wallet = await this.walletModel.findOne({ created_by: riderId });
+    // 1. Handle wallet deduction (if not in first 3 orders)
+    if (!skipWalletDeduction) {
+      const checkSufficientBalance = await this.walletModel.findOne({
+        created_by: riderId,
+      });
+      console.log('💰 Rider wallet found:', checkSufficientBalance);
 
-    if (!skipDeduction) {
-      if (!wallet || wallet.balance < deduction) {
+      if (
+        !checkSufficientBalance ||
+        checkSufficientBalance.balance < deductionAmount
+      ) {
         throw new HttpException(
-          'Insufficient wallet balance',
+          'Insufficient balance in rider wallet',
           HttpStatus.BAD_REQUEST,
         );
       }
 
-      const exists = await this.walletModel.findOne({
-        payment_id: debitTxn.payment_id,
-        type: 'debit',
-        user_type: 'rider',
+      // Check for existing deduction transaction
+      const existingDebitTxn = await this.walletModel.findOne({
+        'transaction_history.reason': 'deducted deliveryFee, platform_fee and gst',
+        'transaction_history.type': 'debit',
         created_by: user.id,
       });
 
-      if (!exists) {
-        await this.walletService.updateBalance(debitTxn, user);
+      if (!existingDebitTxn) {
+        const debitPaymentId = generatePaymentId();
+        const walletDebitBody: UpdateWalletDto = {
+          created_by: user.id,
+          user_type: 'rider',
+          amount: deductionAmount,
+          type: 'debit',
+          status: 'completed',
+          reason: 'deducted deliveryFee, platform_fee and gst',
+          currency: 'INR',
+          payment_id: debitPaymentId,
+        };
+
+        // Call wallet service with proper user_details structure
+        await this.walletService.updateBalance(walletDebitBody, {
+          user_type: 'rider',
+          id: user.id,
+          payment_id: debitPaymentId,
+        });
+        console.log('✅ Rider wallet debited');
+      } else {
+        console.warn('⚠️ Duplicate wallet deduction prevented');
       }
+    } else {
+      console.log('🟡 Wallet deduction skipped for early rider (first 3 orders)');
     }
 
-    const netEarning = skipDeduction ? total : total - deduction;
+    // 2. Calculate net earnings
+    const riderNetEarnings = skipWalletDeduction
+      ? totalAmount
+      : totalAmount - deductionAmount;
 
-    const creditTxn: UpdateWalletDto = {
+    // 3. Create payment records
+    function generateRazorpayOrderId(): string {
+      const randomString = Math.random().toString(36).substring(2, 18);
+      return `order_${randomString}`;
+    }
+
+    const PaymentOrder = new this.paymentOrderModel({
+      order_id: generateRazorpayOrderId(),
+      razorpay_payment_id: '',
+      amount: totalAmount,
+      currency: 'INR',
+      receipt: `order_${Date.now()}`,
+      status: 'pending',
+    });
+    await PaymentOrder.save();
+    console.log('✅ Payment order created');
+
+    const earningPaymentId = generatePaymentId();
+    const payment = new this.paymentModel({
+      order_id: PaymentOrder.order_id,
+      razorpay_payment_id: earningPaymentId,
+      amount: PaymentOrder.amount,
+      currency: 'INR',
+      status: 'completed',
+    });
+    await payment.save();
+    console.log('✅ Internal payment record saved');
+
+    // Update payment order status
+    const paymentOrder = await this.paymentOrderModel.findOne({
+      order_id: payment.order_id,
+    });
+
+    if (!paymentOrder) {
+      throw new BadRequestException('Payment record not found');
+    }
+
+    paymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
+    paymentOrder.status = 'completed';
+    await paymentOrder.save();
+    console.log('✅ Razorpay order marked completed');
+
+    // 4. Credit rider earnings
+    const AddTotalEarningBody: UpdateWalletDto = {
       created_by: user.id,
       user_type: 'rider',
-      amount: netEarning,
+      amount: riderNetEarnings,
       type: 'credit-earning',
       status: 'completed',
       reason: 'added to total earning',
       currency: 'INR',
-      payment_id: generatePaymentId(),
+      payment_id: earningPaymentId,
     };
 
-    await this.walletService.updateBalance(creditTxn, user);
+    // Call wallet service with proper user_details structure for earnings
+    await this.walletService.updateBalance(AddTotalEarningBody, {
+      user_type: 'rider',
+      id: user.id,
+      parcel_id: parcel_id,
+      payment_id: earningPaymentId,
+    });
+    console.log('✅ Rider earnings credited to wallet');
+
+    // 5. Update order status to completed
+    let data: any = await this.Order.findOneAndUpdate(
+      { _id: parcel_id },
+      { status: 'completed' },
+      { new: true },
+    );
+    console.log('✅ Order status updated to completed');
+
+    // 6. Emit socket event
+    this.location.server.emit('remove-tracking-id', {
+      user_id: data.rider_id,
+      order_id: data._id,
+    });
+
+    console.log('📦 Payment deduction and payout completed for order:', data._id);
+    console.log('💰 Final summary:', {
+      totalAmount,
+      deductionAmount: skipWalletDeduction ? 0 : deductionAmount,
+      riderNetEarnings,
+      skipWalletDeduction,
+    });
   }
 
   async updateParcelPrice(order_id, user_id, amount) {
