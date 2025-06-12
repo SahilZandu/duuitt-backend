@@ -37,141 +37,555 @@ export class VendorService {
     @InjectModel(Team.name)
     private readonly teamModel: Model<Team>,
   ) {}
+  // async create(createVendorDto: CreateVendorDto) {
+  //   let existingVendor: Vendor | null;
+
+  //   if (createVendorDto.phone) {
+  //     existingVendor = await this.vendorModel
+  //       .findOne({ phone: createVendorDto.phone, is_active: true })
+  //       .exec();
+  //   } else if (createVendorDto.email) {
+  //     if (!createVendorDto.password) {
+  //       return 'NO_PASSWORD';
+  //     }
+  //     existingVendor = await this.vendorModel
+  //       .findOne({ email: createVendorDto.email, is_active: true })
+  //       .exec();
+  //   }
+
+  //   // if (!existingVendor) {
+  //   //   return 'NOT_FOUND';
+  //   // } else {
+  //   //   const { email, phone } = createVendorDto;
+  //   //   const otp = await this.sendOtp(phone, email);
+  //   //   return otp;
+  //   // }
+
+  //   if (!existingVendor) {
+  //     return 'NOT_FOUND';
+  //   }
+
+  //   // ✅ Check if vendor is marked as deleted
+  //   if (existingVendor.is_deleted === true) {
+  //     return 'DELETED_VENDOR';
+  //   }
+
+  //   const { email, phone } = createVendorDto;
+  //   const otp = await this.sendOtp(phone, email);
+  //   return otp;
+  // }
+
   async create(createVendorDto: CreateVendorDto) {
-    let existingVendor: Vendor | null;
+    let existingVendor: Vendor | null = null;
+    let existingTeamMember: any = null;
+    const { phone, email, password } = createVendorDto;
 
-    if (createVendorDto.phone) {
-      existingVendor = await this.vendorModel
-        .findOne({ phone: createVendorDto.phone, is_active: true })
-        .exec();
-    } else if (createVendorDto.email) {
-      if (!createVendorDto.password) {
-        return 'NO_PASSWORD';
-      }
-      existingVendor = await this.vendorModel
-        .findOne({ email: createVendorDto.email, is_active: true })
-        .exec();
+    // Check if user is a vendor
+    if (phone) {
+      existingVendor = await this.vendorModel.findOne({
+        phone,
+        is_active: true,
+      });
+    } else if (email) {
+      if (!password) return 'NO_PASSWORD';
+      existingVendor = await this.vendorModel.findOne({
+        email,
+        is_active: true,
+      });
     }
 
-    // if (!existingVendor) {
-    //   return 'NOT_FOUND';
-    // } else {
-    //   const { email, phone } = createVendorDto;
-    //   const otp = await this.sendOtp(phone, email);
-    //   return otp;
-    // }
-
+    // Check if user is a team member
     if (!existingVendor) {
-      return 'NOT_FOUND';
+      if (phone) {
+        existingTeamMember = await this.teamModel
+          .findOne({ phone, is_active: true })
+          .populate({
+            path: 'vendor_id',
+            match: {
+              is_kyc_completed: true,
+              is_deleted: false,
+              is_active: true,
+            },
+          });
+      } else if (email) {
+        existingTeamMember = await this.teamModel
+          .findOne({ email, is_active: true })
+          .populate({
+            path: 'vendor_id',
+            match: {
+              is_kyc_completed: true,
+              is_deleted: false,
+              is_active: true,
+            },
+          });
+      }
+
+      // Check if team member exists but vendor is invalid (filtered out)
+      if (existingTeamMember && !existingTeamMember.vendor_id) {
+        console.log('Vendor linked to team member is invalid');
+        return 'VENDOR_INVALID';
+      }
     }
 
-    // ✅ Check if vendor is marked as deleted
-    if (existingVendor.is_deleted === true) {
-      return 'DELETED_VENDOR';
+    // Vendor case
+    if (existingVendor) {
+      if (existingVendor.is_deleted) return 'DELETED_VENDOR';
+
+      const otpResponse = await this.sendOtp(phone, email);
+      return {
+        role: 'vendor',
+        otp:
+          otpResponse && typeof otpResponse === 'object' && 'otp' in otpResponse
+            ? otpResponse.otp
+            : otpResponse,
+        // vendor_id: existingVendor._id,
+      };
+    }
+    // console.log('Existing team member:', existingTeamMember['roles']['name']);
+    // Team member case
+    if (existingTeamMember) {
+      const otpResponse = await this.sendOtp(phone, email);
+      return {
+        role: existingTeamMember['roles']['name'],
+        otp:
+          otpResponse && typeof otpResponse === 'object' && 'otp' in otpResponse
+            ? otpResponse.otp
+            : otpResponse,
+        // vendor_id: existingTeamMember.vendor_id?._id,
+        // team_member_id: existingTeamMember._id,
+        // permissions: existingTeamMember.permissions || [],
+      };
     }
 
-    const { email, phone } = createVendorDto;
-    const otp = await this.sendOtp(phone, email);
-    return otp;
+    return 'NOT_FOUND';
   }
+
+  // async sendOtp(phone?: number, email?: string) {
+  //   let vendor: Vendor | null;
+  //   let otp: number;
+  //   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+  //   if (phone) {
+  //     vendor = await this.findOneByPhone(phone);
+  //   } else if (email) {
+  //     vendor = await this.findOneByEmail(email);
+  //   }
+  //   if (vendor) {
+  //     // otp = generateNumericOtp(4);
+  //     otp = 1234;
+  //     if (phone) {
+  //       vendor.otp = otp;
+  //       vendor.otp_expires_at = expiresAt;
+  //       await vendor.save();
+  //       return { otp };
+  //     } else if (email) {
+  //       vendor.otp = otp;
+  //       vendor.otp_expires_at = expiresAt;
+  //       await vendor.save();
+  //       await this.emailService.sendEmail(
+  //         email,
+  //         'Your OTP Code',
+  //         `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+  //       );
+  //       vendor.otp = otp;
+  //       vendor.otp_expires_at = expiresAt;
+  //       await vendor.save();
+  //       return otp;
+  //     }
+  //   } else {
+  //     return false;
+  //   }
+  // }
   async sendOtp(phone?: number, email?: string) {
-    let vendor: Vendor | null;
-    let otp: number;
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
+    let vendor: Vendor | null = null;
+    let teamMember: any = null;
+    let otp: number = 1234; // static or generate here
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
     if (phone) {
       vendor = await this.findOneByPhone(phone);
+      if (!vendor) {
+        teamMember = await this.teamModel.findOne({ phone });
+      }
     } else if (email) {
       vendor = await this.findOneByEmail(email);
+      if (!vendor) {
+        teamMember = await this.teamModel.findOne({ email });
+      }
     }
+
     if (vendor) {
-      // otp = generateNumericOtp(4);
-      otp = 1234;
-      if (phone) {
-        vendor.otp = otp;
-        vendor.otp_expires_at = expiresAt;
-        await vendor.save();
-        return { otp };
-      } else if (email) {
-        vendor.otp = otp;
-        vendor.otp_expires_at = expiresAt;
-        await vendor.save();
+      vendor.otp = otp;
+      vendor.otp_expires_at = expiresAt;
+      await vendor.save();
+      return { otp };
+    } else if (teamMember) {
+      teamMember.otp = otp;
+      teamMember.otp_expires_at = expiresAt;
+      await teamMember.save();
+
+      if (email) {
         await this.emailService.sendEmail(
           email,
           'Your OTP Code',
           `Your OTP code is ${otp}. It is valid for 15 minutes.`,
         );
-        vendor.otp = otp;
-        vendor.otp_expires_at = expiresAt;
-        await vendor.save();
-        return otp;
       }
-    } else {
-      return false;
+
+      return { otp };
     }
+
+    return false;
   }
+
+  // async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
+  //   let vendor: Vendor | null;
+  //   if (phone) {
+  //     vendor = await this.findOneByPhone(phone);
+  //   } else if (email) {
+  //     vendor = await this.findOneByEmail(email);
+  //   }
+  //   if (!vendor) {
+  //     return 'NOT_EXIST';
+  //     ``;
+  //   }
+  //   if (vendor.otp == otp && Date.now() > vendor.otp_expires_at.getTime()) {
+  //     vendor.otp = null;
+  //     vendor.otp_expires_at = null;
+  //     vendor.no_of_tries = 0;
+  //     await vendor.save();
+  //     return 'OTP_EXPIRED';
+  //   }
+  //   if (vendor.otp !== otp) {
+  //     vendor.no_of_tries += 1;
+  //     if (vendor.no_of_tries >= 3) {
+  //       vendor.otp = null;
+  //       vendor.otp_expires_at = null;
+  //       vendor.no_of_tries = 0;
+  //       await vendor.save();
+  //       return 'LIMIT_REACHED';
+  //     } else {
+  //       await vendor.save();
+  //       return 'INVALID_OTP';
+  //     }
+  //   }
+  //   if (vendor.otp == otp) {
+  //     vendor.otp = null;
+  //     vendor.otp_expires_at = null;
+  //     vendor.no_of_tries = 0;
+  //     await vendor.save();
+  //     if (request.body.api_type == 'update_password') {
+  //       return 'OTP_VERIFIED';
+  //     }
+  //     let req = { user: vendor, body: { type: 'vendor' } };
+  //     request.user = vendor;
+  //     request.body.type = 'vendor';
+  //     const restaurant = await this.restaurantModel.findOne({
+  //       vendor_id: new mongoose.Types.ObjectId(vendor._id.toString()),
+  //     });
+  //     //console.log("restaurant",restaurant);
+  //     if (restaurant) {
+  //       request.body.restaurant_id = restaurant._id.toString();
+  //     } else {
+  //       request.body.restaurant_id = null;
+  //     }
+
+  //     let user = await this.authService.login(request);
+
+  //     user.access_token = request.user.token;
+  //     user.restaurant = restaurant;
+  //     return transformSpecifiedTimings(user);
+  //   }
+
+  //   return 'faliure';
+  //   //let token=await this.authService.login(request);
+  //   //return { _id: vendor._id, phone: vendor.phone, email: vendor.email, access_token:token };
+  // }
+
+  // async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
+  //   let user: any = null;
+  //   let role: 'vendor' | 'team-member' = 'vendor';
+
+  //   console.log('Verifying OTP for:', { phone, email, otp });
+
+  //   // STEP 1: Check Vendor
+  //   if (phone) {
+  //     user = await this.findOneByPhone(phone);
+  //     console.log('Vendor found by phone:', user);
+  //   } else if (email) {
+  //     user = await this.findOneByEmail(email);
+  //     console.log('Vendor found by email:', user);
+  //   }
+
+  //   // STEP 2: If vendor not found, check Team Member
+  //   if (!user) {
+  //     if (phone) {
+  //       user = await this.teamModel
+  //         .findOne({ phone, is_active: true })
+  //         .populate('vendor_id');
+  //       console.log('Team member found by phone:', user);
+  //     } else if (email) {
+  //       user = await this.teamModel
+  //         .findOne({ email, is_active: true })
+  //         .populate('vendor_id');
+  //       console.log('Team member found by email:', user);
+  //     }
+
+  //     if (user) role = 'team-member';
+  //   }
+
+  //   // STEP 3: If no user found
+  //   if (!user) {
+  //     console.log('No user found');
+  //     return 'NOT_EXIST';
+  //   }
+
+  //   console.log('User OTP details:', {
+  //     storedOtp: user.otp,
+  //     enteredOtp: otp,
+  //     expiresAt: user.otp_expires_at,
+  //     noOfTries: user.no_of_tries,
+  //   });
+
+  //   // STEP 4: OTP Expired
+  //   if (
+  //     user.otp == otp &&
+  //     Date.now() > new Date(user.otp_expires_at).getTime()
+  //   ) {
+  //     console.log('OTP expired');
+  //     user.otp = null;
+  //     user.otp_expires_at = null;
+  //     user.no_of_tries = 0;
+  //     await user.save();
+  //     return 'OTP_EXPIRED';
+  //   }
+
+  //   // STEP 5: OTP Invalid
+  //   if (user.otp !== otp) {
+  //     console.log('Invalid OTP entered');
+  //     user.no_of_tries = (user.no_of_tries || 0) + 1;
+
+  //     if (user.no_of_tries >= 3) {
+  //       console.log('OTP limit reached');
+  //       user.otp = null;
+  //       user.otp_expires_at = null;
+  //       user.no_of_tries = 0;
+  //       await user.save();
+  //       return 'LIMIT_REACHED';
+  //     } else {
+  //       await user.save();
+  //       return 'INVALID_OTP';
+  //     }
+  //   }
+
+  //   // STEP 6: OTP Verified
+  //   if (user.otp == otp) {
+  //     console.log('OTP verified successfully');
+  //     user.otp = null;
+  //     user.otp_expires_at = null;
+  //     user.no_of_tries = 0;
+  //     await user.save();
+
+  //     if (request.body.api_type === 'update_password') {
+  //       console.log('OTP verified for password update');
+  //       return 'OTP_VERIFIED';
+  //     }
+
+  //     request.user = user;
+  //     request.body.type = role;
+
+  //     let vendorData = null;
+  //     let restaurantData = null;
+
+  //     if (role === 'vendor') {
+  //       // Get restaurant by vendor ID
+  //       restaurantData = await this.restaurantModel.findOne({
+  //         vendor_id: new mongoose.Types.ObjectId(user._id.toString()),
+  //       });
+
+  //       request.body.restaurant_id = restaurantData?._id?.toString() || null;
+  //     } else if (role === 'team-member') {
+  //       // Get vendor from team member's populated vendor_id
+  //       vendorData = await this.vendorModel.findOne({
+  //         _id: user.vendor_id?._id || user.vendor_id,
+  //       });
+  //       request.body.vendor_id = vendorData?._id?.toString() || null;
+
+  //       if (vendorData) {
+  //         restaurantData = await this.restaurantModel.findOne({
+  //           vendor_id: new mongoose.Types.ObjectId(vendorData._id.toString()),
+  //         });
+  //       }
+  //     }
+
+  //     const loginUser = await this.authService.login(request);
+  //     if (!loginUser) {
+  //       console.log('Login failed');
+  //       return 'faliure';
+  //     }
+
+  //     loginUser.access_token = request.user.token;
+  //     loginUser.role = role;
+
+  //     if (role === 'vendor') {
+  //       loginUser.restaurant = restaurantData || null;
+  //       console.log('Vendor login: added restaurant');
+  //     } else if (role === 'team-member') {
+  //       loginUser.vendor = vendorData || null;
+  //       loginUser.restaurant = restaurantData || null;
+  //       console.log('Team member login: added vendor & restaurant');
+  //     }
+
+  //     console.log('Final login response:', loginUser);
+  //     return transformSpecifiedTimings(loginUser);
+  //   }
+
+  //   console.log('Unexpected failure in OTP verification');
+  //   return 'faliure';
+  // }
+
   async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
-    let vendor: Vendor | null;
+    let user: any = null;
+    let role: 'vendor' | 'team-member' = 'vendor';
+    console.log('check role:', request.body);
+    //  console.log('Verifying OTP for:', { phone, email, otp });
+
+    // STEP 1: Check Vendor
     if (phone) {
-      vendor = await this.findOneByPhone(phone);
+      user = await this.findOneByPhone(phone);
+      //   console.log('Vendor found by phone:', user);
     } else if (email) {
-      vendor = await this.findOneByEmail(email);
+      user = await this.findOneByEmail(email);
+      // console.log('Vendor found by email:', user);
     }
-    if (!vendor) {
+
+    // STEP 2: If vendor not found, check Team Member
+    if (!user) {
+      if (phone) {
+        user = await this.teamModel
+          .findOne({ phone, is_active: true })
+          .populate('vendor_id');
+        //      console.log('Team member found by phone:', user);
+      } else if (email) {
+        user = await this.teamModel
+          .findOne({ email, is_active: true })
+          .populate('vendor_id');
+        // console.log('Team member found by email:', user);
+      }
+
+      if (user) role = 'team-member';
+    }
+
+    // STEP 3: If no user found
+    if (!user) {
+      console.log('No user found');
       return 'NOT_EXIST';
-      ``;
     }
-    if (vendor.otp == otp && Date.now() > vendor.otp_expires_at.getTime()) {
-      vendor.otp = null;
-      vendor.otp_expires_at = null;
-      vendor.no_of_tries = 0;
-      await vendor.save();
+
+    // console.log('User OTP details:', {
+    //   storedOtp: user.otp,
+    //   enteredOtp: otp,
+    //   expiresAt: user.otp_expires_at,
+    //   noOfTries: user.no_of_tries,
+    // });
+
+    // STEP 4: OTP Expired
+    if (
+      user.otp == otp &&
+      Date.now() > new Date(user.otp_expires_at).getTime()
+    ) {
+      console.log('OTP expired');
+      user.otp = null;
+      user.otp_expires_at = null;
+      user.no_of_tries = 0;
+      await user.save();
       return 'OTP_EXPIRED';
     }
-    if (vendor.otp !== otp) {
-      vendor.no_of_tries += 1;
-      if (vendor.no_of_tries >= 3) {
-        vendor.otp = null;
-        vendor.otp_expires_at = null;
-        vendor.no_of_tries = 0;
-        await vendor.save();
+
+    // STEP 5: OTP Invalid
+    if (user.otp !== otp) {
+      console.log('Invalid OTP entered');
+      user.no_of_tries = (user.no_of_tries || 0) + 1;
+
+      if (user.no_of_tries >= 3) {
+        console.log('OTP limit reached');
+        user.otp = null;
+        user.otp_expires_at = null;
+        user.no_of_tries = 0;
+        await user.save();
         return 'LIMIT_REACHED';
       } else {
-        await vendor.save();
+        await user.save();
         return 'INVALID_OTP';
       }
     }
-    if (vendor.otp == otp) {
-      vendor.otp = null;
-      vendor.otp_expires_at = null;
-      vendor.no_of_tries = 0;
-      await vendor.save();
-      if (request.body.api_type == 'update_password') {
+
+    // STEP 6: OTP Verified
+    if (user.otp == otp) {
+      console.log('OTP verified successfully');
+      user.otp = null;
+      user.otp_expires_at = null;
+      user.no_of_tries = 0;
+      await user.save();
+
+      if (request.body.api_type === 'update_password') {
+        console.log('OTP verified for password update');
         return 'OTP_VERIFIED';
       }
-      let req = { user: vendor, body: { type: 'vendor' } };
-      request.user = vendor;
-      request.body.type = 'vendor';
-      const restaurant = await this.restaurantModel.findOne({
-        vendor_id: new mongoose.Types.ObjectId(vendor._id.toString()),
-      });
-      //console.log("restaurant",restaurant);
-      if (restaurant) {
-        request.body.restaurant_id = restaurant._id.toString();
+
+      // Set user and type
+      request.user = user;
+      request.body.type = role === 'vendor' ? 'vendor' : user.type || 'custom'; // 👈 Correct role here
+
+      let vendorData = null;
+      let restaurantData = null;
+
+      if (role === 'vendor') {
+        restaurantData = await this.restaurantModel.findOne({
+          vendor_id: new mongoose.Types.ObjectId(user._id.toString()),
+        });
+
+        request.body.restaurant_id = restaurantData?._id?.toString() || null;
       } else {
-        request.body.restaurant_id = null;
+        // Team member
+        vendorData = await this.vendorModel.findOne({
+          _id: user.vendor_id?._id || user.vendor_id,
+        });
+        request.body.vendor_id = vendorData?._id?.toString() || null;
+
+        if (vendorData) {
+          restaurantData = await this.restaurantModel.findOne({
+            vendor_id: new mongoose.Types.ObjectId(vendorData._id.toString()),
+          });
+        }
       }
 
-      let user = await this.authService.login(request);
+      const loginUser = await this.authService.login(request);
+      if (!loginUser) {
+        console.log('Login failed');
+        return 'faliure';
+      }
 
-      user.access_token = request.user.token;
-      user.restaurant = restaurant;
-      return transformSpecifiedTimings(user);
+      loginUser.access_token = request.user.token;
+      loginUser.role = request.body.type; // 👈 Set correct role for response
+      // console.log('User logged in with role:', loginUser);
+
+      if (role === 'vendor') {
+        loginUser.restaurant = restaurantData || null;
+        console.log('Vendor login: added restaurant');
+      } else {
+        loginUser.vendor = vendorData || null;
+        loginUser.restaurant = restaurantData || null;
+        console.log('Team member login: added vendor & restaurant');
+      }
+
+      // console.log('Final login response:', loginUser);
+      return transformSpecifiedTimings(loginUser);
     }
 
+    console.log('Unexpected failure in OTP verification');
     return 'faliure';
-    //let token=await this.authService.login(request);
-    //return { _id: vendor._id, phone: vendor.phone, email: vendor.email, access_token:token };
   }
+
   async findOneByPhone(phone: number): Promise<Vendor | null> {
     return await this.vendorModel.findOne({ phone, is_deleted: false }).exec();
   }

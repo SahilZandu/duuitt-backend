@@ -11,6 +11,7 @@ import {
   IsBoolean,
   Validate,
   IsString,
+  Length,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import { GlobalValidation } from 'src/common/validations/validations';
@@ -100,4 +101,9 @@ export class CreateTeamDto {
   @IsOptional()
   @IsString()
   token?: string;
+
+  @IsOptional({ message: 'Password cannot be empty' })
+  @IsString({ message: 'Password must be a string' })
+  @Length(6, 50)
+  password?: string;
 }

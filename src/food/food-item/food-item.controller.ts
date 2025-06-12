@@ -79,8 +79,8 @@ export class FoodItemController {
       let data = await this.foodItemService.create(updateDishItemDto);
       if (data == 'ALREADY_EXIST') {
         return {
-          statusCode: 200,
-          status: 'success',
+          statusCode: 404,
+          status: 'error',
           data: data,
           message: 'Product already existed',
         };

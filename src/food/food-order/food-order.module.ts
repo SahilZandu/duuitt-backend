@@ -30,6 +30,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Vendor, VendorSchema } from '../vendor/entities/vendor.schema';
 import { Admin, AdminSchema } from '../../admin/entities/admin.entity';
 import { TempOtp, TempOtpSchema } from '../../customer/schemas/temp-otp.schema';
+import { Team, TeamSchema } from '../vendor/entities/team.schema';
 
 @Module({
   imports: [
@@ -43,7 +44,8 @@ import { TempOtp, TempOtpSchema } from '../../customer/schemas/temp-otp.schema';
       { name: RiderRequest.name, schema: RiderRequestSchema },
       { name: Vendor.name, schema: VendorSchema },
       { name: Admin.name, schema: AdminSchema },
-      { name: 'TempOtp', schema: TempOtpSchema }, 
+      { name: 'TempOtp', schema: TempOtpSchema },
+      { name: Team.name, schema: TeamSchema }, // new added
     ]),
     FirebaseModule.forRoot(
       {

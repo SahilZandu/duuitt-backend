@@ -15,22 +15,26 @@ import { CustomerService } from 'src/customer/customer.service';
 import { EmailService } from 'src/common/utilities/send_emails';
 import { JwtService } from '@nestjs/jwt';
 import { VendorService } from 'src/food/vendor/vendor.service';
-import {VendorSchema,Vendor} from "src/food/vendor/entities/vendor.schema"
+import { VendorSchema, Vendor } from 'src/food/vendor/entities/vendor.schema';
 import { env } from 'process';
-import { AdminSchema ,Admin} from 'src/admin/entities/admin.entity';
+import { AdminSchema, Admin } from 'src/admin/entities/admin.entity';
+import { Team, TeamSchema } from 'src/food/vendor/entities/team.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
-     { name: Rider.name, schema: RiderSchema },
-     { name: Vendor.name, schema: VendorSchema },
-     {name:Admin.name,schema:AdminSchema}
+      { name: Rider.name, schema: RiderSchema },
+      { name: Vendor.name, schema: VendorSchema },
+      { name: Admin.name, schema: AdminSchema },
+      { name: Team.name, schema: TeamSchema }, // new added
     ]),
     PassportModule,
     JwtModule.registerAsync({
       useFactory: async (configService: ConfigService) => ({
-        secret: process.env.JWT_SECRET?process.env.JWT_SECRET:configService.get<string>('JWT_SECRET'),
+        secret: process.env.JWT_SECRET
+          ? process.env.JWT_SECRET
+          : configService.get<string>('JWT_SECRET'),
         signOptions: { expiresIn: configService.get<string>('JWT_EXPIRATION') },
       }),
       inject: [ConfigService],
@@ -44,6 +48,6 @@ import { AdminSchema ,Admin} from 'src/admin/entities/admin.entity';
     JwtStrategy,
     JwtService,
   ],
-  exports: [AuthService,EmailService],
+  exports: [AuthService, EmailService],
 })
 export class AuthModule {}

@@ -326,12 +326,14 @@ export class RidersService {
 
   async updateBasicInfo(basicInfoDto, rider_id) {
     // Check if another rider has the same email
-    const emailOwner = await this.riderModel.findOne({
-      email: basicInfoDto.email,
-    });
+    if (basicInfoDto.email) {
+      const emailOwner = await this.riderModel.findOne({
+        email: basicInfoDto.email,
+      });
 
-    if (emailOwner && emailOwner._id.toString() !== rider_id) {
-      return 'EMAIL_EXISTS';
+      if (emailOwner && emailOwner._id.toString() !== rider_id) {
+        return 'EMAIL_EXISTS';
+      }
     }
 
     // Check if another rider has the same phone

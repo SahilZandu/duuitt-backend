@@ -95,6 +95,15 @@ export class VendorController {
           message: 'Vendor account is deleted',
         };
       }
+      if (data === 'VENDOR_INVALID') {
+        return {
+          statusCode: 404,
+          data: null,
+          status: 'error',
+          message:
+            'The vendor account linked to your team member profile is either inactive, deleted, or KYC is not completed.',
+        };
+      }
 
       return {
         staausCode: 200,

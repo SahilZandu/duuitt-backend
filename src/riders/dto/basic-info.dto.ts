@@ -9,13 +9,13 @@ export class BasicInfoDto {
   // @Validate(GlobalValidation,['IsEmpty'],{message:"Last name is required"})
   // last_name:string
 
-  @IsNotEmpty()
+  @IsOptional()
   @Validate(GlobalValidation, ['IsEmail'], {
     message: 'Email format is incorrect',
   })
   email: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @Validate(GlobalValidation, ['IsDateString'], {
     message: 'Date of birth should be in yyyy-mm-dd format',
   })

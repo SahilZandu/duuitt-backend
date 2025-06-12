@@ -54,5 +54,7 @@ export class Team extends Document {
 
   @Prop({ type: Number, required: false })
   otp: number;
+  @Prop({ type: String, required: false })
+  password?: string;
 }
 export const TeamSchema = SchemaFactory.createForClass(Team);

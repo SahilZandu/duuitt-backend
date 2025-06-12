@@ -14,6 +14,7 @@ import { Rider } from 'src/riders/entities/rider.schema';
 import { encryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
 import { Vendor } from 'src/food/vendor/entities/vendor.schema';
 import { Admin } from 'src/admin/entities/admin.entity';
+import { Team } from 'src/food/vendor/entities/team.schema';
 
 @Injectable()
 export class AuthService {
@@ -27,17 +28,19 @@ export class AuthService {
     private readonly vendorModel: Model<Vendor>,
     @InjectModel(Admin.name)
     private readonly adminModel: Model<Admin>,
+    @InjectModel(Team.name)
+    private readonly teamModel: Model<Team>, // new added
   ) {}
   async validateCustomerByPhone(type: string, phone: number): Promise<any> {
     if (type === 'customer') {
-      console.log(type,"=",type);
-      const customer = await this.customerModel
-        .findOne({ phone })
-        .exec();
-      
+      console.log(type, '=', type);
+      const customer = await this.customerModel.findOne({ phone }).exec();
+
       // Check if the account is deactivated
       if (customer.isDeleted) {
-        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+        throw new BadRequestException(
+          'Your account is deactive. Do you want to activate your account?',
+        );
       }
 
       if (customer) {
@@ -49,9 +52,10 @@ export class AuthService {
 
       // Check if the account is deactivated
       if (rider.is_deleted) {
-        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+        throw new BadRequestException(
+          'Your account is deactive. Do you want to activate your account?',
+        );
       }
-
 
       if (rider) {
         const { password, ...result } = rider;
@@ -62,17 +66,35 @@ export class AuthService {
 
       // Check if the account is deactivated
       if (vendor.is_deleted) {
-        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+        throw new BadRequestException(
+          'Your account is deactive. Do you want to activate your account?',
+        );
       }
 
       if (vendor) {
         const { password, ...result } = vendor;
         return vendor;
       }
+    } else if (
+      type === 'manager' ||
+      type === 'accounts' ||
+      type === 'cook' ||
+      type === 'custom'
+    ) {
+      const teamMember = await this.teamModel
+        .findOne({ phone, is_active: true })
+        .populate('vendor_id');
+
+      if (!teamMember) {
+        throw new BadRequestException('Team member not found or inactive');
+      }
+
+      const { password, ...result } = teamMember;
+      return teamMember;
     }
     return null;
   }
-  
+
   async validateCustomerByEmail(
     type: string,
     email: string,
@@ -80,17 +102,17 @@ export class AuthService {
   ): Promise<any> {
     if (type === 'customer') {
       //const customer='';
-      const customer = await this.customerModel
-        .findOne({ email })
-        .exec();
+      const customer = await this.customerModel.findOne({ email }).exec();
       // console.log("Customer :",customer);
-      if(!customer){
+      if (!customer) {
         throw new BadRequestException('Invalid email or password');
       }
 
       // Check if the account is deactivated
       if (customer.isDeleted) {
-        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+        throw new BadRequestException(
+          'Your account is deactive. Do you want to activate your account?',
+        );
       }
 
       if (
@@ -106,7 +128,9 @@ export class AuthService {
 
       // Check if the account is deactivated
       if (rider.is_deleted) {
-        throw new BadRequestException('Your account is deactive. Do you want to activate your account?');
+        throw new BadRequestException(
+          'Your account is deactive. Do you want to activate your account?',
+        );
       }
 
       if (rider && (await this.validatePassword(rider.password, password))) {
@@ -132,13 +156,12 @@ export class AuthService {
   async login(req: any) {
     try {
       if (req.body.type === 'customer') {
-       
         const customer = req.user._doc ? req.user._doc : req.user;
         // console.log("req.user",req.user);
         // console.log("req.user._doc",req.user._doc ) //not getting
         // console.log("req.user",req.user ) //undefined
-        console.log("customer",customer);
-        
+        console.log('customer', customer);
+
         const payload = {
           email: customer.email,
           phone: customer.phone,
@@ -159,7 +182,7 @@ export class AuthService {
           { lastLogin: new Date(), geo_location: req.body.geo_location },
         );
         req.user.token = token;
-        console.log("token :",req.user.token)
+        console.log('token :', req.user.token);
 
         req.user_type = payload.user_type;
         return customer;
@@ -208,6 +231,39 @@ export class AuthService {
         req.user.token = token;
         req.user_type = payload.user_type;
         return rider;
+      } else if (
+        req.body.type === 'manager' ||
+        req.body.type === 'accounts' ||
+        req.body.type === 'cook' ||
+        req.body.type === 'custom'
+      ) {
+        const teamMember = req.user._doc ? req.user._doc : req.user;
+        const payload = {
+          email: teamMember.email,
+          phone: teamMember.phone,
+          sub: teamMember._id.toString(),
+          id: teamMember._id.toString(),
+          user_type: req.body.type,
+          vendor_id: teamMember.vendor_id?._id?.toString() || null,
+        };
+
+        let token: string = this.jwtService.sign(payload, {
+          secret: process.env.JWT_SECRET || '1234',
+        });
+
+        token = encryptToken(token);
+
+        await this.teamModel.updateOne(
+          {
+            [teamMember.phone ? 'phone' : 'email']:
+              teamMember.phone || teamMember.email,
+          },
+          { lastLogin: new Date(), geo_location: req.body.geo_location },
+        );
+
+        req.user.token = token;
+        req.user_type = payload.user_type;
+        return teamMember;
       } else if (req.body.type == 'admin') {
         const admin = req.user._doc ? req.user._doc : req.user;
         const payload = {

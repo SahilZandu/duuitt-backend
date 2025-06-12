@@ -32,7 +32,7 @@ import { extname } from 'path';
 import { CustomerAddressDto } from './dto/customer-address-dto';
 @Controller('customers')
 export class CustomerController {
-  constructor(private readonly customerService: CustomerService) { }
+  constructor(private readonly customerService: CustomerService) {}
   @Public() // This route is accessible without authentication
   @Post()
   async create(
@@ -331,13 +331,17 @@ export class CustomerController {
     @Body('device_id') deviceId: string = null,
     @Req() request: Request,
   ) {
-    const createResponse = (statusCode: number, message: string, data: any = null) => ({
+    const createResponse = (
+      statusCode: number,
+      message: string,
+      data: any = null,
+    ) => ({
       statusCode,
       message,
       status: statusCode === 200 ? 'success' : 'failure',
       data,
     });
-  
+
     try {
       const result = await this.customerService.verifyOtp(
         request,
@@ -345,9 +349,8 @@ export class CustomerController {
         email,
         otp,
         deviceId,
-        
       );
-  
+
       switch (result) {
         case 'NOT_EXIST':
           return createResponse(404, 'Customer does not exist');
@@ -360,7 +363,10 @@ export class CustomerController {
         case 'OTP_EXPIRED':
           return createResponse(410, 'OTP has expired');
         case 'LIMIT_REACHED':
-          return createResponse(429, 'Maximum OTP attempts reached. Please resend OTP');
+          return createResponse(
+            429,
+            'Maximum OTP attempts reached. Please resend OTP',
+          );
         case 'OTP_VERIFIED':
           return createResponse(200, 'OTP verified.');
         case 'failure':
@@ -368,7 +374,6 @@ export class CustomerController {
         default:
           return createResponse(200, 'Logged in successfully', result);
       }
-  
     } catch (error) {
       console.error('OTP verification error:', error);
       return createResponse(500, 'Something went wrong');
@@ -579,14 +584,14 @@ export class CustomerController {
           message: 'Password and confirm password should be same',
         };
       }
-  
+
       const output = await this.customerService.updatePassword(
         newPassword,
         confirmPassword,
         email,
-        old_password // <-- pass old password
+        old_password, // <-- pass old password
       );
-  
+
       if (typeof output === 'string') {
         if (output === 'NOT_EXIST') {
           return {
@@ -621,7 +626,7 @@ export class CustomerController {
             message: 'Password set successfully',
           };
         }
-  
+
         if (output.status === 'PASSWORD_UPDATED') {
           return {
             statusCode: 200,
@@ -640,7 +645,6 @@ export class CustomerController {
       };
     }
   }
-  
 
   @Post('address')
   @Roles(Role.CUSTOMER)
@@ -817,10 +821,10 @@ export class CustomerController {
       if (
         !body ||
         !body.name ||
-        !body.email ||
-        !body.phone ||
-        !body.date_of_birth ||
-        !body.gender
+        //  !body.email ||
+        !body.phone
+        // !body.date_of_birth ||
+        //  !body.gender
       ) {
         //     console.log('Missing required fields');
         return {
@@ -845,11 +849,22 @@ export class CustomerController {
       //    console.log('User ID:', userId);
 
       // Check if the email already exists
-      const emailExists = await this.customerService.isEmailTaken(
-        body.email,
-        userId,
-      );
-      //  console.log('Email exists check:', emailExists);
+      if (body.email) {
+        const emailExists = await this.customerService.isEmailTaken(
+          body.email,
+          userId,
+        );
+        //  console.log('Email exists check:', emailExists);
+        if (emailExists) {
+          //    console.log('Email already exists:', body.email);
+          return {
+            statusCode: 400,
+            status: 'failure',
+            data: null,
+            message: 'Email already exists',
+          };
+        }
+      }
 
       // Check if the phone number already exists
       const phoneExists = await this.customerService.isPhoneTaken(
@@ -857,16 +872,6 @@ export class CustomerController {
         userId,
       );
       //   console.log('Phone exists check:', phoneExists);
-
-      if (emailExists) {
-        //    console.log('Email already exists:', body.email);
-        return {
-          statusCode: 400,
-          status: 'failure',
-          data: null,
-          message: 'Email already exists',
-        };
-      }
 
       if (phoneExists) {
         //      console.log('Phone number already exists:', body.phone);
