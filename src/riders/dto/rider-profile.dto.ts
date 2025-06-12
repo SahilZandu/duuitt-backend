@@ -20,7 +20,6 @@ export class RiderProfileDto {
   })
   phone: number;
 
-  @IsOptional()
   @Validate(GlobalValidation, ['IsDateString'], {
     message: 'Date of birth should be in YYYY-mm-dd hh:ii:ss format',
   })

@@ -324,9 +324,41 @@ export class RidersService {
     return 'INVALID_REQUEST';
   }
 
+  // async updateBasicInfo(basicInfoDto, rider_id) {
+  //   // Check if another rider has the same email
+  //   if (basicInfoDto.email) {
+  //     const emailOwner = await this.riderModel.findOne({
+  //       email: basicInfoDto.email,
+  //     });
+
+  //     if (emailOwner && emailOwner._id.toString() !== rider_id) {
+  //       return 'EMAIL_EXISTS';
+  //     }
+  //   }
+
+  //   // Check if another rider has the same phone
+  //   const phoneOwner = await this.riderModel.findOne({
+  //     phone: basicInfoDto.phone,
+  //   });
+
+  //   if (phoneOwner && phoneOwner._id.toString() !== rider_id) {
+  //     return 'PHONE_EXISTS';
+  //   }
+  //   return await this.riderModel.findOneAndUpdate(
+  //     {
+  //       _id: new mongoose.Types.ObjectId(rider_id),
+  //     },
+  //     {
+  //       $set: { ...basicInfoDto },
+  //     },
+  //     {
+  //       new: true,
+  //     },
+  //   );
+  // }
   async updateBasicInfo(basicInfoDto, rider_id) {
-    // Check if another rider has the same email
-    if (basicInfoDto.email) {
+    // Handle email uniqueness check
+    if (basicInfoDto.email && basicInfoDto.email.trim() !== '') {
       const emailOwner = await this.riderModel.findOne({
         email: basicInfoDto.email,
       });
@@ -334,16 +366,25 @@ export class RidersService {
       if (emailOwner && emailOwner._id.toString() !== rider_id) {
         return 'EMAIL_EXISTS';
       }
+    } else {
+      // If email is not provided, set to null
+      basicInfoDto.email = null;
     }
 
-    // Check if another rider has the same phone
-    const phoneOwner = await this.riderModel.findOne({
-      phone: basicInfoDto.phone,
-    });
+    // Handle phone uniqueness check
+    if (basicInfoDto.phone && basicInfoDto.phone.toString().trim() !== '') {
+      const phoneOwner = await this.riderModel.findOne({
+        phone: basicInfoDto.phone,
+      });
 
-    if (phoneOwner && phoneOwner._id.toString() !== rider_id) {
-      return 'PHONE_EXISTS';
+      if (phoneOwner && phoneOwner._id.toString() !== rider_id) {
+        return 'PHONE_EXISTS';
+      }
+    } else {
+      basicInfoDto.phone = null;
     }
+
+    // Update the rider
     return await this.riderModel.findOneAndUpdate(
       {
         _id: new mongoose.Types.ObjectId(rider_id),
@@ -356,6 +397,7 @@ export class RidersService {
       },
     );
   }
+
   async findAll(limit: number = 10, page: number = 1, selectFields?: string[]) {
     const skip = (page - 1) * limit;
 
@@ -1553,36 +1595,85 @@ export class RidersService {
       availability_status: 'available',
     });
   }
+  // async updateProfile(riderProfileDto, rider_id) {
+  //   let user = await this.riderModel.findOne({
+  //     $and: [
+  //       { email: { $ne: null } }, // Exclude null
+  //       { email: { $ne: '' } }, // Exclude empty string
+  //       { email: riderProfileDto.email }, // Match the given email
+  //     ],
+  //     _id: { $ne: rider_id },
+  //   });
+  //   if (user) {
+  //     return 'EMAIL_EXIST';
+  //   }
+  //   user = await this.riderModel.findOne({
+  //     $and: [
+  //       { phone: { $ne: null } }, // Exclude null
+  //       { phone: { $ne: '' } }, // Exclude empty string
+  //       { phone: riderProfileDto.phone }, // Match the given phone
+  //     ],
+  //     _id: { $ne: rider_id },
+  //   });
+  //   if (user) {
+  //     console.log(user);
+  //     return 'PHONE_EXIST';
+  //   }
+  //   return await this.riderModel.findOneAndUpdate(
+  //     { _id: new mongoose.Types.ObjectId(rider_id) },
+  //     { $set: riderProfileDto },
+  //     { new: true },
+  //   );
+  // }
   async updateProfile(riderProfileDto, rider_id) {
-    let user = await this.riderModel.findOne({
-      $and: [
-        { email: { $ne: null } }, // Exclude null
-        { email: { $ne: '' } }, // Exclude empty string
-        { email: riderProfileDto.email }, // Match the given email
-      ],
-      _id: { $ne: rider_id },
-    });
-    if (user) {
-      return 'EMAIL_EXIST';
+    // Check if email is provided and not empty
+    if (riderProfileDto.email && riderProfileDto.email.trim() !== '') {
+      const emailExists = await this.riderModel.findOne({
+        $and: [
+          { email: { $ne: null } },
+          { email: { $ne: '' } },
+          { email: riderProfileDto.email },
+        ],
+        _id: { $ne: rider_id },
+      });
+
+      if (emailExists) {
+        return 'EMAIL_EXIST';
+      }
+    } else {
+      // If email not provided, set to null
+      riderProfileDto.email = null;
     }
-    user = await this.riderModel.findOne({
-      $and: [
-        { phone: { $ne: null } }, // Exclude null
-        { phone: { $ne: '' } }, // Exclude empty string
-        { phone: riderProfileDto.phone }, // Match the given phone
-      ],
-      _id: { $ne: rider_id },
-    });
-    if (user) {
-      console.log(user);
-      return 'PHONE_EXIST';
+
+    // Check if phone is provided and not empty
+    if (
+      riderProfileDto.phone &&
+      riderProfileDto.phone.toString().trim() !== ''
+    ) {
+      const phoneExists = await this.riderModel.findOne({
+        $and: [
+          { phone: { $ne: null } },
+          { phone: { $ne: '' } },
+          { phone: riderProfileDto.phone },
+        ],
+        _id: { $ne: rider_id },
+      });
+
+      if (phoneExists) {
+        return 'PHONE_EXIST';
+      }
+    } else {
+      riderProfileDto.phone = null;
     }
+
+    // Proceed with the update
     return await this.riderModel.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(rider_id) },
       { $set: riderProfileDto },
       { new: true },
     );
   }
+
   async updateLocation(rider_id, data) {
     const objectId = new mongoose.Types.ObjectId(rider_id);
 
