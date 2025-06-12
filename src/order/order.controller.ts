@@ -790,4 +790,38 @@ export class OrderController {
       };
     }
   }
+
+  @Post('remaining-distance')
+  async getRemainingDistance(
+    @Body()
+    body: {
+      sender_lat: string;
+      sender_lng: string;
+      receiver_lat: string;
+      receiver_lng: string;
+    },
+  ) {
+    const { sender_lat, sender_lng, receiver_lat, receiver_lng } = body;
+
+    if (!sender_lat || !sender_lng || !receiver_lat || !receiver_lng) {
+      throw new BadRequestException('All coordinates must be provided');
+    }
+
+    const result = await this.parcelService.calculateDistanceAndETA(
+      sender_lat,
+      sender_lng,
+      receiver_lat,
+      receiver_lng,
+    );
+
+    return {
+      statusCode: 200,
+      data: {
+        distance: `${result.distanceKm} km`,
+        duration: result.duration,
+      },
+      message: 'success',
+      status: true,
+    };
+  }
 }

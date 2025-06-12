@@ -56,7 +56,7 @@ export class ParcelService {
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
     private readonly topupService: TopupService,
-  ) { }
+  ) {}
   // async create(createParcelDto: any, request: any) {
   //   const sender_address = createParcelDto.sender_address.geo_location;
   //   const receiver_address = createParcelDto.receiver_address.geo_location;
@@ -1315,8 +1315,8 @@ export class ParcelService {
           const a =
             Math.sin(dLat / 2) ** 2 +
             Math.cos(toRad(lat1)) *
-            Math.cos(toRad(lat2)) *
-            Math.sin(dLon / 2) ** 2;
+              Math.cos(toRad(lat2)) *
+              Math.sin(dLon / 2) ** 2;
           return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         };
 
@@ -2349,9 +2349,9 @@ export class ParcelService {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.toRadians(Number(lat1))) *
-      Math.cos(this.toRadians(Number(lat2))) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+        Math.cos(this.toRadians(Number(lat2))) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }
@@ -2894,7 +2894,7 @@ export class ParcelService {
       orderId: order._id,
       totalAmount,
       deductionAmount,
-      riderId: user.id
+      riderId: user.id,
     });
 
     // ✅ Count rider's completed/rejected orders
@@ -2925,7 +2925,8 @@ export class ParcelService {
 
       // Check for existing deduction transaction
       const existingDebitTxn = await this.walletModel.findOne({
-        'transaction_history.reason': 'deducted deliveryFee, platform_fee and gst',
+        'transaction_history.reason':
+          'deducted deliveryFee, platform_fee and gst',
         'transaction_history.type': 'debit',
         created_by: user.id,
       });
@@ -2954,7 +2955,9 @@ export class ParcelService {
         console.warn('⚠️ Duplicate wallet deduction prevented');
       }
     } else {
-      console.log('🟡 Wallet deduction skipped for early rider (first 3 orders)');
+      console.log(
+        '🟡 Wallet deduction skipped for early rider (first 3 orders)',
+      );
     }
 
     // 2. Calculate net earnings
@@ -3039,14 +3042,17 @@ export class ParcelService {
       order_id: data._id,
     });
 
-    console.log('📦 Payment deduction and payout completed for order:', data._id);
+    console.log(
+      '📦 Payment deduction and payout completed for order:',
+      data._id,
+    );
     console.log('💰 Final summary:', {
       totalAmount,
       deductionAmount: skipWalletDeduction ? 0 : deductionAmount,
       riderNetEarnings,
       skipWalletDeduction,
     });
-  }                                                                            
+  }
 
   async updateParcelPrice(order_id, user_id, amount) {
     return await this.Order.findOneAndUpdate(
@@ -3107,5 +3113,59 @@ export class ParcelService {
     }
 
     return order;
+  }
+
+  async calculateDistanceAndETA(
+    sender_lat: string,
+    sender_lng: string,
+    receiver_lat: string,
+    receiver_lng: string,
+  ): Promise<{
+    distanceKm: string;
+    duration: string;
+  }> {
+    const distance = this.getDistance(
+      sender_lat,
+      sender_lng,
+      receiver_lat,
+      receiver_lng,
+    );
+
+    const etaSeconds = this.getETA(distance);
+    const etaFormatted = this.formatETA(etaSeconds);
+
+    return {
+      distanceKm: (distance / 1000).toFixed(2),
+      duration: etaFormatted,
+    };
+  }
+
+  private getDistance(lat1: string, lng1: string, lat2: string, lng2: string) {
+    const R = 6371000; // meters
+    const φ1 = (parseFloat(lat1) * Math.PI) / 180;
+    const φ2 = (parseFloat(lat2) * Math.PI) / 180;
+    const Δφ = ((parseFloat(lat2) - parseFloat(lat1)) * Math.PI) / 180;
+    const Δλ = ((parseFloat(lng2) - parseFloat(lng1)) * Math.PI) / 180;
+
+    const a =
+      Math.sin(Δφ / 2) ** 2 +
+      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  private getETA(distanceMeters: number) {
+    const averageSpeed = 8.33; // meters/sec (~30 km/h)
+    return Math.round(distanceMeters / averageSpeed);
+  }
+
+  private formatETA(seconds: number) {
+    if (seconds < 60) {
+      return `${seconds} second${seconds !== 1 ? 's' : ''}`;
+    }
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes} min ${remainingSeconds} second${remainingSeconds !== 1 ? 's' : ''}`;
   }
 }
