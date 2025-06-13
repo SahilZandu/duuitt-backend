@@ -592,6 +592,72 @@ export class VendorService {
   async findOneByEmail(email: string): Promise<Vendor | null> {
     return this.vendorModel.findOne({ email, is_deleted: false }).exec();
   }
+
+  async checkVendorRolePermission(
+    teammember_id: string,
+    incomingRole: {
+      id: number;
+      name: string;
+      active: boolean;
+    },
+    incomingPermissions: Array<{
+      id: number;
+      name: string;
+      active: boolean;
+    }>,
+  ): Promise<boolean> {
+    // console.log('--- Checking Vendor Role Permission ---');
+    // console.log('Incoming Role:', incomingRole);
+    // console.log('Incoming Permissions:', incomingPermissions);
+
+    // If role is vendor, skip checking
+    if (incomingRole.name.toLowerCase() === 'vendor') {
+      //  console.log('Vendor role detected, skipping permission check.');
+      return true;
+    }
+
+    // Fetch team member's permissions from DB
+    const teamMember = await this.teamModel.findById(teammember_id).lean();
+
+    if (!teamMember) {
+      console.log('Team member not found');
+      return false;
+    }
+
+    // console.log('Team Member Role:', teamMember.roles);
+    // console.log('Team Member Permissions:', teamMember.permissions);
+
+    // Compare role
+    if (
+      teamMember.roles.id !== incomingRole.id ||
+      teamMember.roles.name !== incomingRole.name
+    ) {
+      console.log('Role mismatch');
+      return false;
+    }
+
+    // Compare permission arrays length
+    if (teamMember.permissions.length !== incomingPermissions.length) {
+      console.log('Permissions count mismatch');
+      return false;
+    }
+
+    // Compare each permission
+    for (const perm of incomingPermissions) {
+      const match = teamMember.permissions.find(
+        (p) =>
+          p.id === perm.id && p.name === perm.name && p.active === perm.active,
+      );
+      if (!match) {
+        console.log('Permission mismatch found:', perm);
+        return false;
+      }
+    }
+
+    console.log('All permissions matched successfully');
+    return true;
+  }
+
   async forgetPassword({ email }) {
     let data = await this.findOneByEmail(email);
     if (data) {

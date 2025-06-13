@@ -116,6 +116,71 @@ export class VendorController {
       return _500_error;
     }
   }
+
+  @Public()
+  @Post('check-vendor-role-permission')
+  async checkVendorRolePermission(
+    @Body()
+    body: {
+      restaurant_id: string;
+      teammember_id: string;
+      roles: {
+        id: number;
+        name: string;
+        active: boolean;
+      };
+      permissions: Array<{
+        id: number;
+        name: string;
+        active: boolean;
+      }>;
+    },
+  ) {
+    try {
+      const { restaurant_id, teammember_id, roles, permissions } = body;
+
+      if (!restaurant_id || !teammember_id || !roles || !permissions) {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'failure',
+          message: 'Missing required fields',
+        };
+      }
+
+      const hasExactPermissionMatch =
+        await this.vendorService.checkVendorRolePermission(
+          teammember_id,
+          roles,
+          permissions,
+        );
+
+      if (hasExactPermissionMatch) {
+        return {
+          statusCode: 200,
+          data: { verified: true },
+          status: 'success',
+          message: 'Permissions match successfully',
+        };
+      } else {
+        return {
+          statusCode: 401,
+          data: null,
+          status: 'failure',
+          message: 'Permission mismatch',
+        };
+      }
+    } catch (err) {
+      console.error(err);
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'error',
+        message: 'Internal server error',
+      };
+    }
+  }
+
   @Public()
   @Post('/verify-otp')
   async verifyOtp(

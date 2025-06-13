@@ -214,9 +214,16 @@ export class WalletService {
     const parsedLimit = Math.max(1, Math.min(100, limit));
     let startDate: Date | null = null;
     const now = new Date();
-  
+
     if (range === 'day') {
-      startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      startDate = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        0,
+        0,
+        0,
+      );
     } else if (range === 'week') {
       const dayOfWeek = now.getDay();
       startDate = new Date(now);
@@ -225,44 +232,47 @@ export class WalletService {
     } else if (range === 'month') {
       startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
     }
-  
+
     let filteredTransactions = wallet.transaction_history;
     if (startDate) {
       filteredTransactions = filteredTransactions.filter(
         (transaction) => new Date(transaction.timestamp) >= startDate,
       );
     }
-  
+
     // COMMON: sort in descending order
     const sortedTransactions = filteredTransactions.sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+      (a, b) =>
+        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
     );
-  
+
     const start = (page - 1) * parsedLimit;
     const end = start + parsedLimit;
     const paginatedTransactions = sortedTransactions.slice(start, end);
-  
+
     if (user_details.user_type === 'customer') {
       // Filter by status
       let customerFiltered = paginatedTransactions;
       if (status && status !== 'all') {
-        customerFiltered = customerFiltered.filter(txn => txn.status === status);
+        customerFiltered = customerFiltered.filter(
+          (txn) => txn.status === status,
+        );
       } else {
         customerFiltered = customerFiltered.filter(
           (txn) => txn.status === 'deposits' || txn.status === 'duuitt_credits',
         );
       }
-  
+
       const total_Duuit_Credits = wallet.duuitt_credits || 0;
       const total_deposits = wallet.deposits || 0;
-  
+
       const formattedTransactions = customerFiltered.map((txn) => ({
         amount: txn.amount,
         payment_id: txn.payment_id,
         date: txn.timestamp,
         status: txn.status,
       }));
-  
+
       return {
         totalTransactions: customerFiltered.length,
         limit: parsedLimit,
@@ -272,7 +282,7 @@ export class WalletService {
         transactions: formattedTransactions,
       };
     }
-  
+
     if (user_details.user_type === 'rider') {
       const formattedTransactions = paginatedTransactions.map((txn) => ({
         amount: txn.amount,
@@ -283,7 +293,7 @@ export class WalletService {
         reason: txn.reason,
         timestamp: txn.timestamp,
       }));
-  
+
       return {
         totalTransactions: sortedTransactions.length,
         limit: parsedLimit,
@@ -291,10 +301,9 @@ export class WalletService {
         transactions: formattedTransactions,
       };
     }
-  
+
     return { totalTransactions: 0, transactions: [] };
   }
-  
 
   //new code
   // async updateBalance(
@@ -763,23 +772,110 @@ export class WalletService {
   //   }
 
   //get total earning based on the completed ride status
+  // async getTotalEarnings(
+  //   rider_id: string,
+  //   user_details: any,
+  // ): Promise<{
+  //   totalEarningsToday: number;
+  //   totalEarnings: number;
+  //   // totalEarningsWithoutFair: number;
+  //   // totalEarningsTodayWithoutFair: number;
+  //   balance: number;
+  // }> {
+  //   const wallet = await this.getWallet(user_details, rider_id);
+  //   return {
+  //     totalEarningsToday: wallet.total_earnings_today,
+  //     totalEarnings: wallet.total_earnings,
+  //     // totalEarningsWithoutFair: wallet.total_earnings_without_fair,
+  //     // totalEarningsTodayWithoutFair: wallet.total_earnings_today_without_fair,
+  //     balance: wallet.balance,
+  //   };
+  // }
   async getTotalEarnings(
     rider_id: string,
     user_details: any,
   ): Promise<{
     totalEarningsToday: number;
+    totalEarningsWeek: number;
+    totalEarningsMonth: number;
+    totalEarningsLastMonth: number;
+    totalEarningsYear: number;
     totalEarnings: number;
-    // totalEarningsWithoutFair: number;
-    // totalEarningsTodayWithoutFair: number;
     balance: number;
   }> {
     const wallet = await this.getWallet(user_details, rider_id);
+
+    const now = new Date();
+
+    const startOfToday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    );
+
+    const dayOfWeek = now.getDay();
+    const startOfWeek = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1),
+    );
+
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+
+    // Previous Month
+    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const endOfLastMonth = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      0,
+      23,
+      59,
+      59,
+      999,
+    ); // Last day of prev month
+
+    const creditTransactions = (
+      wallet.earning_transaction_history || []
+    ).filter((txn: any) => txn.type === 'credit-earning' && txn.created_at);
+
+    const calculateFrom = (fromDate: Date) => {
+      return creditTransactions
+        .filter((txn: any) => new Date(txn.created_at) >= fromDate)
+        .reduce((sum: number, txn: any) => sum + (txn.amount || 0), 0);
+    };
+
+    const calculateBetween = (fromDate: Date, toDate: Date) => {
+      return creditTransactions
+        .filter((txn: any) => {
+          const txnDate = new Date(txn.created_at);
+          return txnDate >= fromDate && txnDate <= toDate;
+        })
+        .reduce((sum: number, txn: any) => sum + (txn.amount || 0), 0);
+    };
+
+    const totalEarningsToday = calculateFrom(startOfToday);
+    const totalEarningsWeek = calculateFrom(startOfWeek);
+    const totalEarningsMonth = calculateFrom(startOfMonth);
+    const totalEarningsLastMonth = calculateBetween(
+      startOfLastMonth,
+      endOfLastMonth,
+    );
+    const totalEarningsYear = calculateFrom(startOfYear);
+
+    const totalEarnings = creditTransactions.reduce(
+      (sum: number, txn: any) => sum + (txn.amount || 0),
+      0,
+    );
+
     return {
-      totalEarningsToday: wallet.total_earnings_today,
-      totalEarnings: wallet.total_earnings,
-      // totalEarningsWithoutFair: wallet.total_earnings_without_fair,
-      // totalEarningsTodayWithoutFair: wallet.total_earnings_today_without_fair,
-      balance: wallet.balance,
+      totalEarningsToday,
+      totalEarningsWeek,
+      totalEarningsMonth,
+      totalEarningsLastMonth,
+      totalEarningsYear,
+      totalEarnings,
+      balance: wallet.balance || 0,
     };
   }
 
