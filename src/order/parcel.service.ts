@@ -2125,6 +2125,8 @@ export class ParcelService {
         $set: {
           payment_mode: findRiderDto.payment_mode,
           total_amount: findRiderDto.total_amount,
+          createdAt: new Date(), // ⚠️ Dangerous in prod
+          updatedAt: new Date(),
         },
       },
       { new: true },
