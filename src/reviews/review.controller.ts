@@ -41,7 +41,7 @@ export class ReviewController {
       const orderFeedback = await this.reviewService.addReviewFeedbackToOrder(
         createReviewDto.order_id,
         createReviewDto.rating,
-        createReviewDto.feedback,
+        createReviewDto.review,
         createReviewDto.review_to_rider,
       );
       // Update rider stats with the rating

@@ -11,11 +11,11 @@ export class AppReviewService {
     body.type = type;
 
     let data = await this.App.findOne({ user_id: user_id, type: type }).exec();
-    console.log(data);
-    if (!data) {
-      return await this.App.create({ ...body });
-    } else {
-      return 'ALREADY_EXIST';
-    }
+    // console.log(data);
+    // if (!data) {
+    return await this.App.create({ ...body });
+    // } else {
+    //   return 'ALREADY_EXIST';
+    // }
   }
 }

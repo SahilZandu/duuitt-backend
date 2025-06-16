@@ -64,7 +64,7 @@ export class ReviewService {
   async addReviewFeedbackToOrder(
     order_id: string,
     rating: number,
-    feedback: string,
+    review: string,
     review_to_rider: boolean,
   ) {
     try {
@@ -83,9 +83,9 @@ export class ReviewService {
 
       // If the review is for the rider, set rider_feedback
       if (review_to_rider) {
-        order.rider_feedback = feedback; // Save rider feedback
+        order.rider_feedback = review; // Save rider feedback
       } else {
-        order.customer_feedback = feedback; // Save customer feedback
+        order.customer_feedback = review; // Save customer feedback
       }
 
       // Set the rating for the rider

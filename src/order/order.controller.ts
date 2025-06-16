@@ -625,14 +625,14 @@ export class OrderController {
         request.user.id,
         request.user.user_type,
       );
-      if (data == 'ALREADY_EXIST') {
-        return {
-          statusCode: 400,
-          data: null,
-          status: 'success',
-          message: 'You have already given review to this app',
-        };
-      }
+      // if (data == 'ALREADY_EXIST') {
+      //   return {
+      //     statusCode: 400,
+      //     data: null,
+      //     status: 'success',
+      //     message: 'You have already given review to this app',
+      //   };
+      // }
       return {
         statusCode: 200,
         data: data,
