@@ -3,6 +3,9 @@ import { Document } from 'mongoose';
 
 @Schema({ timestamps: true })
 export class About extends Document {
+  @Prop({ required: true, enum: ['vendor', 'rider', 'customer'], unique: true })
+  type: string;
+
   @Prop({ type: String })
   terms_and_conditions: string;
 

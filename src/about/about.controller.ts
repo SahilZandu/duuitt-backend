@@ -1,4 +1,4 @@
-import { Controller, Get, Body, HttpStatus, Post } from '@nestjs/common';
+import { Controller, Get, Body, HttpStatus, Post, Query } from '@nestjs/common';
 import { AboutService } from './about.service';
 import { UpdateAboutDto } from './dto/update-about.dto';
 
@@ -6,37 +6,50 @@ import { UpdateAboutDto } from './dto/update-about.dto';
 export class AboutController {
   constructor(private readonly service: AboutService) {}
 
-  @Post()
-  async updateAbout(@Body() dto: UpdateAboutDto) {
-    try {
-      const data = await this.service.updateAbout(dto);
-      return {
-        status: 'success',
-        message: 'About information updated successfully',
-        data: data,
-        statusCode: HttpStatus.OK,
-      };
-    } catch (error) {
-      console.log('error', error);
-    }
-  }
-
   @Get()
-  async getAbout() {
+  async getAbout(@Query('type') type: string) {
     try {
-      const data = await this.service.getAbout();
+      if (!type) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Type is required (vendor, rider, customer)',
+          status: 'error',
+        };
+      }
+
+      const data = await this.service.getAboutByType(type);
       return {
-        statusCode: HttpStatus.OK,
+        statusCode: 200,
         data,
         message: 'About section fetched successfully',
         status: 'success',
       };
-    } catch (err) {
-      console.log('error', err);
+    } catch (error) {
       return {
-        statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+        statusCode: 500,
         data: null,
-        message: err?.message || 'Something went wrong',
+        message: error.message || 'Something went wrong',
+        status: 'error',
+      };
+    }
+  }
+
+  @Post()
+  async updateAbout(@Body() dto: UpdateAboutDto) {
+    try {
+      const data = await this.service.updateAboutByType(dto);
+      return {
+        statusCode: 200,
+        data,
+        message: 'About section updated successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return {
+        statusCode: 500,
+        data: null,
+        message: error.message || 'Something went wrong',
         status: 'error',
       };
     }

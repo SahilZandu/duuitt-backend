@@ -10,21 +10,17 @@ export class AboutService {
     @InjectModel(About.name) private readonly aboutModel: Model<About>,
   ) {}
 
-  async updateAbout(dto: UpdateAboutDto) {
-    const existing = await this.aboutModel.findOne();
+  async getAboutByType(type: string) {
+    return await this.aboutModel.findOne({ type });
+  }
+
+  async updateAboutByType(dto: UpdateAboutDto) {
+    const existing = await this.aboutModel.findOne({ type: dto.type });
     if (existing) {
-      return await this.aboutModel.findByIdAndUpdate(existing._id, dto, {
+      return await this.aboutModel.findOneAndUpdate({ type: dto.type }, dto, {
         new: true,
       });
     }
     return await this.aboutModel.create(dto);
-  }
-
-  async getAbout() {
-    const data = await this.aboutModel.findOne();
-    if (!data) {
-      return null;
-    }
-    return data;
   }
 }
