@@ -53,6 +53,7 @@ import { GiftcardModule } from './giftcard/giftcard.module';
 import { WalletModule } from './wallet/wallet.module';
 import { TopupModule } from './topup/topup.module';
 import { ChatModule } from './chat/chat.module';
+import { ContactModule } from './contact/contact.module';
 
 @Module({
   imports: [
@@ -124,6 +125,7 @@ import { ChatModule } from './chat/chat.module';
     WalletModule,
     TopupModule,
     ChatModule,
+    ContactModule,
   ],
   providers: [
     {
