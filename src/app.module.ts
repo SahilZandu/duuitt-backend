@@ -54,6 +54,7 @@ import { WalletModule } from './wallet/wallet.module';
 import { TopupModule } from './topup/topup.module';
 import { ChatModule } from './chat/chat.module';
 import { ContactModule } from './contact/contact.module';
+import { AboutModule } from './about/about.module';
 
 @Module({
   imports: [
@@ -126,6 +127,7 @@ import { ContactModule } from './contact/contact.module';
     TopupModule,
     ChatModule,
     ContactModule,
+    AboutModule,
   ],
   providers: [
     {
