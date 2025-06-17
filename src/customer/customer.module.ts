@@ -17,18 +17,20 @@ import { VendorSchema, Vendor } from 'src/food/vendor/entities/vendor.schema';
 import { VendorService } from 'src/food/vendor/vendor.service';
 import { AdminSchema, Admin } from 'src/admin/entities/admin.entity';
 import { WalletModule } from 'src/wallet/wallet.module';
+import { HttpModule } from '@nestjs/axios';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
-      { name: 'TempOtp', schema: TempOtpSchema }, 
+      { name: 'TempOtp', schema: TempOtpSchema },
       { name: Vendor.name, schema: VendorSchema },
       { name: Admin.name, schema: AdminSchema },
     ]),
     AuthModule,
     WalletModule,
+    HttpModule, // ✅ Add this line
   ],
   controllers: [CustomerController],
   providers: [CustomerService],

@@ -31,6 +31,7 @@ import { Vendor, VendorSchema } from '../vendor/entities/vendor.schema';
 import { Admin, AdminSchema } from '../../admin/entities/admin.entity';
 import { TempOtp, TempOtpSchema } from '../../customer/schemas/temp-otp.schema';
 import { Team, TeamSchema } from '../vendor/entities/team.schema';
+import { HttpModule } from '@nestjs/axios';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { Team, TeamSchema } from '../vendor/entities/team.schema';
         private_key: process.env.FIREBASE_CUSTOMER_PRIVATE_KEY,
       },
     ),
+    HttpModule, // ✅ Add this line
   ],
   controllers: [FoodOrderController],
   providers: [

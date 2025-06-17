@@ -488,7 +488,7 @@ export class OrderController {
       let data2 = await this.parcelService.update(
         findRiderDto.parcel_id,
         findRiderDto,
-        request.user.id,
+        request.user,
       );
       return {
         statusCode: 200,

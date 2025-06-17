@@ -18,6 +18,8 @@ import { WalletModule } from 'src/wallet/wallet.module';
 import { TopupModule } from 'src/topup/topup.module';
 import mongoose from 'mongoose';
 import { PaymentModule } from 'src/payment/payment.module';
+import { HttpModule } from '@nestjs/axios';
+import { Vendor, VendorSchema } from 'src/food/vendor/entities/vendor.schema';
 
 @Module({
   controllers: [OrderController],
@@ -31,6 +33,7 @@ import { PaymentModule } from 'src/payment/payment.module';
   ],
   imports: [
     // WalletModule,
+    HttpModule, // ✅ Add this line
     forwardRef(() => WalletModule),
     RidersModule,
     TopupModule,
@@ -41,6 +44,7 @@ import { PaymentModule } from 'src/payment/payment.module';
       { name: 'App', schema: AppReviewSchema },
       { name: 'CancelledOrders', schema: CancelledOrdersSchema },
       { name: 'Rider', schema: RiderSchema },
+      { name: Vendor.name, schema: VendorSchema },
     ]),
     FirebaseModule.forRoot(
       {
@@ -55,6 +59,6 @@ import { PaymentModule } from 'src/payment/payment.module';
       },
     ),
   ],
-  exports: [ParcelService,MongooseModule],
+  exports: [ParcelService, MongooseModule],
 })
 export class OrderModule {}

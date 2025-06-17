@@ -35,6 +35,8 @@ import {
   PaymentOrder,
   PaymentOrderDocument,
 } from 'src/payment/schemas/order.schema';
+import { lastValueFrom } from 'rxjs';
+import { HttpService } from '@nestjs/axios';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -56,6 +58,8 @@ export class ParcelService {
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
     private readonly topupService: TopupService,
+    // ✅ Add this line:
+    private readonly httpService: HttpService,
   ) {}
   // async create(createParcelDto: any, request: any) {
   //   const sender_address = createParcelDto.sender_address.geo_location;
@@ -494,25 +498,112 @@ export class ParcelService {
     });
   }
 
-  async update(id, data, customer_id) {
-    let otp1 = 1234; //generateNumericOtp(4);
-    let otp2 = 1234; //generateNumericOtp(4);
-    return await this.Order.findOneAndUpdate(
-      {
-        _id: new mongoose.Types.ObjectId(id),
-        customer_id: new mongoose.Types.ObjectId(customer_id),
-      },
-      {
-        $set: {
-          status: 'find-rider',
-          payment_mode: data.payment_mode,
-          parcel_otp: { sender_otp: otp1, receiver_otp: otp2 },
+  // async update(id, data, customer_id) {
+  //   let otp1 = 1234; //generateNumericOtp(4);
+  //   let otp2 = 1234; //generateNumericOtp(4);
+  //   return await this.Order.findOneAndUpdate(
+  //     {
+  //       _id: new mongoose.Types.ObjectId(id),
+  //       customer_id: new mongoose.Types.ObjectId(customer_id),
+  //     },
+  //     {
+  //       $set: {
+  //         status: 'find-rider',
+  //         payment_mode: data.payment_mode,
+  //         parcel_otp: { sender_otp: otp1, receiver_otp: otp2 },
+  //       },
+  //     },
+  //     {
+  //       new: true,
+  //     },
+  //   );
+  // }
+
+  async update(parcel_id, data, userPayload) {
+    // console.log('📦 Inside update() - JWT user payload:', userPayload); // 🔍 Log user
+    const customer_id = userPayload.sub;
+    const customerPhone = userPayload.phone;
+    const otp1 = 1234; //generateNumericOtp(4);
+    const otp2 = 1234; //generateNumericOtp(4);
+
+    // console.log('Step 1: Generated OTPs:', otp1, otp2);
+
+    const query = {
+      _id: new mongoose.Types.ObjectId(parcel_id),
+      customer_id: new mongoose.Types.ObjectId(customer_id),
+    };
+
+    const updateData = {
+      $set: {
+        status: 'find-rider',
+        payment_mode: data.payment_mode,
+        parcel_otp: {
+          sender_otp: otp1,
+          receiver_otp: otp2,
         },
       },
-      {
-        new: true,
-      },
+    };
+
+    const options = { new: true };
+
+    const updatedOrder = await this.Order.findOneAndUpdate(
+      query,
+      updateData,
+      options,
     );
+    console.log('Step 2: Updated Order:', updatedOrder);
+
+    if (!updatedOrder) {
+      console.log('❌ Order update failed or not found');
+      return null;
+    }
+
+    // Use phone from login JWT instead of sender_address.phone
+    // if (customerPhone) {
+    //   console.log('Step 3: Sending sender OTP to', customerPhone);
+    //   await this.sendSmsOtp(otp1, customerPhone, 'parcel_sender_otp');
+    // } else {
+    //   console.log('❌ Sender phone missing from login');
+    // }
+
+    // Use receiver phone from DB
+    // if (updatedOrder?.receiver_address?.phone) {
+    //   console.log(
+    //     'Step 4: Sending receiver OTP to',
+    //     updatedOrder.receiver_address.phone,
+    //   );
+    //   await this.sendSmsOtp(
+    //     otp2,
+    //     updatedOrder.receiver_address.phone,
+    //     'parcel_receiver_otp',
+    //   );
+    // } else {
+    //   console.log('❌ Receiver phone missing');
+    // }
+
+    console.log('Step 5: Returning updated order');
+    return updatedOrder;
+  }
+
+  async sendSmsOtp(otp: number, mobile: number, otp_type: string) {
+    try {
+      const key = process.env.SMS_API_KEY;
+      const mob = `+91${mobile}`;
+      const url = `https://2factor.in/API/V1/${key}/SMS/${mob}/${otp}/${otp_type}`;
+
+      //   console.log('📤 Sending SMS to:', url);
+
+      const response = await lastValueFrom(this.httpService.get<any>(url));
+
+      //   console.log('✅ SMS sent. Response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error(
+        '❌ SMS OTP send error:',
+        error?.response?.data || error.message,
+      );
+      throw new BadRequestException('Failed to send SMS OTP');
+    }
   }
 
   remove(id: number) {
@@ -2289,16 +2380,16 @@ export class ParcelService {
       };
 
       try {
-        console.log('📤 Sending FCM to customer (picked):', message);
+        //   console.log('📤 Sending FCM to customer (picked):', message);
         await this.firebaseRider.messaging().send(message);
-        console.log(`✅ Notification sent to rider ${rider._id}`);
+        //  console.log(`✅ Notification sent to rider ${rider._id}`);
       } catch (err: any) {
-        console.error(`❌ Error for rider ${rider._id}:`, err.message);
+        //  console.error(`❌ Error for rider ${rider._id}:`, err.message);
         if (err.code === 'messaging/registration-token-not-registered') {
           await this.riderModel.findByIdAndUpdate(rider._id, {
             $unset: { fcm_token: '' },
           });
-          console.log(`🧹 Removed invalid FCM token for rider ${rider._id}`);
+          // console.log(`🧹 Removed invalid FCM token for rider ${rider._id}`);
         }
       }
     }
@@ -2688,10 +2779,10 @@ export class ParcelService {
     // Normalize OTP to string trimmed
     const otpValue = matchOtpDto.otp.toString().trim();
 
-    console.log('🔍 Matching OTP for type:', matchOtpDto.type);
-    console.log('🔍 Parsed parcelId:', parcelId);
-    console.log('🔍 Parsed riderId:', riderId);
-    console.log('🔍 Provided OTP:', otpValue);
+    // console.log('🔍 Matching OTP for type:', matchOtpDto.type);
+    // console.log('🔍 Parsed parcelId:', parcelId);
+    // console.log('🔍 Parsed riderId:', riderId);
+    // console.log('🔍 Provided OTP:', otpValue);
 
     // First, fetch order by parcelId and riderId to check stored data and OTP type
     const orderDoc = await this.Order.findOne({

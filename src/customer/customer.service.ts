@@ -27,6 +27,8 @@ import { AuthService } from '../auth/auth.service';
 import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
 import { WalletService } from 'src/wallet/wallet.service';
 import { TempOtp } from './schemas/temp-otp.schema';
+import { lastValueFrom } from 'rxjs';
+import { HttpService } from '@nestjs/axios';
 @Injectable()
 export class CustomerService {
   constructor(
@@ -38,95 +40,10 @@ export class CustomerService {
     private readonly emailService: EmailService,
     private readonly authService: AuthService,
     private readonly walletService: WalletService,
-  ) { }
-  // creating a customer
-  // async create(createCustomerDto: CreateCustomerDto, request: any) {
-  //   let existingCustomer: Customer | null;
+    // ✅ Add this line:
+    private readonly httpService: HttpService,
+  ) {}
 
-  //   // ✅ Case 1: Login/Signup using phone only (NO password check)
-  //   if (createCustomerDto.phone) {
-  //     existingCustomer = await this.customerModel
-  //       .findOne({ phone: createCustomerDto.phone })
-  //       .exec();
-
-  //     if (existingCustomer && existingCustomer.isDeleted === true) {
-  //       return 'ACCOUNT_DEACTIVATED';
-  //     }
-
-  //     if (!existingCustomer) {
-  //       const newCustomer = new this.customerModel({
-  //         ...createCustomerDto,
-  //         isDeleted: false,
-  //         createdAt: new Date(),
-  //         noOfTries: 0,
-  //       });
-
-  //       await newCustomer.save();
-  //       const { phone, email } = newCustomer;
-  //       const otp = await this.sendOtp(phone, email);
-  //       return otp;
-  //     } else {
-  //       const { phone, email } = createCustomerDto;
-  //       const otp = await this.sendOtp(phone, email);
-  //       return otp;
-  //     }
-  //   }
-
-  //   // ✅ Case 2: Login/Signup using email (password check required)
-  //   else if (createCustomerDto.email) {
-  //     if (!createCustomerDto.password) {
-  //       return 'NO_PASSWORD';
-  //     }
-
-  //     existingCustomer = await this.customerModel
-  //       .findOne({ email: createCustomerDto.email })
-  //       .exec();
-
-  //     if (existingCustomer && existingCustomer.isDeleted === true) {
-  //       return 'ACCOUNT_DEACTIVATED';
-  //     }
-
-  //     if (!existingCustomer) {
-  //       const newCustomer = new this.customerModel({
-  //         ...createCustomerDto,
-  //         isDeleted: false,
-  //         createdAt: new Date(),
-  //         noOfTries: 0,
-  //       });
-
-  //       newCustomer.password = await encryptPassword(
-  //         createCustomerDto.password,
-  //       );
-  //       await newCustomer.save();
-
-  //       const { phone, email } = newCustomer;
-  //       const otp = await this.sendOtp(phone, email);
-  //       return otp;
-  //     } else {
-  //       if (!existingCustomer.password) {
-  //         return 'PASSWORD_REQUIRED'; // ⚠️ No password set yet
-  //       }
-  //       if (existingCustomer.password) {
-  //         const decryptedPassword = await decryptPassword(
-  //           existingCustomer.password,
-  //           createCustomerDto.password,
-  //         );
-  //         if (decryptedPassword !== createCustomerDto.password) {
-  //           return 'INVALID_PASSWORD';
-  //         }
-  //       } else {
-  //         return 'PASSWORD_REQUIRED';
-  //       }
-
-  //       const { phone, email } = createCustomerDto;
-  //       const otp = await this.sendOtp(phone, email);
-  //       return otp;
-  //     }
-  //   }
-
-  //   // ✅ If neither phone nor email is provided
-  //   return 'INVALID_REQUEST';
-  // }
   async create(createCustomerDto: CreateCustomerDto, request: any) {
     let existingCustomer: Customer | null;
 
@@ -342,6 +259,7 @@ export class CustomerService {
   // }
   async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
     const otp = 1234; // Or use a random generator
+    // const otp = Math.floor(1000 + Math.random() * 9000); // generate 4-digit OTP
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes validity
 
     if (phone) {
@@ -351,6 +269,7 @@ export class CustomerService {
         customer.otpExpiresAt = expiresAt;
         await customer.save();
       }
+      // const smsRes = await this.sendSmsOtp(otp, phone, 'FL-OTP-Set-password');
       return { otp };
     }
 
@@ -372,6 +291,23 @@ export class CustomerService {
     }
 
     throw new BadRequestException('Phone or email is required for OTP');
+  }
+
+  async sendSmsOtp(otp: number, mobile: number, otp_type: string) {
+    try {
+      const key = process.env.SMS_API_KEY;
+      const mob = `+91${mobile}`;
+      const url = `https://2factor.in/API/V1/${key}/SMS/${mob}/${otp}/${otp_type}`;
+
+      const response = await lastValueFrom(
+        this.httpService.get<any>(url), // 👈 cast to `any`
+      );
+
+      return response.data;
+    } catch (error) {
+      console.error('SMS OTP send error:', error.message);
+      throw new BadRequestException('Failed to send SMS OTP');
+    }
   }
 
   // async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
@@ -583,7 +519,7 @@ export class CustomerService {
       if (request.body.api_type === 'update_password') {
         return 'OTP_VERIFIED';
       }
-      if(customer.otp!==otp){
+      if (customer.otp !== otp) {
         return 'INVALID_OTP';
       }
 
@@ -706,7 +642,7 @@ export class CustomerService {
     newPassword: string,
     confirmPassword: string,
     email: string,
-    old_password: string
+    old_password: string,
   ) {
     const customer = await this.findOneByEmail(email);
     if (!customer) {
@@ -743,7 +679,6 @@ export class CustomerService {
       return 'Mismatch_old_password';
     }
   }
-
 
   async addAddress(data, customer_id) {
     /********** add new address *******************/
@@ -1158,7 +1093,7 @@ export class CustomerService {
       { new: true },
     );
   }
-  async updateProfileImage() { }
+  async updateProfileImage() {}
 
   // start form here   of update of customer personal info
   // check for uniqueness of email and phone number
