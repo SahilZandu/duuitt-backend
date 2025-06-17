@@ -11,6 +11,7 @@ import {
   IsNotEmpty,
   Validate,
   IsEnum,
+  IsIn,
 } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 export class CreateRiderDto {
@@ -83,4 +84,8 @@ export class CreateRiderDto {
 
   @IsOptional()
   fcm_token?: string;
+
+  @IsOptional()
+  @IsIn(['male', 'female', 'others'])
+  gender?: string | null;
 }

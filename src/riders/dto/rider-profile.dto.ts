@@ -25,11 +25,16 @@ export class RiderProfileDto {
   })
   date_of_birth: string;
 
+  // @IsOptional()
+  // @IsEnum(['male', 'female', 'others'], {
+  //   message: 'Gender should be in male, female or others',
+  // })
+  // gender: string;
   @IsOptional()
   @IsEnum(['male', 'female', 'others'], {
-    message: 'Gender should be in male, female or others',
+    message: 'Gender should be male, female, or others',
   })
-  gender: string;
+  gender?: 'male' | 'female' | 'others' | null;
 
   @IsOptional()
   profile_pic?: string;

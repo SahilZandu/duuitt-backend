@@ -5,6 +5,7 @@ import {
   IsEmail,
   IsNumber,
   Length,
+  IsIn,
 } from 'class-validator';
 
 export class CreateCustomerDto {
@@ -27,19 +28,22 @@ export class CreateCustomerDto {
   @IsOptional()
   @IsDate()
   lastLogin?: Date;
- 
+
   @IsOptional({ message: 'Password cannot be empty' })
   @IsString({ message: 'Password must be a string' })
   @Length(6, 50)
   password?: string;
 
   @IsOptional()
-  geo_location:{"lat":string,"lng":string}
+  geo_location: { lat: string; lng: string };
 
   @IsOptional()
-  device_id:string
+  device_id: string;
 
   @IsOptional()
-  fcm_token:string
+  fcm_token: string;
 
+  @IsOptional()
+  @IsIn(['male', 'female', 'others'])
+  gender?: string | null;
 }
