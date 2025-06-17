@@ -18,4 +18,34 @@ export class AppReviewService {
     //   return 'ALREADY_EXIST';
     // }
   }
+
+  async appFeedbackListing(
+    type: string,
+    page: number = 1,
+    limit: number = 10,
+    baseUrl: string, // e.g., '/api/app-feedback-listing'
+  ) {
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.App.find({ type }).skip(skip).limit(limit).sort({ createdAt: -1 }),
+      this.App.countDocuments({ type }),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    // Build pagination URLs
+    const buildUrl = (p: number) =>
+      `${baseUrl}?type=${type}&page=${p}&limit=${limit}`;
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages,
+      previousPageUrl: page > 1 ? buildUrl(page - 1) : null,
+      nextPageUrl: page < totalPages ? buildUrl(page + 1) : null,
+    };
+  }
 }

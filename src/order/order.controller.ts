@@ -614,7 +614,6 @@ export class OrderController {
       return _500_error;
     }
   }
-
   @Post('/app-feedback')
   async feedback(@Req() request: any, @Body() body: AppReviewDto) {
     try {
@@ -643,6 +642,53 @@ export class OrderController {
       return _500_error;
     }
   }
+
+  @Get('/app-feedback-listing')
+  async appFeedbackListing(
+    @Query('type') type: string,
+    @Query('page') page: string,
+    @Query('limit') limit: string,
+    @Req() req: Request, // to get base URL
+  ) {
+    try {
+      if (!type) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Type is required (vendor, rider, customer)',
+          status: 'error',
+        };
+      }
+
+      const pageNumber = parseInt(page) || 1;
+      const limitNumber = parseInt(limit) || 10;
+
+      const baseUrl = `${req.protocol}://${req.get('host')}${req.originalUrl.split('?')[0]}`;
+
+      const data = await this.appReviewService.appFeedbackListing(
+        type,
+        pageNumber,
+        limitNumber,
+        baseUrl,
+      );
+
+      return {
+        statusCode: 200,
+        data,
+        message: 'App feedback fetched successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      console.error('appFeedbackListingError', error);
+      return {
+        statusCode: 500,
+        data: null,
+        message: 'Internal server error',
+        status: 'error',
+      };
+    }
+  }
+
   /**** recent order of customer NOT IN USE */
   @Post('/recent-order')
   async recentRide(@Req() request: any, @Body() body: any) {
