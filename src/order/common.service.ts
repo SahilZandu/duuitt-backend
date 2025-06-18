@@ -79,9 +79,13 @@ export class CommonService {
 
   /*****Track order for customer*** */
   async TrackOrders(user_id) {
+    // console.log('getting track order for user_id:', user_id);
     let data = await this.Order.aggregate([
       {
-        $match: { status: { $in: ['picked', 'arrived_to_destination'] } },
+        $match: {
+          status: { $in: ['picked', 'arrived_to_destination'] },
+          customer_id: new mongoose.Types.ObjectId(user_id),
+        },
       },
       {
         $lookup: {
