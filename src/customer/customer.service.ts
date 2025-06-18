@@ -1049,17 +1049,48 @@ export class CustomerService {
     return await this.customerModel.findById(customer_id).exec();
   }
 
-  async logout(req: any) {
-    const customerId = req.user.id;
-    const customer = await this.customerModel.findById(customerId).exec();
+  // async logout(req: any) {
+  //   const customerId = req.user.id;
+  //   const customer = await this.customerModel.findById(customerId).exec();
 
-    if (!customer) {
-      throw new NotFoundException('Customer not found');
+  //   if (!customer) {
+  //     throw new NotFoundException('Customer not found');
+  //   }
+
+  //   customer.lastLogin = new Date();
+  //   await customer.save();
+  //   return 'Logged out successfully';
+  // }
+  async logout(customer: any) {
+    try {
+      //console.log('Customer in logout:', customer.id);
+      const customerDoc = await this.customerModel.findById(customer.id);
+      if (!customerDoc) {
+        return {
+          statusCode: 404,
+          data: null,
+          status: 'error',
+          message: 'Customer not found',
+        };
+      }
+      customerDoc.device_id = null;
+      customerDoc.fcm_token = null;
+      await customerDoc.save();
+      return {
+        statusCode: 200,
+        data: null,
+        status: 'success',
+        message: 'Logged out successfully',
+      };
+    } catch (error) {
+      console.error('Error during logout:', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'Logout failed due to server error',
+      };
     }
-
-    customer.lastLogin = new Date();
-    await customer.save();
-    return 'Logged out successfully';
   }
   async getDistenceFromRider(body) {
     return await getDistance(body.lat1, body.long1, body.lat2, body.long2);

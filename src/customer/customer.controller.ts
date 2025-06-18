@@ -30,6 +30,7 @@ import { diskStorage } from 'multer';
 import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
 import { CustomerAddressDto } from './dto/customer-address-dto';
+import { AuthGuard } from '@nestjs/passport';
 @Controller('customers')
 export class CustomerController {
   constructor(private readonly customerService: CustomerService) {}
@@ -961,5 +962,11 @@ export class CustomerController {
         message: 'Internal server error',
       };
     }
+  }
+
+  @Post('/logout')
+  @UseGuards(AuthGuard('jwt'))
+  async logout(@Req() request: any) {
+    return this.customerService.logout(request.user);
   }
 }

@@ -1639,4 +1639,52 @@ export class RidersService {
       rider_info: riderInfo,
     };
   }
+
+  // 👉 [FINAL FIXED LOGOUT FUNCTION START]
+  async logout(rider: any) {
+    try {
+      const riderDoc = await this.riderModel.findById(rider.id); // 👈 fetch from DB
+
+      if (!riderDoc) {
+        console.log('Rider not found');
+        return {
+          statusCode: 404,
+          status: 'error',
+          message: 'Rider not found',
+        };
+      }
+
+      // console.log('Before logout:', {
+      //   rider_id: riderDoc._id,
+      //   device_id: riderDoc.device_id,
+      //   fcm_token: riderDoc.fcm_token,
+      // });
+
+      // Clear session info
+      riderDoc.device_id = null;
+      riderDoc.fcm_token = null;
+      // riderDoc.token = null; // Optional
+      await riderDoc.save();
+
+      // console.log('After logout:', {
+      //   rider_id: riderDoc._id,
+      //   device_id: riderDoc.device_id,
+      //   fcm_token: riderDoc.fcm_token,
+      // });
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Logged out successfully',
+      };
+    } catch (error) {
+      console.error('Logout failed:', error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Logout failed',
+      };
+    }
+  }
+  // 👉 [FINAL FIXED LOGOUT FUNCTION END]
 }
