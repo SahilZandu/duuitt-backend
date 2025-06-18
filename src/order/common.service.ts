@@ -688,6 +688,8 @@ export class CommonService {
           total_amount: 1,
           distance: 1,
           parcel_otp: 1,
+          secure: 1,
+          rating_to_rider: 1,
           rider: {
             _id: '$rider._id',
             name: '$rider.name',
@@ -695,6 +697,8 @@ export class CommonService {
             phone: '$rider.phone',
             availability_status: '$rider.availability_status',
             profile_pic: '$rider.profile_pic',
+            average_rating: '$rider.average_rating',
+            review_count: '$rider.review_count',
           },
           customer: {
             _id: '$customer._id',
