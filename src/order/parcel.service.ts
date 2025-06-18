@@ -1537,22 +1537,6 @@ export class ParcelService {
       const distance = R * c;
       return distance; // Returns distance in meters
     }
-
-    // if (
-    //   user.user_type == 'customer' &&
-    //   updateParcelOrderDto.status == 'pending'
-    // ) {
-    //   let data = await this.Order.findOneAndUpdate(
-    //     {
-    //       _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id),
-    //       status: { $in: ['find-rider'] },
-    //     },
-    //     { status: 'pending' },
-    //     { new: true },
-    //   );
-    //   return data;
-    // }
-
     if (
       user.user_type === 'customer' &&
       updateParcelOrderDto.status === 'pending'
@@ -2051,8 +2035,28 @@ export class ParcelService {
         },
       };
 
-      console.log('📲 Sending FCM notification to customer...');
-      await this.firebaseCustomer.messaging().send(message);
+      // console.log('📲 Sending FCM notification to customer...');
+      // await this.firebaseCustomer.messaging().send(message);
+      try {
+        await this.firebaseCustomer.messaging().send(message);
+        console.log(`✅ Notification sent to customer ${customer._id}`);
+      } catch (err) {
+        console.error(
+          `❌ Notification error for customer ${customer._id}:`,
+          err.message || err,
+        );
+
+        if (err.code === 'messaging/registration-token-not-registered') {
+          await this.customerModel.updateOne(
+            { _id: customer._id },
+            { $unset: { fcm_token: '' } },
+          );
+          console.log(
+            `🧹 Removed invalid FCM token for customer ${customer._id}`,
+          );
+        }
+      }
+
       if (data.status === 'completed' && user.user_type === 'rider') {
         const rider = await this.riderModel.findOne({
           _id: new mongoose.Types.ObjectId(data.rider_id),
