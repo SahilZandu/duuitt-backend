@@ -2894,8 +2894,27 @@ export class ParcelService {
         },
       };
 
-      console.log('📤 Sending FCM to customer (picked):', message);
-      await this.firebaseCustomer.messaging().send(message);
+      // console.log('📤 Sending FCM to customer (picked):', message);
+      // await this.firebaseCustomer.messaging().send(message);
+      try {
+        await this.firebaseCustomer.messaging().send(message);
+        console.log(`✅ Notification sent to customer ${customer._id}`);
+      } catch (err) {
+        console.error(
+          `❌ Notification error for customer ${customer._id}:`,
+          err.message || err,
+        );
+
+        if (err.code === 'messaging/registration-token-not-registered') {
+          await this.customerModel.updateOne(
+            { _id: customer._id },
+            { $unset: { fcm_token: '' } },
+          );
+          console.log(
+            `🧹 Removed invalid FCM token for customer ${customer._id}`,
+          );
+        }
+      }
 
       return ndata;
     }
@@ -2951,8 +2970,27 @@ export class ParcelService {
         },
       };
 
-      console.log('📤 Sending FCM to customer (delivered):', message);
-      await this.firebaseCustomer.messaging().send(message);
+      // console.log('📤 Sending FCM to customer (delivered):', message);
+      // await this.firebaseCustomer.messaging().send(message);
+      try {
+        await this.firebaseCustomer.messaging().send(message);
+        console.log(`✅ Notification sent to customer ${customer._id}`);
+      } catch (err) {
+        console.error(
+          `❌ Notification error for customer ${customer._id}:`,
+          err.message || err,
+        );
+
+        if (err.code === 'messaging/registration-token-not-registered') {
+          await this.customerModel.updateOne(
+            { _id: customer._id },
+            { $unset: { fcm_token: '' } },
+          );
+          console.log(
+            `🧹 Removed invalid FCM token for customer ${customer._id}`,
+          );
+        }
+      }
       if (matchOtpDto.type === 'receiver_otp') {
         // const rider = await this.riderModel.findOne({ _id: new mongoose.Types.ObjectId(data.rider_id) });
         const rider = await this.riderModel.findOne({
