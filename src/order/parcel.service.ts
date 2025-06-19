@@ -3334,7 +3334,12 @@ export class ParcelService {
       const estimatedMinutes = (distanceKm / speed) * 60;
       const arrivalTime = new Date(Date.now() + estimatedMinutes * 60 * 1000);
 
-      const formattedTime = arrivalTime.toTimeString().slice(0, 5); // "HH:mm"
+      const formattedTime = new Intl.DateTimeFormat('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true, // <-- enables AM/PM
+        timeZone: 'Asia/Kolkata',
+      }).format(arrivalTime);
 
       order.arrival_time = formattedTime;
       await order.save();
