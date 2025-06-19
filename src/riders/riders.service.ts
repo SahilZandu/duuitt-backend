@@ -318,8 +318,8 @@ export class RidersService {
       user.pan.pan_number &&
       user.vehicle_insurance &&
       user.vehicle_insurance.expiry_date &&
-      // user.pcc &&
-      // user.pcc.expiry_date &&
+      user.pcc &&
+      user.pcc.expiry_date &&
       user.bank_detail &&
       user.bank_detail.account_number //checking bank detail
     ) {
