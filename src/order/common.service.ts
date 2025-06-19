@@ -134,6 +134,7 @@ export class CommonService {
           order_id: 1,
           payment_mode: 1,
           tracking_id: 1,
+          arrival_time: 1,
           parcel_otp: 1,
           secure: 1,
           rider: {
