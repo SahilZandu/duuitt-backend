@@ -318,8 +318,8 @@ export class RidersService {
       user.pan.pan_number &&
       user.vehicle_insurance &&
       user.vehicle_insurance.expiry_date &&
-      user.pcc &&
-      user.pcc.expiry_date &&
+      // user.pcc &&
+      // user.pcc.expiry_date &&
       user.bank_detail &&
       user.bank_detail.account_number //checking bank detail
     ) {
@@ -658,7 +658,7 @@ export class RidersService {
       'aadhar',
       'pan',
       'vehicle_insurance',
-      'pcc',
+      // 'pcc',
       'bank_detail',
     ];
 
@@ -673,6 +673,47 @@ export class RidersService {
         await this.riderModel.findByIdAndUpdate(rider_id, {
           $set: { is_profile_completed: true },
         });
+      }
+    }
+    // Send email to rider about document status
+    if (rider?.email) {
+      const subject = `Your ${type} document status: ${status}`;
+      const message = `
+    <div style="font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px;">
+      <div style="max-width: 600px; margin: auto; background: #ffffff; border-radius: 10px; padding: 30px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+        <h2 style="color: #333;">Document Status Updated</h2>
+        <p style="font-size: 16px; color: #555;">
+          Hello <strong>${rider.name || 'Rider'}</strong>,
+        </p>
+        <p style="font-size: 16px; color: #555;">
+          Your <strong>${type}</strong> document status has been updated to:
+        </p>
+        <p style="font-size: 18px; font-weight: bold; color: ${
+          status === 'approved'
+            ? '#28a745'
+            : status === 'declined'
+              ? '#dc3545'
+              : '#ffc107'
+        };">${status.toUpperCase()}</p>
+        <p style="font-size: 16px; color: #555;">
+          If you have questions, feel free to contact our support team.
+        </p>
+        <hr style="margin: 20px 0;" />
+        <p style="font-size: 14px; color: #999;">Thank you,<br />Team Duuit</p>
+      </div>
+    </div>
+  `;
+
+      try {
+        await this.emailService.sendRdierEmail(
+          rider.email,
+          subject,
+          message,
+          true,
+        ); // 👈 pass `isHtml = true`
+        console.log('Email sent successfully to rider.');
+      } catch (err) {
+        console.error('Failed to send email to rider:', err.message || err);
       }
     }
 
@@ -1561,7 +1602,7 @@ export class RidersService {
       this.isApprovedAndValid(rider.rc),
       this.isApprovedAndValid(rider.pan),
       this.isApprovedAndValid(rider.vehicle_insurance),
-      this.isApprovedAndValid(rider.pcc),
+      // this.isApprovedAndValid(rider.pcc),
       this.isApprovedAndValid(rider.bank_detail),
     ];
     return checks.every(Boolean);
@@ -1584,7 +1625,7 @@ export class RidersService {
     if (this.isApprovedAndValid(rider.pan)) result.pan = rider.pan;
     if (this.isApprovedAndValid(rider.vehicle_insurance))
       result.vehicle_insurance = rider.vehicle_insurance;
-    if (this.isApprovedAndValid(rider.pcc)) result.pcc = rider.pcc;
+    // if (this.isApprovedAndValid(rider.pcc)) result.pcc = rider.pcc;
     if (this.isApprovedAndValid(rider.bank_detail))
       result.bank_detail = rider.bank_detail;
 

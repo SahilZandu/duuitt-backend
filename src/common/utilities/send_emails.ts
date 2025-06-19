@@ -28,9 +28,25 @@ export class EmailService {
       subject,
       text,
     };
-    console.log(mailOptions,' this is the mail data');
+    console.log(mailOptions, ' this is the mail data');
 
     return this.transporter.sendMail(mailOptions);
   }
 
+  async sendRdierEmail(
+    to: string,
+    subject: string,
+    body: string,
+    isHtml = false,
+  ) {
+    const mailOptions = {
+      from: this.configService.get<string>('EMAIL_USER'),
+      to,
+      subject,
+      [isHtml ? 'html' : 'text']: body,
+    };
+
+    // console.log(mailOptions, ' this is the mail data');
+    return this.transporter.sendMail(mailOptions);
+  }
 }
