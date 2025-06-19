@@ -24,6 +24,7 @@ import {
   MenuGroup,
   MenuGroupSchema,
 } from '../menu-group/entities/menu-group.entity';
+import { HttpModule } from '@nestjs/axios';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -37,6 +38,7 @@ import {
       { name: VendorRequest.name, schema: VendorRequestSchema },
     ]),
     AuthModule,
+    HttpModule,
   ],
   controllers: [VendorController],
   providers: [VendorService, EmailService, TeamService, KycService],

@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 
 export class CreateReviewDto {
+  @IsOptional()
   @IsString()
   @Length(10, 1000)
   review: string;

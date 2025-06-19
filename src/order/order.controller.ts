@@ -870,4 +870,47 @@ export class OrderController {
       status: true,
     };
   }
+  @Post('update-order-arrived-time')
+  async getOrderArrivedUpdated(
+    @Body() body: { order_id: string; lat: number; lng: number },
+  ) {
+    const { order_id, lat, lng } = body;
+
+    if (!order_id || lat === undefined || lng === undefined) {
+      return {
+        success: false,
+        message: 'Order ID, latitude, and longitude are required',
+        statusCode: 400,
+      };
+    }
+
+    try {
+      const result = await this.parcelService.getOrderArrivedUpdated(
+        order_id,
+        lat,
+        lng,
+      );
+
+      if (!result) {
+        // return {
+        //   statusCode: 404,
+        //   message: 'Unable to update arrival time',
+        //   status: 'error',
+        // };
+      }
+
+      return {
+        statusCode: 200,
+        data: { arrival_time: result.arrival_time },
+        message: 'Order arrival time updated successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return {
+        statusCode: 500,
+        message: 'Something went wrong while updating arrival time',
+        status: 'error',
+      };
+    }
+  }
 }

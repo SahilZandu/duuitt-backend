@@ -7,6 +7,7 @@ import {
   IsEnum,
   IsObject,
   IsArray,
+  Matches,
 } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 import { Type } from 'class-transformer';
@@ -36,13 +37,13 @@ class AddressDto {
 
   @IsOptional()
   phone: number;
-  
+
   @IsOptional()
   location_id: string;
-  
+
   @IsOptional()
   _id: string;
-  
+
   @IsObject()
   @ValidateNested()
   @Type(() => GeoLocation) // Use class-transformer to convert plain object to GeoLocationDto
@@ -154,4 +155,10 @@ export class CreateParcelDto {
 
   @IsNotEmpty()
   secure: boolean;
+
+  @IsOptional()
+  @Matches(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
+    message: 'arrival_time must be in HH:mm format',
+  })
+  arrival_time?: string;
 }

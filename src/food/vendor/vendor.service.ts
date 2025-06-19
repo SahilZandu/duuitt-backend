@@ -22,7 +22,8 @@ import { MenuGroup } from '../menu-group/entities/menu-group.entity';
 import { Team } from './entities/team.schema';
 import * as fs from 'fs';
 import * as path from 'path';
-
+import { lastValueFrom } from 'rxjs';
+import { HttpService } from '@nestjs/axios';
 @Injectable()
 export class VendorService {
   constructor(
@@ -36,6 +37,8 @@ export class VendorService {
     private readonly restaurantModel: Model<Restaurant>,
     @InjectModel(Team.name)
     private readonly teamModel: Model<Team>,
+    // ✅ Add this line:
+    private readonly httpService: HttpService,
   ) {}
   // async create(createVendorDto: CreateVendorDto) {
   //   let existingVendor: Vendor | null;
@@ -198,7 +201,9 @@ export class VendorService {
   async sendOtp(phone?: number, email?: string) {
     let vendor: Vendor | null = null;
     let teamMember: any = null;
-    let otp: number = 1234; // static or generate here
+    // let otp: number = 1234; // static or generate here
+    const otp: number = Math.floor(1000 + Math.random() * 9000);
+
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
     if (phone) {
@@ -206,6 +211,7 @@ export class VendorService {
       if (!vendor) {
         teamMember = await this.teamModel.findOne({ phone });
       }
+      const smsRes = await this.sendSmsOtp(otp, phone, 'FL-OTP-Set-password');
     } else if (email) {
       vendor = await this.findOneByEmail(email);
       if (!vendor) {
@@ -235,6 +241,22 @@ export class VendorService {
     }
 
     return false;
+  }
+
+  async sendSmsOtp(otp: number, mobile: number, otp_type: string) {
+    try {
+      const key = process.env.SMS_API_KEY;
+      const mob = `+91${mobile}`;
+      const url = `https://2factor.in/API/V1/${key}/SMS/${mob}/${otp}/${otp_type}`;
+
+      const response = await lastValueFrom(
+        this.httpService.get<any>(url), // 👈 cast to `any`
+      );
+
+      return response.data;
+    } catch (error) {
+      console.error('SMS OTP send error:', error.message);
+    }
   }
 
   // async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {

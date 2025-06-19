@@ -1,9 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import mongoose, { Document } from 'mongoose';
 
-@Schema({timestamps:true})
+@Schema({ timestamps: true })
 export class Review extends Document {
-  @Prop({ required: true })
+  @Prop({ required: false })
   review: string;
 
   @Prop({ required: true, min: 1, max: 5 })
@@ -24,8 +24,8 @@ export class Review extends Document {
   @Prop({ required: true, type: mongoose.Types.ObjectId })
   rider_id: mongoose.Types.ObjectId;
 
-  @Prop({type:Boolean})
-  review_to_rider:boolean
+  @Prop({ type: Boolean })
+  review_to_rider: boolean;
 }
 
 export const ReviewSchema = SchemaFactory.createForClass(Review);

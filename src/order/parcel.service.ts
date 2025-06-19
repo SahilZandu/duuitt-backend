@@ -3311,4 +3311,61 @@ export class ParcelService {
     const remainingSeconds = seconds % 60;
     return `${minutes} min ${remainingSeconds} second${remainingSeconds !== 1 ? 's' : ''}`;
   }
+
+  async getOrderArrivedUpdated(order_id: string, lat: number, lng: number) {
+    try {
+      const order = await this.Order.findById(order_id);
+
+      if (!order || !order.receiver_address?.geo_location) {
+        return null;
+      }
+
+      const dropLat = order.receiver_address.geo_location.lat;
+      const dropLng = order.receiver_address.geo_location.lng;
+
+      const distanceKm = this.calculateDistanceInKm(
+        Number(lat),
+        Number(lng),
+        Number(dropLat),
+        Number(dropLng),
+      );
+
+      const speed = 40; // km/h
+      const estimatedMinutes = (distanceKm / speed) * 60;
+      const arrivalTime = new Date(Date.now() + estimatedMinutes * 60 * 1000);
+
+      const formattedTime = arrivalTime.toTimeString().slice(0, 5); // "HH:mm"
+
+      order.arrival_time = formattedTime;
+      await order.save();
+
+      return {
+        arrival_time: formattedTime,
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  private calculateDistanceInKm(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number,
+  ): number {
+    const R = 6371; // Radius of the Earth in km
+    const dLat = this.deg2rad(lat2 - lat1);
+    const dLon = this.deg2rad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(this.deg2rad(lat1)) *
+        Math.cos(this.deg2rad(lat2)) *
+        Math.sin(dLon / 2) ** 2;
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  private deg2rad(deg: number): number {
+    return deg * (Math.PI / 180);
+  }
 }

@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { IsOptional, Matches } from 'class-validator';
 import mongoose, { Document, Types, ObjectId } from 'mongoose';
 @Schema()
 export class Order extends Document {
@@ -124,6 +125,9 @@ export class Order extends Document {
   secure?: boolean;
 
   feedback: string | null;
+
+  @Prop({ type: String, default: null })
+  arrival_time?: string;
 }
 
 // Create a Mongoose schema from the Parcel class
