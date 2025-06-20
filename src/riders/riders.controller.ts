@@ -51,7 +51,6 @@ import { BankDetailDto } from './dto/bank-detail.dto';
 import { validate } from 'class-validator';
 import { CheckDeviceIdDto } from './dto/check-device-id.dto'; // the import statement for CheckDeviceIdDto
 import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
-import { AuthGuard } from '@nestjs/passport';
 
 @Controller('riders')
 export class RidersController {
@@ -98,7 +97,160 @@ export class RidersController {
       };
     });
   }
+  // @Public()
+  // @Post()
+  // async create(
+  //   @Body() createRiderDto: CreateRiderDto,
+  //   @Req() request: Request,
+  // ) {
+  //   try {
+  //     let obj = {
+  //       statusCode: 400,
+  //       data: null,
+  //       status: 'faliure',
+  //       message: '',
+  //     };
 
+  //     if (createRiderDto.email && !createRiderDto.password) {
+  //       obj.message = 'Password is required';
+  //       return obj;
+  //     }
+  //     if (!createRiderDto.email && !createRiderDto.phone) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'faliure',
+  //         data: null,
+  //         message: 'Email/Phone is required',
+  //       };
+  //     }
+  //     const data = await this.ridersService.create(createRiderDto, request);
+  //     // ✅ First, check if it is an object and has statusCode
+  //     if (typeof data === 'object' && data !== null && 'statusCode' in data) {
+  //       return {
+  //         statusCode: data.statusCode,
+  //         data: null,
+  //         status: data.status || 'failure',
+  //         message: data.message,
+  //       };
+  //     }
+  //     if (data == 'ACCOUNT_DEACTIVATED') {
+  //       return {
+  //         statusCode: 403,
+  //         data: null,
+  //         status: 'success',
+  //         message: 'Your account is deactivated',
+  //       };
+  //     }
+  //     return {
+  //       statusCode: 200,
+  //       data: data,
+  //       message: 'Otp has been sent successfully',
+  //       status: 'success',
+  //     };
+  //   } catch (error) {
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
+
+  // @Public()
+  // @Post()
+  // async create(
+  //   @Body() createRiderDto: CreateRiderDto,
+  //   @Req() request: Request,
+  // ) {
+  //   try {
+  //     let obj = {
+  //       statusCode: 400,
+  //       data: null,
+  //       status: 'failure',
+  //       message: '',
+  //     };
+
+  //     // Check if password is provided if email is provided
+  //     if (createRiderDto.email && !createRiderDto.password) {
+  //       obj.message = 'Password is required';
+  //       return obj;
+  //     }
+
+  //     // Check if either email or phone is provided
+  //     if (!createRiderDto.email && !createRiderDto.phone) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'failure',
+  //         data: null,
+  //         message: 'Email/Phone is required',
+  //       };
+  //     }
+
+  //     // Check if phone or email is already registered (login process)
+  //     const existingRider =
+  //       await this.ridersService.checkIfExists(createRiderDto);
+  //     if (existingRider) {
+  //       // If account is deactivated
+  //       if (existingRider.is_deleted) {
+  //         return {
+  //           statusCode: 403,
+  //           data: null,
+  //           status: 'failure',
+  //           message: 'Your account is deactivated',
+  //         };
+  //       }
+
+  //       // Set `is_online` to true for existing riders
+  //       existingRider.is_online = true;
+  //       await existingRider.save();
+
+  //       // Ensure you're decrypting the password and comparing it to the provided password
+  //       const decryptedPassword = await decryptPassword(
+  //         existingRider.password,
+  //         createRiderDto.password, // Use the password from the DTO
+  //       );
+  //       if (decryptedPassword !== createRiderDto.password) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           message: 'INVALID_PASSWORD',
+  //           data: null,
+  //         };
+  //       }
+
+  //       // Return OTP if account exists
+  //       const otp = await this.ridersService.sendOtp(
+  //         existingRider.phone,
+  //         existingRider.email,
+  //       );
+  //       return {
+  //         statusCode: 200,
+  //         status: 'success',
+  //         message: 'OTP has been sent successfully',
+  //         data: otp,
+  //       };
+  //     }
+
+  //     // Create a new rider if no existing rider
+  //     const data = await this.ridersService.create(createRiderDto, request);
+  //     if (data === 'ACCOUNT_DEACTIVATED') {
+  //       return {
+  //         statusCode: 403,
+  //         data: null,
+  //         status: 'failure',
+  //         message: 'Your account is deactivated',
+  //       };
+  //     }
+
+  //     // Send OTP for new rider creation
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'OTP has been sent successfully',
+  //       data: data,
+  //     };
+  //   } catch (error) {
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
   @Public()
   @Post()
   async create(
@@ -757,25 +909,27 @@ export class RidersController {
   //   } catch (error) {
   //     console.log(error);
   //     return _500_error;
-  //   }
+  //   }        
   // }
 
   @Roles(Role.ADMIN)
   @UseGuards(RolesGuard)
   @Post('admin/update-status')
   async updateRiderStatus(
-    @Body()
+    @Body()                                   
     body: {
       rider_id: string;
       status: 'pending' | 'approved' | 'declined';
-      key: string;
+      key: string;  
+      reason?: string,                            
     },
   ) {
     try {
       const result = await this.ridersService.updateRiderStatus(
-        body.rider_id,
+        body.rider_id,     
         body.status,
         body.key,
+        body.reason
       );
       return {
         statusCode: 200,
@@ -1370,11 +1524,5 @@ export class RidersController {
       message: response.message,
       rider_info: response.rider_info,
     };
-  }
-
-  @Post('/logout')
-  @UseGuards(AuthGuard('jwt')) // If you're using JWT AuthGuard
-  async logout(@Req() request: any) {
-    return this.ridersService.logout(request.user);
   }
 }

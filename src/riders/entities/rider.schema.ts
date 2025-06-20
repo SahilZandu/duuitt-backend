@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 
-@Schema({ _id: false }) // Disable _id for this schema
+@Schema({ _id: false })
 export class GeoLocation {
   @Prop({ type: String, required: false })
   lat?: string;
@@ -9,6 +9,7 @@ export class GeoLocation {
   @Prop({ type: String, required: false })
   lng?: string;
 }
+
 @Schema({ collection: 'riders', timestamps: true })
 export class Rider extends Document {
   @Prop({ type: Number, required: false, default: null })
@@ -32,18 +33,10 @@ export class Rider extends Document {
   @Prop({ type: String, required: false, default: null })
   name?: string;
 
-  // @Prop({ type: String, required: false ,default:null})
-  // last_name?: string;
-
   @Prop({ type: Date, required: false, default: null })
   date_of_birth?: Date;
 
-  @Prop({
-    type: String,
-    enum: ['male', 'female', 'others'],
-    required: false,
-    default: null,
-  })
+  @Prop({ type: String, enum: ['male', 'female', 'others'], required: false, default: null })
   gender?: string;
 
   @Prop({ type: Date, required: false })
@@ -54,119 +47,84 @@ export class Rider extends Document {
 
   @Prop({ type: Number, default: 0 })
   no_of_tries: number;
-  @Prop({
-    type: [{ title: String, address: String }],
-    required: false,
-  })
+
+  @Prop({ type: [{ title: String, address: String }], required: false })
   addresses: { title: string; address: string };
+
   @Prop({
     type: {
       vehicleRegistration: {
-        registrationNo: { type: String, required: false },
-        uploadedAt: { type: Date, required: false },
-        updatedAt: { type: Date, required: false },
+        registrationNo: { type: String },
+        uploadedAt: { type: Date },
+        updatedAt: { type: Date },
+        reason: { type: String },
+        status: { type: String },
       },
       drivingLicense: {
-        licenseNo: { type: String, required: false },
-        frontSideOfDlPic: { type: String, required: false },
-        backSideOfDlPic: { type: String, required: false },
-        uploadedAt: { type: Date, required: false },
-        updatedAt: { type: Date, required: false },
+        licenseNo: { type: String },
+        frontSideOfDlPic: { type: String },
+        backSideOfDlPic: { type: String },
+        uploadedAt: { type: Date },
+        updatedAt: { type: Date },
+        reason: { type: String },
+        status: { type: String },
       },
       aadhaar: {
-        aadhaarNo: { type: String, required: false },
-        frontSideOfAadhaarPic: { type: String, required: false },
-        backSideOfAadhaarPic: { type: String, required: false },
-        uploadedAt: { type: Date, required: false },
-        updatedAt: { type: Date, required: false },
+        aadhaarNo: { type: String },
+        frontSideOfAadhaarPic: { type: String },
+        backSideOfAadhaarPic: { type: String },
+        uploadedAt: { type: Date },
+        updatedAt: { type: Date },
+        reason: { type: String },
+        status: { type: String },
       },
       panCard: {
-        panCardNo: { type: String, required: false },
-        frontSideOfPanCardPic: { type: String, required: false },
-        backSideOfPanCardPic: { type: String, required: false },
-        uploadedAt: { type: Date, required: false },
-        updatedAt: { type: Date, required: false },
+        panCardNo: { type: String },
+        frontSideOfPanCardPic: { type: String },
+        backSideOfPanCardPic: { type: String },
+        uploadedAt: { type: Date },
+        updatedAt: { type: Date },
+        reason: { type: String },
+        status: { type: String },
       },
       registrationCertificate: {
-        certificateNo: { type: String, required: false },
-        frontSideOfRcPic: { type: String, required: false },
-        backSideOfRcPic: { type: String, required: false },
-        uploadedAt: { type: Date, required: false },
-        updatedAt: { type: Date, required: false },
+        certificateNo: { type: String },
+        frontSideOfRcPic: { type: String },
+        backSideOfRcPic: { type: String },
+        uploadedAt: { type: Date },
+        updatedAt: { type: Date },
+        reason: { type: String },
+        status: { type: String },
       },
       vehicleInsurance: {
-        insuranceNo: { type: String, required: false },
-        insurancePic: { type: String, required: false },
-        uploadedAt: { type: Date, required: false },
-        updatedAt: { type: Date, required: false },
+        insuranceNo: { type: String },
+        insurancePic: { type: String },
+        uploadedAt: { type: Date },
+        updatedAt: { type: Date },
+        reason: { type: String },
+        status: { type: String },
       },
       policeClearance: {
-        clearanceCertificateNo: { type: String, required: false },
-        pccPic: { type: String, required: false },
-        uploadedAt: { type: Date, required: false },
-        updatedAt: { type: Date, required: false },
+        clearanceCertificateNo: { type: String },
+        pccPic: { type: String },
+        uploadedAt: { type: Date },
+        updatedAt: { type: Date },
+        reason: { type: String },
+        status: { type: String },
       },
       profilePic: {
-        dpPic: { type: String, required: false },
-        uploadedAt: { type: Date, required: false },
-        updatedAt: { type: Date, required: false },
+        dpPic: { type: String },
+        uploadedAt: { type: Date },
+        updatedAt: { type: Date },
+        reason: { type: String },
+        status: { type: String },
       },
     },
     required: false,
     _id: false,
   })
-  documents?: {
-    vehicleRegistration?: {
-      registrationNo?: string;
-      uploadedAt?: Date;
-      updatedAt?: Date;
-    };
-    drivingLicense?: {
-      licenseNo?: string;
-      frontSideOfDlPic?: string;
-      backSideOfDlPic?: string;
-      uploadedAt?: Date;
-      updatedAt?: Date;
-    };
-    aadhaar?: {
-      aadhaarNo?: string;
-      frontSideOfAadhaarPic?: string;
-      backSideOfAadhaarPic?: string;
-      uploadedAt?: Date;
-      updatedAt?: Date;
-    };
-    panCard?: {
-      panCardNo?: string;
-      frontSideOfPanCardPic?: string;
-      backSideOfPanCardPic?: string;
-      uploadedAt?: Date;
-      updatedAt?: Date;
-    };
-    registrationCertificate?: {
-      certificateNo?: string;
-      frontSideOfRcPic?: string;
-      backSideOfRcPic?: string;
-      uploadedAt?: Date;
-      updatedAt?: Date;
-    };
-    vehicleInsurance?: {
-      insuranceNo?: string;
-      insurancePic?: string;
-      uploadedAt?: Date;
-      updatedAt?: Date;
-    };
-    policeClearance?: {
-      clearanceCertificateNo?: string;
-      pccPic?: string;
-      uploadedAt?: Date;
-      updatedAt?: Date;
-    };
-    profilePic?: {
-      dpPic?: string;
-      uploadedAt?: Date;
-      updatedAt?: Date;
-    };
-  };
+  documents?: any;
+
   @Prop({
     type: { lat: String, lng: String },
     default: { lat: null, lng: null },
@@ -192,109 +150,116 @@ export class Rider extends Document {
   @Prop({ type: String, required: false, default: null })
   profile_pic?: string;
 
-  @Prop({
-    type: String,
-    default: null,
-    enum: ['bike', 'scooty'],
-    required: false,
-  })
-  vehicle_type?: string = null;
+  @Prop({ type: String, default: null, enum: ['bike', 'scooty'], required: false })
+  vehicle_type?: string;
 
   @Prop({ type: String, required: false, default: null })
-  vehicle_number?: string = null;
+  vehicle_number?: string;
 
   @Prop({ type: Boolean, required: false, default: false })
-  is_profile_completed?: boolean = false;
+  is_profile_completed?: boolean;
 
   @Prop({
-    type: {},
-    required: false,
-    enum: ['pending', 'approved', 'declined'],
-    default: { vehicle_type: null, vehicle_number: null, status: '' },
-  })
-  vehicle_info: {
-    vehicle_type: string;
-    vehicle_number: string;
-    status: string;
-  };
-
-  @Prop({
-    type: {},
-    required: false,
-    enum: ['pending', 'approved', 'declined'],
-    default: {
-      license_number: null,
-      expiry_date: null,
-      front: null,
-      back: null,
-      status: '',
+    type: {
+      vehicle_type: { type: String },
+      vehicle_number: { type: String },
+      status: { type: String, enum: ['pending', 'approved', 'declined'] },
+      reason: { type: String },
     },
+    required: false,
+    default: { vehicle_type: null, vehicle_number: null, status: '', reason: null },
   })
-  vehicle_license: {
-    license_number: string;
-    expiry_date: string;
-    front: string;
-    back: string;
-    status: string;
-  };
+  vehicle_info: any;
 
   @Prop({
-    type: {},
+    type: {
+      license_number: { type: String },
+      expiry_date: { type: String },
+      front: { type: String },
+      back: { type: String },
+      status: { type: String, enum: ['pending', 'approved', 'declined'] },
+      reason: { type: String },
+    },
     required: false,
-    enum: ['pending', 'approved', 'declined'],
-    default: { expiry_date: null, front: null, back: null, status: '' },
+    default: { license_number: null, expiry_date: null, front: null, back: null, status: '', reason: null },
   })
-  rc?: { expiry_date: string; front: string; back: string; status: string };
+  vehicle_license: any;
 
   @Prop({
-    type: {},
+    type: {
+      expiry_date: { type: String },
+      front: { type: String },
+      back: { type: String },
+      status: { type: String, enum: ['pending', 'approved', 'declined'] },
+      reason: { type: String },
+    },
     required: false,
-    enum: ['pending', 'approved', 'declined'],
-    default: { aadhar_number: null, front: null, back: null, status: '' },
+    default: { expiry_date: null, front: null, back: null, status: '', reason: null },
   })
-  aadhar: {
-    aadhar_number: string;
-    front: string;
-    back: string;
-    status: string;
-  };
+  rc?: any;
 
   @Prop({
-    type: {},
+    type: {
+      aadhar_number: { type: String },
+      front: { type: String },
+      back: { type: String },
+      status: { type: String, enum: ['pending', 'approved', 'declined'] },
+      reason: { type: String },
+    },
     required: false,
-    enum: ['pending', 'approved', 'declined'],
-    default: { pan_number: null, front: null, back: null, status: '' },
+    default: { aadhar_number: null, front: null, back: null, status: '', reason: null },
   })
-  pan: { pan_number: string; front: string; back: string; status: string };
+  aadhar: any;
 
   @Prop({
-    type: {},
+    type: {
+      pan_number: { type: String },
+      front: { type: String },
+      back: { type: String },
+      status: { type: String, enum: ['pending', 'approved', 'declined'] },
+      reason: { type: String },
+    },
     required: false,
-    enum: ['pending', 'approved', 'declined'],
-    default: { expiry_date: null, front: null, status: '' },
+    default: { pan_number: null, front: null, back: null, status: '', reason: null },
   })
-  vehicle_insurance: { expiry_date: string; front: string; status: string };
+  pan: any;
 
   @Prop({
-    type: {},
+    type: {
+      expiry_date: { type: String },
+      front: { type: String },
+      status: { type: String, enum: ['pending', 'approved', 'declined'] },
+      reason: { type: String },
+    },
     required: false,
-    enum: ['pending', 'approved', 'declined'],
-    default: { expiry_date: null, front: null, status: '' },
+    default: { expiry_date: null, front: null, status: '', reason: null },
   })
-  pcc: { expiry_date: string; front: string; status: string };
+  vehicle_insurance: any;
 
   @Prop({
-    type: {},
+    type: {
+      expiry_date: { type: String },
+      front: { type: String },
+      status: { type: String, enum: ['pending', 'approved', 'declined'] },
+      reason: { type: String },
+    },
     required: false,
-    enum: ['pending', 'approved', 'declined'],
-    default: { expiry_date: null, front: null, status: '' },
+    default: { expiry_date: null, front: null, status: '', reason: null },
   })
-  bank_detail: {
-    bank_name: string;
-    account_number: string;
-    ifsc_scode: string;
-    status: string;
-  };
+  pcc: any;
+
+  @Prop({
+    type: {
+      bank_name: { type: String },
+      account_number: { type: String },
+      ifsc_scode: { type: String },
+      status: { type: String, enum: ['pending', 'approved', 'declined'] },
+      reason: { type: String },
+    },
+    required: false,
+    default: { bank_name: null, account_number: null, ifsc_scode: null, status: '', reason: null },
+  })
+  bank_detail: any;
 
   @Prop({ type: String, default: null })
   device_id?: string;
@@ -308,10 +273,10 @@ export class Rider extends Document {
   @Prop({ type: String, default: null })
   fcm_token: string;
 
-  @Prop({ type: Number, default: 0 }) // Number of reviews
+  @Prop({ type: Number, default: 0 })
   review_count: number;
 
-  @Prop({ type: Number, default: 0 }) // Average rating (calculated from all reviews)
+  @Prop({ type: Number, default: 0 })
   average_rating: number;
 }
 

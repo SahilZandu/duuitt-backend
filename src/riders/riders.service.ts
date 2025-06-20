@@ -36,7 +36,7 @@ export class RidersService {
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     // ✅ Add this line:
     private readonly httpService: HttpService,
-  ) {}
+  ) { }
 
   async checkIfExists(createRiderDto: CreateRiderDto): Promise<Rider | null> {
     let rider: Rider | null;
@@ -77,8 +77,8 @@ export class RidersService {
 
       const otp =
         typeof otpResult === 'object' &&
-        otpResult !== null &&
-        'otp' in otpResult
+          otpResult !== null &&
+          'otp' in otpResult
           ? otpResult.otp
           : otpResult;
 
@@ -118,8 +118,8 @@ export class RidersService {
 
         const otp =
           typeof otpResult === 'object' &&
-          otpResult !== null &&
-          'otp' in otpResult
+            otpResult !== null &&
+            'otp' in otpResult
             ? otpResult.otp
             : otpResult;
 
@@ -160,8 +160,8 @@ export class RidersService {
 
         const otp =
           typeof otpResult === 'object' &&
-          otpResult !== null &&
-          'otp' in otpResult
+            otpResult !== null &&
+            'otp' in otpResult
             ? otpResult.otp
             : otpResult;
 
@@ -231,9 +231,9 @@ export class RidersService {
 
     const projection = selectFields
       ? selectFields.reduce((acc, field) => {
-          acc[field] = 1;
-          return acc;
-        }, {})
+        acc[field] = 1;
+        return acc;
+      }, {})
       : {};
 
     const [riders, total] = await Promise.all([
@@ -608,6 +608,7 @@ export class RidersService {
     rider_id: string,
     status: 'pending' | 'approved' | 'declined',
     type: string,
+    reason?: string,
   ) {
     let previousStatus: 'pending' | 'approved' | 'declined' = 'pending';
 
@@ -635,20 +636,25 @@ export class RidersService {
     request.status = status;
     await request.save();
 
-    // Always update the rider's document status and reset profile completion
-    await this.riderModel.findByIdAndUpdate(rider_id, {
-      $set: {
-        is_profile_completed: false,
-        [`${type}.status`]: status,
-      },
-    });
+    // Build the update object properly to handle nested fields
+    const updateFields: any = {
+      is_profile_completed: false,
+    };
 
-    // If transitioning from approved to declined, remove the document
-    if (previousStatus === 'approved' && status === 'declined') {
-      await this.riderModel.findByIdAndUpdate(rider_id, {
-        $unset: { [type]: '' },
-      });
+    // Always set the status
+    updateFields[`${type}.status`] = status;
+
+    // Add reason if declining and reason is provided
+    if (status === 'declined' && reason) {
+      updateFields[`${type}.reason`] = reason;
     }
+
+    // Update the rider document
+    await this.riderModel.findByIdAndUpdate(
+      rider_id,
+      { $set: updateFields },
+      { new: true, runValidators: true }
+    );
 
     // After updates, check if ALL documents are approved
     const requiredDocs = [
@@ -663,18 +669,20 @@ export class RidersService {
     ];
 
     const rider = await this.riderModel.findById(rider_id);
+    console.log()
 
     if (rider) {
       const allApproved = requiredDocs.every((doc) => {
         return rider[doc]?.status === 'approved';
       });
-      console.log(allApproved, 'is a; approved');
+      console.log(allApproved, 'is all approved');
       if (allApproved && rider.is_profile_completed !== true) {
         await this.riderModel.findByIdAndUpdate(rider_id, {
           $set: { is_profile_completed: true },
         });
       }
     }
+
     // Send email to rider about document status
     if (rider?.email) {
       const subject = `Your ${type} document status: ${status}`;
@@ -688,13 +696,16 @@ export class RidersService {
         <p style="font-size: 16px; color: #555;">
           Your <strong>${type}</strong> document status has been updated to:
         </p>
-        <p style="font-size: 18px; font-weight: bold; color: ${
-          status === 'approved'
-            ? '#28a745'
-            : status === 'declined'
-              ? '#dc3545'
-              : '#ffc107'
+        <p style="font-size: 18px; font-weight: bold; color: ${status === 'approved'
+          ? '#28a745'
+          : status === 'declined'
+            ? '#dc3545'
+            : '#ffc107'
         };">${status.toUpperCase()}</p>
+        <p style="font-size: 16px; color: #555;">
+  Reason: <strong>${reason || 'No reason provided'}</strong>
+</p>
+        
         <p style="font-size: 16px; color: #555;">
           If you have questions, feel free to contact our support team.
         </p>
@@ -743,6 +754,7 @@ export class RidersService {
           rider_id,
           type,
           status,
+          reason: reason || '',
         }),
         route: 'documentStatusUpdate',
       },
