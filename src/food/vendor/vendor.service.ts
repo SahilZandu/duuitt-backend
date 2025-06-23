@@ -1080,6 +1080,7 @@ export class VendorService {
         phone: body.phone,
         first_name: body.first_name,
         last_name: body.last_name,
+        name: body.name,
         gender: body.gender,
         date_of_birth: body.date_of_birth,
         profile_pic: body.profile_pic ?? teamMember.profile_pic,
@@ -1096,7 +1097,16 @@ export class VendorService {
             as: 'restaurant',
           },
         },
+        {
+          $lookup: {
+            from: 'vendors',
+            localField: 'vendor_id',
+            foreignField: '_id',
+            as: 'vendor',
+          },
+        },
         { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
+        { $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true } },
       ]);
 
       return freshTeamData.length > 0 ? freshTeamData[0] : null;

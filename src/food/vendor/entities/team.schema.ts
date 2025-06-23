@@ -60,6 +60,6 @@ export class Team extends Document {
   @Prop({ type: String, default: null })
   role: string;
   @Prop({ type: String, required: false })
-  name?: string;
+  name: string;
 }
 export const TeamSchema = SchemaFactory.createForClass(Team);
