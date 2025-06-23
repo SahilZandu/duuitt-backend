@@ -201,8 +201,8 @@ export class VendorService {
   async sendOtp(phone?: number, email?: string) {
     let vendor: Vendor | null = null;
     let teamMember: any = null;
-    // let otp: number = 1234; // static or generate here
-    const otp: number = Math.floor(1000 + Math.random() * 9000);
+    let otp: number = 1234; // static or generate here
+    // const otp: number = Math.floor(1000 + Math.random() * 9000);
 
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
@@ -211,7 +211,7 @@ export class VendorService {
       if (!vendor) {
         teamMember = await this.teamModel.findOne({ phone });
       }
-      const smsRes = await this.sendSmsOtp(otp, phone, 'FL-OTP-Set-password');
+      //  const smsRes = await this.sendSmsOtp(otp, phone, 'FL-OTP-Set-password');
     } else if (email) {
       vendor = await this.findOneByEmail(email);
       if (!vendor) {
