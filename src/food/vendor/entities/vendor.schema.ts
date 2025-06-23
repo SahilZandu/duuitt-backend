@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+
 @Schema({ collection: 'vendors', timestamps: true })
 export class Vendor extends Document {
   @Prop({ type: Number, required: false })
@@ -7,6 +8,7 @@ export class Vendor extends Document {
 
   @Prop({ type: String, required: false })
   name?: string;
+
   @Prop({ type: Number, required: false })
   otp: number;
 
@@ -77,12 +79,14 @@ export class Vendor extends Document {
       account_number: String,
       ifsc_code: String,
       status: String,
+      reason: String,
     },
     default: {
       bank_name: '',
       account_number: '',
       ifsc_code: '',
       status: 'pending',
+      reason: '',
     },
     _id: false,
   })
@@ -91,6 +95,7 @@ export class Vendor extends Document {
     account_number: string;
     ifsc_code: string;
     status: string;
+    reason: string;
   };
 
   @Prop({
@@ -99,12 +104,14 @@ export class Vendor extends Document {
       expiration_date: String,
       image: String,
       status: String,
+      reason: String,
     },
     default: {
       account_number: '',
       expiration_date: '',
       image: '',
       status: 'pending',
+      reason: '',
     },
     _id: false,
   })
@@ -113,6 +120,7 @@ export class Vendor extends Document {
     expiration_date: string;
     image: string;
     status: string;
+    reason: string;
   };
 
   @Prop({
@@ -121,28 +129,46 @@ export class Vendor extends Document {
       expiration_date: String,
       image: String,
       status: String,
+      reason: String,
     },
     default: {
       gstn_number: '',
       expiration_date: '',
       image: '',
       status: 'pending',
+      reason: '',
     },
     _id: false,
   })
   gstn_detail?: {
-    gstn_number: '';
+    gstn_number: string;
     expiration_date: string;
     image: string;
     status: string;
+    reason: string;
   };
 
   @Prop({
-    type: { pan_number: String, image: String, status: String },
-    default: { pan_number: '', image: '', status: 'pending' },
+    type: { 
+      pan_number: String, 
+      image: String, 
+      status: String, 
+      reason: String 
+    },
+    default: { 
+      pan_number: '', 
+      image: '', 
+      status: 'pending', 
+      reason: '' 
+    },
     _id: false,
   })
-  pan_detail?: { pan_number: string; image: string; status: string };
+  pan_detail?: { 
+    pan_number: string; 
+    image: string; 
+    status: string; 
+    reason: string;
+  };
 
   @Prop({ type: Boolean, default: false })
   is_kyc_completed: boolean;
@@ -150,15 +176,15 @@ export class Vendor extends Document {
   @Prop({ type: Boolean, default: true })
   is_active: boolean;
 
-  @Prop({type:String,default:null})
-  device_id?:string
+  @Prop({ type: String, default: null })
+  device_id?: string;
 
-  @Prop({type:String,default:null})
-  fcm_token:string
-
+  @Prop({ type: String, default: null })
+  fcm_token: string;
 
   createdAt: Date;
 
   updatedAt: Date;
 }
+
 export const VendorSchema = SchemaFactory.createForClass(Vendor);

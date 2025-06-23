@@ -85,49 +85,113 @@ export class RequestsController {
   }
 
   @Post('/update')
+  // async update(@Body() body: any) {
+  //   try {
+  //     let dto: any = this.getDto(body.type);
+  //     if (!dto) {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: 'Please send correct key',
+  //         status: 'success',
+  //       };
+  //     }
+  //     const { restaurant_id, type } = body;
+
+  //     let oWithKey: any = '';
+
+  //     oWithKey = { type: body.type };
+  //     const dtoInstance = plainToInstance(dto, body);
+  //     const errors = await validate(dtoInstance);
+  //     if (errors && errors.length > 0) {
+  //       console.log(errors);
+  //       const firstConstraintKey =
+  //         errors[0] && errors[0].constraints ? errors[0].constraints : '';
+  //       let key = Object.keys(firstConstraintKey)[0];
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: firstConstraintKey[key] ? firstConstraintKey[key] : 'Error',
+  //         status: 'success',
+  //       };
+  //     }
+
+  //     let data = await this.vendorrequestService.update(body);
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       data: data,
+  //       message: 'Request status updated successfully',
+  //     };
+  //   } catch (err) {
+  //     console.log(err);
+  //     return _500_error;
+  //   }
+  // }
   async update(@Body() body: any) {
-    try {
-      let dto: any = this.getDto(body.type);
-      if (!dto) {
-        return {
-          statusCode: 400,
-          data: null,
-          message: 'Please send correct key',
-          status: 'success',
-        };
-      }
-      const { restaurant_id, type } = body;
-
-      let oWithKey: any = '';
-
-      oWithKey = { type: body.type };
-      const dtoInstance = plainToInstance(dto, body);
-      const errors = await validate(dtoInstance);
-      if (errors && errors.length > 0) {
-        console.log(errors);
-        const firstConstraintKey =
-          errors[0] && errors[0].constraints ? errors[0].constraints : '';
-        let key = Object.keys(firstConstraintKey)[0];
-        return {
-          statusCode: 400,
-          data: null,
-          message: firstConstraintKey[key] ? firstConstraintKey[key] : 'Error',
-          status: 'success',
-        };
-      }
-
-      let data = await this.vendorrequestService.update(body);
+  try {
+    let dto: any = this.getDto(body.type);
+    if (!dto) {
       return {
-        statusCode: 200,
+        statusCode: 400,
+        data: null,
+        message: 'Please send correct key',
         status: 'success',
-        data: data,
-        message: 'Request status updated successfully',
       };
-    } catch (err) {
-      console.log(err);
-      return _500_error;
     }
+
+    // Validate that reason is provided when status is declined
+    if (body.status === 'declined' && (!body.reason || body.reason.trim() === '')) {
+      return {
+        statusCode: 400,
+        data: null,
+        message: 'Reason is required when status is declined',
+        status: 'error',
+      };
+    }
+
+    // Validate reason length if provided
+    if (body.reason && body.reason.length > 500) {
+      return {
+        statusCode: 400,
+        data: null,
+        message: 'Reason cannot exceed 500 characters',
+        status: 'error',
+      };
+    }
+
+    const { restaurant_id, type } = body;
+
+    let oWithKey: any = '';
+
+    oWithKey = { type: body.type };
+    const dtoInstance = plainToInstance(dto, body);
+    const errors = await validate(dtoInstance);
+    if (errors && errors.length > 0) {
+      console.log(errors);
+      const firstConstraintKey =
+        errors[0] && errors[0].constraints ? errors[0].constraints : '';
+      let key = Object.keys(firstConstraintKey)[0];
+      return {
+        statusCode: 400,
+        data: null,
+        message: firstConstraintKey[key] ? firstConstraintKey[key] : 'Error',
+        status: 'success',
+      };
+    }
+
+    let data = await this.vendorrequestService.update(body);
+    return {
+      statusCode: 200,
+      status: 'success',
+      data: data,
+      message: 'Request status updated successfully',
+    };
+  } catch (err) {
+    console.log(err);
+    return _500_error;
   }
+}
 
   @Post('/delete')
   async remove(@Body() body: { request_id: any }) {
