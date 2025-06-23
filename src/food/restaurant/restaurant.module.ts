@@ -35,11 +35,13 @@ import {
   FoodOrder,
   FoodOrderSchema,
 } from '../food-order/entities/food-order.entity';
+import { Team, TeamSchema } from '../vendor/entities/team.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Restaurant.name, schema: RestaurantSchema },
       { name: Vendor.name, schema: VendorSchema },
+      { name: Team.name, schema: TeamSchema },
       {
         name: CustomerLikeRestaurant.name,
         schema: CustomerLikeRestaurantSchema,
