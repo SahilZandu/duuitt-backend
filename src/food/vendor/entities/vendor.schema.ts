@@ -150,15 +150,16 @@ export class Vendor extends Document {
   @Prop({ type: Boolean, default: true })
   is_active: boolean;
 
-  @Prop({type:String,default:null})
-  device_id?:string
+  @Prop({ type: String, default: null })
+  device_id?: string;
 
-  @Prop({type:String,default:null})
-  fcm_token:string
-
+  @Prop({ type: String, default: null })
+  fcm_token: string;
 
   createdAt: Date;
 
   updatedAt: Date;
+  @Prop({ type: [{ id: Number, name: String, active: Boolean }], _id: false })
+  permissions: [{ id: number; name: string; active: boolean }];
 }
 export const VendorSchema = SchemaFactory.createForClass(Vendor);

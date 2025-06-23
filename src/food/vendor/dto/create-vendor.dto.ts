@@ -5,6 +5,7 @@ import {
   IsEmail,
   IsNumber,
   Length,
+  IsArray,
 } from 'class-validator';
 export class CreateVendorDto {
   @IsNumber()
@@ -36,9 +37,16 @@ export class CreateVendorDto {
   geo_location: { lat: string; lng: string };
 
   @IsOptional()
-  device_id:string
+  device_id: string;
 
   @IsOptional()
-  fcm_token:string
+  fcm_token: string;
 
+  @IsArray()
+  @IsOptional()
+  permissions: {
+    id: number;
+    name: string;
+    active: boolean;
+  }[];
 }
