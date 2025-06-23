@@ -49,4 +49,7 @@ export class CreateVendorDto {
     name: string;
     active: boolean;
   }[];
+
+  @IsOptional()
+  role: string;
 }

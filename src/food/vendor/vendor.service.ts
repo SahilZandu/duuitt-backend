@@ -560,7 +560,7 @@ export class VendorService {
       // console.log('check role:', request.user);
       request.body.type = role === 'vendor' ? 'vendor' : user.type || 'custom'; // 👈 Correct role here
 
-      console.log('check role:', request.user);
+      //  console.log('check role:', request.user);
 
       if (role === 'vendor') {
         request.body.type = 'vendor';
@@ -585,6 +585,11 @@ export class VendorService {
           _id: user.vendor_id?._id || user.vendor_id,
         });
         request.body.vendor_id = vendorData?._id?.toString() || null;
+        restaurantData = await this.restaurantModel.findOne({
+          vendor_id: new mongoose.Types.ObjectId(user.vendor_id.toString()),
+        });
+
+        request.body.restaurant_id = restaurantData?._id?.toString() || null;
       }
 
       const loginUser = await this.authService.login(request);
@@ -627,12 +632,19 @@ export class VendorService {
         // ✅ Save static permissions into vendor table (if not already saved)
         await this.vendorModel.updateOne(
           { _id: user._id },
-          { $set: { permissions: staticVendorPermissions } },
+          { $set: { permissions: staticVendorPermissions, role: 'vendor' } },
         );
         //   console.log('Vendor login: added restaurant');
       } else {
         loginUser.vendor = vendorData || null;
         loginUser.restaurant = restaurantData || null;
+        await this.teamModel.updateOne(
+          { _id: user._id },
+          {
+            $set: { role: user.roles.name },
+          },
+        );
+
         //  console.log('Team member login: added vendor & restaurant');
       }
 

@@ -8,10 +8,10 @@ export class Team extends Document {
   @Prop({ type: mongoose.Types.ObjectId })
   restaurant_id?: mongoose.Types.ObjectId;
 
-  @Prop({ type: String })
+  @Prop({ type: String, required: false })
   first_name: string;
 
-  @Prop({ type: String })
+  @Prop({ type: String, required: false })
   last_name: string;
 
   @Prop({ type: String })
@@ -56,5 +56,10 @@ export class Team extends Document {
   otp: number;
   @Prop({ type: String, required: false })
   password?: string;
+
+  @Prop({ type: String, default: null })
+  role: string;
+  @Prop({ type: String, required: false })
+  name?: string;
 }
 export const TeamSchema = SchemaFactory.createForClass(Team);
