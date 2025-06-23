@@ -155,6 +155,7 @@ export class TeamService {
     const updatePayload = {
       first_name: updateTeamDto.first_name,
       last_name: updateTeamDto.last_name,
+      name: updateTeamDto.name,
       email: updateTeamDto.email,
       phone: updateTeamDto.phone,
       restaurant_id: restaurantId,

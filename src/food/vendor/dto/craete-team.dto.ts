@@ -65,10 +65,10 @@ export class CreateTeamDto {
   @IsNotEmpty()
   restaurant_id: any;
 
-  @IsNotEmpty()
+  @IsOptional()
   first_name: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   last_name: string;
 
   @IsNumber()
@@ -106,4 +106,10 @@ export class CreateTeamDto {
   @IsString({ message: 'Password must be a string' })
   @Length(6, 50)
   password?: string;
+
+  @IsOptional()
+  role: string;
+
+  @IsOptional()
+  name: string;
 }

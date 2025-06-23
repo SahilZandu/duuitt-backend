@@ -185,6 +185,11 @@ export class Vendor extends Document {
   createdAt: Date;
 
   updatedAt: Date;
+  @Prop({ type: [{ id: Number, name: String, active: Boolean }], _id: false })
+  permissions: [{ id: number; name: string; active: boolean }];
+
+  @Prop({ type: String, default: null })
+  role: string;
 }
 
 export const VendorSchema = SchemaFactory.createForClass(Vendor);

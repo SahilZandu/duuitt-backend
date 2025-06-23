@@ -201,8 +201,8 @@ export class VendorService {
   async sendOtp(phone?: number, email?: string) {
     let vendor: Vendor | null = null;
     let teamMember: any = null;
-    // let otp: number = 1234; // static or generate here
-    const otp: number = Math.floor(1000 + Math.random() * 9000);
+    let otp: number = 1234; // static or generate here
+    // const otp: number = Math.floor(1000 + Math.random() * 9000);
 
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
@@ -211,7 +211,7 @@ export class VendorService {
       if (!vendor) {
         teamMember = await this.teamModel.findOne({ phone });
       }
-      const smsRes = await this.sendSmsOtp(otp, phone, 'FL-OTP-Set-password');
+      //  const smsRes = await this.sendSmsOtp(otp, phone, 'FL-OTP-Set-password');
     } else if (email) {
       vendor = await this.findOneByEmail(email);
       if (!vendor) {
@@ -468,7 +468,7 @@ export class VendorService {
   async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
     let user: any = null;
     let role: 'vendor' | 'team-member' = 'vendor';
-    console.log('check role:', request.body);
+    //  console.log('check role:', request.body);
     //  console.log('Verifying OTP for:', { phone, email, otp });
 
     // STEP 1: Check Vendor
@@ -486,6 +486,7 @@ export class VendorService {
         user = await this.teamModel
           .findOne({ phone, is_active: true })
           .populate('vendor_id');
+
         //      console.log('Team member found by phone:', user);
       } else if (email) {
         user = await this.teamModel
@@ -556,7 +557,18 @@ export class VendorService {
 
       // Set user and type
       request.user = user;
+      // console.log('check role:', request.user);
       request.body.type = role === 'vendor' ? 'vendor' : user.type || 'custom'; // 👈 Correct role here
+
+      //  console.log('check role:', request.user);
+
+      if (role === 'vendor') {
+        request.body.type = 'vendor';
+      } else if (user?.roles?.name) {
+        request.body.type = user.roles.name;
+      } else {
+        request.body.type = 'team-member';
+      }
 
       let vendorData = null;
       let restaurantData = null;
@@ -573,12 +585,11 @@ export class VendorService {
           _id: user.vendor_id?._id || user.vendor_id,
         });
         request.body.vendor_id = vendorData?._id?.toString() || null;
+        restaurantData = await this.restaurantModel.findOne({
+          vendor_id: new mongoose.Types.ObjectId(user.vendor_id.toString()),
+        });
 
-        if (vendorData) {
-          restaurantData = await this.restaurantModel.findOne({
-            vendor_id: new mongoose.Types.ObjectId(vendorData._id.toString()),
-          });
-        }
+        request.body.restaurant_id = restaurantData?._id?.toString() || null;
       }
 
       const loginUser = await this.authService.login(request);
@@ -593,11 +604,48 @@ export class VendorService {
 
       if (role === 'vendor') {
         loginUser.restaurant = restaurantData || null;
-        console.log('Vendor login: added restaurant');
+        // Assign static permissions for vendors
+        const staticVendorPermissions = [
+          { id: 1, active: 1, name: 'Menu Management' },
+          { id: 2, active: 1, name: 'Menu Item in-stock / out of stock' },
+          { id: 3, active: 1, name: 'Store Online / Offline' },
+          { id: 4, active: 1, name: 'Manage Team members' },
+          { id: 5, active: 1, name: 'Payments' },
+          { id: 6, active: 1, name: 'Orders Management (Accept / Decline)' },
+          {
+            id: 7,
+            active: 1,
+            name: 'Orders Management (Status update once accepted)',
+          },
+          { id: 8, active: 1, name: 'Order History' },
+          { id: 9, active: 1, name: 'Offers' },
+          { id: 10, active: 1, name: 'Business Profile update' },
+          {
+            id: 11,
+            active: 1,
+            name: 'Settings (feedback, FSSAI document, bank details, time management etc.)',
+          },
+          { id: 12, active: 1, name: 'Product Management' },
+        ];
+
+        loginUser.permissions = staticVendorPermissions;
+        // ✅ Save static permissions into vendor table (if not already saved)
+        await this.vendorModel.updateOne(
+          { _id: user._id },
+          { $set: { permissions: staticVendorPermissions, role: 'vendor' } },
+        );
+        //   console.log('Vendor login: added restaurant');
       } else {
         loginUser.vendor = vendorData || null;
         loginUser.restaurant = restaurantData || null;
-        console.log('Team member login: added vendor & restaurant');
+        await this.teamModel.updateOne(
+          { _id: user._id },
+          {
+            $set: { role: user.roles.name },
+          },
+        );
+
+        //  console.log('Team member login: added vendor & restaurant');
       }
 
       // console.log('Final login response:', loginUser);
@@ -1032,6 +1080,7 @@ export class VendorService {
         phone: body.phone,
         first_name: body.first_name,
         last_name: body.last_name,
+        name: body.name,
         gender: body.gender,
         date_of_birth: body.date_of_birth,
         profile_pic: body.profile_pic ?? teamMember.profile_pic,
@@ -1048,7 +1097,16 @@ export class VendorService {
             as: 'restaurant',
           },
         },
+        {
+          $lookup: {
+            from: 'vendors',
+            localField: 'vendor_id',
+            foreignField: '_id',
+            as: 'vendor',
+          },
+        },
         { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
+        { $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true } },
       ]);
 
       return freshTeamData.length > 0 ? freshTeamData[0] : null;
