@@ -21,12 +21,13 @@ export class FoodOrder extends Document {
       'picked',
       'declined',
       'completed',
+      'cancelled',
     ],
   })
   status: string;
 
-  @Prop({type:String,enum:['vendor','customer']})
-  order_declined_by:string
+  @Prop({ type: String, enum: ['vendor', 'customer'] })
+  order_declined_by: string;
 
   @Prop({ type: {} })
   status_timing?: {
@@ -37,6 +38,7 @@ export class FoodOrder extends Document {
     picked: Date | null;
     declined: Date | null;
     completed: Date | null;
+    cancelled: Date | null;
   };
   @Prop({ type: {} })
   delivery_address: {

@@ -1,21 +1,31 @@
-import { IsObject,IsArray, IsDateString, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength, Min, ValidateNested } from 'class-validator';
+import {
+  IsObject,
+  IsArray,
+  IsDateString,
+  IsIn,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
-class GeoLocation{
+class GeoLocation {
   @IsNotEmpty()
-  lat:string
+  lat: string;
 
   @IsNotEmpty()
-  lng:string
+  lng: string;
 }
 export class CartItemDto {
-
   @IsNotEmpty()
-  food_item_id:any; // MongoDB ObjectId as string
+  food_item_id: any; // MongoDB ObjectId as string
 
   @IsNumber()
   @Min(0)
   food_item_price: number;
-
 
   @IsOptional()
   varient_id: any; // MongoDB ObjectId as string
@@ -25,7 +35,6 @@ export class CartItemDto {
 
   @IsOptional()
   varient_price: number;
-
 
   @IsOptional()
   add_on: string;
@@ -37,42 +46,36 @@ export class CartItemDto {
   @IsOptional()
   add_on_amount: number;
 }
-class AddressDto{
+class AddressDto {
+  @IsOptional()
+  _id: any;
 
   @IsOptional()
-  _id:any 
+  title: string;
 
   @IsOptional()
-  title:string
+  location_id: any;
 
-  @IsOptional()
-  location_id:any
-  
   @IsNotEmpty()
-  address:string
-
-
-  
-  @IsOptional()
-  address_detail:string;
-  
-  @IsOptional()
-   landmark?:string
+  address: string;
 
   @IsOptional()
-  name?:string;
+  address_detail: string;
 
   @IsOptional()
-  phone:number
+  landmark?: string;
 
- @IsObject()
- @ValidateNested()
- @Type(() => GeoLocation) // Use class-transformer to convert plain object to GeoLocationDto
- geo_location: GeoLocation;
+  @IsOptional()
+  name?: string;
 
+  @IsOptional()
+  phone: number;
 
-
- }
+  @IsObject()
+  @ValidateNested()
+  @Type(() => GeoLocation) // Use class-transformer to convert plain object to GeoLocationDto
+  geo_location: GeoLocation;
+}
 
 export class CreateFoodOrderDto {
   @IsString()
@@ -85,16 +88,29 @@ export class CreateFoodOrderDto {
   @IsOptional()
   customer_id: any;
 
-  @IsIn(['waiting_for_confirmation', 'cooking', 'packing_processing', 'ready_to_pickup', 'picked','declined', 'completed'], {
-    message: 'Order status must be one of the following: waiting_for_confirmation, cooking, packing_processing, ready_to_pickup,picked, declined, completed',
-  })
+  @IsIn(
+    [
+      'waiting_for_confirmation',
+      'cooking',
+      'packing_processing',
+      'ready_to_pickup',
+      'picked',
+      'declined',
+      'completed',
+      'cancelled',
+    ],
+    {
+      message:
+        'Order status must be one of the following: waiting_for_confirmation, cooking, packing_processing, ready_to_pickup,picked, declined, completed',
+    },
+  )
   status: string;
 
   @IsOptional()
-  @IsIn(['vendor','customer'], {
+  @IsIn(['vendor', 'customer'], {
     message: 'Order can be cancelled by vendor or customer',
   })
-  order_declined_by:string
+  order_declined_by: string;
 
   @IsOptional()
   @IsNumber()
@@ -155,7 +171,6 @@ export class CreateFoodOrderDto {
   @IsDateString()
   delivery_time: string;
 
-
   @IsOptional()
   @IsNumber()
   notified: number;
@@ -207,14 +222,28 @@ export class CreateFoodOrderDto {
 
   @IsObject({ message: "Receiver's address must be an object" })
   @ValidateNested()
-  @Type(()=>AddressDto)
-  delivery_address:AddressDto
+  @Type(() => AddressDto)
+  delivery_address: AddressDto;
 
   @IsOptional()
-  addon_notes:string
+  addon_notes: string;
 
   @IsOptional()
-  delivery_instructions:{
-    audio:string,
-    instructions:[]}
+  delivery_instructions: {
+    audio: string;
+    instructions: [];
+  };
+
+  @IsOptional()
+  @IsObject()
+  status_timing?: {
+    waiting_for_confirmation?: Date | null;
+    cooking?: Date | null;
+    packing_processing?: Date | null;
+    ready_to_pickup?: Date | null;
+    picked?: Date | null;
+    declined?: Date | null;
+    completed?: Date | null;
+    cancelled?: Date | null;
+  };
 }

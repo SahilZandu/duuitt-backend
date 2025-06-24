@@ -6,12 +6,16 @@ import {
   Param,
   Delete,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import { FoodOrderService } from './food-order.service';
 import { CreateFoodOrderDto } from './dto/create-food-order.dto';
 import { UpdateFoodOrderDto } from './dto/update-food-order.dto';
 import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
 import { _500_error } from 'src/common/utilities/500';
+import { Roles } from 'src/common/decorators/roles/roles.decorator';
+import { Role } from 'src/common/Enums/role.enum';
+import { RolesGuard } from 'src/common/guards/roles/roles.guard';
 
 @Controller('food-order')
 export class FoodOrderController {
@@ -103,17 +107,63 @@ export class FoodOrderController {
     }
   }
 
-  @Post('/update')
+  @Post('/get-waiting-order')
+  @Roles(Role.VENDOR)
+  @UseGuards(RolesGuard)
+  async getWaitingOrders(@Body() body: any) {
+    try {
+      const { restaurant_id } = body;
+
+      if (!restaurant_id) {
+        return {
+          statusCode: 400,
+          status: 'error',
+          message: 'restaurant_id is required',
+        };
+      }
+
+      const orders =
+        await this.foodOrderService.getWaitingOrdersByRestaurant(restaurant_id);
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Waiting orders fetched successfully',
+        data: orders,
+      };
+    } catch (err) {
+      console.error('Error fetching waiting orders:', err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error',
+      };
+    }
+  }
+  @Post('/update-order-status')
+  @Roles(Role.VENDOR)
+  @UseGuards(RolesGuard)
   async update(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
     try {
       const data: any = await this.foodOrderService.update(updateFoodOrderDto);
-      if (data.key === 'ORDER_ACCEPTANCE_TIMEOUT') {
+
+      // Handle known string error responses
+      if (data === 'ORDER_ACCEPTANCE_TIMEOUT') {
         return {
           statusCode: 400,
           status: 'error',
           message: 'Order acceptance timeout',
         };
       }
+
+      if (data === 'ORDER_NOT_FOUND') {
+        return {
+          statusCode: 404,
+          status: 'error',
+          message: 'Order not found',
+        };
+      }
+
       return {
         statusCode: 200,
         status: 'success',
@@ -121,7 +171,49 @@ export class FoodOrderController {
         message: 'Food order updated',
       };
     } catch (err) {
-      return _500_error;
+      console.error(err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error',
+      };
+    }
+  }
+
+  @Post('/get-order-by-status')
+  @Roles(Role.VENDOR)
+  @UseGuards(RolesGuard)
+  async getOrderByStatus(@Body() body: any): Promise<any> {
+    try {
+      const { restaurant_id, status } = body;
+
+      // Basic validation
+      if (!restaurant_id || !status) {
+        return {
+          statusCode: 400,
+          status: 'error',
+          message: 'restaurant_id and status are required',
+        };
+      }
+
+      const orders = await this.foodOrderService.getOrdersByRestaurantStatus(
+        restaurant_id,
+        status,
+      );
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: `Orders with status '${status}' for restaurant fetched successfully`,
+        data: orders,
+      };
+    } catch (error) {
+      console.error('Error fetching orders by status:', error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error',
+      };
     }
   }
 
