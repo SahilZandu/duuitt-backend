@@ -146,6 +146,152 @@ export class VendorRequestService {
 
   //   return data;
   // }
+/*  Date 23/6/2025 code commneted  by vicky */
+  // async update(body) {
+  //   const allowedTypes = [
+  //     'fssai_detail',
+  //     'pan_detail',
+  //     'gstn_detail',
+  //     'bank_detail',
+  //   ];
+
+  //   const disallowedTypes = [
+  //     'profile_update',
+  //     'menu_item_update',
+  //     'food_item_update',
+  //   ];
+
+  //   const vendorId = new mongoose.Types.ObjectId(body.vendor_id);
+
+  //   // Handle disallowed types with a friendly message
+  //   if (disallowedTypes.includes(body.type)) {
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'No changes can be applied, currently not setup',
+  //       data: null,
+  //     };
+  //   }
+
+  //   let updatedVendor: any = null;
+
+  //   // Allow only defined types to update on vendor table
+  //   if (allowedTypes.includes(body.type)) {
+  //     updatedVendor = await this.vendorModel.findOneAndUpdate(
+  //       { _id: vendorId },
+  //       {
+  //         $set: {
+  //           [`${body.type}.status`]: body.status,
+  //         },
+  //       },
+  //       { new: true },
+  //     );
+  //   }
+
+  //   // Always update request model
+  //   const updatedRequest = await this.vendorRequestModel.findOneAndUpdate(
+  //     {
+  //       _id: new mongoose.Types.ObjectId(body.request_id),
+  //       vendor_id: vendorId,
+  //     },
+  //     {
+  //       $set: {
+  //         status: body.status,
+  //       },
+  //     },
+  //     { new: true },
+  //   );
+
+  //   // Re-fetch the latest vendor to check all KYC fields
+  //   const freshVendor = await this.vendorModel.findOne({ _id: vendorId });
+
+  //   const allKycApproved =
+  //     freshVendor?.fssai_detail?.status === 'approved' &&
+  //     freshVendor?.pan_detail?.status === 'approved' &&
+  //     freshVendor?.gstn_detail?.status === 'approved' &&
+  //     freshVendor?.bank_detail?.status === 'approved';
+
+  //   // Update is_kyc_completed field accordingly
+  //   await this.vendorModel.updateOne(
+  //     { _id: vendorId },
+  //     {
+  //       $set: {
+  //         is_kyc_completed: allKycApproved,
+  //         // fcm_token:
+  //         //   'fGibhARdR_mwz5QsRLj9Gi:APA91bEnpMGRrGdA_IeL_vieTun7QRONxdEY-YNKYXmTe-vVSgq8MrfefHrAQXDnlnJvRpXpmAyy-b2LhVAcQOC9eusA5_lH04Z0GgJ1SuMUAA1QTeIT71I',
+  //       },
+  //     },
+  //   );
+  //   // ✅ Send notification
+  //   await this.sendVendorNotification(body.vendor_id, body.type, body.status);
+
+  //   return {
+  //     statusCode: 200,
+  //     status: 'success',
+  //     message: 'Request status updated successfully',
+  //     data: updatedRequest,
+  //   };
+  // }
+
+  // async sendVendorNotification(vendorId: string, type: string, status: string) {
+  //   try {
+  //     const vendor = await this.vendorModel.findById(vendorId);
+  //     if (!vendor) {
+  //       console.log(`❌ Vendor not found with ID: ${vendorId}`);
+  //       return;
+  //     }
+
+  //     if (!vendor.fcm_token) {
+  //       console.log(`❌ FCM token missing for vendor ID: ${vendorId}`);
+  //       return;
+  //     }
+
+  //     let title = 'Vendor KYC Update';
+  //     let bodyMsg = '';
+
+  //     switch (type) {
+  //       case 'fssai_detail':
+  //         bodyMsg = `FSSAI details have been ${status}`;
+  //         break;
+  //       case 'pan_detail':
+  //         bodyMsg = `PAN details have been ${status}`;
+  //         break;
+  //       case 'gstn_detail':
+  //         bodyMsg = `GSTN details have been ${status}`;
+  //         break;
+  //       case 'bank_detail':
+  //         bodyMsg = `Bank details have been ${status}`;
+  //         break;
+  //       case 'profile_update':
+  //       case 'menu_item_update':
+  //       case 'food_item_update':
+  //         bodyMsg = `No changes applied. This section is not yet set up.`;
+  //         break;
+  //       default:
+  //         bodyMsg = `Update on type: ${type} with status: ${status}`;
+  //     }
+
+  //     const message = {
+  //       notification: {
+  //         title,
+  //         body: bodyMsg,
+  //       },
+  //       token: vendor.fcm_token,
+  //     };
+
+  //     const response = await this.firebaseRider.messaging().send(message);
+
+  //     // console.log(
+  //     //   `✅ Notification sent successfully to vendor ID: ${vendorId}`,
+  //     // );
+  //     // console.log(`📨 Firebase response:`, response);
+  //   } catch (error) {
+  //     console.error(
+  //       `❌ Error sending notification to vendor ID: ${vendorId}`,
+  //       error,
+  //     );
+  //   }
+  // }
 
   async update(body) {
     const allowedTypes = [
@@ -154,16 +300,15 @@ export class VendorRequestService {
       'gstn_detail',
       'bank_detail',
     ];
-
+  
     const disallowedTypes = [
       'profile_update',
       'menu_item_update',
       'food_item_update',
     ];
-
+  
     const vendorId = new mongoose.Types.ObjectId(body.vendor_id);
-
-    // Handle disallowed types with a friendly message
+  
     if (disallowedTypes.includes(body.type)) {
       return {
         statusCode: 200,
@@ -172,59 +317,87 @@ export class VendorRequestService {
         data: null,
       };
     }
-
+  
     let updatedVendor: any = null;
-
-    // Allow only defined types to update on vendor table
+  
+    // Only update vendor model if allowed type
     if (allowedTypes.includes(body.type)) {
+      const updateSet: any = {
+        [`${body.type}.status`]: body.status,
+      };
+      const updateUnset: any = {};
+  
+      // Set or unset reason field
+      if (body.status === 'declined' && body.reason) {
+        updateSet[`${body.type}.reason`] = body.reason;
+      } else {
+        updateUnset[`${body.type}.reason`] = "";
+      }
+  
+      const updateQuery: any = {
+        $set: updateSet,
+      };
+  
+      if (Object.keys(updateUnset).length > 0) {
+        updateQuery.$unset = updateUnset;
+      }
+  
       updatedVendor = await this.vendorModel.findOneAndUpdate(
         { _id: vendorId },
-        {
-          $set: {
-            [`${body.type}.status`]: body.status,
-          },
-        },
+        updateQuery,
         { new: true },
       );
     }
-
-    // Always update request model
+  
+    // Prepare request model update
+    const requestSet: any = {
+      status: body.status,
+    };
+    const requestUnset: any = {};
+  
+    if (body.status === 'declined' && body.reason) {
+      requestSet.reason = body.reason;
+    } else {
+      requestUnset.reason = "";
+    }
+  
+    const requestQuery: any = {
+      $set: requestSet,
+    };
+  
+    if (Object.keys(requestUnset).length > 0) {
+      requestQuery.$unset = requestUnset;
+    }
+  
     const updatedRequest = await this.vendorRequestModel.findOneAndUpdate(
       {
         _id: new mongoose.Types.ObjectId(body.request_id),
         vendor_id: vendorId,
       },
-      {
-        $set: {
-          status: body.status,
-        },
-      },
+      requestQuery,
       { new: true },
     );
-
-    // Re-fetch the latest vendor to check all KYC fields
+  
+    // Re-check all KYC status
     const freshVendor = await this.vendorModel.findOne({ _id: vendorId });
-
+  
     const allKycApproved =
       freshVendor?.fssai_detail?.status === 'approved' &&
       freshVendor?.pan_detail?.status === 'approved' &&
       freshVendor?.gstn_detail?.status === 'approved' &&
       freshVendor?.bank_detail?.status === 'approved';
-
-    // Update is_kyc_completed field accordingly
+  
     await this.vendorModel.updateOne(
       { _id: vendorId },
       {
         $set: {
           is_kyc_completed: allKycApproved,
-          // fcm_token:
-          //   'fGibhARdR_mwz5QsRLj9Gi:APA91bEnpMGRrGdA_IeL_vieTun7QRONxdEY-YNKYXmTe-vVSgq8MrfefHrAQXDnlnJvRpXpmAyy-b2LhVAcQOC9eusA5_lH04Z0GgJ1SuMUAA1QTeIT71I',
         },
       },
     );
-    // ✅ Send notification
-    await this.sendVendorNotification(body.vendor_id, body.type, body.status);
-
+  
+    await this.sendVendorNotification(body.vendor_id, body.type, body.status, body.reason);
+  
     return {
       statusCode: 200,
       status: 'success',
@@ -232,8 +405,9 @@ export class VendorRequestService {
       data: updatedRequest,
     };
   }
+  
 
-  async sendVendorNotification(vendorId: string, type: string, status: string) {
+  async sendVendorNotification(vendorId: string, type: string, status: string, reason?: string) {
     try {
       const vendor = await this.vendorModel.findById(vendorId);
       if (!vendor) {
@@ -252,15 +426,27 @@ export class VendorRequestService {
       switch (type) {
         case 'fssai_detail':
           bodyMsg = `FSSAI details have been ${status}`;
+          if (status === 'declined' && reason) {
+            bodyMsg += `. Reason: ${reason}`;
+          }
           break;
         case 'pan_detail':
           bodyMsg = `PAN details have been ${status}`;
+          if (status === 'declined' && reason) {
+            bodyMsg += `. Reason: ${reason}`;
+          }
           break;
         case 'gstn_detail':
           bodyMsg = `GSTN details have been ${status}`;
+          if (status === 'declined' && reason) {
+            bodyMsg += `. Reason: ${reason}`;
+          }
           break;
         case 'bank_detail':
           bodyMsg = `Bank details have been ${status}`;
+          if (status === 'declined' && reason) {
+            bodyMsg += `. Reason: ${reason}`;
+          }
           break;
         case 'profile_update':
         case 'menu_item_update':
@@ -269,6 +455,9 @@ export class VendorRequestService {
           break;
         default:
           bodyMsg = `Update on type: ${type} with status: ${status}`;
+          if (status === 'declined' && reason) {
+            bodyMsg += `. Reason: ${reason}`;
+          }
       }
 
       const message = {
