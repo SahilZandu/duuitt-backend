@@ -8,51 +8,86 @@ import { getObjectId } from 'src/common/utilities/500';
 
 @Injectable()
 export class OfferService {
-  constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>) {}
+  constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>) { }
 
   async create(createOfferDto: CreateOfferDto) {
     const session = await this.offerModel.startSession();
     session.startTransaction();
+
     try {
+      console.log('[CREATE OFFER] Start', createOfferDto);
+
+      // Set default expiry date if not provided
       const expiresAt = new Date();
       expiresAt.setDate(expiresAt.getDate() + 7);
-      createOfferDto.restaurant_id = getObjectId(createOfferDto.restaurant_id);
-      createOfferDto.expiresAt = expiresAt;
+
+      // ✅ Handle optional restaurant_id
+      if (createOfferDto.restaurant_id) {
+        console.log('[CREATE OFFER] Converting restaurant_id to ObjectId:', createOfferDto.restaurant_id);
+        createOfferDto.restaurant_id = getObjectId(createOfferDto.restaurant_id);
+      } else {
+        console.log('[CREATE OFFER] No restaurant_id provided, deleting...');
+        delete createOfferDto.restaurant_id;
+      }
+
+      // ✅ Set default expiresAt if not already set
+      // if (!createOfferDto.expiresAt) {
+      //   console.log('[CREATE OFFER] Setting default expiresAt:', expiresAt);
+      //   createOfferDto.expiresAt = expiresAt;
+      // }
+
+      console.log('[CREATE OFFER] Final DTO before save:', createOfferDto);
+
       let createdOffer = new this.offerModel({ ...createOfferDto });
+
+      console.log('[CREATE OFFER] Created Offer object, saving to DB...');
       createdOffer = await createdOffer.save();
+
       await session.commitTransaction();
       session.endSession();
+
+      console.log('[CREATE OFFER] Offer saved successfully:', createdOffer);
       return createdOffer;
     } catch (err) {
       await session.abortTransaction();
       session.endSession();
+
+      console.error('[CREATE OFFER] Error:', err);
       throw err;
     }
   }
-  async findAll(restaurant_id) {
-    const session = this.offerModel.startSession();
-    (await session).startTransaction();
+
+
+  async findAll(restaurant_id?: string, user_type?: string) {
+    const session = await this.offerModel.startSession();
+    session.startTransaction();
+
     try {
+      const matchStage: any = {};
+
+      if (user_type !== 'admin' && restaurant_id) {
+        matchStage.restaurant_id = getObjectId(restaurant_id);
+      }
+
       const offers = await this.offerModel
         .aggregate([
-          {
-            $match: {
-              restaurant_id: getObjectId(restaurant_id),
-            },
-          },
+          { $match: matchStage },
+          { $sort: { createdAt: -1 } }, // Sort by createdAt descending
         ])
+        .session(session)
         .exec();
-      (await session).commitTransaction();
-      (await session).endSession();
+
+      await session.commitTransaction();
       return offers;
     } catch (err) {
-      (await session).abortTransaction();
-      (await session).endSession();
+      await session.abortTransaction();
       throw err;
     } finally {
-      (await session).endSession();
+      await session.endSession();
     }
   }
+
+
   async recomendedOffer(restaurant_id) {
     const session = this.offerModel.startSession();
     (await session).startTransaction();
@@ -97,31 +132,55 @@ export class OfferService {
   }
 
   async update(updateOfferDto: UpdateOfferDto) {
-    let session = await this.offerModel.db.startSession();
+    const session = await this.offerModel.db.startSession();
+    console.log('[UPDATE OFFER] Starting update process...');
+
     try {
       await session.startTransaction();
-      let updatedOffer = await this.offerModel.findOneAndUpdate(
-        {
-          _id: getObjectId(updateOfferDto.offer_id),
-        },
-        {
-          $set: { ...updateOfferDto },
-        },
-        {
-          new: true,
-        },
+      console.log('[UPDATE OFFER] Transaction started');
+
+      const offerId = getObjectId(updateOfferDto.offer_id);
+      console.log('[UPDATE OFFER] Converted offer_id to ObjectId:', offerId);
+
+      // Build safe update payload
+      const updatePayload = { ...updateOfferDto };
+      delete updatePayload.offer_id;
+
+      // Sanitize restaurant_id if it's an empty string
+      if (updatePayload.restaurant_id === '') {
+        delete updatePayload.restaurant_id;
+      }
+
+      // Sanitize vendor_id if it's an empty string
+      if (updatePayload.vendor_id === '') {
+        delete updatePayload.vendor_id;
+      }
+
+      console.log('[UPDATE OFFER] Final update payload:', updatePayload);
+
+      const updatedOffer = await this.offerModel.findOneAndUpdate(
+        { _id: offerId },
+        { $set: updatePayload },
+        { new: true, session }
       );
+
+      console.log('[UPDATE OFFER] Offer updated:', updatedOffer);
+
       await session.commitTransaction();
-      await session.endSession();
+      console.log('[UPDATE OFFER] Transaction committed');
+
       return updatedOffer;
     } catch (err) {
+      console.error('[UPDATE OFFER] Error occurred:', err);
       await session.abortTransaction();
-      await session.endSession();
-      throw new Error();
+      throw new Error('Failed to update offer');
     } finally {
       await session.endSession();
+      console.log('[UPDATE OFFER] Session ended');
     }
   }
+
+
 
   async delete(id: string) {
     const deletedOffer = await this.offerModel.findByIdAndDelete(id).exec();
@@ -146,25 +205,25 @@ export class OfferService {
             { description: { $regex: body.search, $options: 'i' } },
             ...(isNumberSearch
               ? [
-                  {
-                    $expr: {
-                      $regexMatch: {
-                        input: { $toString: '$discount_price' },
-                        regex: `${searchNumber}`,
-                        options: 'i',
-                      },
+                {
+                  $expr: {
+                    $regexMatch: {
+                      input: { $toString: '$discount_price' },
+                      regex: `${searchNumber}`,
+                      options: 'i',
                     },
                   },
-                  {
-                    $expr: {
-                      $regexMatch: {
-                        input: { $toString: '$discount_percentage' },
-                        regex: `${searchNumber}`,
-                        options: 'i',
-                      },
+                },
+                {
+                  $expr: {
+                    $regexMatch: {
+                      input: { $toString: '$discount_percentage' },
+                      regex: `${searchNumber}`,
+                      options: 'i',
                     },
                   },
-                ]
+                },
+              ]
               : []),
           ],
           recomended: body.recomended,
@@ -180,25 +239,25 @@ export class OfferService {
             { description: { $regex: body.search, $options: 'i' } },
             ...(isNumberSearch
               ? [
-                  {
-                    $expr: {
-                      $regexMatch: {
-                        input: { $toString: '$discount_price' },
-                        regex: `${searchNumber}`,
-                        options: 'i',
-                      },
+                {
+                  $expr: {
+                    $regexMatch: {
+                      input: { $toString: '$discount_price' },
+                      regex: `${searchNumber}`,
+                      options: 'i',
                     },
                   },
-                  {
-                    $expr: {
-                      $regexMatch: {
-                        input: { $toString: '$discount_percentage' },
-                        regex: `${searchNumber}`,
-                        options: 'i',
-                      },
+                },
+                {
+                  $expr: {
+                    $regexMatch: {
+                      input: { $toString: '$discount_percentage' },
+                      regex: `${searchNumber}`,
+                      options: 'i',
                     },
                   },
-                ]
+                },
+              ]
               : []),
           ],
           restaurant_id: getObjectId(body.restaurant_id),
