@@ -522,15 +522,25 @@ export class FoodOrderService {
       await order.save();
     }
 
-    // 🔄 Refetch all cancelled orders for the same restaurant
-    const cancelledOrders = await this.foodOrderModel
+    // Step 2: Refetch only waiting orders for that restaurant
+    const waitingOrders = await this.foodOrderModel
       .find({
         restaurant_id: new Types.ObjectId(restaurantId),
         status: 'waiting_for_confirmation',
       })
+      .populate({
+        path: 'restaurant_id',
+        model: 'Restaurant',
+      })
       .sort({ createdAt: -1 });
 
-    return cancelledOrders;
+    // Step 3: Rename restaurant_id → restaurant (optional)
+    return waitingOrders.map((order) => {
+      const obj = order.toObject() as any;
+      obj.restaurant = obj.restaurant_id;
+      delete obj.restaurant_id;
+      return obj;
+    });
   }
 
   async update(updateFoodOrderDto: UpdateFoodOrderDto) {
@@ -565,7 +575,7 @@ export class FoodOrderService {
         }
       }
 
-      const istOffsetMs = 5.5 * 60 * 60 * 1000; // IST = UTC +5:30
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
       const nowUTC = new Date();
       const istNow = new Date(nowUTC.getTime() + istOffsetMs);
 
@@ -578,42 +588,56 @@ export class FoodOrderService {
         'completed',
       ];
 
-      // Set IST-based status_timing for selected statuses
+      // Preserve previous status_timing & set new one if not already set
       if (
         updateFoodOrderDto.status &&
         updateFoodOrderDto.status !== currentOrder.status &&
         statusList.includes(updateFoodOrderDto.status)
       ) {
-        if (!updateFoodOrderDto.status_timing) {
-          updateFoodOrderDto.status_timing = {
-            waiting_for_confirmation: null,
-            cooking: null,
-            packing_processing: null,
-            ready_to_pickup: null,
-            picked: null,
-            declined: null,
-            completed: null,
-          };
+        const existingTiming = currentOrder.status_timing || {
+          waiting_for_confirmation: null,
+          cooking: null,
+          packing_processing: null,
+          ready_to_pickup: null,
+          picked: null,
+          declined: null,
+          completed: null,
+          cancelled: null, // optional
+        };
+
+        // Only set the timestamp if it's not already set
+        if (!existingTiming[updateFoodOrderDto.status]) {
+          existingTiming[updateFoodOrderDto.status] = istNow;
         }
 
-        updateFoodOrderDto.status_timing[updateFoodOrderDto.status] = istNow;
+        updateFoodOrderDto.status_timing = existingTiming;
       }
 
-      // Only keep cooking_time if status is cooking
+      // Remove cooking_time if not cooking
       if (updateFoodOrderDto.status !== 'cooking') {
         delete updateFoodOrderDto.cooking_time;
       }
 
-      const updatedOrder = await this.foodOrderModel.findOneAndUpdate(
-        { _id: getObjectId(updateFoodOrderDto.food_order_id) },
-        { $set: { ...updateFoodOrderDto } },
-        { new: true },
-      );
+      const updatedOrder = await this.foodOrderModel
+        .findOneAndUpdate(
+          { _id: getObjectId(updateFoodOrderDto.food_order_id) },
+          { $set: { ...updateFoodOrderDto } },
+          { new: true },
+        )
+        .populate({
+          path: 'restaurant_id',
+          model: 'Restaurant',
+        });
 
       await session.commitTransaction();
       session.endSession();
 
-      return updatedOrder;
+      // Rename restaurant_id → restaurant
+      const obj = updatedOrder.toObject() as any;
+      obj.restaurant = obj.restaurant_id;
+      delete obj.restaurant_id;
+
+      return obj;
     } catch (err) {
       await session.abortTransaction();
       session.endSession();
@@ -626,12 +650,23 @@ export class FoodOrderService {
     restaurant_id: string,
     status: string,
   ): Promise<any[]> {
-    return await this.foodOrderModel
+    const orders = await this.foodOrderModel
       .find({
         restaurant_id: getObjectId(restaurant_id),
         status: status,
       })
+      .populate({
+        path: 'restaurant_id',
+        model: 'Restaurant',
+      })
       .sort({ createdAt: -1 });
+
+    return orders.map((order) => {
+      const obj = order.toObject() as any;
+      obj.restaurant = obj.restaurant_id;
+      delete obj.restaurant_id;
+      return obj;
+    });
   }
 
   async deleteorder(id: string): Promise<any> {
