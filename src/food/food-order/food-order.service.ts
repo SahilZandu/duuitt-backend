@@ -449,7 +449,7 @@ export class FoodOrderService {
             $match: {
               $and: [
                 { customer_id: getObjectId(user_id) }, // Convert restaurant_id to ObjectId
-                { status: { $nin: ['declined', 'completed'] } }, // Exclude 'declined' and 'completed' statuses
+                { status: { $nin: ['declined', 'completed', 'cancelled'] } }, // Exclude 'declined' and 'completed' statuses
               ],
             },
           },
@@ -650,17 +650,24 @@ export class FoodOrderService {
     restaurant_id: string,
     status: string,
   ): Promise<any[]> {
+    const query: any = {
+      restaurant_id: getObjectId(restaurant_id),
+    };
+
+    // ✅ Only add status filter if it's not 'all'
+    if (status && status.toLowerCase() !== 'all') {
+      query.status = status;
+    }
+
     const orders = await this.foodOrderModel
-      .find({
-        restaurant_id: getObjectId(restaurant_id),
-        status: status,
-      })
+      .find(query)
       .populate({
         path: 'restaurant_id',
         model: 'Restaurant',
       })
       .sort({ createdAt: -1 });
 
+    // ✅ Convert restaurant_id to restaurant for response
     return orders.map((order) => {
       const obj = order.toObject() as any;
       obj.restaurant = obj.restaurant_id;
