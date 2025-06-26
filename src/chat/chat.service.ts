@@ -148,7 +148,110 @@ export class ChatService {
         // );
 
         // Prepare the entire sorted message list for sending in notifications
-        const fullOrderDetails = existingOrder.toObject();
+        //  const fullOrderDetails = existingOrder.toObject();
+
+        const parcelId = new Types.ObjectId(orderId);
+        const [notificationData] = await this.Order.aggregate([
+          { $match: { _id: parcelId } },
+          {
+            $lookup: {
+              from: 'riders',
+              localField: 'rider_id',
+              foreignField: '_id',
+              as: 'rider',
+            },
+          },
+          {
+            $lookup: {
+              from: 'customers',
+              localField: 'customer_id',
+              foreignField: '_id',
+              as: 'customer',
+            },
+          },
+          {
+            $lookup: {
+              from: 'reviews',
+              let: { riderId: '$rider_id' },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        { $eq: ['$rider_id', '$$riderId'] },
+                        { $eq: ['$review_to_rider', true] },
+                        { $in: ['$type', ['RIDE', 'PARCEL']] },
+                      ],
+                    },
+                  },
+                },
+                {
+                  $group: {
+                    _id: null,
+                    averageRating: { $avg: '$rating' },
+                    totalReviews: { $sum: 1 },
+                  },
+                },
+              ],
+              as: 'riderReviews',
+            },
+          },
+          { $unwind: { path: '$rider', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
+          {
+            $project: {
+              _id: 1,
+              customer_id: 1,
+              rider_id: 1,
+              sender_address: 1,
+              receiver_address: 1,
+              billing_detail: 1,
+              weight: 1,
+              type: 1,
+              order_type: 1,
+              payment_mode: 1,
+              status: 1,
+              total_amount: 1,
+              distance: 1,
+              parcel_otp: 1,
+              secure: 1,
+              rider: {
+                _id: '$rider._id',
+                name: '$rider.name',
+                email: '$rider.email',
+                phone: '$rider.phone',
+                profile_pic: '$rider.profile_pic',
+                geo_location: '$rider.current_location',
+                vehicle_info: '$rider.vehicle_info',
+              },
+              customer: {
+                _id: '$customer._id',
+                name: '$customer.name',
+                email: '$customer.email',
+                phone: '$customer.phone',
+                profile_pic: '$customer.profile_pic',
+                geo_location: '$customer.current_location',
+              },
+              riderReviews: {
+                $cond: {
+                  if: { $gt: [{ $size: '$riderReviews' }, 0] },
+                  then: {
+                    averageRating: {
+                      $round: [
+                        { $arrayElemAt: ['$riderReviews.averageRating', 0] },
+                        2,
+                      ],
+                    },
+                    totalReviews: {
+                      $arrayElemAt: ['$riderReviews.totalReviews', 0],
+                    },
+                  },
+                  else: { averageRating: 0, totalReviews: 0 },
+                },
+              },
+            },
+          },
+        ]);
 
         if (customer?.fcm_token) {
           const notificationTitle = 'New message from Rider';
@@ -161,12 +264,7 @@ export class ChatService {
             },
             token: customer.fcm_token,
             data: {
-              //  notification_data: JSON.stringify(fullOrderDetails),
-              notification_data: JSON.stringify({
-                order: fullOrderDetails,
-                //   rider: rider, // include rider details
-                customer: customer, // include customer details if needed
-              }),
+              notification_data: JSON.stringify(notificationData),
               route: 'chat',
             },
             android: { priority: 'high' },
@@ -207,7 +305,109 @@ export class ChatService {
         //   senderRole,
         //   messages: sortedMessages,
         // };
-        const fullOrderDetails = existingOrder.toObject();
+        // const fullOrderDetails = existingOrder.toObject();
+        const parcelId = new Types.ObjectId(orderId);
+        const [notificationData] = await this.Order.aggregate([
+          { $match: { _id: parcelId } },
+          {
+            $lookup: {
+              from: 'riders',
+              localField: 'rider_id',
+              foreignField: '_id',
+              as: 'rider',
+            },
+          },
+          {
+            $lookup: {
+              from: 'customers',
+              localField: 'customer_id',
+              foreignField: '_id',
+              as: 'customer',
+            },
+          },
+          {
+            $lookup: {
+              from: 'reviews',
+              let: { riderId: '$rider_id' },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        { $eq: ['$rider_id', '$$riderId'] },
+                        { $eq: ['$review_to_rider', true] },
+                        { $in: ['$type', ['RIDE', 'PARCEL']] },
+                      ],
+                    },
+                  },
+                },
+                {
+                  $group: {
+                    _id: null,
+                    averageRating: { $avg: '$rating' },
+                    totalReviews: { $sum: 1 },
+                  },
+                },
+              ],
+              as: 'riderReviews',
+            },
+          },
+          { $unwind: { path: '$rider', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
+          {
+            $project: {
+              _id: 1,
+              customer_id: 1,
+              rider_id: 1,
+              sender_address: 1,
+              receiver_address: 1,
+              billing_detail: 1,
+              weight: 1,
+              type: 1,
+              order_type: 1,
+              payment_mode: 1,
+              status: 1,
+              total_amount: 1,
+              distance: 1,
+              parcel_otp: 1,
+              secure: 1,
+              rider: {
+                _id: '$rider._id',
+                name: '$rider.name',
+                email: '$rider.email',
+                phone: '$rider.phone',
+                profile_pic: '$rider.profile_pic',
+                geo_location: '$rider.current_location',
+                vehicle_info: '$rider.vehicle_info',
+              },
+              customer: {
+                _id: '$customer._id',
+                name: '$customer.name',
+                email: '$customer.email',
+                phone: '$customer.phone',
+                profile_pic: '$customer.profile_pic',
+                geo_location: '$customer.current_location',
+              },
+              riderReviews: {
+                $cond: {
+                  if: { $gt: [{ $size: '$riderReviews' }, 0] },
+                  then: {
+                    averageRating: {
+                      $round: [
+                        { $arrayElemAt: ['$riderReviews.averageRating', 0] },
+                        2,
+                      ],
+                    },
+                    totalReviews: {
+                      $arrayElemAt: ['$riderReviews.totalReviews', 0],
+                    },
+                  },
+                  else: { averageRating: 0, totalReviews: 0 },
+                },
+              },
+            },
+          },
+        ]);
 
         if (rider?.fcm_token) {
           const notificationTitle = 'New message from Customer';
@@ -221,12 +421,12 @@ export class ChatService {
             },
             token: rider.fcm_token,
             data: {
-              // notification_data: JSON.stringify(fullOrderDetails),
-              notification_data: JSON.stringify({
-                order: fullOrderDetails,
-                rider: rider, // include rider details
-                //  customer: customer, // include customer details if needed
-              }),
+              notification_data: JSON.stringify(notificationData),
+              // notification_data: JSON.stringify({
+              //   order: fullOrderDetails,
+              //   rider: rider, // include rider details
+              //   //  customer: customer, // include customer details if needed
+              // }),
               route: 'chat',
             },
             android: { priority: 'high' },
