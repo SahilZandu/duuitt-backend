@@ -224,12 +224,11 @@ export class WalletService {
         0,
         0,
       );
-    } else if (range === 'week') {
-      const dayOfWeek = now.getDay();
-      startDate = new Date(now);
-      startDate.setDate(now.getDate() - dayOfWeek);
+    }else if (range === 'week') {
+      startDate = new Date();
+      startDate.setDate(now.getDate() - 6); // Last 7 days including today
       startDate.setHours(0, 0, 0, 0);
-    } else if (range === 'month') {
+    }else if (range === 'month') {
       startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
     }
 
