@@ -138,6 +138,9 @@ export class ChatService {
         const customer = await this.customerModel.findOne({
           _id: new Types.ObjectId(customerId),
         });
+        const rider = await this.riderModel.findOne({
+          _id: new Types.ObjectId(riderId),
+        });
         // Sort all messages so the latest is first
         // const sortedMessages = updatedChat?.messages?.sort(
         //   (a, b) =>
@@ -158,7 +161,12 @@ export class ChatService {
             },
             token: customer.fcm_token,
             data: {
-              notification_data: JSON.stringify(fullOrderDetails),
+              //  notification_data: JSON.stringify(fullOrderDetails),
+              notification_data: JSON.stringify({
+                order: fullOrderDetails,
+                rider: rider, // include rider details
+                customer: customer, // include customer details if needed
+              }),
               route: 'chat',
             },
             android: { priority: 'high' },
@@ -189,6 +197,10 @@ export class ChatService {
           _id: new Types.ObjectId(riderId),
         });
 
+        const customer = await this.customerModel.findOne({
+          _id: new Types.ObjectId(customerId),
+        });
+
         // Prepare the entire sorted message list for sending in notifications
         // const messagePayload = {
         //   orderId,
@@ -209,7 +221,12 @@ export class ChatService {
             },
             token: rider.fcm_token,
             data: {
-              notification_data: JSON.stringify(fullOrderDetails),
+              // notification_data: JSON.stringify(fullOrderDetails),
+              notification_data: JSON.stringify({
+                order: fullOrderDetails,
+                rider: rider, // include rider details
+                customer: customer, // include customer details if needed
+              }),
               route: 'chat',
             },
             android: { priority: 'high' },

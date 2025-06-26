@@ -13,13 +13,13 @@ export class ChatController {
     @Body('riderId') riderId: string,
     @Body('customerId') customerId: string,
   ) {
-    console.log('Sending message:', {
-      orderId,
-      senderRole,
-      message,
-      riderId,
-      customerId,
-    });
+    // console.log('Sending message:', {
+    //   orderId,
+    //   senderRole,
+    //   message,
+    //   riderId,
+    //   customerId,
+    // });
 
     const response = await this.chatService.sendMessage(
       orderId,
