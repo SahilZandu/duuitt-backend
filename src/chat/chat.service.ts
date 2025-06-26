@@ -164,7 +164,7 @@ export class ChatService {
               //  notification_data: JSON.stringify(fullOrderDetails),
               notification_data: JSON.stringify({
                 order: fullOrderDetails,
-                rider: rider, // include rider details
+                //   rider: rider, // include rider details
                 customer: customer, // include customer details if needed
               }),
               route: 'chat',
@@ -225,7 +225,7 @@ export class ChatService {
               notification_data: JSON.stringify({
                 order: fullOrderDetails,
                 rider: rider, // include rider details
-                customer: customer, // include customer details if needed
+                //  customer: customer, // include customer details if needed
               }),
               route: 'chat',
             },
