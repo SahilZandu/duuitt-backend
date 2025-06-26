@@ -161,4 +161,7 @@ export class CreateParcelDto {
     message: 'arrival_time must be in HH:mm format',
   })
   arrival_time?: string;
+
+  @IsOptional()
+  eta_minutes?: string;
 }

@@ -128,6 +128,8 @@ export class Order extends Document {
 
   @Prop({ type: String, default: null })
   arrival_time?: string;
+  @Prop({ type: String, default: null })
+  eta_minutes?: string;
 }
 
 // Create a Mongoose schema from the Parcel class

@@ -887,25 +887,30 @@ export class OrderController {
     try {
       const result = await this.parcelService.getOrderArrivedUpdated(
         order_id,
-        lat,
-        lng,
+        Number(lat),
+        Number(lng),
       );
 
       if (!result) {
-        // return {
-        //   statusCode: 404,
-        //   message: 'Unable to update arrival time',
-        //   status: 'error',
-        // };
+        return {
+          statusCode: 404,
+          message: 'Unable to update arrival time',
+          status: 'error',
+        };
       }
 
       return {
         statusCode: 200,
-        data: { arrival_time: result.arrival_time },
+        data: {
+          arrival_time: result.arrival_time,
+          eta_minutes: result.eta_minutes,
+          source: result.source, // either 'google' or 'fallback'
+        },
         message: 'Order arrival time updated successfully',
         status: 'success',
       };
     } catch (error) {
+      console.error('Controller error:', error.message);
       return {
         statusCode: 500,
         message: 'Something went wrong while updating arrival time',

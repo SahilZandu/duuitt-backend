@@ -31,6 +31,7 @@ import { UpdateWalletDto } from 'src/wallet/dto/wallet.dto';
 import { randomBytes } from 'crypto';
 import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
 import { Payment, PaymentDocument } from 'src/payment/schemas/payment.schema';
+import axios from 'axios';
 import {
   PaymentOrder,
   PaymentOrderDocument,
@@ -3315,11 +3316,46 @@ export class ParcelService {
   async getOrderArrivedUpdated(order_id: string, lat: number, lng: number) {
     try {
       const order = await this.Order.findById(order_id);
-
       if (!order || !order.receiver_address?.geo_location) {
+        console.error('Order not found or destination missing');
         return null;
       }
 
+      const dropLat = order.receiver_address.geo_location.lat;
+      const dropLng = order.receiver_address.geo_location.lng;
+
+      const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+      const url = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${lat},${lng}&destinations=${dropLat},${dropLng}&mode=driving&departure_time=now&units=metric&key=${apiKey}`;
+
+      const response = await axios.get(url);
+      const element = response?.data?.rows?.[0]?.elements?.[0];
+
+      if (element && element.status === 'OK') {
+        const durationSeconds = element.duration.value;
+        const arrivalTime = new Date(Date.now() + durationSeconds * 1000);
+        const formattedTime = this.formatTimeIST(arrivalTime);
+
+        order.arrival_time = formattedTime;
+        await order.save();
+
+        return {
+          arrival_time: formattedTime,
+          eta_minutes: Math.ceil(durationSeconds / 60),
+          source: 'google',
+        };
+      }
+
+      console.warn(
+        'Distance Matrix API error:',
+        element?.status || 'No element found',
+      );
+    } catch (error) {
+      console.error('Google API error:', error.message);
+    }
+
+    // 🟡 Fallback to straight-line ETA if Google fails
+    try {
+      const order = await this.Order.findById(order_id);
       const dropLat = order.receiver_address.geo_location.lat;
       const dropLng = order.receiver_address.geo_location.lng;
 
@@ -3329,25 +3365,22 @@ export class ParcelService {
         Number(dropLat),
         Number(dropLng),
       );
-
       const speed = 40; // km/h
       const estimatedMinutes = (distanceKm / speed) * 60;
       const arrivalTime = new Date(Date.now() + estimatedMinutes * 60 * 1000);
-
-      const formattedTime = new Intl.DateTimeFormat('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true, // <-- enables AM/PM
-        timeZone: 'Asia/Kolkata',
-      }).format(arrivalTime);
+      const formattedTime = this.formatTimeIST(arrivalTime);
 
       order.arrival_time = formattedTime;
+      order.eta_minutes = Math.ceil(estimatedMinutes).toString();
       await order.save();
 
       return {
         arrival_time: formattedTime,
+        eta_minutes: Math.ceil(estimatedMinutes),
+        source: 'fallback',
       };
     } catch (e) {
+      console.error('Fallback ETA calculation error:', e.message);
       return null;
     }
   }
@@ -3358,7 +3391,7 @@ export class ParcelService {
     lat2: number,
     lon2: number,
   ): number {
-    const R = 6371; // Radius of the Earth in km
+    const R = 6371; // Earth radius in km
     const dLat = this.deg2rad(lat2 - lat1);
     const dLon = this.deg2rad(lon2 - lon1);
     const a =
@@ -3372,5 +3405,14 @@ export class ParcelService {
 
   private deg2rad(deg: number): number {
     return deg * (Math.PI / 180);
+  }
+
+  private formatTimeIST(date: Date): string {
+    return new Intl.DateTimeFormat('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: 'Asia/Kolkata',
+    }).format(date);
   }
 }
