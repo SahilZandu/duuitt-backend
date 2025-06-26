@@ -35,7 +35,7 @@ export class WalletService {
     @Inject(forwardRef(() => ParcelService))
     private readonly parcelService: ParcelService,
     @InjectModel('Order') private readonly Order: Model<Order>,
-  ) {} // Schedule the reset when service starts
+  ) { } // Schedule the reset when service starts
 
   async getWallet(
     user_details: any,
@@ -224,11 +224,11 @@ export class WalletService {
         0,
         0,
       );
-    }else if (range === 'week') {
+    } else if (range === 'week') {
       startDate = new Date();
       startDate.setDate(now.getDate() - 6); // Last 7 days including today
       startDate.setHours(0, 0, 0, 0);
-    }else if (range === 'month') {
+    } else if (range === 'month') {
       startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
     }
 
@@ -812,12 +812,9 @@ export class WalletService {
       now.getDate(),
     );
 
-    const dayOfWeek = now.getDay();
-    const startOfWeek = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1),
-    );
+    const startOfWeek = new Date();
+    startOfWeek.setDate(now.getDate() - 6); // 7-day window including today
+    startOfWeek.setHours(0, 0, 0, 0);
 
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfYear = new Date(now.getFullYear(), 0, 1);
