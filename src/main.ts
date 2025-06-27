@@ -13,7 +13,7 @@ async function bootstrap() {
     const app = await NestFactory.create(AppModule);
     const allowedOrigins = [
       'http://localhost:3000/', // Your React app's URL
-      'http://duuitt.hashsoft.io/',
+      // 'http://duuitt.hashsoft.io/',
       'http://localhost:5173', // Any other allowed origin
       'https://duuitt.hsdevbox.com',
     ];
