@@ -15,6 +15,7 @@ async function bootstrap() {
       'http://localhost:3000/', // Your React app's URL
       'http://duuitt.hashsoft.io/',
       'http://localhost:5173', // Any other allowed origin
+      'https://duuitt.hsdevbox.com',
     ];
     app.enableCors();
     // app.use(multer().any());
