@@ -1512,7 +1512,7 @@ export class ParcelService {
     if (updateParcelOrderDto.status == 'rejected') {
       const data = await this.Order.findOneAndUpdate(
         { _id: new mongoose.Types.ObjectId(updateParcelOrderDto.parcel_id) },
-        { $addToSet: { rejected_by_riders: user.id } },
+        // { $addToSet: { rejected_by_riders: user.id } },
         { new: true },
       );
       this.location.server.emit('remove-tracking-id', {
