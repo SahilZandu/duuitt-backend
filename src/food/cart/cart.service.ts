@@ -6,11 +6,14 @@ import { Cart } from './entities/cart.entity';
 import { Model } from 'mongoose';
 import { getObjectId } from 'src/common/utilities/500';
 import { DishItem } from '../dish-items/entities/dish-item.entity';
+import { Restaurant } from '../restaurant/entities/restaurant.entity';
 @Injectable()
 export class CartService {
   constructor(
     @InjectModel('Cart') private readonly cartModel: Model<Cart>,
     @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
+    @InjectModel('Restaurant')
+    private readonly restaurantModel: Model<Restaurant>,
   ) {}
 
   async create(createCartDto: CreateCartDto, user_id) {
@@ -70,8 +73,20 @@ export class CartService {
     }
     createCartDto.sub_total = itemTotal;
     createCartDto.grand_total = itemTotal;
-    const data = new this.cartModel({ ...createCartDto });
-    return await data.save();
+    // const data = new this.cartModel({ ...createCartDto });
+    // return await data.save();
+    const newCart = new this.cartModel({ ...createCartDto });
+    const savedCart = await newCart.save();
+
+    const restaurant = await this.restaurantModel
+      .findById(createCartDto.restaurant_id)
+      .select(
+        '_id vendor_id name about address phone email veg_non_veg minimum_order_value is_online timings gst_percentage restaurant_charge minimum_order_preparation_time',
+      )
+      .lean();
+    const finalCart = { ...savedCart.toObject(), restaurant };
+
+    return finalCart;
   }
 
   findAll() {
@@ -291,27 +306,30 @@ export class CartService {
       .exec();
   }
 
-  async applyCoupen(body){
-  let session= await this.cartModel.db.startSession()
-    try{
+  async applyCoupen(body) {
+    let session = await this.cartModel.db.startSession();
+    try {
       await session.startTransaction();
-      let data=await this.cartModel.findOneAndUpdate({
-        "_id":getObjectId(body.cart_id)
-      },{
-        $set:{
-          "offer_id":body.offer_id ? getObjectId(body.offer_id):null
-        }
-      },{
-        new:true
-      })
+      let data = await this.cartModel.findOneAndUpdate(
+        {
+          _id: getObjectId(body.cart_id),
+        },
+        {
+          $set: {
+            offer_id: body.offer_id ? getObjectId(body.offer_id) : null,
+          },
+        },
+        {
+          new: true,
+        },
+      );
       await session.commitTransaction();
       await session.endSession();
-      return data
-    }
-    catch(err){
-     session.abortTransaction();
-     session.endSession();
-     throw new Error();    
+      return data;
+    } catch (err) {
+      session.abortTransaction();
+      session.endSession();
+      throw new Error();
     }
   }
 }

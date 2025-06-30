@@ -36,7 +36,7 @@ export class RidersService {
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     // ✅ Add this line:
     private readonly httpService: HttpService,
-  ) { }
+  ) {}
 
   async checkIfExists(createRiderDto: CreateRiderDto): Promise<Rider | null> {
     let rider: Rider | null;
@@ -77,8 +77,8 @@ export class RidersService {
 
       const otp =
         typeof otpResult === 'object' &&
-          otpResult !== null &&
-          'otp' in otpResult
+        otpResult !== null &&
+        'otp' in otpResult
           ? otpResult.otp
           : otpResult;
 
@@ -118,8 +118,8 @@ export class RidersService {
 
         const otp =
           typeof otpResult === 'object' &&
-            otpResult !== null &&
-            'otp' in otpResult
+          otpResult !== null &&
+          'otp' in otpResult
             ? otpResult.otp
             : otpResult;
 
@@ -160,8 +160,8 @@ export class RidersService {
 
         const otp =
           typeof otpResult === 'object' &&
-            otpResult !== null &&
-            'otp' in otpResult
+          otpResult !== null &&
+          'otp' in otpResult
             ? otpResult.otp
             : otpResult;
 
@@ -231,9 +231,9 @@ export class RidersService {
 
     const projection = selectFields
       ? selectFields.reduce((acc, field) => {
-        acc[field] = 1;
-        return acc;
-      }, {})
+          acc[field] = 1;
+          return acc;
+        }, {})
       : {};
 
     const [riders, total] = await Promise.all([
@@ -653,7 +653,7 @@ export class RidersService {
     await this.riderModel.findByIdAndUpdate(
       rider_id,
       { $set: updateFields },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
 
     // After updates, check if ALL documents are approved
@@ -669,7 +669,7 @@ export class RidersService {
     ];
 
     const rider = await this.riderModel.findById(rider_id);
-    console.log()
+    console.log();
 
     if (rider) {
       const allApproved = requiredDocs.every((doc) => {
@@ -696,11 +696,12 @@ export class RidersService {
         <p style="font-size: 16px; color: #555;">
           Your <strong>${type}</strong> document status has been updated to:
         </p>
-        <p style="font-size: 18px; font-weight: bold; color: ${status === 'approved'
-          ? '#28a745'
-          : status === 'declined'
-            ? '#dc3545'
-            : '#ffc107'
+        <p style="font-size: 18px; font-weight: bold; color: ${
+          status === 'approved'
+            ? '#28a745'
+            : status === 'declined'
+              ? '#dc3545'
+              : '#ffc107'
         };">${status.toUpperCase()}</p>
         <p style="font-size: 16px; color: #555;">
   Reason: <strong>${reason || 'No reason provided'}</strong>
@@ -819,8 +820,35 @@ export class RidersService {
     if (!rider) {
       throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
-
     rider.is_deleted = true;
+
+    if (rider.phone) {
+      rider.phone = Number(String(rider.phone) + '000');
+    }
+
+    if (rider.email) {
+      rider.email = null;
+    }
+
+    // Clean invalid status values
+    const cleanStatusFields = [
+      'vehicle_info',
+      'vehicle_license',
+      'rc',
+      'aadhar',
+      'pan',
+      'vehicle_insurance',
+      'pcc',
+      'bank_detail',
+    ];
+
+    for (const field of cleanStatusFields) {
+      if (rider[field] && rider[field].status === '') {
+        rider[field].status = undefined; // or use a default like 'pending'
+      }
+    }
+
+    // rider.is_deleted = true;
     await rider.save();
     return { deleted: true };
   }
