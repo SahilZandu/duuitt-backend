@@ -8,10 +8,13 @@ import {
   IsString,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
-import mongoose from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import { GlobalValidation } from '../../../common/validations/validations';
 
 class CartItemDto {
+  @IsOptional()
+  _id?: Types.ObjectId; // <-- allows preassigned or generated IDs
+
   @IsNotEmpty()
   food_item_id: any;
 
@@ -40,9 +43,6 @@ class CartItemDto {
   })
   @Transform(({ value }) => Number(value))
   add_on_amount: number;
-
-
-
 }
 
 export class CreateCartDto {
@@ -77,14 +77,14 @@ export class CreateCartDto {
   offer_id: any;
 
   @IsOptional()
-  platform_fee: number
+  platform_fee: number;
 
   @IsOptional()
-  delivery_fee: number
+  delivery_fee: number;
 
   @IsOptional()
-  gst_charges:number
+  gst_charges: number;
 
   @IsOptional()
-  total_pay:number
+  total_pay: number;
 }

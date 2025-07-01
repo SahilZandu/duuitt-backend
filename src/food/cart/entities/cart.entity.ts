@@ -15,6 +15,7 @@ export class Cart extends Document {
   @Prop({
     type: [
       {
+        _id: { type: mongoose.Schema.Types.ObjectId, auto: true },
         food_item_id: mongoose.Schema.Types.ObjectId,
         food_item_name: String,
         food_item_image: String,
@@ -27,6 +28,7 @@ export class Cart extends Document {
         add_on_amount: Number,
         selected_add_on: [
           {
+            _id: { type: mongoose.Schema.Types.ObjectId, auto: true },
             addon_prod_id: mongoose.Schema.Types.ObjectId,
             addon_name: String,
             addon_price: Number,
@@ -35,10 +37,11 @@ export class Cart extends Document {
         ],
       },
     ],
-    _id: false,
+    // _id: false,
   })
   cart_items: [
     {
+      _id: mongoose.Schema.Types.ObjectId;
       food_item_id: mongoose.Schema.Types.ObjectId;
       food_item_name: string;
       food_item_image: string;

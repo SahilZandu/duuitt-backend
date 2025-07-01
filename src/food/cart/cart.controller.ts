@@ -140,6 +140,38 @@ export class CartController {
     } catch (err) {}
   }
 
+  @Post('delete_items')
+  async deleteCartItem(
+    @Body() body: { cart_id: string; cart_item_id: string },
+    @Req() req: any,
+  ) {
+    try {
+      const userId = req.user?._id || req.headers['user_id'];
+      const { cart_id, cart_item_id } = body;
+
+      const result = await this.cartService.deleteCartItemById(
+        userId,
+        cart_id,
+        cart_item_id,
+      );
+
+      return {
+        statusCode: 200,
+        data: result,
+        message: 'Item removed from cart successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      console.error('❌ Error:', error);
+      return {
+        statusCode: 500,
+        data: null,
+        message: error.message || 'Internal Server Error',
+        status: 'error',
+      };
+    }
+  }
+
   @Post('/apply-coupon')
   async applyCoupen(@Body() body: any) {
     try {
