@@ -57,6 +57,11 @@ import { Vendor, VendorSchema } from 'src/food/vendor/entities/vendor.schema';
         client_email: process.env.FIREBASE_CUSTOMER_CLIENT_EMAIL,
         private_key: process.env.FIREBASE_CUSTOMER_PRIVATE_KEY,
       },
+      {
+        project_id: process.env.FIREBASE_VENDOR_PROJECT_ID,
+        client_email: process.env.FIREBASE_VENDOR_CLIENT_EMAIL,
+       private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY
+      }
     ),
   ],
   exports: [ParcelService, MongooseModule],

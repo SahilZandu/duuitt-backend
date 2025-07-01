@@ -25,10 +25,15 @@ import { FirebaseModule } from 'src/firebase/firebase-module.module';
         client_email: process.env.FIREBASE_CUSTOMER_CLIENT_EMAIL,
         private_key: process.env.FIREBASE_CUSTOMER_PRIVATE_KEY,
       },
+      {
+        project_id: process.env.FIREBASE_VENDOR_PROJECT_ID,
+        client_email: process.env.FIREBASE_VENDOR_CLIENT_EMAIL,
+        private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY,
+      }
     ),
   ],
   providers: [ChatService, ChatGateway], // Add ChatGateway to providers
   controllers: [ChatController],
   exports: [ChatService], // Export ChatService if you need to access it elsewhere
 })
-export class ChatModule {}
+export class ChatModule { }

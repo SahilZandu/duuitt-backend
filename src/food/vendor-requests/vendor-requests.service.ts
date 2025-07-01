@@ -16,6 +16,8 @@ export class VendorRequestService {
     private readonly vendorRequestModel: Model<VendorRequest>,
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
+    @Inject('FIREBASE_VENDOR') private readonly firebaseVendor,
+
 
     @InjectModel(Vendor.name) private readonly vendorModel: Model<Vendor>,
   ) {}
@@ -150,7 +152,7 @@ export class VendorRequestService {
   // async update(body) {
   //   const allowedTypes = [
   //     'fssai_detail',
-  //     'pan_detail',
+  //     'pan_detail', 
   //     'gstn_detail',
   //     'bank_detail',
   //   ];
@@ -468,7 +470,7 @@ export class VendorRequestService {
         token: vendor.fcm_token,
       };
 
-      const response = await this.firebaseRider.messaging().send(message);
+      const response = await this.firebaseVendor.messaging().send(message);
 
       // console.log(
       //   `✅ Notification sent successfully to vendor ID: ${vendorId}`,
