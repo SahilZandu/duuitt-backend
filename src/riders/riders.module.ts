@@ -32,6 +32,11 @@ import { HttpModule } from '@nestjs/axios'; // ✅ Add this import
         client_email: process.env.FIREBASE_CUSTOMER_CLIENT_EMAIL,
         private_key: process.env.FIREBASE_CUSTOMER_PRIVATE_KEY,
       },
+      {
+        project_id: process.env.FIREBASE_VENDOR_PROJECT_ID,
+        client_email: process.env.FIREBASE_VENDOR_CLIENT_EMAIL,
+       private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY
+      }
     ),
     AuthModule,
     HttpModule, // ✅ Add this line
