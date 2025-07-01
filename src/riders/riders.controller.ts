@@ -909,27 +909,27 @@ export class RidersController {
   //   } catch (error) {
   //     console.log(error);
   //     return _500_error;
-  //   }        
+  //   }
   // }
 
   @Roles(Role.ADMIN)
   @UseGuards(RolesGuard)
   @Post('admin/update-status')
   async updateRiderStatus(
-    @Body()                                   
+    @Body()
     body: {
       rider_id: string;
       status: 'pending' | 'approved' | 'declined';
-      key: string;  
-      reason?: string,                            
+      key: string;
+      reason?: string;
     },
   ) {
     try {
       const result = await this.ridersService.updateRiderStatus(
-        body.rider_id,     
+        body.rider_id,
         body.status,
         body.key,
-        body.reason
+        body.reason,
       );
       return {
         statusCode: 200,
@@ -1448,6 +1448,7 @@ export class RidersController {
         message: 'Rider deleted successfully',
       };
     } catch (error) {
+      console.log('error', error);
       return {
         statusCode: 500,
         status: 'failure',

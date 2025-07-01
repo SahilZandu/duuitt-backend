@@ -212,6 +212,16 @@ export class CustomerService {
     }
 
     customer.isDeleted = true;
+
+    // Modify phone number
+    if (customer.phone) {
+      customer.phone = Number(String(customer.phone) + '000');
+    }
+
+    if (customer.email) {
+      customer.email = null;
+    }
+
     await customer.save();
     return { deleted: true };
   }

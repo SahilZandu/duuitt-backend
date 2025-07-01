@@ -16,6 +16,8 @@ export class Cart extends Document {
     type: [
       {
         food_item_id: mongoose.Schema.Types.ObjectId,
+        food_item_name: String,
+        food_item_image: String,
         food_item_price: Number,
         varient_id: mongoose.Schema.Types.ObjectId,
         varient_name: String,
@@ -38,6 +40,8 @@ export class Cart extends Document {
   cart_items: [
     {
       food_item_id: mongoose.Schema.Types.ObjectId;
+      food_item_name: string;
+      food_item_image: string;
       food_item_price: number;
       varient_id: mongoose.Schema.Types.ObjectId;
       varient_name: string;
@@ -63,21 +67,16 @@ export class Cart extends Document {
   grand_total: number;
 
   @Prop({ type: Number })
-  platformFree: number
+  platformFree: number;
 
   @Prop({ type: Number })
-  deliveryFree: number
+  deliveryFree: number;
 
   @Prop({ type: Number })
-  gstRestorentCharges:number
+  gstRestorentCharges: number;
 
   @Prop({ type: Number })
-  total_pay:number
-
-
-
-
-
+  total_pay: number;
 }
 
 export const CartSchema = SchemaFactory.createForClass(Cart);
