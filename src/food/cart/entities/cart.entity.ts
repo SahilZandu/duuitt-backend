@@ -37,31 +37,26 @@ export class Cart extends Document {
         ],
       },
     ],
-    // _id: false,
   })
-  cart_items: [
-    {
-      _id: mongoose.Schema.Types.ObjectId;
-      food_item_id: mongoose.Schema.Types.ObjectId;
-      food_item_name: string;
-      food_item_image: string;
-      food_item_price: number;
-      varient_id: mongoose.Schema.Types.ObjectId;
-      varient_name: string;
-      varient_price: number;
-      add_on: string;
-      quantity: number;
-      add_on_amount: number;
-      selected_add_on: [
-        {
-          addon_prod_id: mongoose.Schema.Types.ObjectId;
-          addon_name: string;
-          addon_price: number;
-          addon_group_id: mongoose.Schema.Types.ObjectId;
-        },
-      ];
-    },
-  ];
+  cart_items: Array<{
+    _id: mongoose.Schema.Types.ObjectId;
+    food_item_id: mongoose.Schema.Types.ObjectId;
+    food_item_name: string;
+    food_item_image: string;
+    food_item_price: number;
+    varient_id: mongoose.Schema.Types.ObjectId;
+    varient_name: string;
+    varient_price: number;
+    add_on: string;
+    quantity: number;
+    add_on_amount: number;
+    selected_add_on: Array<{
+      addon_prod_id: mongoose.Schema.Types.ObjectId;
+      addon_name: string;
+      addon_price: number;
+      addon_group_id: mongoose.Schema.Types.ObjectId;
+    }>;
+  }>;
 
   @Prop({ type: Number })
   sub_total: number;

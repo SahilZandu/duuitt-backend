@@ -581,69 +581,98 @@ export class CartService {
     const userObjectId = getObjectId(userId);
     const cartObjectId = getObjectId(cartId);
     const cartItemObjectId = getObjectId(cartItemId);
-
-    console.log('🔍 Deleting cart item:', cartItemObjectId.toString());
-
-    const beforeCart = await this.cartModel.findOne({ _id: cartObjectId });
-    console.log(
-      '📝 Before:',
-      beforeCart?.cart_items.map((i) => i._id),
+  
+    console.log('🟡 Step 1: userObjectId:', userObjectId);
+    console.log('🟡 Step 2: cartObjectId:', cartObjectId);
+    console.log('🟡 Step 3: cartItemObjectId:', cartItemObjectId);
+  
+    // Find the cart first
+    const cart = await this.cartModel.findOne({ 
+      _id: cartObjectId,
+      user_id: userObjectId 
+    });
+  
+    if (!cart) {
+      console.log('❌ Cart not found');
+      return { key: 'CART_NOT_FOUND' };
+    }
+  
+    console.log('📝 Step 4: Cart Before Deletion:', cart.cart_items?.map((i) => i._id));
+  
+    // Check if cart item exists
+    const initialItemCount = cart.cart_items?.length || 0;
+    const cartItemExists = cart.cart_items?.find(item => 
+      item._id.toString() === cartItemObjectId.toString()
     );
-
-    const result = await this.cartModel.updateOne(
-      {
-        _id: cartObjectId,
-        user_id: userObjectId,
-      },
-      {
-        $pull: {
-          cart_items: {
-            _id: cartItemObjectId, // ✅ FIXED
-          },
-        },
-      },
+  
+    if (!cartItemExists) {
+      console.log('❌ Cart item not found');
+      return { key: 'CART_ITEM_NOT_FOUND' };
+    }
+  
+    // Filter out the item to be deleted
+    cart.cart_items = cart.cart_items.filter(item => 
+      item._id.toString() !== cartItemObjectId.toString()
     );
-
-    const afterCart = await this.cartModel.findOne({ _id: cartObjectId });
-    console.log(
-      '✅ After:',
-      afterCart?.cart_items?.map((item: any) => item._id),
-    );
-
-    if (result.modifiedCount === 0) {
+  
+    const finalItemCount = cart.cart_items.length;
+    
+    if (initialItemCount === finalItemCount) {
+      console.log('❌ No item was removed');
       return { key: 'ITEM_NOT_FOUND_OR_ALREADY_REMOVED' };
     }
-
-    // 🔁 Recalculate totals
+  
+    console.log('✅ Step 7: Cart After Deletion:', cart.cart_items.map((item: any) => item._id));
+  
+    // Check if cart is now empty
+    const cartItemsLength = cart.cart_items?.length ?? 0;
+    if (cartItemsLength === 0) {
+      console.log('🗑 Step 8: Cart is now empty. Deleting cart...');
+      await this.cartModel.deleteOne({ _id: cartObjectId });
+      return {
+        key: 'CART_DELETED_AS_EMPTY',
+        cart: null,
+      };
+    }
+  
+    // Recalculate totals
     let subTotal = 0;
-
-    afterCart.cart_items.forEach((item: any) => {
-      const basePrice =
-        (Number(item.food_item_price) +
-          (item.varient_price ? Number(item.varient_price) : 0) +
-          (item.add_on_amount ? Number(item.add_on_amount) : 0)) *
-        Number(item.quantity);
-
-      let addOnTotal = 0;
-      if (item.selected_add_on?.length) {
+  
+    console.log('🔢 Step 9: Recalculating totals...');
+    cart.cart_items.forEach((item: any) => {
+      const basePrice = Number(item.food_item_price) || 0;
+      const variantPrice = Number(item.varient_price) || 0;
+      const addOnAmount = Number(item.add_on_amount) || 0;
+      const quantity = Number(item.quantity) || 1;
+      
+      const itemTotal = (basePrice + variantPrice + addOnAmount) * quantity;
+      
+      let selectedAddOnTotal = 0;
+      if (Array.isArray(item.selected_add_on) && item.selected_add_on.length > 0) {
         item.selected_add_on.forEach((addOn: any) => {
-          addOnTotal += Number(addOn.addon_price);
+          selectedAddOnTotal += (Number(addOn.addon_price) || 0) * quantity;
         });
       }
-
-      subTotal += basePrice + addOnTotal;
+  
+      subTotal += itemTotal + selectedAddOnTotal;
     });
-
-    afterCart.sub_total = subTotal;
-    afterCart.grand_total = subTotal;
-
-    await afterCart.save();
-
+  
+    cart.sub_total = subTotal;
+    cart.grand_total = subTotal;
+    // Remove updatedAt since it's not in your Cart model
+  
+    console.log('💰 Step 10: New sub_total:', subTotal);
+  
+    await cart.save();
+  
+    console.log('✅ Step 11: Cart updated and saved successfully.');
+  
     return {
       key: 'ITEM_REMOVED_SUCCESSFULLY',
-      cart: afterCart,
+      cart: cart,
     };
   }
+  
 
   async applyCoupen(body) {
     let session = await this.cartModel.db.startSession();

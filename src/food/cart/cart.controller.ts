@@ -146,9 +146,10 @@ export class CartController {
     @Req() req: any,
   ) {
     try {
-      const userId = req.user?._id || req.headers['user_id'];
+      const userId = req.user?.id || req.headers['user_id'];
+      console.log(req, ' this is the user')
       const { cart_id, cart_item_id } = body;
-
+console.log(cart_id,cart_item_id, userId, 'this is the dara fas')
       const result = await this.cartService.deleteCartItemById(
         userId,
         cart_id,
