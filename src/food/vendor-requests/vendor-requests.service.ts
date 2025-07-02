@@ -18,7 +18,6 @@ export class VendorRequestService {
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @Inject('FIREBASE_VENDOR') private readonly firebaseVendor,
 
-
     @InjectModel(Vendor.name) private readonly vendorModel: Model<Vendor>,
   ) {}
   create(createVendorRequestDto: CreateVendorRequestDto, user_id) {
@@ -148,11 +147,11 @@ export class VendorRequestService {
 
   //   return data;
   // }
-/*  Date 23/6/2025 code commneted  by vicky */
+  /*  Date 23/6/2025 code commneted  by vicky */
   // async update(body) {
   //   const allowedTypes = [
   //     'fssai_detail',
-  //     'pan_detail', 
+  //     'pan_detail',
   //     'gstn_detail',
   //     'bank_detail',
   //   ];
@@ -302,15 +301,15 @@ export class VendorRequestService {
       'gstn_detail',
       'bank_detail',
     ];
-  
+
     const disallowedTypes = [
       'profile_update',
       'menu_item_update',
       'food_item_update',
     ];
-  
+
     const vendorId = new mongoose.Types.ObjectId(body.vendor_id);
-  
+
     if (disallowedTypes.includes(body.type)) {
       return {
         statusCode: 200,
@@ -319,58 +318,58 @@ export class VendorRequestService {
         data: null,
       };
     }
-  
+
     let updatedVendor: any = null;
-  
+
     // Only update vendor model if allowed type
     if (allowedTypes.includes(body.type)) {
       const updateSet: any = {
         [`${body.type}.status`]: body.status,
       };
       const updateUnset: any = {};
-  
+
       // Set or unset reason field
       if (body.status === 'declined' && body.reason) {
         updateSet[`${body.type}.reason`] = body.reason;
       } else {
-        updateUnset[`${body.type}.reason`] = "";
+        updateUnset[`${body.type}.reason`] = '';
       }
-  
+
       const updateQuery: any = {
         $set: updateSet,
       };
-  
+
       if (Object.keys(updateUnset).length > 0) {
         updateQuery.$unset = updateUnset;
       }
-  
+
       updatedVendor = await this.vendorModel.findOneAndUpdate(
         { _id: vendorId },
         updateQuery,
         { new: true },
       );
     }
-  
+
     // Prepare request model update
     const requestSet: any = {
       status: body.status,
     };
     const requestUnset: any = {};
-  
+
     if (body.status === 'declined' && body.reason) {
       requestSet.reason = body.reason;
     } else {
-      requestUnset.reason = "";
+      requestUnset.reason = '';
     }
-  
+
     const requestQuery: any = {
       $set: requestSet,
     };
-  
+
     if (Object.keys(requestUnset).length > 0) {
       requestQuery.$unset = requestUnset;
     }
-  
+
     const updatedRequest = await this.vendorRequestModel.findOneAndUpdate(
       {
         _id: new mongoose.Types.ObjectId(body.request_id),
@@ -379,16 +378,16 @@ export class VendorRequestService {
       requestQuery,
       { new: true },
     );
-  
+
     // Re-check all KYC status
     const freshVendor = await this.vendorModel.findOne({ _id: vendorId });
-  
+
     const allKycApproved =
       freshVendor?.fssai_detail?.status === 'approved' &&
       freshVendor?.pan_detail?.status === 'approved' &&
       freshVendor?.gstn_detail?.status === 'approved' &&
       freshVendor?.bank_detail?.status === 'approved';
-  
+
     await this.vendorModel.updateOne(
       { _id: vendorId },
       {
@@ -397,9 +396,14 @@ export class VendorRequestService {
         },
       },
     );
-  
-    await this.sendVendorNotification(body.vendor_id, body.type, body.status, body.reason);
-  
+
+    await this.sendVendorNotification(
+      body.vendor_id,
+      body.type,
+      body.status,
+      body.reason,
+    );
+
     return {
       statusCode: 200,
       status: 'success',
@@ -407,9 +411,13 @@ export class VendorRequestService {
       data: updatedRequest,
     };
   }
-  
 
-  async sendVendorNotification(vendorId: string, type: string, status: string, reason?: string) {
+  async sendVendorNotification(
+    vendorId: string,
+    type: string,
+    status: string,
+    reason?: string,
+  ) {
     try {
       const vendor = await this.vendorModel.findById(vendorId);
       if (!vendor) {
@@ -472,15 +480,12 @@ export class VendorRequestService {
 
       const response = await this.firebaseVendor.messaging().send(message);
 
-      // console.log(
-      //   `✅ Notification sent successfully to vendor ID: ${vendorId}`,
-      // );
+      console.log(
+        `✅ Notification sent successfully to vendor ID: ${vendorId}`,
+      );
       // console.log(`📨 Firebase response:`, response);
     } catch (error) {
-      console.error(
-        `❌ Error sending notification to vendor ID: ${vendorId}`,
-        error,
-      );
+      console.error(`❌ Error sending notification`, error);
     }
   }
 

@@ -1226,46 +1226,172 @@ export class RestaurantService {
       },
     ]);
   }
+  // async itemList(body, customer_id) {
+  //   return await this.dishCategoryModel
+  //     .aggregate([
+  //       {
+  //         $match: {
+  //           $expr: {
+  //             $eq: [
+  //               { $replaceAll: { input: '$name', find: ' ', replacement: '' } }, // Remove spaces from the field
+  //               body.dish_name.replace(/\s+/g, ''), // Remove spaces from the input dish_name using JavaScript
+  //             ],
+  //           },
+  //         },
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'dish-item', // The name of the restaurants collection
+  //           localField: '_id', // Field in the foodCategoryModel collection
+  //           foreignField: 'dish_category_id', // Field in the restaurants collection
+  //           as: 'dish-item', // Output the matching documents in the "restaurant" array
+  //         },
+  //       },
+  //       {
+  //         $unwind: { path: '$dish-item', preserveNullAndEmptyArrays: true }, // Unwind comments if they exist
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'restaurants',
+  //           localField: 'dish-item.restaurant_id',
+  //           foreignField: '_id',
+  //           as: 'restaurant',
+  //         },
+  //       },
+  //       {
+  //         $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Flatten the restaurant array
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'customer-like-restaurant',
+  //           let: {
+  //             restaurant_id: '$restaurant._id',
+  //             customer_id: getObjectId(customer_id),
+  //           },
+  //           pipeline: [
+  //             {
+  //               $match: {
+  //                 $expr: {
+  //                   $and: [
+  //                     { $eq: ['$customer_id', '$$customer_id'] }, // Match customer_id
+  //                     { $eq: ['$restaurant_id', '$$restaurant_id'] },
+  //                   ],
+  //                 },
+  //               },
+  //             },
+  //           ],
+  //           as: 'likedRestaurant',
+  //         },
+  //       },
+  //       {
+  //         $sort: { createdAt: -1 }, // Sorting by creation time
+  //       },
+  //       {
+  //         $addFields: {
+  //           'restaurant.likedRestaurant': {
+  //             $cond: {
+  //               if: { $gt: [{ $size: '$likedRestaurant' }, 0] }, // If likedRestaurant array size > 0
+  //               then: true, // If the customer has liked the restaurant
+  //               else: false, // Otherwise, false
+  //             },
+  //           },
+  //         },
+  //       },
+  //       {
+  //         $project: {
+  //           name: 1, // Include the dish category name
+  //           'dish-items': 1, // Include the dish-items (even if they are empty or null)
+  //           restaurant: 1, // Include restaurant name if available,
+  //           likedRestaurant: 1,
+  //         },
+  //       },
+
+  //       {
+  //         $limit: 1, // Limit to only the first result to stop after the first category is found
+  //       },
+  //     ])
+  //     .exec();
+  // }
   async itemList(body, customer_id) {
-    return await this.dishCategoryModel
+    const { latitude, longitude, dish_name } = body;
+    const maxDistanceInMeters = 10000;
+
+    // Step 1: Get Dish Category ID
+    const category = await this.dishCategoryModel.findOne({
+      name: { $regex: new RegExp(dish_name.replace(/\s+/g, ''), 'i') },
+    });
+
+    if (!category) {
+      return {
+        data: [],
+        message: 'Dish category not found',
+      };
+    }
+
+    // Step 2: Aggregate Restaurants Nearby with Dishes in that Category
+    const restaurants = await this.foodOrderModel.db
+      .collection('restaurants')
       .aggregate([
         {
-          $match: {
-            $expr: {
-              $eq: [
-                { $replaceAll: { input: '$name', find: ' ', replacement: '' } }, // Remove spaces from the field
-                body.dish_name.replace(/\s+/g, ''), // Remove spaces from the input dish_name using JavaScript
-              ],
-            },
+          $geoNear: {
+            near: { type: 'Point', coordinates: [longitude, latitude] },
+            distanceField: 'distance',
+            maxDistance: maxDistanceInMeters,
+            spherical: true,
           },
         },
         {
-          $lookup: {
-            from: 'dish-item', // The name of the restaurants collection
-            localField: '_id', // Field in the foodCategoryModel collection
-            foreignField: 'dish_category_id', // Field in the restaurants collection
-            as: 'dish-item', // Output the matching documents in the "restaurant" array
-          },
-        },
-        {
-          $unwind: { path: '$dish-item', preserveNullAndEmptyArrays: true }, // Unwind comments if they exist
+          $match: { is_online: true },
         },
         {
           $lookup: {
-            from: 'restaurants',
-            localField: 'dish-item.restaurant_id',
+            from: 'vendors',
+            localField: 'vendor_id',
             foreignField: '_id',
-            as: 'restaurant',
+            as: 'vendor',
+          },
+        },
+        { $unwind: '$vendor' },
+        {
+          $match: {
+            'vendor.is_deleted': false,
+            'vendor.is_kyc_completed': true,
+            'vendor.is_active': true,
+            'vendor.bank_detail.status': 'approved',
+            'vendor.fssai_detail.status': 'approved',
+            'vendor.gstn_detail.status': 'approved',
+            'vendor.pan_detail.status': 'approved',
           },
         },
         {
-          $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Flatten the restaurant array
+          $lookup: {
+            from: 'dish-item',
+            let: { restaurantId: '$_id' },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ['$restaurant_id', '$$restaurantId'] },
+                      { $eq: ['$dish_category_id', category._id] },
+                    ],
+                  },
+                },
+              },
+            ],
+            as: 'dishes',
+          },
+        },
+        {
+          $match: {
+            'dishes.0': { $exists: true }, // only restaurants with dishes in this category
+          },
         },
         {
           $lookup: {
             from: 'customer-like-restaurant',
             let: {
-              restaurant_id: '$restaurant._id',
+              restaurant_id: '$_id',
               customer_id: getObjectId(customer_id),
             },
             pipeline: [
@@ -1273,7 +1399,7 @@ export class RestaurantService {
                 $match: {
                   $expr: {
                     $and: [
-                      { $eq: ['$customer_id', '$$customer_id'] }, // Match customer_id
+                      { $eq: ['$customer_id', '$$customer_id'] },
                       { $eq: ['$restaurant_id', '$$restaurant_id'] },
                     ],
                   },
@@ -1284,34 +1410,43 @@ export class RestaurantService {
           },
         },
         {
-          $sort: { createdAt: -1 }, // Sorting by creation time
-        },
-        {
           $addFields: {
-            'restaurant.likedRestaurant': {
+            likedRestaurant: {
               $cond: {
-                if: { $gt: [{ $size: '$likedRestaurant' }, 0] }, // If likedRestaurant array size > 0
-                then: true, // If the customer has liked the restaurant
-                else: false, // Otherwise, false
+                if: { $gt: [{ $size: '$likedRestaurant' }, 0] },
+                then: true,
+                else: false,
               },
             },
+            dish_name: dish_name, // ✅ include the category name directly
           },
         },
         {
           $project: {
-            name: 1, // Include the dish category name
-            'dish-items': 1, // Include the dish-items (even if they are empty or null)
-            restaurant: 1, // Include restaurant name if available,
+            name: 1,
+            about: 1,
+            address: 1,
+            location: 1,
+            phone: 1,
+            email: 1,
+            vendor: 1,
             likedRestaurant: 1,
+            dishes: 1,
+            banner: 1,
+            timings: 1,
+            distance: 1,
+            dish_name: 1, // ✅ include in result
           },
         },
-
-        {
-          $limit: 1, // Limit to only the first result to stop after the first category is found
-        },
       ])
-      .exec();
+      .toArray();
+
+    return {
+      data: restaurants,
+      message: 'Nearby restaurants with matching dishes fetched successfully',
+    };
   }
+
   async menuItemsUnderGroup(restaurant_id) {
     //return await this.menuFoodItemModel.find().exec()
     return await this.menuFoodItemModel.aggregate([

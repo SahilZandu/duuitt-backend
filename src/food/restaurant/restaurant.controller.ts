@@ -671,27 +671,58 @@ export class RestaurantController {
       return _500_error;
     }
   }
+  // @Post('/restaurant-list-for-dish-category')
+  // async itemList(@Body() body: any, @Req() req: any) {
+  //   try {
+  //     if (!body.dish_name) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'success',
+  //         data: null,
+  //         message: 'Dish name is required',
+  //       };
+  //     }
+  //     let data = await this.restaurantService.itemList(body, req.user.id);
+  //     return {
+  //       statusCode: 200,
+  //       data: data,
+  //       status: 'success',
+  //       message: 'Restaurant fetched successfully',
+  //     };
+  //   } catch (err) {
+  //     console.log(err);
+  //     return _500_error;
+  //   }
+  // }
+
   @Post('/restaurant-list-for-dish-category')
   async itemList(@Body() body: any, @Req() req: any) {
     try {
-      if (!body.dish_name) {
+      if (!body.dish_name || !body.latitude || !body.longitude) {
         return {
           statusCode: 400,
-          status: 'success',
+          status: 'fail',
           data: null,
-          message: 'Dish name is required',
+          message: 'Dish name, latitude, and longitude are required',
         };
       }
-      let data = await this.restaurantService.itemList(body, req.user.id);
+
+      const data = await this.restaurantService.itemList(body, req.user.id);
+
       return {
         statusCode: 200,
         data: data,
         status: 'success',
-        message: 'Restaurant fetched successfully',
+        message: 'Restaurants fetched successfully',
       };
     } catch (err) {
-      console.log(err);
-      return _500_error;
+      console.error(err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Something went wrong',
+        data: null,
+      };
     }
   }
   @Post('/menu-item-under-menu-group')
