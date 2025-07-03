@@ -1441,10 +1441,11 @@ export class RestaurantService {
       ])
       .toArray();
 
-    return {
-      data: restaurants,
-      message: 'Nearby restaurants with matching dishes fetched successfully',
-    };
+    // return {
+    //   data: restaurants,
+    //   message: 'Nearby restaurants with matching dishes fetched successfully',
+    // };
+    return restaurants;
   }
 
   async menuItemsUnderGroup(restaurant_id) {
