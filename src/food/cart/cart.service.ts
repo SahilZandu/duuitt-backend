@@ -7,14 +7,16 @@ import { Model, Types } from 'mongoose';
 import { getObjectId } from 'src/common/utilities/500';
 import { DishItem } from '../dish-items/entities/dish-item.entity';
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
+import { Offer } from 'src/offers/schemas/offer.schema';
 @Injectable()
 export class CartService {
   constructor(
     @InjectModel('Cart') private readonly cartModel: Model<Cart>,
     @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
+    @InjectModel('Offer') private readonly offermodal: Model<Offer>,
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
-  ) {}
+  ) { }
 
   // async create(createCartDto: CreateCartDto, user_id) {
   //   createCartDto.restaurant_id = getObjectId(createCartDto.restaurant_id);
@@ -472,7 +474,7 @@ export class CartService {
           } else if (
             updateCartDto.selected_add_on &&
             cartItem.food_item_id.toString() ===
-              updateCartDto.selected_add_on.food_item_id
+            updateCartDto.selected_add_on.food_item_id
           ) {
             selectedAddOn = updateCartDto.selected_add_on.add_on_items;
           } else {
@@ -581,49 +583,49 @@ export class CartService {
     const userObjectId = getObjectId(userId);
     const cartObjectId = getObjectId(cartId);
     const cartItemObjectId = getObjectId(cartItemId);
-  
+
     console.log('🟡 Step 1: userObjectId:', userObjectId);
     console.log('🟡 Step 2: cartObjectId:', cartObjectId);
     console.log('🟡 Step 3: cartItemObjectId:', cartItemObjectId);
-  
+
     // Find the cart first
-    const cart = await this.cartModel.findOne({ 
+    const cart = await this.cartModel.findOne({
       _id: cartObjectId,
-      user_id: userObjectId 
+      user_id: userObjectId
     });
-  
+
     if (!cart) {
       console.log('❌ Cart not found');
       return { key: 'CART_NOT_FOUND' };
     }
-  
+
     console.log('📝 Step 4: Cart Before Deletion:', cart.cart_items?.map((i) => i._id));
-  
+
     // Check if cart item exists
     const initialItemCount = cart.cart_items?.length || 0;
-    const cartItemExists = cart.cart_items?.find(item => 
+    const cartItemExists = cart.cart_items?.find(item =>
       item._id.toString() === cartItemObjectId.toString()
     );
-  
+
     if (!cartItemExists) {
       console.log('❌ Cart item not found');
       return { key: 'CART_ITEM_NOT_FOUND' };
     }
-  
+
     // Filter out the item to be deleted
-    cart.cart_items = cart.cart_items.filter(item => 
+    cart.cart_items = cart.cart_items.filter(item =>
       item._id.toString() !== cartItemObjectId.toString()
     );
-  
+
     const finalItemCount = cart.cart_items.length;
-    
+
     if (initialItemCount === finalItemCount) {
       console.log('❌ No item was removed');
       return { key: 'ITEM_NOT_FOUND_OR_ALREADY_REMOVED' };
     }
-  
+
     console.log('✅ Step 7: Cart After Deletion:', cart.cart_items.map((item: any) => item._id));
-  
+
     // Check if cart is now empty
     const cartItemsLength = cart.cart_items?.length ?? 0;
     if (cartItemsLength === 0) {
@@ -634,45 +636,45 @@ export class CartService {
         cart: null,
       };
     }
-  
+
     // Recalculate totals
     let subTotal = 0;
-  
+
     console.log('🔢 Step 9: Recalculating totals...');
     cart.cart_items.forEach((item: any) => {
       const basePrice = Number(item.food_item_price) || 0;
       const variantPrice = Number(item.varient_price) || 0;
       const addOnAmount = Number(item.add_on_amount) || 0;
       const quantity = Number(item.quantity) || 1;
-      
+
       const itemTotal = (basePrice + variantPrice + addOnAmount) * quantity;
-      
+
       let selectedAddOnTotal = 0;
       if (Array.isArray(item.selected_add_on) && item.selected_add_on.length > 0) {
         item.selected_add_on.forEach((addOn: any) => {
           selectedAddOnTotal += (Number(addOn.addon_price) || 0) * quantity;
         });
       }
-  
+
       subTotal += itemTotal + selectedAddOnTotal;
     });
-  
+
     cart.sub_total = subTotal;
     cart.grand_total = subTotal;
     // Remove updatedAt since it's not in your Cart model
-  
+
     console.log('💰 Step 10: New sub_total:', subTotal);
-  
+
     await cart.save();
-  
+
     console.log('✅ Step 11: Cart updated and saved successfully.');
-  
+
     return {
       key: 'ITEM_REMOVED_SUCCESSFULLY',
       cart: cart,
     };
   }
-  
+
 
   async applyCoupen(body) {
     let session = await this.cartModel.db.startSession();
@@ -700,4 +702,76 @@ export class CartService {
       throw new Error();
     }
   }
+
+  async findCustomerOffersById(cart_id: string, user_id: string) {
+    const cart = await this.cartModel.findOne({
+      _id: getObjectId(cart_id),
+    });
+    console.log('[DEBUG] Cart:', cart);
+
+    if (!cart || !cart.restaurant_id) {
+      console.log('[DEBUG] No cart or restaurant ID');
+      // 🟡 Return all active offers
+      const allOffers = await this.offermodal.find({ status: true });
+      return {
+        cart_id,
+        restaurant_id: null,
+        vendor_id: null,
+        food_item: allOffers,
+      };
+    }
+
+    const restaurant = await this.restaurantModel.findOne({
+      _id: getObjectId(cart.restaurant_id),
+      is_online: true,
+    });
+    console.log('[DEBUG] Restaurant:', restaurant);
+
+    if (!restaurant || !restaurant.vendor_id) {
+      console.log('[DEBUG] No restaurant or vendor ID');
+      // 🟡 Return all active offers
+      const allOffers = await this.offermodal.find({ status: true });
+      return {
+        cart_id,
+        restaurant_id: cart.restaurant_id,
+        vendor_id: null,
+        food_item: allOffers,
+      };
+    }
+
+    const vendor_id = restaurant.vendor_id;
+    console.log('[DEBUG] Vendor ID:', vendor_id);
+
+    // Step 3: Check vendor-specific offers
+    const vendorOffers = await this.offermodal.find({
+      vendor_id: vendor_id,
+      is_vendor_specific: true,
+      status: true,
+    });
+    console.log('[DEBUG] Vendor Offers:', vendorOffers.length);
+
+    let offers;
+
+    if (vendorOffers && vendorOffers.length > 0) {
+      offers = vendorOffers;
+    } else {
+      // Fallback to restaurant offers
+      offers = await this.offermodal.find({
+        restaurant_id: getObjectId(cart.restaurant_id),
+        status: true,
+      });
+      console.log('[DEBUG] Restaurant Offers:', offers.length);
+    }
+
+    return {
+      cart_id,
+      restaurant_id: cart.restaurant_id,
+      vendor_id,
+      food_item: offers,
+    };
+  }
+
+
+
+
 }

@@ -8,6 +8,9 @@ import { Offer, OfferSchema } from './schemas/offer.schema';
   imports: [
     MongooseModule.forFeature([{ name: Offer.name, schema: OfferSchema }]),
   ],
+  exports: [
+    MongooseModule, // export MongooseModule so CartModule can use it
+  ],
   controllers: [OfferController],
   providers: [OfferService],
 })
