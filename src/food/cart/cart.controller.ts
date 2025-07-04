@@ -203,7 +203,7 @@ export class CartController {
   ): Promise<any> {
     try {
       const { cart_id } = body;
-
+  
       if (!cart_id || typeof cart_id !== 'string') {
         return {
           statusCode: 400,
@@ -212,11 +212,15 @@ export class CartController {
           message: 'Cart ID is required and must be a string',
         };
       }
-
+  
       const userId = req.user?.id;
       const data = await this.cartService.findCustomerOffersById(cart_id, userId);
-
-      if (!data || !data.food_item || data.food_item.length === 0) {
+  
+      const noOffers =
+        (!data?.vendor_offers || data.vendor_offers.length === 0) &&
+        (!data?.other_offers || data.other_offers.length === 0);
+  
+      if (noOffers) {
         return {
           statusCode: 200,
           data: null,
@@ -224,7 +228,7 @@ export class CartController {
           message: 'No offers found for customer',
         };
       }
-
+  
       return {
         statusCode: 200,
         data,
@@ -241,6 +245,7 @@ export class CartController {
       };
     }
   }
+  
 
 
 }

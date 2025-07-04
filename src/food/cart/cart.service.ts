@@ -711,13 +711,14 @@ export class CartService {
 
     if (!cart || !cart.restaurant_id) {
       console.log('[DEBUG] No cart or restaurant ID');
-      // 🟡 Return all active offers
       const allOffers = await this.offermodal.find({ status: true });
+
       return {
         cart_id,
         restaurant_id: null,
         vendor_id: null,
-        food_item: allOffers,
+        vendor_offers: [],
+        other_offers: allOffers,
       };
     }
 
@@ -729,47 +730,46 @@ export class CartService {
 
     if (!restaurant || !restaurant.vendor_id) {
       console.log('[DEBUG] No restaurant or vendor ID');
-      // 🟡 Return all active offers
       const allOffers = await this.offermodal.find({ status: true });
+
       return {
         cart_id,
         restaurant_id: cart.restaurant_id,
         vendor_id: null,
-        food_item: allOffers,
+        vendor_offers: [],
+        other_offers: allOffers,
       };
     }
 
     const vendor_id = restaurant.vendor_id;
     console.log('[DEBUG] Vendor ID:', vendor_id);
 
-    // Step 3: Check vendor-specific offers
+    // Step 1: Vendor-specific offers
     const vendorOffers = await this.offermodal.find({
       vendor_id: vendor_id,
       is_vendor_specific: true,
       status: true,
     });
-    console.log('[DEBUG] Vendor Offers:', vendorOffers.length);
 
-    let offers;
-
-    if (vendorOffers && vendorOffers.length > 0) {
-      offers = vendorOffers;
-    } else {
-      // Fallback to restaurant offers
-      offers = await this.offermodal.find({
-        restaurant_id: getObjectId(cart.restaurant_id),
-        status: true,
-      });
-      console.log('[DEBUG] Restaurant Offers:', offers.length);
-    }
+    // Step 2: Other offers (excluding vendor-specific)
+    const otherOffers = await this.offermodal.find({
+      $or: [
+        { restaurant_id: getObjectId(cart.restaurant_id) },
+        { vendor_id: { $ne: vendor_id }, is_vendor_specific: false },
+        { is_vendor_specific: false, restaurant_id: null, vendor_id: null },
+      ],
+      status: true,
+    });
 
     return {
       cart_id,
       restaurant_id: cart.restaurant_id,
       vendor_id,
-      food_item: offers,
+      vendor_offers: vendorOffers,
+      other_offers: otherOffers,
     };
   }
+
 
 
 
