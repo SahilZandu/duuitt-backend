@@ -32,6 +32,10 @@ import { Admin, AdminSchema } from '../../admin/entities/admin.entity';
 import { TempOtp, TempOtpSchema } from '../../customer/schemas/temp-otp.schema';
 import { Team, TeamSchema } from '../vendor/entities/team.schema';
 import { HttpModule } from '@nestjs/axios';
+import {
+  Restaurant,
+  RestaurantSchema,
+} from '../restaurant/entities/restaurant.entity';
 
 @Module({
   imports: [
@@ -47,6 +51,7 @@ import { HttpModule } from '@nestjs/axios';
       { name: Admin.name, schema: AdminSchema },
       { name: 'TempOtp', schema: TempOtpSchema },
       { name: Team.name, schema: TeamSchema }, // new added
+      { name: Restaurant.name, schema: RestaurantSchema },
     ]),
     FirebaseModule.forRoot(
       {
@@ -62,8 +67,8 @@ import { HttpModule } from '@nestjs/axios';
       {
         project_id: process.env.FIREBASE_VENDOR_PROJECT_ID,
         client_email: process.env.FIREBASE_VENDOR_CLIENT_EMAIL,
-        private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY
-      }
+        private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY,
+      },
     ),
     HttpModule, // ✅ Add this line
   ],
@@ -77,4 +82,4 @@ import { HttpModule } from '@nestjs/axios';
     JwtService,
   ],
 })
-export class FoodOrderModule { }
+export class FoodOrderModule {}

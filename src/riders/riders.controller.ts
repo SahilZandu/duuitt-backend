@@ -51,6 +51,7 @@ import { BankDetailDto } from './dto/bank-detail.dto';
 import { validate } from 'class-validator';
 import { CheckDeviceIdDto } from './dto/check-device-id.dto'; // the import statement for CheckDeviceIdDto
 import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
+import { AuthGuard } from '@nestjs/passport';
 
 @Controller('riders')
 export class RidersController {
@@ -1525,5 +1526,11 @@ export class RidersController {
       message: response.message,
       rider_info: response.rider_info,
     };
+  }
+
+  @Post('/logout')
+  @UseGuards(AuthGuard('jwt')) // If you're using JWT AuthGuard
+  async logout(@Req() request: any) {
+    return this.ridersService.logout(request.user);
   }
 }

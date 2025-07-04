@@ -15,6 +15,7 @@ import { Rider } from 'src/riders/entities/rider.schema';
 import { RidersService } from 'src/riders/riders.service';
 import { log } from 'console';
 import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
+import { Restaurant } from '../restaurant/entities/restaurant.entity';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -26,6 +27,8 @@ export class FoodOrderService {
     @InjectModel('Customer') private readonly customerModel: Model<Customer>,
     private readonly riderService: RidersService,
     private readonly location: LocationGateway,
+    @InjectModel('Restaurant')
+    private readonly restaurantModel: Model<Restaurant>,
   ) {}
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
     const session = await this.foodOrderModel.db.startSession();
@@ -733,7 +736,7 @@ export class FoodOrderService {
 
       // 🚀 Trigger rider logic only if status is `packing_processing`
       if (updateFoodOrderDto.status === 'packing_processing') {
-        // await this.findRiderForOrder(updatedOrder._id);
+        await this.findRiderForFoodOrder(getObjectId(updatedOrder._id));
       }
 
       const obj = updatedOrder.toObject() as any;
@@ -748,181 +751,218 @@ export class FoodOrderService {
       throw new Error('Failed to update order status');
     }
   }
-  // async findRiderForOrder(orderId: ObjectId) {
-  //   const order = await this.Order.findById(orderId);
-  //   if (!order) throw new Error('Order not found');
+  async findRiderForFoodOrder(orderId: Types.ObjectId) {
+    // 1. Fetch the food order
+    const order = await this.foodOrderModel.findById(orderId).lean();
+    if (!order) throw new Error('Order not found');
 
-  //   const riders = await this.riderService.allRidersWithoutPagination();
+    // 2. Fetch restaurant details
+    const restaurant = await this.restaurantModel
+      .findById(order.restaurant_id)
+      .lean();
 
-  //   // Update order details (optional or required before searching)
-  //   await this.Order.findByIdAndUpdate(
-  //     orderId,
-  //     {
-  //       $set: {
-  //         updatedAt: new Date(),
-  //       },
-  //     },
-  //     { new: true },
-  //   );
+    if (
+      !restaurant?.location?.coordinates ||
+      !Array.isArray(restaurant.location.coordinates) ||
+      (restaurant.location.coordinates as any[]).length !== 2
+    ) {
+      throw new Error('Invalid or missing restaurant coordinates');
+    }
 
-  //   let searchRadius = 5;
-  //   let searchDuration = 20000;
-  //   let foundRiders = [];
-  //   const startTime = Date.now();
+    // Extract coordinates from GeoJSON format: [longitude, latitude]
+    let lng: number, lat: number;
+    if (
+      Array.isArray(restaurant.location.coordinates) &&
+      Array.isArray(restaurant.location.coordinates) &&
+      (restaurant.location.coordinates as any[]).length === 2
+    ) {
+      [lng, lat] = restaurant.location.coordinates as unknown as [
+        number,
+        number,
+      ];
+    } else {
+      throw new Error('Invalid or missing restaurant coordinates');
+    }
+    const senderLocation = { lat, lng };
 
-  //   while (Date.now() - startTime < searchDuration) {
-  //     foundRiders = await this.findRidersWithinRadius(
-  //       riders,
-  //       order,
-  //       searchRadius,
-  //       order.total_amount,
-  //     );
-  //     if (foundRiders.length > 0) break;
-  //     await this.delay(2000);
-  //   }
+    // 3. Get all available riders
+    const riders = await this.riderService.allRidersWithoutPagination();
 
-  //   if (foundRiders.length === 0) {
-  //     searchRadius = 10;
-  //     foundRiders = await this.findRidersWithinRadius(
-  //       riders,
-  //       order,
-  //       searchRadius,
-  //       order.total_amount,
-  //     );
-  //   }
+    // 4. Attempt to find riders within search radius
+    let searchRadius = 5; // in KM
+    const searchDuration = 20000; // 20 seconds
+    let foundRiders = [];
+    const startTime = Date.now();
 
-  //   if (foundRiders.length > 0) {
-  //     const firstRider = foundRiders[0];
-  //     const userLat = parseFloat(firstRider?.geo_location?.lat) || 0;
-  //     const userLon = parseFloat(firstRider?.geo_location?.lng) || 0;
-  //     const userId = firstRider?.rider_id || 'default_user_id';
+    while (Date.now() - startTime < searchDuration) {
+      foundRiders = await this.findRidersWithinRadius(
+        riders,
+        order,
+        searchRadius,
+        order.total_amount,
+      );
+      if (foundRiders.length > 0) break;
+      await this.delay(2000); // Wait 2 seconds before retrying
+    }
 
-  //     this.locationGateway.emitNearbyRiders(
-  //       userId,
-  //       userLat,
-  //       userLon,
-  //       foundRiders,
-  //     );
-  //   } else {
-  //     this.locationGateway.emitNearbyRiders('no_riders', 0, 0, []);
-  //   }
+    if (foundRiders.length === 0) {
+      // Expand search radius as fallback
+      searchRadius = 10;
+      foundRiders = await this.findRidersWithinRadius(
+        riders,
+        order,
+        searchRadius,
+        order.total_amount,
+      );
+    }
 
-  //   const orderData = await this.Order.findById(orderId);
-  //   if (!orderData)
-  //     throw new Error('Order not found or not eligible for update');
+    // 5. Find nearby online riders for FCM notification
+    const onlineRiders = await this.riderModel.find({
+      is_online: true,
+      availability_status: 'available',
+      is_deleted: false,
+      fcm_token: { $ne: null },
+      'current_location.lat': { $ne: null },
+      'current_location.lng': { $ne: null },
+    });
 
-  //   const senderLocation = orderData.sender_address?.geo_location;
-  //   if (!senderLocation) {
-  //     console.log('⚠️ No sender location, skipping rider notifications.');
-  //     return foundRiders;
-  //   }
+    const radiusInMeters = 1000;
 
-  //   function haversine(
-  //     lat1: number,
-  //     lon1: number,
-  //     lat2: number,
-  //     lon2: number,
-  //   ): number {
-  //     const R = 6371000;
-  //     const toRad = (val: number) => (val * Math.PI) / 180;
-  //     const dLat = toRad(lat2 - lat1);
-  //     const dLon = toRad(lon2 - lon1);
-  //     const a =
-  //       Math.sin(dLat / 2) ** 2 +
-  //       Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  //     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  //   }
+    const haversine = (
+      lat1: number,
+      lon1: number,
+      lat2: number,
+      lon2: number,
+    ): number => {
+      const R = 6371000; // Earth radius in meters
+      const toRad = (val: number) => (val * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
 
-  //   const onlineRiders = await this.riderModel.find({
-  //     is_online: true,
-  //     availability_status: 'available',
-  //     is_deleted: false,
-  //     fcm_token: { $ne: null },
-  //     'current_location.lat': { $ne: null },
-  //     'current_location.lng': { $ne: null },
-  //   });
+    const nearbyRiders = onlineRiders.filter((rider) => {
+      const riderLat = Number(rider.current_location.lat);
+      const riderLng = Number(rider.current_location.lng);
+      const senderLat = Number(senderLocation.lat);
+      const senderLng = Number(senderLocation.lng);
 
-  //   const radiusInMeters = 1000;
-  //   const nearbyRiders = onlineRiders.filter((rider) => {
-  //     const riderLat = Number(rider.current_location.lat);
-  //     const riderLng = Number(rider.current_location.lng);
-  //     const senderLat = Number(senderLocation.lat);
-  //     const senderLng = Number(senderLocation.lng);
+      if (
+        isNaN(riderLat) ||
+        isNaN(riderLng) ||
+        isNaN(senderLat) ||
+        isNaN(senderLng)
+      )
+        return false;
 
-  //     if (
-  //       isNaN(riderLat) ||
-  //       isNaN(riderLng) ||
-  //       isNaN(senderLat) ||
-  //       isNaN(senderLng)
-  //     )
-  //       return false;
+      const distance = haversine(senderLat, senderLng, riderLat, riderLng);
+      return distance <= radiusInMeters;
+    });
 
-  //     const distance = haversine(senderLat, senderLng, riderLat, riderLng);
-  //     return distance <= radiusInMeters;
-  //   });
+    // 6. Send FCM Notifications to nearby riders
+    const title = '🍽️ New Food Order Request';
+    const body = 'A new food order is ready for pickup from the restaurant.';
 
-  //   function getNotificationContent(orderType: string) {
-  //     switch (orderType) {
-  //       case 'parcel':
-  //         return {
-  //           title: '📦 New Parcel Order Request',
-  //           body: 'A new parcel order is pending and needs a rider.',
-  //         };
-  //       case 'ride':
-  //         return {
-  //           title: '🚕 New Ride Request',
-  //           body: 'A new ride request is waiting for a nearby rider.',
-  //         };
-  //       default:
-  //         return {
-  //           title: '📢 New Order Request',
-  //           body: 'A new order is waiting for your response.',
-  //         };
-  //     }
-  //   }
+    for (const rider of nearbyRiders) {
+      const message = {
+        notification: { title, body },
+        token: rider.fcm_token,
+        data: {
+          notification_data: JSON.stringify(order),
+          route: 'homeRefresh',
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title, body },
+              'content-available': 1,
+            },
+          },
+        },
+      };
 
-  //   const { title, body } = getNotificationContent(orderData.order_type);
-  //   const getorderData = await this.Order.findById(orderId).lean();
+      try {
+        await this.firebaseRider.messaging().send(message);
+      } catch (err: any) {
+        if (err.code === 'messaging/registration-token-not-registered') {
+          await this.riderModel.findByIdAndUpdate(rider._id, {
+            $unset: { fcm_token: '' },
+          });
+        } else {
+          console.error(
+            `Failed to send notification to rider ${rider._id}:`,
+            err,
+          );
+        }
+      }
+    }
 
-  //   for (const rider of nearbyRiders) {
-  //     const message = {
-  //       notification: { title, body },
-  //       token: rider.fcm_token,
-  //       data: {
-  //         notification_data: JSON.stringify(getorderData),
-  //         route: 'homeRefresh',
-  //       },
-  //       android: {
-  //         priority: 'high',
-  //         notification: {
-  //           icon: 'ic_launcher',
-  //           color: '#FF5733',
-  //         },
-  //       },
-  //       apns: {
-  //         headers: { 'apns-priority': '10' },
-  //         payload: {
-  //           aps: {
-  //             alert: { title, body },
-  //             'content-available': 1,
-  //           },
-  //         },
-  //       },
-  //     };
+    return foundRiders;
+  }
 
-  //     try {
-  //       await this.firebaseRider.messaging().send(message);
-  //     } catch (err: any) {
-  //       if (err.code === 'messaging/registration-token-not-registered') {
-  //         await this.riderModel.findByIdAndUpdate(rider._id, {
-  //           $unset: { fcm_token: '' },
-  //         });
-  //       }
-  //     }
-  //   }
+  private async findRidersWithinRadius(
+    riders,
+    findRiderDto,
+    radius,
+    totalAmount,
+  ) {
+    const output = await Promise.all(
+      riders.map(async (data) => {
+        let dst = this.haversineDistance(
+          findRiderDto.geo_location.lat,
+          findRiderDto.geo_location.lng,
+          data?.current_location?.lat || '0',
+          data?.current_location?.lng || '0',
+        );
+        if (dst <= radius) {
+          return {
+            rider_id: data._id,
+            geo_location: data.current_location || { lat: null, lng: null },
+            total_amount: totalAmount,
+          };
+        }
+      }),
+    );
 
-  //   return foundRiders;
-  // }
+    return output.filter(Boolean); // Remove undefined values
+  }
+
+  private delay(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  haversineDistance(
+    lat1: string,
+    lon1: string,
+    lat2: string,
+    lon2: string,
+  ): number {
+    const R = 6371; // Radius of the Earth in km
+    const dLat = this.toRadians(Number(lat2) - Number(lat1));
+    const dLon = this.toRadians(Number(lon2) - Number(lon1));
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(this.toRadians(Number(lat1))) *
+        Math.cos(this.toRadians(Number(lat2))) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c; // Distance in km
+  }
+  toRadians(degrees: number): number {
+    return degrees * (Math.PI / 180);
+  }
 
   async getOrdersByRestaurantStatus(
     restaurant_id: string,
