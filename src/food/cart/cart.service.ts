@@ -580,7 +580,7 @@ export class CartService {
   }
 
   async deleteCartItemById(userId: string, cartId: string, cartItemId: string) {
-    const userObjectId = getObjectId(userId);
+    const userObjectId = getObjectId(userId);   
     const cartObjectId = getObjectId(cartId);
     const cartItemObjectId = getObjectId(cartItemId);
 
@@ -700,8 +700,139 @@ export class CartService {
       session.abortTransaction();
       session.endSession();
       throw new Error();
-    }
+    }     
   }
+  // async applyCoupen(body: { cart_id: string; offer_id?: string }) {
+  //   const session = await this.cartModel.db.startSession();
+  
+  //   try {
+  //     await session.startTransaction();
+  
+  //     const cart = await this.cartModel
+  //       .findById(body.cart_id)
+  //       .populate('items.dish_id') // For checking category
+  //       .lean();
+  
+  //     if (!cart) throw new Error('Cart not found');
+  
+  //     if (!body.offer_id) throw new Error('Coupon ID is required');
+  
+  //     const offer = await this.offerModel.findById(body.offer_id).lean();
+  
+  //     if (!offer || !offer.status) throw new Error('Invalid or inactive coupon');
+  
+  //     const usage = offer.usage_conditions || {};
+  
+  //     // ⛔ Expired
+  //     if (offer.expires_at && new Date(offer.expires_at) < new Date()) {
+  //       throw new Error('Coupon has expired');
+  //     }
+  
+  //     // ⛔ Usage limit exceeded
+  //     if (offer.max_usage_limit > 0 && offer.used_count >= offer.max_usage_limit) {
+  //       throw new Error('Coupon usage limit reached');
+  //     }
+  
+  //     // ✅ Min order value
+  //     if (usage.min_order_value && cart.total < usage.min_order_value) {
+  //       throw new Error(`Minimum order value should be ₹${usage.min_order_value}`);
+  //     }
+  
+  //     // ✅ New user only
+  //     if (usage.new_users_only) {
+  //       const orderCount = await this.orderModel.countDocuments({ user_id: cart.user_id });
+  //       if (orderCount > 0) throw new Error('Coupon valid only for new users');
+  //     }
+  
+  //     // ✅ First order of the day
+  //     if (usage.first_order_of_day) {
+  //       const startOfDay = new Date();
+  //       startOfDay.setHours(0, 0, 0, 0);
+  //       const endOfDay = new Date();
+  //       endOfDay.setHours(23, 59, 59, 999);
+  //       const todayOrders = await this.orderModel.countDocuments({
+  //         user_id: cart.user_id,
+  //         createdAt: { $gte: startOfDay, $lte: endOfDay },
+  //       });
+  //       if (todayOrders > 0) throw new Error('Coupon valid only for first order of the day');
+  //     }
+  
+  //     // ✅ Pickup or Delivery only
+  //     if (usage.pickup_only && cart.delivery_mode !== 'pickup') {
+  //       throw new Error('Coupon only valid for pickup orders');
+  //     }
+  //     if (usage.delivery_only && cart.delivery_mode !== 'delivery') {
+  //       throw new Error('Coupon only valid for delivery orders');
+  //     }
+  
+  //     // ✅ Specific category (at least one item should match)
+  //     if (usage.specific_category) {
+  //       const matched = cart.items.some((item) => {
+  //         return item.dish_id?.category_id?.toString() === usage.specific_category.toString();
+  //       });
+  //       if (!matched) throw new Error('Coupon requires at least one item from a specific category');
+  //     }
+  
+  //     // ✅ Valid time/date/day
+  //     const now = new Date();
+  //     const currentDay = now.toLocaleDateString('en-US', { weekday: 'long' }); // e.g. "Monday"
+  
+  //     if (usage.valid_from && now < new Date(usage.valid_from)) {
+  //       throw new Error('Coupon not valid yet');
+  //     }
+  
+  //     if (usage.valid_until && now > new Date(usage.valid_until)) {
+  //       throw new Error('Coupon has expired');
+  //     }
+  
+  //     if (Array.isArray(usage.valid_days) && usage.valid_days.length > 0 && !usage.valid_days.includes(currentDay)) {
+  //       throw new Error('Coupon not valid today');
+  //     }
+  
+  //     if (usage.time_window_start && usage.time_window_end) {
+  //       const currentHourMin = now.getHours() * 60 + now.getMinutes();
+  //       const [startHour, startMin] = usage.time_window_start.split(':').map(Number);
+  //       const [endHour, endMin] = usage.time_window_end.split(':').map(Number);
+  //       const startMinutes = startHour * 60 + startMin;
+  //       const endMinutes = endHour * 60 + endMin;
+  //       if (currentHourMin < startMinutes || currentHourMin > endMinutes) {
+  //         throw new Error(`Coupon is only valid between ${usage.time_window_start} and ${usage.time_window_end}`);
+  //       }
+  //     }
+  
+  //     // ✅ Specific users
+  //     if (Array.isArray(usage.specific_user_ids) && usage.specific_user_ids.length > 0) {
+  //       const isAllowed = usage.specific_user_ids.some((id) => id.toString() === cart.user_id.toString());
+  //       if (!isAllowed) throw new Error('Coupon not applicable for this user');
+  //     }
+  
+  //     // ✅ Everything passed - apply coupon
+  //     const updatedCart = await this.cartModel.findByIdAndUpdate(
+  //       body.cart_id,
+  //       {
+  //         $set: {
+  //           offer_id: offer._id,
+  //         },
+  //       },
+  //       { new: true, session }
+  //     );
+  
+  //     await session.commitTransaction();
+  //     session.endSession();
+  
+  //     return {
+  //       statusCode: 200,
+  //       message: 'Coupon applied successfully',
+  //       data: updatedCart,
+  //     };
+  //   } catch (err) {
+  //     await session.abortTransaction();
+  //     session.endSession();
+  //     throw new Error(err.message || 'Failed to apply coupon');
+  //   }
+  // }
+  
+  
 
   async findCustomerOffersById(cart_id: string, user_id: string) {
     const cart = await this.cartModel.findOne({
