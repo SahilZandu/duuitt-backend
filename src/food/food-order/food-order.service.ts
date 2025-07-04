@@ -15,6 +15,7 @@ import { Rider } from 'src/riders/entities/rider.schema';
 import { RidersService } from 'src/riders/riders.service';
 import { log } from 'console';
 import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
+import { Restaurant } from '../restaurant/entities/restaurant.entity';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -26,6 +27,8 @@ export class FoodOrderService {
     @InjectModel('Customer') private readonly customerModel: Model<Customer>,
     private readonly riderService: RidersService,
     private readonly location: LocationGateway,
+    @InjectModel('Restaurant')
+    private readonly restaurantModel: Model<Restaurant>,
   ) {}
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
     const session = await this.foodOrderModel.db.startSession();
@@ -543,6 +546,108 @@ export class FoodOrderService {
     });
   }
 
+  // async update(updateFoodOrderDto: UpdateFoodOrderDto) {
+  //   const session = await this.foodOrderModel.db.startSession();
+  //   session.startTransaction();
+
+  //   try {
+  //     const currentOrder: any = await this.foodOrderModel.findOne({
+  //       _id: getObjectId(updateFoodOrderDto.food_order_id),
+  //     });
+
+  //     if (!currentOrder) {
+  //       await session.abortTransaction();
+  //       session.endSession();
+  //       return 'ORDER_NOT_FOUND';
+  //     }
+
+  //     // Order acceptance timeout validation
+  //     if (
+  //       currentOrder.status === 'waiting_for_confirmation' &&
+  //       updateFoodOrderDto.status === 'cooking'
+  //     ) {
+  //       const creationTime = currentOrder.createdAt;
+  //       const currentTime = new Date();
+  //       const timeElapsedMinutes =
+  //         (currentTime.getTime() - creationTime.getTime()) / (1000 * 60);
+
+  //       if (timeElapsedMinutes > 5) {
+  //         await session.abortTransaction();
+  //         session.endSession();
+  //         return 'ORDER_ACCEPTANCE_TIMEOUT';
+  //       }
+  //     }
+
+  //     const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  //     const nowUTC = new Date();
+  //     const istNow = new Date(nowUTC.getTime() + istOffsetMs);
+
+  //     const statusList = [
+  //       'cooking',
+  //       'packing_processing',
+  //       'ready_to_pickup',
+  //       'picked',
+  //       'declined',
+  //       'completed',
+  //     ];
+
+  //     // Preserve previous status_timing & set new one if not already set
+  //     if (
+  //       updateFoodOrderDto.status &&
+  //       updateFoodOrderDto.status !== currentOrder.status &&
+  //       statusList.includes(updateFoodOrderDto.status)
+  //     ) {
+  //       const existingTiming = currentOrder.status_timing || {
+  //         waiting_for_confirmation: null,
+  //         cooking: null,
+  //         packing_processing: null,
+  //         ready_to_pickup: null,
+  //         picked: null,
+  //         declined: null,
+  //         completed: null,
+  //         cancelled: null, // optional
+  //       };
+
+  //       // Only set the timestamp if it's not already set
+  //       if (!existingTiming[updateFoodOrderDto.status]) {
+  //         existingTiming[updateFoodOrderDto.status] = istNow;
+  //       }
+
+  //       updateFoodOrderDto.status_timing = existingTiming;
+  //     }
+
+  //     // Remove cooking_time if not cooking
+  //     if (updateFoodOrderDto.status !== 'cooking') {
+  //       delete updateFoodOrderDto.cooking_time;
+  //     }
+
+  //     const updatedOrder = await this.foodOrderModel
+  //       .findOneAndUpdate(
+  //         { _id: getObjectId(updateFoodOrderDto.food_order_id) },
+  //         { $set: { ...updateFoodOrderDto } },
+  //         { new: true },
+  //       )
+  //       .populate({
+  //         path: 'restaurant_id',
+  //         model: 'Restaurant',
+  //       });
+
+  //     await session.commitTransaction();
+  //     session.endSession();
+
+  //     // Rename restaurant_id → restaurant
+  //     const obj = updatedOrder.toObject() as any;
+  //     obj.restaurant = obj.restaurant_id;
+  //     delete obj.restaurant_id;
+
+  //     return obj;
+  //   } catch (err) {
+  //     await session.abortTransaction();
+  //     session.endSession();
+  //     console.error('Update transaction error:', err);
+  //     throw new Error('Failed to update order status');
+  //   }
+  // }
   async update(updateFoodOrderDto: UpdateFoodOrderDto) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
@@ -588,7 +693,6 @@ export class FoodOrderService {
         'completed',
       ];
 
-      // Preserve previous status_timing & set new one if not already set
       if (
         updateFoodOrderDto.status &&
         updateFoodOrderDto.status !== currentOrder.status &&
@@ -602,10 +706,9 @@ export class FoodOrderService {
           picked: null,
           declined: null,
           completed: null,
-          cancelled: null, // optional
+          cancelled: null,
         };
 
-        // Only set the timestamp if it's not already set
         if (!existingTiming[updateFoodOrderDto.status]) {
           existingTiming[updateFoodOrderDto.status] = istNow;
         }
@@ -613,7 +716,6 @@ export class FoodOrderService {
         updateFoodOrderDto.status_timing = existingTiming;
       }
 
-      // Remove cooking_time if not cooking
       if (updateFoodOrderDto.status !== 'cooking') {
         delete updateFoodOrderDto.cooking_time;
       }
@@ -632,7 +734,11 @@ export class FoodOrderService {
       await session.commitTransaction();
       session.endSession();
 
-      // Rename restaurant_id → restaurant
+      // 🚀 Trigger rider logic only if status is `packing_processing`
+      if (updateFoodOrderDto.status === 'packing_processing') {
+        await this.findRiderForFoodOrder(getObjectId(updatedOrder._id));
+      }
+
       const obj = updatedOrder.toObject() as any;
       obj.restaurant = obj.restaurant_id;
       delete obj.restaurant_id;
@@ -644,6 +750,218 @@ export class FoodOrderService {
       console.error('Update transaction error:', err);
       throw new Error('Failed to update order status');
     }
+  }
+  async findRiderForFoodOrder(orderId: Types.ObjectId) {
+    // 1. Fetch the food order
+    const order = await this.foodOrderModel.findById(orderId).lean();
+    if (!order) throw new Error('Order not found');
+
+    // 2. Fetch restaurant details
+    const restaurant = await this.restaurantModel
+      .findById(order.restaurant_id)
+      .lean();
+
+    if (
+      !restaurant?.location?.coordinates ||
+      !Array.isArray(restaurant.location.coordinates) ||
+      (restaurant.location.coordinates as any[]).length !== 2
+    ) {
+      throw new Error('Invalid or missing restaurant coordinates');
+    }
+
+    // Extract coordinates from GeoJSON format: [longitude, latitude]
+    let lng: number, lat: number;
+    if (
+      Array.isArray(restaurant.location.coordinates) &&
+      Array.isArray(restaurant.location.coordinates) &&
+      (restaurant.location.coordinates as any[]).length === 2
+    ) {
+      [lng, lat] = restaurant.location.coordinates as unknown as [
+        number,
+        number,
+      ];
+    } else {
+      throw new Error('Invalid or missing restaurant coordinates');
+    }
+    const senderLocation = { lat, lng };
+
+    // 3. Get all available riders
+    const riders = await this.riderService.allRidersWithoutPagination();
+
+    // 4. Attempt to find riders within search radius
+    let searchRadius = 5; // in KM
+    const searchDuration = 20000; // 20 seconds
+    let foundRiders = [];
+    const startTime = Date.now();
+
+    while (Date.now() - startTime < searchDuration) {
+      foundRiders = await this.findRidersWithinRadius(
+        riders,
+        order,
+        searchRadius,
+        order.total_amount,
+      );
+      if (foundRiders.length > 0) break;
+      await this.delay(2000); // Wait 2 seconds before retrying
+    }
+
+    if (foundRiders.length === 0) {
+      // Expand search radius as fallback
+      searchRadius = 10;
+      foundRiders = await this.findRidersWithinRadius(
+        riders,
+        order,
+        searchRadius,
+        order.total_amount,
+      );
+    }
+
+    // 5. Find nearby online riders for FCM notification
+    const onlineRiders = await this.riderModel.find({
+      is_online: true,
+      availability_status: 'available',
+      is_deleted: false,
+      fcm_token: { $ne: null },
+      'current_location.lat': { $ne: null },
+      'current_location.lng': { $ne: null },
+    });
+
+    const radiusInMeters = 1000;
+
+    const haversine = (
+      lat1: number,
+      lon1: number,
+      lat2: number,
+      lon2: number,
+    ): number => {
+      const R = 6371000; // Earth radius in meters
+      const toRad = (val: number) => (val * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    const nearbyRiders = onlineRiders.filter((rider) => {
+      const riderLat = Number(rider.current_location.lat);
+      const riderLng = Number(rider.current_location.lng);
+      const senderLat = Number(senderLocation.lat);
+      const senderLng = Number(senderLocation.lng);
+
+      if (
+        isNaN(riderLat) ||
+        isNaN(riderLng) ||
+        isNaN(senderLat) ||
+        isNaN(senderLng)
+      )
+        return false;
+
+      const distance = haversine(senderLat, senderLng, riderLat, riderLng);
+      return distance <= radiusInMeters;
+    });
+
+    // 6. Send FCM Notifications to nearby riders
+    const title = '🍽️ New Food Order Request';
+    const body = 'A new food order is ready for pickup from the restaurant.';
+
+    for (const rider of nearbyRiders) {
+      const message = {
+        notification: { title, body },
+        token: rider.fcm_token,
+        data: {
+          notification_data: JSON.stringify(order),
+          route: 'homeRefresh',
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title, body },
+              'content-available': 1,
+            },
+          },
+        },
+      };
+
+      try {
+        await this.firebaseRider.messaging().send(message);
+      } catch (err: any) {
+        if (err.code === 'messaging/registration-token-not-registered') {
+          await this.riderModel.findByIdAndUpdate(rider._id, {
+            $unset: { fcm_token: '' },
+          });
+        } else {
+          console.error(
+            `Failed to send notification to rider ${rider._id}:`,
+            err,
+          );
+        }
+      }
+    }
+
+    return foundRiders;
+  }
+
+  private async findRidersWithinRadius(
+    riders,
+    findRiderDto,
+    radius,
+    totalAmount,
+  ) {
+    const output = await Promise.all(
+      riders.map(async (data) => {
+        let dst = this.haversineDistance(
+          findRiderDto.geo_location.lat,
+          findRiderDto.geo_location.lng,
+          data?.current_location?.lat || '0',
+          data?.current_location?.lng || '0',
+        );
+        if (dst <= radius) {
+          return {
+            rider_id: data._id,
+            geo_location: data.current_location || { lat: null, lng: null },
+            total_amount: totalAmount,
+          };
+        }
+      }),
+    );
+
+    return output.filter(Boolean); // Remove undefined values
+  }
+
+  private delay(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  haversineDistance(
+    lat1: string,
+    lon1: string,
+    lat2: string,
+    lon2: string,
+  ): number {
+    const R = 6371; // Radius of the Earth in km
+    const dLat = this.toRadians(Number(lat2) - Number(lat1));
+    const dLon = this.toRadians(Number(lon2) - Number(lon1));
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(this.toRadians(Number(lat1))) *
+        Math.cos(this.toRadians(Number(lat2))) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c; // Distance in km
+  }
+  toRadians(degrees: number): number {
+    return degrees * (Math.PI / 180);
   }
 
   async getOrdersByRestaurantStatus(
@@ -709,41 +1027,97 @@ export class FoodOrderService {
     }
   }
 
-  // async RepeatOrderList(customer_id) {
+  // async RepeatOrderList(customer_id: string, lat: number, lng: number) {
   //   const session = await this.foodOrderModel.db.startSession();
   //   session.startTransaction();
+
   //   try {
+  //     const maxDistanceInMeters = 10000;
+
+  //     // Step 1: Get nearby restaurant IDs
+  //     const nearbyRestaurants = await this.foodOrderModel.db
+  //       .collection('restaurants')
+  //       .aggregate([
+  //         {
+  //           $geoNear: {
+  //             near: {
+  //               type: 'Point',
+  //               coordinates: [
+  //                 parseFloat(lng.toString()),
+  //                 parseFloat(lat.toString()),
+  //               ],
+  //             },
+  //             distanceField: 'distance',
+  //             maxDistance: maxDistanceInMeters,
+  //             spherical: true,
+  //           },
+  //         },
+  //         { $match: { is_online: true } },
+  //         { $project: { _id: 1 } },
+  //       ])
+  //       .toArray();
+
+  //     const nearbyRestaurantIds = nearbyRestaurants.map((r) => r._id);
+  //     if (nearbyRestaurantIds.length === 0) {
+  //       await session.commitTransaction();
+  //       session.endSession();
+  //       return [];
+  //     }
+
+  //     // Step 2: Repeated orders aggregation
   //     const result = await this.foodOrderModel.aggregate([
   //       {
   //         $match: {
   //           customer_id: getObjectId(customer_id),
+  //           restaurant_id: { $in: nearbyRestaurantIds },
   //         },
   //       },
   //       {
-  //         $unwind: {
-  //           path: '$orders', // Unwind the orders array to get individual orders
-  //           preserveNullAndEmptyArrays: true,
+  //         $unwind: '$cart_items',
+  //       },
+  //       {
+  //         $group: {
+  //           _id: {
+  //             restaurant_id: '$restaurant_id',
+  //             food_item_id: '$cart_items.food_item_id',
+  //           },
+  //           totalOrderCount: { $sum: 1 },
+  //           latestOrderTime: { $max: '$created_at' }, // assumes you have a created_at field
+  //         },
+  //       },
+  //       {
+  //         $match: {
+  //           totalOrderCount: { $gt: 1 }, // only items ordered more than once
+  //         },
+  //       },
+  //       {
+  //         $group: {
+  //           _id: '$_id.restaurant_id',
+  //           items: {
+  //             $push: {
+  //               food_item_id: '$_id.food_item_id',
+  //               totalOrderCount: '$totalOrderCount',
+  //               latestOrderTime: '$latestOrderTime',
+  //             },
+  //           },
   //         },
   //       },
   //       {
   //         $lookup: {
   //           from: 'restaurants',
-  //           localField: 'restaurant_id',
+  //           localField: '_id',
   //           foreignField: '_id',
   //           as: 'restaurant',
   //         },
   //       },
-  //       {
-  //         $unwind: {
-  //           path: '$restaurant', // Ensure it's unwound correctly to access its data
-  //           preserveNullAndEmptyArrays: true,
-  //         },
-  //       },
+  //       { $unwind: '$restaurant' },
+
+  //       // Check if customer liked the restaurant
   //       {
   //         $lookup: {
   //           from: 'customer-like-restaurant',
   //           let: {
-  //             restaurant_id: '$restaurant._id',
+  //             restaurant_id: '$_id',
   //             customer_id: getObjectId(customer_id),
   //           },
   //           pipeline: [
@@ -751,7 +1125,7 @@ export class FoodOrderService {
   //               $match: {
   //                 $expr: {
   //                   $and: [
-  //                     { $eq: ['$customer_id', '$$customer_id'] }, // Match customer_id
+  //                     { $eq: ['$customer_id', '$$customer_id'] },
   //                     { $eq: ['$restaurant_id', '$$restaurant_id'] },
   //                   ],
   //                 },
@@ -764,58 +1138,73 @@ export class FoodOrderService {
   //       {
   //         $addFields: {
   //           'restaurant.likedRestaurant': {
-  //             $cond: {
-  //               if: { $gt: [{ $size: '$likedRestaurant' }, 0] }, // If likedRestaurant array size > 0
-  //               then: true, // If the customer has liked the restaurant
-  //               else: false, // Otherwise, false
-  //             },
+  //             $cond: [{ $gt: [{ $size: '$likedRestaurant' }, 0] }, true, false],
+  //           },
+  //         },
+  //       },
+
+  //       // Lookup dish item details
+  //       {
+  //         $unwind: '$items',
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'dish-item',
+  //           localField: 'items.food_item_id',
+  //           foreignField: '_id',
+  //           as: 'dishItem',
+  //         },
+  //       },
+  //       { $unwind: '$dishItem' },
+
+  //       // Combine item info with count/time
+  //       {
+  //         $addFields: {
+  //           dishItem: {
+  //             $mergeObjects: [
+  //               '$dishItem',
+  //               {
+  //                 totalOrderCount: '$items.totalOrderCount',
+  //                 latestOrderTime: '$items.latestOrderTime',
+  //               },
+  //             ],
   //           },
   //         },
   //       },
   //       {
-  //         $unset: 'likedRestaurant', // Correct way to remove the array field
-  //       },
-
-  //       {
-  //         $lookup: {
-  //           from: 'dish-item',
-  //           localField: 'cart_items.food_item_id',
-  //           foreignField: '_id',
-  //           as: 'food_item',
-  //         },
-  //       },
-
-  //       {
   //         $group: {
-  //           _id: '$restaurant_id', // Group by restaurant_id
-  //           orderCount: { $sum: 1 }, // Count the number of orders per restaurant
-  //           orders: { $push: '$$ROOT' },
+  //           _id: '$_id',
+  //           restaurant: { $first: '$restaurant' },
+  //           items: { $push: '$dishItem' },
   //         },
   //       },
-  //       {
-  //         $match: {
-  //           orderCount: { $gt: 1 },
-  //         },
-  //       },
+
+  //       // Final output
   //       {
   //         $project: {
-  //           _id: 1,
-  //           orderCount: 1,
-  //           orders: 1,
-  //           restaurant: 1,
+  //           _id: 0,
+  //           restaurant: {
+  //             $mergeObjects: [
+  //               '$restaurant',
+  //               {
+  //                 likedRestaurant: '$restaurant.likedRestaurant',
+  //                 items: '$items',
+  //               },
+  //             ],
+  //           },
   //         },
   //       },
   //     ]);
+
   //     await session.commitTransaction();
   //     session.endSession();
-  //     return result ? result[0] : null;
+  //     return result;
   //   } catch (err) {
   //     await session.abortTransaction();
   //     session.endSession();
-  //     throw new Error();
+  //     throw new Error(err.message);
   //   }
   // }
-
   async RepeatOrderList(customer_id: string, lat: number, lng: number) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
@@ -823,7 +1212,7 @@ export class FoodOrderService {
     try {
       const maxDistanceInMeters = 10000;
 
-      // Step 1: Get nearby restaurant IDs
+      // Step 1: Get nearby restaurants with distance
       const nearbyRestaurants = await this.foodOrderModel.db
         .collection('restaurants')
         .aggregate([
@@ -842,18 +1231,27 @@ export class FoodOrderService {
             },
           },
           { $match: { is_online: true } },
-          { $project: { _id: 1 } },
+          {
+            $project: {
+              _id: 1,
+              distanceInKm: { $divide: ['$distance', 1000] },
+            },
+          },
         ])
         .toArray();
 
       const nearbyRestaurantIds = nearbyRestaurants.map((r) => r._id);
+      const distanceMap = Object.fromEntries(
+        nearbyRestaurants.map((r) => [r._id.toString(), r.distanceInKm]),
+      );
+
       if (nearbyRestaurantIds.length === 0) {
         await session.commitTransaction();
         session.endSession();
         return [];
       }
 
-      // Step 2: Repeated orders aggregation
+      // Step 2: Aggregate repeated orders
       const result = await this.foodOrderModel.aggregate([
         {
           $match: {
@@ -871,12 +1269,12 @@ export class FoodOrderService {
               food_item_id: '$cart_items.food_item_id',
             },
             totalOrderCount: { $sum: 1 },
-            latestOrderTime: { $max: '$created_at' }, // assumes you have a created_at field
+            latestOrderTime: { $max: '$created_at' },
           },
         },
         {
           $match: {
-            totalOrderCount: { $gt: 1 }, // only items ordered more than once
+            totalOrderCount: { $gt: 1 },
           },
         },
         {
@@ -946,7 +1344,7 @@ export class FoodOrderService {
         },
         { $unwind: '$dishItem' },
 
-        // Combine item info with count/time
+        // Merge order count + time into dish item
         {
           $addFields: {
             dishItem: {
@@ -968,7 +1366,7 @@ export class FoodOrderService {
           },
         },
 
-        // Final output
+        // Final structure
         {
           $project: {
             _id: 0,
@@ -987,18 +1385,164 @@ export class FoodOrderService {
 
       await session.commitTransaction();
       session.endSession();
-      return result;
+
+      // ✅ Add distanceInKm in JS (since $function is not supported)
+      const resultWithDistance = result.map((r) => {
+        const restId = r.restaurant._id.toString();
+        const distanceInKm = distanceMap[restId] || 0;
+        return {
+          ...r,
+          restaurant: {
+            ...r.restaurant,
+            distanceInKm,
+          },
+        };
+      });
+
+      return resultWithDistance;
     } catch (err) {
       await session.abortTransaction();
       session.endSession();
       throw new Error(err.message);
     }
   }
+  // async RecomendedOrder(lat: number, lng: number) {
+  //   const maxDistanceInMeters = 10 * 1000;
 
-  async RecomendedOrder(lat: number, lng: number) {
+  //   // Step 1: Find nearby restaurants that are online
+  //   const nearbyRestaurants = await this.foodOrderModel.db
+  //     .collection('restaurants')
+  //     .aggregate([
+  //       {
+  //         $geoNear: {
+  //           near: { type: 'Point', coordinates: [lng, lat] },
+  //           distanceField: 'distance',
+  //           maxDistance: maxDistanceInMeters,
+  //           spherical: true,
+  //         },
+  //       },
+  //       {
+  //         $match: { is_online: true },
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'vendors',
+  //           localField: 'vendor_id',
+  //           foreignField: '_id',
+  //           as: 'vendor',
+  //         },
+  //       },
+  //       { $unwind: '$vendor' },
+
+  //       // Step 2: Filter vendors with conditions
+  //       {
+  //         $match: {
+  //           'vendor.is_deleted': false,
+  //           'vendor.is_kyc_completed': true,
+  //           'vendor.is_active': true,
+
+  //           // Step 3: Check if all vendor document statuses are 'approved'
+  //           'vendor.bank_detail.status': 'approved',
+  //           'vendor.fssai_detail.status': 'approved',
+  //           'vendor.gstn_detail.status': 'approved',
+  //           'vendor.pan_detail.status': 'approved',
+  //         },
+  //       },
+
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           name: 1,
+  //           vendor_id: 1,
+  //           about: 1,
+  //           address: 1,
+  //           phone: 1,
+  //           email: 1,
+  //           location: 1,
+  //           timings: 1,
+  //           createdAt: 1,
+  //           updatedAt: 1,
+  //           banner: 1,
+  //           reason_to_offline: 1,
+  //           gst_percentage: 1,
+  //           restaurant_charge: 1,
+  //           vendor: 1,
+  //         },
+  //       },
+  //     ])
+  //     .toArray();
+
+  //   if (nearbyRestaurants.length === 0) {
+  //     return {
+  //       data: [],
+  //       message: 'No nearby restaurants found matching all criteria',
+  //     };
+  //   }
+
+  //   const restaurantIds = nearbyRestaurants.map((r) => r._id);
+
+  //   // Step 4: Aggregate popular items from filtered nearby restaurants
+  //   const data = await this.foodOrderModel.aggregate([
+  //     { $unwind: '$cart_items' },
+
+  //     {
+  //       $group: {
+  //         _id: '$cart_items.food_item_id',
+  //         count: { $sum: 1 },
+  //       },
+  //     },
+
+  //     {
+  //       $lookup: {
+  //         from: 'dish-item',
+  //         localField: '_id',
+  //         foreignField: '_id',
+  //         as: 'item',
+  //       },
+  //     },
+  //     { $unwind: '$item' },
+
+  //     {
+  //       $match: {
+  //         'item.restaurant_id': { $in: restaurantIds },
+  //       },
+  //     },
+
+  //     {
+  //       $lookup: {
+  //         from: 'restaurants',
+  //         localField: 'item.restaurant_id',
+  //         foreignField: '_id',
+  //         as: 'restaurant',
+  //       },
+  //     },
+  //     { $unwind: '$restaurant' },
+
+  //     // Add quantity = 0 for frontend
+  //     {
+  //       $addFields: {
+  //         'item.quantity': 0,
+  //       },
+  //     },
+
+  //     {
+  //       $sort: { count: -1 },
+  //     },
+
+  //     {
+  //       $limit: 10,
+  //     },
+  //   ]);
+
+  //   return {
+  //     data,
+  //     message: 'Nearby restaurants and recommended items fetched successfully',
+  //   };
+  // }
+  async RecomendedOrder(lat: number, lng: number, user_id?: string) {
     const maxDistanceInMeters = 10 * 1000;
 
-    // Step 1: Find nearby restaurants that are online
+    // Step 1: Find nearby restaurants that are online and approved
     const nearbyRestaurants = await this.foodOrderModel.db
       .collection('restaurants')
       .aggregate([
@@ -1022,22 +1566,17 @@ export class FoodOrderService {
           },
         },
         { $unwind: '$vendor' },
-
-        // Step 2: Filter vendors with conditions
         {
           $match: {
             'vendor.is_deleted': false,
             'vendor.is_kyc_completed': true,
             'vendor.is_active': true,
-
-            // Step 3: Check if all vendor document statuses are 'approved'
             'vendor.bank_detail.status': 'approved',
             'vendor.fssai_detail.status': 'approved',
             'vendor.gstn_detail.status': 'approved',
             'vendor.pan_detail.status': 'approved',
           },
         },
-
         {
           $project: {
             _id: 1,
@@ -1056,6 +1595,8 @@ export class FoodOrderService {
             gst_percentage: 1,
             restaurant_charge: 1,
             vendor: 1,
+            distance: 1,
+            distanceInKm: { $round: [{ $divide: ['$distance', 1000] }, 2] },
           },
         },
       ])
@@ -1064,23 +1605,35 @@ export class FoodOrderService {
     if (nearbyRestaurants.length === 0) {
       return {
         data: [],
+        likedRestaurants: [],
         message: 'No nearby restaurants found matching all criteria',
       };
     }
 
     const restaurantIds = nearbyRestaurants.map((r) => r._id);
 
-    // Step 4: Aggregate popular items from filtered nearby restaurants
+    // Step 2: Get liked restaurant IDs if user_id is provided
+    let likedRestaurantIds: string[] = [];
+
+    if (user_id) {
+      const liked = await this.foodOrderModel.db
+        .collection('liked_restaurants')
+        .find({ user_id })
+        .project({ restaurant_id: 1 })
+        .toArray();
+
+      likedRestaurantIds = liked.map((l) => l.restaurant_id.toString());
+    }
+
+    // Step 3: Aggregate most ordered food items from nearby restaurants
     const data = await this.foodOrderModel.aggregate([
       { $unwind: '$cart_items' },
-
       {
         $group: {
           _id: '$cart_items.food_item_id',
           count: { $sum: 1 },
         },
       },
-
       {
         $lookup: {
           from: 'dish-item',
@@ -1090,13 +1643,11 @@ export class FoodOrderService {
         },
       },
       { $unwind: '$item' },
-
       {
         $match: {
           'item.restaurant_id': { $in: restaurantIds },
         },
       },
-
       {
         $lookup: {
           from: 'restaurants',
@@ -1106,25 +1657,77 @@ export class FoodOrderService {
         },
       },
       { $unwind: '$restaurant' },
-
-      // Add quantity = 0 for frontend
       {
         $addFields: {
           'item.quantity': 0,
+          'restaurant.distanceInKm': {
+            $round: [
+              {
+                $divide: [
+                  {
+                    $let: {
+                      vars: {
+                        lat1: lat,
+                        lng1: lng,
+                        lat2: {
+                          $arrayElemAt: ['$restaurant.location.coordinates', 1],
+                        },
+                        lng2: {
+                          $arrayElemAt: ['$restaurant.location.coordinates', 0],
+                        },
+                      },
+                      in: {
+                        $multiply: [
+                          6371,
+                          {
+                            $acos: {
+                              $add: [
+                                {
+                                  $multiply: [
+                                    { $cos: { $degreesToRadians: '$$lat1' } },
+                                    { $cos: { $degreesToRadians: '$$lat2' } },
+                                    {
+                                      $cos: {
+                                        $subtract: [
+                                          { $degreesToRadians: '$$lng2' },
+                                          { $degreesToRadians: '$$lng1' },
+                                        ],
+                                      },
+                                    },
+                                  ],
+                                },
+                                {
+                                  $multiply: [
+                                    { $sin: { $degreesToRadians: '$$lat1' } },
+                                    { $sin: { $degreesToRadians: '$$lat2' } },
+                                  ],
+                                },
+                              ],
+                            },
+                          },
+                        ],
+                      },
+                    },
+                  },
+                  1,
+                ],
+              },
+              2,
+            ],
+          },
+          'restaurant.isLiked': {
+            $in: [{ $toString: '$restaurant._id' }, likedRestaurantIds],
+          },
         },
       },
-
-      {
-        $sort: { count: -1 },
-      },
-
-      {
-        $limit: 10,
-      },
+      { $sort: { count: -1 } },
+      { $limit: 10 },
     ]);
 
     return {
       data,
+      nearbyRestaurants,
+      likedRestaurants: likedRestaurantIds, // optional, can be removed if not needed
       message: 'Nearby restaurants and recommended items fetched successfully',
     };
   }

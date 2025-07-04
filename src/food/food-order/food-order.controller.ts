@@ -233,20 +233,6 @@ export class FoodOrderController {
     }
   }
 
-  // @Get('/repeated-order-list')
-  // async RepeatOrder(@Body() body: any, @Req() req: any) {
-  //   try {
-  //     const data = await this.foodOrderService.RepeatOrderList(req.user.id);
-  //     return {
-  //       statusCode: 200,
-  //       status: 'success',
-  //       data: data,
-  //       message: 'Repeated order list',
-  //     };
-  //   } catch (err) {
-  //     return _500_error;
-  //   }
-  // }
   @Post('/repeated-order-list')
   async RepeatOrder(@Body() body: any, @Req() req: any) {
     try {
@@ -263,6 +249,7 @@ export class FoodOrderController {
         message: 'Nearby repeated orders within 10km',
       };
     } catch (err) {
+      console.log('error', err);
       return _500_error;
     }
   }

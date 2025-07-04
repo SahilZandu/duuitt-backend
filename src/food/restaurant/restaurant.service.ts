@@ -181,7 +181,7 @@ export class RestaurantService {
   //   return await this.restaurantModel.aggregate(arr);
   // }
   async findAll(body, customer_id, type) {
-    console.log(type, 'this is the nodu');
+    // console.log(type, 'this is the nodu');
     if (type === 'admin') {
       return await this.restaurantModel.find(); // Return all restaurants for admin without any pipeline
     }
@@ -1316,9 +1316,9 @@ export class RestaurantService {
     const { latitude, longitude, dish_name } = body;
     const maxDistanceInMeters = 10000;
 
-    // Step 1: Get Dish Category ID
+    // Step 1: Get Dish Category ID using trimmed case-insensitive match
     const category = await this.dishCategoryModel.findOne({
-      name: { $regex: new RegExp(dish_name.replace(/\s+/g, ''), 'i') },
+      name: { $regex: new RegExp(dish_name.trim(), 'i') },
     });
 
     if (!category) {
@@ -1335,7 +1335,7 @@ export class RestaurantService {
         {
           $geoNear: {
             near: { type: 'Point', coordinates: [longitude, latitude] },
-            distanceField: 'distance',
+            distanceField: 'distanceInMeters', // more accurate name
             maxDistance: maxDistanceInMeters,
             spherical: true,
           },
@@ -1384,7 +1384,7 @@ export class RestaurantService {
         },
         {
           $match: {
-            'dishes.0': { $exists: true }, // only restaurants with dishes in this category
+            'dishes.0': { $exists: true }, // only restaurants with matching dishes
           },
         },
         {
@@ -1418,7 +1418,8 @@ export class RestaurantService {
                 else: false,
               },
             },
-            dish_name: dish_name, // ✅ include the category name directly
+            dish_name: dish_name,
+            distanceInKm: { $divide: ['$distanceInMeters', 1000] }, // convert meters to KM
           },
         },
         {
@@ -1434,17 +1435,18 @@ export class RestaurantService {
             dishes: 1,
             banner: 1,
             timings: 1,
-            distance: 1,
-            dish_name: 1, // ✅ include in result
+            is_online: 1,
+            minimum_order_value: 1,
+            veg_non_veg: 1,
+            minimum_order_preparation_time: 1,
+            distanceInKm: 1,
+            dish_name: 1,
           },
         },
       ])
       .toArray();
 
-    return {
-      data: restaurants,
-      message: 'Nearby restaurants with matching dishes fetched successfully',
-    };
+    return restaurants;
   }
 
   async menuItemsUnderGroup(restaurant_id) {
