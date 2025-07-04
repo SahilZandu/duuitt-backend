@@ -196,12 +196,12 @@ export class CartController {
     }
   }
 
-  @Get('/customer-offers')
+  @Post('/customer-offers')
   async findCustomerOffers(
     @Body() body: { cart_id: string },
     @Req() req: any,
   ): Promise<any> {
-    try {
+    try {  
       const { cart_id } = body;
   
       if (!cart_id || typeof cart_id !== 'string') {
@@ -249,3 +249,4 @@ export class CartController {
 
 
 }
+           
