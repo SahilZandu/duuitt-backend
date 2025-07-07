@@ -8,8 +8,10 @@ import {
   IsMongoId,
   IsArray,
   ValidateNested,
+  IsDate,
+  Min,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 class UsageConditionsDto {
   @IsOptional()
@@ -20,6 +22,7 @@ class UsageConditionsDto {
   @Type(() => Number)
   @IsNumber()
   min_order_value?: number;
+
   @IsOptional()
   @IsBoolean()
   first_order_of_day?: boolean;
@@ -33,20 +36,22 @@ class UsageConditionsDto {
   one_time_per_user?: boolean;
 
   @IsOptional()
-  @IsString()
-  time_window_start?: string;
-
-  @IsOptional()
-  @IsString()
-  time_window_end?: string;
-
-  @IsOptional()
   @IsBoolean()
   delivery_only?: boolean;
 
   @IsOptional()
   @IsBoolean()
   pickup_only?: boolean;
+
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  valid_from?: Date;
+
+  @IsOptional()
+  @Type(() => Date)
+  @IsDate()
+  valid_until?: Date;
 }
 
 export class UpdateOfferDto {
@@ -71,6 +76,7 @@ export class UpdateOfferDto {
   discount_price?: number;
 
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   discount_percentage?: number;
 
@@ -81,7 +87,6 @@ export class UpdateOfferDto {
   @IsOptional()
   @IsBoolean()
   status?: boolean;
-
 
   @IsOptional()
   restaurant_id: any;
@@ -96,13 +101,23 @@ export class UpdateOfferDto {
 
   @IsOptional()
   @IsMongoId({ message: 'vendor_id must be a valid MongoDB ObjectId' })
+  @Transform(({ value }) => value === '' ? undefined : value)
   vendor_id?: string;
 
-  @IsOptional()
-  expiresAt?: Date;
 
   @IsOptional()
   @ValidateNested()
   @Type(() => UsageConditionsDto)
   usage_conditions?: UsageConditionsDto;
+
+  @IsOptional()
+    @Type(() => Number)
+    @IsNumber()
+    @Min(0)
+    max_usage_limit?: number;
+  
+
+  @IsOptional()
+  @IsEnum(['admin', 'restaurant'])
+  type?: 'admin' | 'restaurant';
 }

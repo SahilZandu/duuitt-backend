@@ -8,10 +8,11 @@ import {
   IsMongoId,
   Min,
   ValidateNested,
+  IsArray,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
-class UsageConditionsDto {
+export class UsageConditionsDto {
   @IsOptional()
   @IsBoolean()
   new_users_only?: boolean;
@@ -34,14 +35,6 @@ class UsageConditionsDto {
   one_time_per_user?: boolean;
 
   @IsOptional()
-  @IsString()
-  time_window_start?: string;
-
-  @IsOptional()
-  @IsString()
-  time_window_end?: string;
-
-  @IsOptional()
   @IsBoolean()
   delivery_only?: boolean;
 
@@ -58,7 +51,9 @@ class UsageConditionsDto {
   valid_until?: Date;
 
   @IsOptional()
-  valid_days?: string[];
+  @IsArray()
+  @IsMongoId({ each: true })
+  specific_user_ids?: string[];
 }
 
 export class CreateOfferDto {
@@ -94,6 +89,11 @@ export class CreateOfferDto {
   @IsOptional()
   @IsBoolean()
   recomended: boolean;
+  
+  @IsOptional()
+  @IsEnum(['admin', 'restaurant'])
+  type?: 'admin' | 'restaurant';
+
 
   @IsOptional()
   @IsString()
@@ -115,7 +115,5 @@ export class CreateOfferDto {
   @Min(0)
   max_usage_limit?: number;
 
-  @IsOptional()
-  @Type(() => Date)
-  expires_at?: Date;
+ 
 }

@@ -18,20 +18,11 @@ export class UsageConditions {
   @Prop({ default: false })
   one_time_per_user: boolean;
 
-  @Prop()
-  time_window_start: string; // e.g. '13:00'
-
-  @Prop()
-  time_window_end: string; // e.g. '15:00'
-
   @Prop({ default: false })
   delivery_only: boolean;
 
   @Prop({ default: false })
   pickup_only: boolean;
-
-  @Prop({ type: [String], default: [] })
-  valid_days: string[]; // ['Monday', 'Friday'] for day-specific usage
 
   @Prop({ type: Date })
   valid_from: Date;
@@ -40,7 +31,7 @@ export class UsageConditions {
   valid_until: Date;
 
   @Prop({ type: [mongoose.Schema.Types.ObjectId], ref: 'User', default: [] })
-  specific_user_ids: mongoose.Schema.Types.ObjectId[]; // Optional targeting
+  specific_user_ids: mongoose.Schema.Types.ObjectId[];
 }
 
 const UsageConditionsSchema = SchemaFactory.createForClass(UsageConditions);
@@ -60,10 +51,10 @@ export class Offer extends Document {
   discount_price: number;
 
   @Prop()
-  discount_percentage: number;
-
-  @Prop()
   referral_code: string;
+
+  @Prop({ required: true, enum: ['admin', 'restaurant'], default: 'admin' })
+  type: string;
 
   @Prop({ default: false })
   status: boolean;
@@ -78,19 +69,17 @@ export class Offer extends Document {
   is_vendor_specific: boolean;
 
   @Prop({ default: false })
-  recomended: boolean;
+  recommended: boolean;
 
   @Prop({ type: UsageConditionsSchema })
   usage_conditions: UsageConditions;
 
-  @Prop({ type: Date })
-  expires_at: Date;
 
   @Prop({ default: 0 })
-  max_usage_limit: number; // 0 = unlimited
+  max_usage_limit: number;
 
   @Prop({ default: 0 })
-  used_count: number; // Incremented per use
+  used_count: number;
 }
 
 export const OfferSchema = SchemaFactory.createForClass(Offer);

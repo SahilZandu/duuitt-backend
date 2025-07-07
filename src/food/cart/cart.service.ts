@@ -834,72 +834,34 @@ export class CartService {
   
   
 
-  async findCustomerOffersById(cart_id: string, user_id: string) {
-    const cart = await this.cartModel.findOne({
-      _id: getObjectId(cart_id),
-    });
-    console.log('[DEBUG] Cart:', cart);
-
-    if (!cart || !cart.restaurant_id) {
-      console.log('[DEBUG] No cart or restaurant ID');
-      const allOffers = await this.offermodal.find({ status: true });
-
-      return {
-        cart_id,
-        restaurant_id: null,
-        vendor_id: null,
-        vendor_offers: [],
-        other_offers: allOffers,
-      };
-    }
-
-    const restaurant = await this.restaurantModel.findOne({
-      _id: getObjectId(cart.restaurant_id),
-      is_online: true,
-    });
-    console.log('[DEBUG] Restaurant:', restaurant);
-
-    if (!restaurant || !restaurant.vendor_id) {
-      console.log('[DEBUG] No restaurant or vendor ID');
-      const allOffers = await this.offermodal.find({ status: true });
-
-      return {
-        cart_id,
-        restaurant_id: cart.restaurant_id,
-        vendor_id: null,
-        vendor_offers: [],
-        other_offers: allOffers,
-      };
-    }
-
-    const vendor_id = restaurant.vendor_id;
-    console.log('[DEBUG] Vendor ID:', vendor_id);
-
-    // Step 1: Vendor-specific offers
-    const vendorOffers = await this.offermodal.find({
-      vendor_id: vendor_id,
-      is_vendor_specific: true,
+  async findCustomerOffers(user_id: string) {
+    const now = new Date();
+  
+    const validOffers = await this.offermodal.find({
       status: true,
-    });
-
-    // Step 2: Other offers (excluding vendor-specific)
-    const otherOffers = await this.offermodal.find({
-      $or: [
-        { restaurant_id: getObjectId(cart.restaurant_id) },
-        { vendor_id: { $ne: vendor_id }, is_vendor_specific: false },
-        { is_vendor_specific: false, restaurant_id: null, vendor_id: null },
+      $and: [
+        {
+          $or: [
+            { 'usage_conditions.valid_from': { $exists: false } },
+            { 'usage_conditions.valid_from': { $lte: now } },
+          ],
+        },
+        {
+          $or: [
+            { 'usage_conditions.valid_until': { $exists: false } },
+            { 'usage_conditions.valid_until': { $gte: now } },
+          ],
+        },
       ],
-      status: true,
     });
-
+  
     return {
-      cart_id,
-      restaurant_id: cart.restaurant_id,
-      vendor_id,
-      vendor_offers: vendorOffers,
-      other_offers: otherOffers,
+      user_id,
+      offers: validOffers,
     };
   }
+  
+  
 
 
 
