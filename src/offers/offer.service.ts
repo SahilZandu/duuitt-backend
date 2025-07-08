@@ -5,12 +5,12 @@ import { CreateOfferDto } from './dto/create-offer.dto';
 import { UpdateOfferDto } from './dto/update-offer.dto';
 import { Offer } from './schemas/offer.schema';
 import { getObjectId } from 'src/common/utilities/500';
-import { Restaurant} from 'src/food/restaurant/entities/restaurant.entity';
+import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
 
 @Injectable()
 export class OfferService {
   constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>,
-  @InjectModel(Restaurant.name) private restaurantModel: Model<Restaurant>) { }
+    @InjectModel(Restaurant.name) private restaurantModel: Model<Restaurant>) { }
 
   async create(createOfferDto: CreateOfferDto) {
     const session = await this.offerModel.startSession();
@@ -292,4 +292,25 @@ export class OfferService {
       session.endSession();
     }
   }
+
+  async updateVendorOfferStatus(body: { offer_id: string; is_vendor_accepted: boolean }) {
+    const { offer_id, is_vendor_accepted } = body;
+
+    if (!offer_id) throw new Error('offer_id is required');
+
+    const updatedOffer = await this.offerModel.findByIdAndUpdate(
+      offer_id,
+      {
+        $set: { is_vendor_accepted },
+      },
+      { new: true }
+    );
+
+    if (!updatedOffer) {
+      throw new Error('Offer not found or update failed');
+    }
+
+    return updatedOffer;
+  }
+
 }
