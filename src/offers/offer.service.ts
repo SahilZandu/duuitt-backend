@@ -5,10 +5,12 @@ import { CreateOfferDto } from './dto/create-offer.dto';
 import { UpdateOfferDto } from './dto/update-offer.dto';
 import { Offer } from './schemas/offer.schema';
 import { getObjectId } from 'src/common/utilities/500';
+import { Restaurant} from 'src/food/restaurant/entities/restaurant.entity';
 
 @Injectable()
 export class OfferService {
-  constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>) { }
+  constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>,
+  @InjectModel(Restaurant.name) private restaurantModel: Model<Restaurant>) { }
 
   async create(createOfferDto: CreateOfferDto) {
     const session = await this.offerModel.startSession();
@@ -66,13 +68,27 @@ export class OfferService {
       const matchStage: any = {};
 
       if (user_type !== 'admin' && restaurant_id) {
-        matchStage.restaurant_id = getObjectId(restaurant_id);
+        const restaurant = await this.restaurantModel
+          .findById(restaurant_id)
+          .select('vendor_id')
+          .lean();
+
+        if (!restaurant) {
+          throw new Error('Restaurant not found');
+        }
+
+        const vendorId = restaurant.vendor_id;
+
+        matchStage.$or = [
+          { restaurant_id: getObjectId(restaurant_id) },
+          { vendor_id: getObjectId(vendorId) },
+        ];
       }
 
       const offers = await this.offerModel
         .aggregate([
           { $match: matchStage },
-          { $sort: { createdAt: -1 } }, // Sort by createdAt descending
+          { $sort: { createdAt: -1 } },
         ])
         .session(session)
         .exec();
@@ -86,6 +102,7 @@ export class OfferService {
       await session.endSession();
     }
   }
+
 
 
   async recomendedOffer(restaurant_id) {

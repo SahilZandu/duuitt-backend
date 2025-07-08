@@ -80,6 +80,9 @@ export class Offer extends Document {
 
   @Prop({ default: 0 })
   used_count: number;
+
+  @Prop({ default: false })
+  is_vendor_accepted: boolean;
 }
 
 export const OfferSchema = SchemaFactory.createForClass(Offer);

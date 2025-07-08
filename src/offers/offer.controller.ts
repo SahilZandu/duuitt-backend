@@ -40,7 +40,7 @@ export class OfferController {
     }
   }
   
-  @Post('/all')
+  @Post('/all') 
   // async findAll(@Body() body: any) {
   //   try {
   //     if (!body.restaurant_id) {
@@ -62,7 +62,7 @@ export class OfferController {
   //     return _500_error;
   //   }
   // }
-  async findAll(@Body() body: any, @Req() req: any) {
+  async findAll(@Body() body: any, @Req() req: any) {  
 
     try {
       if ( req.user.user_type !== 'admin' && !body.restaurant_id) {

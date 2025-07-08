@@ -89,7 +89,7 @@ export class CreateOfferDto {
   @IsOptional()
   @IsBoolean()
   recomended: boolean;
-  
+
   @IsOptional()
   @IsEnum(['admin', 'restaurant'])
   type?: 'admin' | 'restaurant';
@@ -115,5 +115,9 @@ export class CreateOfferDto {
   @Min(0)
   max_usage_limit?: number;
 
- 
+  @IsOptional()
+  @IsBoolean()
+  is_vendor_accepted?: boolean;
+
+
 }

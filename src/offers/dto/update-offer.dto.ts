@@ -111,13 +111,17 @@ export class UpdateOfferDto {
   usage_conditions?: UsageConditionsDto;
 
   @IsOptional()
-    @Type(() => Number)
-    @IsNumber()
-    @Min(0)
-    max_usage_limit?: number;
-  
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  max_usage_limit?: number;
+
 
   @IsOptional()
   @IsEnum(['admin', 'restaurant'])
   type?: 'admin' | 'restaurant';
+
+  @IsOptional()
+  @IsBoolean()
+  is_vendor_accepted?: boolean;
 }

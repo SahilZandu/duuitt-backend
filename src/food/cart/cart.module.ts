@@ -6,6 +6,7 @@ import { Cart, CartSchema } from './entities/cart.entity';
 import { DishItem, DishItemSchema } from '../dish-items/entities/dish-item.entity';
 import { Restaurant, RestaurantSchema } from '../restaurant/entities/restaurant.entity';
 import { Offer,OfferSchema } from '../../offers/schemas/offer.schema'; // ✅ Correct module name
+import { Order,OrderSchema } from 'src/order/schema/order.schema';
 
 @Module({
   imports: [
@@ -14,6 +15,8 @@ import { Offer,OfferSchema } from '../../offers/schemas/offer.schema'; // ✅ Co
       { name: DishItem.name, schema: DishItemSchema },
       { name: Restaurant.name, schema: RestaurantSchema },
       { name: Offer.name, schema: OfferSchema },
+      { name: Order.name, schema: OrderSchema },
+
 
     ]),
  // ✅ must match the export name
