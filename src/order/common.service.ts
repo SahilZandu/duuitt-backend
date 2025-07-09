@@ -390,7 +390,7 @@ export class CommonService {
         .populate('customer_id restaurant_id')
         .lean();
 
-      console.log('🍽️ Food orders fetched:', rawFoodOrders.length);
+      //   console.log('🍽️ Food orders fetched:', rawFoodOrders.length);
 
       const restaurantCache = new Map<string, any>();
       const getRestaurant = async (id: string) => {
@@ -404,6 +404,9 @@ export class CommonService {
         rawFoodOrders.map(async (order) => {
           try {
             const restaurant = await getRestaurant(order.restaurant_id);
+            const customerData = await this.customerModel
+              .findById(order.customer_id)
+              .lean();
             const coords = restaurant?.location?.coordinates;
             if (
               Array.isArray(coords) &&
@@ -414,6 +417,33 @@ export class CommonService {
               const [lng, lat] = coords;
               const dist = this.haversine(riderLat, riderLng, lat, lng);
               if (dist <= radiusInMeters) {
+                // 🆕 START: Calculate distance from restaurant to customer
+                const restaurantToCustomerDist = (() => {
+                  const custGeo = order.delivery_address?.geo_location;
+                  if (
+                    custGeo &&
+                    !isNaN(Number(custGeo.lat)) &&
+                    !isNaN(Number(custGeo.lng))
+                  ) {
+                    const dist = this.haversine(
+                      lat,
+                      lng,
+                      Number(custGeo.lat),
+                      Number(custGeo.lng),
+                    );
+                    // console.log(
+                    //   `📦 Order ${order._id} - Restaurant to Customer Distance (km):`,
+                    //   (dist / 1000).toFixed(2),
+                    // );
+                    return dist;
+                  }
+                  // console.log(
+                  //   `⚠️ Order ${order._id} - Missing or invalid customer coordinates`,
+                  // );
+                  return null;
+                })();
+                // 🆕 END
+
                 return {
                   _id: order._id,
                   type: 'food',
@@ -421,7 +451,19 @@ export class CommonService {
                   status: order.status,
                   // createdAt: order.createdAt,
                   order_type: 'food',
-                  distanceFromRider: dist,
+                  distanceFromRider: +(dist / 1000).toFixed(2),
+                  // 🆕 START: Added distance in kilometers
+                  riderToRestaurantDistanceKm: +(dist / 1000).toFixed(2),
+                  restaurantToCustomerDistanceKm: restaurantToCustomerDist
+                    ? +(restaurantToCustomerDist / 1000).toFixed(2)
+                    : 0.0,
+                  totalRiderRestaurantCustomerKm: +(
+                    dist / 1000 +
+                    (restaurantToCustomerDist
+                      ? restaurantToCustomerDist / 1000
+                      : 0)
+                  ).toFixed(2),
+                  // 🆕 END
                   receiver_address: order.delivery_address || null,
                   sender_address: {
                     note: 'Restaurant Details',
@@ -433,11 +475,15 @@ export class CommonService {
                       lng: lng ?? null,
                     },
                   },
+                  // 🆕 START: Include full customer info
                   customer: {
-                    _id: order.customer_id?._id ?? null,
-                    name: order.customer_id?.name ?? '',
-                    phone: order.customer_id?.phone ?? '',
+                    _id: customerData?._id ?? null,
+                    name: customerData?.name ?? '',
+                    email: customerData?.email ?? '',
+                    phone: customerData?.phone ?? '',
+                    profile_pic: customerData?.profile_pic ?? '',
                   },
+                  // 🆕 END
                   restaurant: {
                     _id: restaurant._id ?? null,
                     name: restaurant.name ?? '',
@@ -446,14 +492,34 @@ export class CommonService {
                     geo_location: coords,
                     logo: restaurant.banner ?? '',
                   },
+
+                  // 🆕 START: Added billing_detail with full breakdown
+                  billing_detail: {
+                    delivery_fee: 0,
+                    discount: order.coupon_amount ?? 0,
+                    distance_fee: 0,
+                    gst_fee: order.tax_amount ?? 0,
+                    platform_fee: 1.5,
+                    item_sub_total_amount: order.item_sub_total_amount ?? 0,
+                    after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+                    total_amount: order.total_amount ?? 0,
+                    coupon_code: order.coupon_code ?? '',
+                    coupon_amount: order.coupon_amount ?? 0,
+                    packing_fee: order.packing_fee ?? 0,
+                    payment_method_id: order.payment_method_id ?? '',
+                    amount_recived: order.amount_recived ?? 0,
+                    transaction_id: order.transaction_id ?? '',
+                  },
+                  // 🆕 END
+
                   order_source: 'food',
                 };
               }
             }
 
-            console.warn(
-              `⚠️ Skipping food order ${order._id} due to invalid or missing coordinates`,
-            );
+            // console.warn(
+            //   `⚠️ Skipping food order ${order._id} due to invalid or missing coordinates`,
+            // );
             return null;
           } catch (err) {
             console.error(
@@ -903,6 +969,48 @@ export class CommonService {
         ];
       }
 
+      // 🆕 START: Distance calculation
+      let riderLat = null;
+      let riderLng = null;
+      let riderToRestaurantKm = 0;
+      let restaurantToCustomerKm = 0;
+      let totalDistanceKm = 0;
+
+      if (rider?.current_location?.lat && rider?.current_location?.lng) {
+        riderLat = Number(rider.current_location.lat);
+        riderLng = Number(rider.current_location.lng);
+
+        if (
+          !isNaN(riderLat) &&
+          !isNaN(riderLng) &&
+          !isNaN(lat) &&
+          !isNaN(lng)
+        ) {
+          const haversine = this.haversine(riderLat, riderLng, lat, lng);
+          riderToRestaurantKm = +(haversine / 1000).toFixed(2);
+        }
+
+        const custGeo = foodOrder.delivery_address?.geo_location;
+        if (
+          custGeo &&
+          !isNaN(Number(custGeo.lat)) &&
+          !isNaN(Number(custGeo.lng))
+        ) {
+          const haversine = this.haversine(
+            lat,
+            lng,
+            Number(custGeo.lat),
+            Number(custGeo.lng),
+          );
+          restaurantToCustomerKm = +(haversine / 1000).toFixed(2);
+        }
+
+        totalDistanceKm = +(
+          riderToRestaurantKm + restaurantToCustomerKm
+        ).toFixed(2);
+      }
+      // 🆕 END
+
       const sender_address = {
         note: 'Restaurant Details',
         name: restaurant.name ?? '',
@@ -953,6 +1061,30 @@ export class CommonService {
           geo_location: restaurant.location?.coordinates ?? [],
           logo: restaurant.banner ?? '',
         },
+        // 🆕 START: Distance breakdown
+        riderToRestaurantDistanceKm: riderToRestaurantKm,
+        restaurantToCustomerDistanceKm: restaurantToCustomerKm,
+        totalRiderRestaurantCustomerKm: totalDistanceKm,
+        // 🆕 END
+
+        // 🆕 START: Billing detail
+        billing_detail: {
+          delivery_fee: 10,
+          discount: foodOrder.coupon_amount ?? 0,
+          distance_fee: 51,
+          gst_fee: foodOrder.tax_amount ?? 0,
+          platform_fee: 1.5,
+          item_sub_total_amount: foodOrder.item_sub_total_amount ?? 0,
+          after_discount_sub_amt: foodOrder.after_discount_sub_amt ?? 0,
+          total_amount: foodOrder.total_amount ?? 0,
+          coupon_code: foodOrder.coupon_code ?? '',
+          coupon_amount: foodOrder.coupon_amount ?? 0,
+          packing_fee: foodOrder.packing_fee ?? 0,
+          payment_method_id: foodOrder.payment_method_id ?? '',
+          amount_recived: foodOrder.amount_recived ?? 0,
+          transaction_id: foodOrder.transaction_id ?? '',
+        },
+        // 🆕 END
       };
     }
 

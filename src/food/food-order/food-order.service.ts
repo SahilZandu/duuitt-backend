@@ -681,6 +681,16 @@ export class FoodOrderService {
         }
       }
 
+      // 🔐 START: Restrict 'declined' status to 'waiting_for_confirmation' only
+      if (
+        updateFoodOrderDto.status === 'declined' &&
+        currentOrder.status !== 'waiting_for_confirmation'
+      ) {
+        await session.abortTransaction();
+        return 'ORDER_CANNOT_BE_DECLINED_AT_THIS_STAGE';
+      }
+      // 🔐 END: Restrict 'declined' status to 'waiting_for_confirmation' only
+
       const istOffsetMs = 5.5 * 60 * 60 * 1000;
       const nowUTC = new Date();
       const istNow = new Date(nowUTC.getTime() + istOffsetMs);
