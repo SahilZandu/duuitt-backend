@@ -3,17 +3,20 @@ import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Cart } from './entities/cart.entity';
-import { Model, Types } from 'mongoose';
+import mongoose, { Model, Types } from 'mongoose';
 import { getObjectId } from 'src/common/utilities/500';
 import { DishItem } from '../dish-items/entities/dish-item.entity';
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
-import { Offer } from 'src/offers/schemas/offer.schema';
+import { Offer, UsageConditions } from 'src/offers/schemas/offer.schema';
+import { Order } from 'src/order/schema/order.schema';
 @Injectable()
 export class CartService {
   constructor(
     @InjectModel('Cart') private readonly cartModel: Model<Cart>,
     @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
     @InjectModel('Offer') private readonly offermodal: Model<Offer>,
+    @InjectModel('Order') private readonly ordermodal: Model<Order>,
+
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
   ) { }
@@ -676,100 +679,189 @@ export class CartService {
   }
 
 
-  async applyCoupen(body) {
-    let session = await this.cartModel.db.startSession();
+  // async applyCoupen(body) {
+  //   let session = await this.cartModel.db.startSession();
+  //   try {
+  //     await session.startTransaction();
+  //     let data = await this.cartModel.findOneAndUpdate(
+  //       {
+  //         _id: getObjectId(body.cart_id),
+  //       },
+  //       {
+  //         $set: {
+  //           offer_id: body.offer_id ? getObjectId(body.offer_id) : null,
+  //         },
+  //       },
+  //       {
+  //         new: true,
+  //       },
+  //     );
+  //     await session.commitTransaction();
+  //     await session.endSession();
+  //     return data;
+  //   } catch (err) {
+  //     session.abortTransaction();
+  //     session.endSession();
+  //     throw new Error();
+  //   }     
+  // }
+  async applyCoupen(body: { cart_id: string; offer_id?: string }) {
+    const session = await this.cartModel.db.startSession();
+  
     try {
       await session.startTransaction();
-      let data = await this.cartModel.findOneAndUpdate(
-        {
-          _id: getObjectId(body.cart_id),
-        },
+      console.log('➡️ Starting coupon application...');
+  
+      // Validate cart ID
+      let cartId;
+      try {
+        cartId = new mongoose.Types.ObjectId(body.cart_id);
+      } catch (err) {
+        console.error('❌ Invalid ObjectId format:', body.cart_id);
+        throw new Error('Invalid cart ID');
+      }
+  
+      // Fetch cart
+      const cart = await this.cartModel.findOne({ _id: cartId }).lean();
+      if (!cart) {
+        console.error('❌ Cart not found with ID:', cartId);
+        throw new Error('Cart not found');
+      }
+      console.log('🛒 Cart found:', cart._id);
+  
+      if (!body.offer_id) throw new Error('Coupon ID is required');
+  
+      // Fetch offer
+      const offer = await this.offermodal.findById(body.offer_id).lean();
+      if (!offer || !offer.status) throw new Error('Invalid or inactive coupon');
+      console.log('🎟️ Offer found:', offer._id);
+  
+      const usage = (offer.usage_conditions || {}) as UsageConditions;
+  
+      // Check usage limit
+      if (offer.max_usage_limit > 0 && offer.used_count >= offer.max_usage_limit) {
+        throw new Error('Coupon usage limit reached');
+      }
+  
+      // Check minimum order value
+      if (usage.min_order_value && cart.grand_total < usage.min_order_value) {
+        throw new Error(`Minimum order value should be ₹${usage.min_order_value}`);
+      }
+  
+      // Check first order of the day
+      if (usage.first_order_of_day) {
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay = new Date();
+        endOfDay.setHours(23, 59, 59, 999);
+  
+        const todayOrders = await this.ordermodal.countDocuments({
+          user_id: cart.user_id,
+          createdAt: { $gte: startOfDay, $lte: endOfDay },
+        });
+  
+        if (todayOrders > 0) throw new Error('Coupon valid only for first order of the day');
+      }
+  
+      // Check valid date range
+      const now = new Date();
+      if (usage.valid_from && now < new Date(usage.valid_from)) {
+        throw new Error('Coupon not valid yet');
+      }
+      if (usage.valid_until && now > new Date(usage.valid_until)) {
+        throw new Error('Coupon has expired');
+      }
+  
+      // Check specific user access
+      if (Array.isArray(usage.specific_user_ids) && usage.specific_user_ids.length > 0) {
+        const isAllowed = usage.specific_user_ids.some(
+          (id) => id.toString() === cart.user_id.toString(),
+        );
+        if (!isAllowed) throw new Error('Coupon not applicable for this user');
+      }
+  console.log(offer, ' this is the offer details');
+      // Prepare offer_details object
+      const offerDetails = {
+        offer_id: offer._id,
+        coupon_name: offer.title,
+        type: offer.type, // discount / cashback
+        start_date: usage.valid_from ? new Date(usage.valid_from) : null,
+        end_date: usage.valid_until ? new Date(usage.valid_until) : null,
+        coupon_added_date: new Date(),
+        coupon_type: offer.discount_type, // flat / percentage
+        discount_value: offer.discount_price || 0,
+      };
+  
+      console.log('📦 Setting offer_details:', offerDetails);
+  
+      // Update cart
+      const updatedCart = await this.cartModel.findOneAndUpdate(
+        { _id: cartId },
         {
           $set: {
-            offer_id: body.offer_id ? getObjectId(body.offer_id) : null,
+            offer_id: offer._id,
+            is_offer_applied: true,
+            offer_details: offerDetails,
           },
         },
-        {
-          new: true,
-        },
+        { new: true, session }
       );
+  
+      if (!updatedCart) {
+        console.error('❌ Failed to update cart with ID:', cartId);
+        throw new Error('Failed to update cart');
+      }
+  
+      console.log('✅ Coupon applied to cart:', updatedCart._id);
+  
       await session.commitTransaction();
-      await session.endSession();
-      return data;
-    } catch (err) {
-      session.abortTransaction();
       session.endSession();
-      throw new Error();
+  
+      return {
+        statusCode: 200,
+        message: 'Coupon applied successfully',
+        data: updatedCart,
+      };
+    } catch (err) {
+      console.error('❌ Error applying coupon:', err);
+      await session.abortTransaction();
+      session.endSession();
+      throw new Error(err.message || 'Failed to apply coupon');
     }
   }
+  
 
-  async findCustomerOffersById(cart_id: string, user_id: string) {
-    const cart = await this.cartModel.findOne({
-      _id: getObjectId(cart_id),
-    });
-    console.log('[DEBUG] Cart:', cart);
 
-    if (!cart || !cart.restaurant_id) {
-      console.log('[DEBUG] No cart or restaurant ID');
-      // 🟡 Return all active offers
-      const allOffers = await this.offermodal.find({ status: true });
-      return {
-        cart_id,
-        restaurant_id: null,
-        vendor_id: null,
-        food_item: allOffers,
-      };
-    }
 
-    const restaurant = await this.restaurantModel.findOne({
-      _id: getObjectId(cart.restaurant_id),
-      is_online: true,
-    });
-    console.log('[DEBUG] Restaurant:', restaurant);
+  async findCustomerOffers(user_id: string) {
+    const now = new Date();
 
-    if (!restaurant || !restaurant.vendor_id) {
-      console.log('[DEBUG] No restaurant or vendor ID');
-      // 🟡 Return all active offers
-      const allOffers = await this.offermodal.find({ status: true });
-      return {
-        cart_id,
-        restaurant_id: cart.restaurant_id,
-        vendor_id: null,
-        food_item: allOffers,
-      };
-    }
-
-    const vendor_id = restaurant.vendor_id;
-    console.log('[DEBUG] Vendor ID:', vendor_id);
-
-    // Step 3: Check vendor-specific offers
-    const vendorOffers = await this.offermodal.find({
-      vendor_id: vendor_id,
-      is_vendor_specific: true,
+    const validOffers = await this.offermodal.find({
       status: true,
+      $and: [
+        {
+          $or: [
+            { 'usage_conditions.valid_from': { $exists: false } },
+            { 'usage_conditions.valid_from': { $lte: now } },
+          ],
+        },
+        {
+          $or: [
+            { 'usage_conditions.valid_until': { $exists: false } },
+            { 'usage_conditions.valid_until': { $gte: now } },
+          ],
+        },
+      ],
     });
-    console.log('[DEBUG] Vendor Offers:', vendorOffers.length);
-
-    let offers;
-
-    if (vendorOffers && vendorOffers.length > 0) {
-      offers = vendorOffers;
-    } else {
-      // Fallback to restaurant offers
-      offers = await this.offermodal.find({
-        restaurant_id: getObjectId(cart.restaurant_id),
-        status: true,
-      });
-      console.log('[DEBUG] Restaurant Offers:', offers.length);
-    }
 
     return {
-      cart_id,
-      restaurant_id: cart.restaurant_id,
-      vendor_id,
-      food_item: offers,
+      user_id,
+      offers: validOffers,
     };
   }
+
+
+
 
 
 

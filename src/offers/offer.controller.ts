@@ -39,7 +39,7 @@ export class OfferController {
       };
     }
   }
-  
+
   @Post('/all')
   // async findAll(@Body() body: any) {
   //   try {
@@ -65,7 +65,7 @@ export class OfferController {
   async findAll(@Body() body: any, @Req() req: any) {
 
     try {
-      if ( req.user.user_type !== 'admin' && !body.restaurant_id) {
+      if (req.user.user_type !== 'admin' && !body.restaurant_id) {
         return {
           statusCode: 400,
           status: 'error',
@@ -73,9 +73,9 @@ export class OfferController {
           message: 'Restaurant id is required for non-admin users',
         };
       }
-  
+
       const data = await this.offerService.findAll(body.restaurant_id, req.user.user_type);
-  
+
       return {
         statusCode: 200,
         status: 'success',
@@ -92,7 +92,7 @@ export class OfferController {
       };
     }
   }
-  
+
   @Post('/recomended-offer')
   async recomendedOffer(@Body() body: any) {
     try {
@@ -185,6 +185,26 @@ export class OfferController {
       return _500_error
     }
   }
+  @Post('/vendor-offer-status')
+  async updateOfferAcceptanceStatus(@Body() body: { offer_id: string; is_vendor_accepted: boolean }) {
+    try {
+      const data = await this.offerService.updateVendorOfferStatus(body);
+      return {
+        statusCode: 200,
+        status: 'success',
+        data,
+        message: `Offer has been ${body.is_vendor_accepted ? 'accepted' : 'rejected'} successfully.`,
+      };
+    } catch (err) {
+      console.error('❌ Error updating offer status:', err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Failed to update offer status',
+      };
+    }
+  }
+
 
 
 }

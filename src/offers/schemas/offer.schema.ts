@@ -18,17 +18,20 @@ export class UsageConditions {
   @Prop({ default: false })
   one_time_per_user: boolean;
 
-  @Prop()
-  time_window_start: string;
-
-  @Prop()
-  time_window_end: string;
-
   @Prop({ default: false })
   delivery_only: boolean;
 
   @Prop({ default: false })
   pickup_only: boolean;
+
+  @Prop({ type: Date })
+  valid_from: Date;
+
+  @Prop({ type: Date })
+  valid_until: Date;
+
+  @Prop({ type: [mongoose.Schema.Types.ObjectId], ref: 'User', default: [] })
+  specific_user_ids: mongoose.Schema.Types.ObjectId[];
 }
 
 const UsageConditionsSchema = SchemaFactory.createForClass(UsageConditions);
@@ -48,10 +51,10 @@ export class Offer extends Document {
   discount_price: number;
 
   @Prop()
-  discount_percentage: number;
-
-  @Prop()
   referral_code: string;
+
+  @Prop({ required: true, enum: ['admin', 'restaurant'], default: 'admin' })
+  type: string;
 
   @Prop({ default: false })
   status: boolean;
@@ -66,14 +69,21 @@ export class Offer extends Document {
   is_vendor_specific: boolean;
 
   @Prop({ default: false })
-  recomended: boolean;
-
-  // @Prop()
-  // expiresAt: Date;
+  recommended: boolean;
 
   @Prop({ type: UsageConditionsSchema })
   usage_conditions: UsageConditions;
+
+
+  @Prop({ default: 0 })
+  max_usage_limit: number;
+
+  @Prop({ default: 0 })
+  used_count: number;
+
+  @Prop({ default: false })
+  is_vendor_accepted: boolean;
 }
 
 export const OfferSchema = SchemaFactory.createForClass(Offer);
-OfferSchema.set('timestamps', true); 
+OfferSchema.set('timestamps', true);

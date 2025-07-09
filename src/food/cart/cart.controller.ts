@@ -197,42 +197,38 @@ export class CartController {
   }
 
   @Get('/customer-offers')
-  async findCustomerOffers(
-    @Body() body: { cart_id: string },
-    @Req() req: any,
-  ): Promise<any> {
+  async findCustomerOffers(@Req() req: any): Promise<any> {
     try {
-      const { cart_id } = body;
-
-      if (!cart_id || typeof cart_id !== 'string') {
+      const userId = req.user?.id;
+  
+      if (!userId) {
         return {
-          statusCode: 400,
+          statusCode: 401,
           data: null,
           status: 'error',
-          message: 'Cart ID is required and must be a string',
+          message: 'Unauthorized user',
         };
       }
-
-      const userId = req.user?.id;
-      const data = await this.cartService.findCustomerOffersById(cart_id, userId);
-
-      if (!data || !data.food_item || data.food_item.length === 0) {
+  
+      const data = await this.cartService.findCustomerOffers(userId);
+  
+      if (!data.offers || data.offers.length === 0) {
         return {
           statusCode: 200,
           data: null,
           status: 'success',
-          message: 'No offers found for customer',
+          message: 'No valid offers found for this user',
         };
       }
-
+  
       return {
         statusCode: 200,
         data,
         status: 'success',
-        message: 'Customer offers fetched successfully',
+        message: 'Offers fetched successfully',
       };
     } catch (err) {
-      console.error('Error fetching customer offers:', err);
+      console.error('Error fetching offers:', err);
       return {
         statusCode: 500,
         data: null,
@@ -241,6 +237,9 @@ export class CartController {
       };
     }
   }
+  
+  
 
 
 }
+           

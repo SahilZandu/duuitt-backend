@@ -6,9 +6,13 @@ import {
   IsString,
   IsNumber,
   IsMongoId,
+  Min,
+  ValidateNested,
+  IsArray,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-class UsageConditionsDto {
+
+export class UsageConditionsDto {
   @IsOptional()
   @IsBoolean()
   new_users_only?: boolean;
@@ -31,21 +35,27 @@ class UsageConditionsDto {
   one_time_per_user?: boolean;
 
   @IsOptional()
-  @IsString()
-  time_window_start?: string;
-
-  @IsOptional()
-  @IsString()
-  time_window_end?: string;
-
-  @IsOptional()
   @IsBoolean()
   delivery_only?: boolean;
 
   @IsOptional()
   @IsBoolean()
   pickup_only?: boolean;
+
+  @IsOptional()
+  @Type(() => Date)
+  valid_from?: Date;
+
+  @IsOptional()
+  @Type(() => Date)
+  valid_until?: Date;
+
+  @IsOptional()
+  @IsArray()
+  @IsMongoId({ each: true })
+  specific_user_ids?: string[];
 }
+
 export class CreateOfferDto {
   @IsString()
   title: string;
@@ -64,13 +74,12 @@ export class CreateOfferDto {
 
   @IsOptional()
   @IsMongoId()
-  vendor_id?: string | null|'';
+  vendor_id?: string | null | '';
 
   @IsOptional()
   discount_percentage?: number;
 
   @IsOptional()
-
   @IsBoolean()
   status: boolean;
 
@@ -78,22 +87,37 @@ export class CreateOfferDto {
   restaurant_id: any;
 
   @IsOptional()
+  @IsBoolean()
   recomended: boolean;
 
-  // @IsOptional()
-  // expiresAt: Date;
+  @IsOptional()
+  @IsEnum(['admin', 'restaurant'])
+  type?: 'admin' | 'restaurant';
+
 
   @IsOptional()
   @IsString()
   referral_code?: string;
 
-
   @IsOptional()
   @IsBoolean()
   is_vendor_specific?: boolean;
 
-
   @IsOptional()
   @Type(() => UsageConditionsDto)
+  @ValidateNested()
   usage_conditions?: UsageConditionsDto;
+
+  // ✅ Add this line to fix your issue:
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  max_usage_limit?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  is_vendor_accepted?: boolean;
+
+
 }
