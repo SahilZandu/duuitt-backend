@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TestService } from './test.service';
 import { TestController } from './test.controller';
-import {FirebaseModule} from "../firebase/firebase-module.module"
-
+import { FirebaseModule } from '../firebase/firebase-module.module';
 
 @Module({
   imports: [
@@ -20,8 +19,8 @@ import {FirebaseModule} from "../firebase/firebase-module.module"
       {
         project_id: process.env.FIREBASE_VENDOR_PROJECT_ID,
         client_email: process.env.FIREBASE_VENDOR_CLIENT_EMAIL,
-       private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY
-      }
+        private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY,
+      },
     ),
   ],
   controllers: [TestController],
@@ -29,8 +28,5 @@ import {FirebaseModule} from "../firebase/firebase-module.module"
   exports: [TestService],
 })
 export class TestModule {
-  constructor() {
-   
-    
-  }
+  constructor() {}
 }

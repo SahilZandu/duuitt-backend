@@ -16,6 +16,8 @@ import { _500_error } from 'src/common/utilities/500';
 import { Roles } from 'src/common/decorators/roles/roles.decorator';
 import { Role } from 'src/common/Enums/role.enum';
 import { RolesGuard } from 'src/common/guards/roles/roles.guard';
+import { Types } from 'mongoose';
+import { AcceptFoodOrderDto } from './dto/accept-food-order.dto';
 
 @Controller('food-order')
 export class FoodOrderController {
@@ -178,6 +180,53 @@ export class FoodOrderController {
         message: 'Internal server error',
       };
     }
+  }
+
+  @Post('find-rider-for-order')
+  async findRider(@Body('orderId') orderId: string) {
+    // Custom error if orderId is missing or invalid
+    if (!orderId || !Types.ObjectId.isValid(orderId)) {
+      return {
+        success: false,
+        message: 'Invalid or missing order ID',
+        data: [],
+      };
+    }
+
+    try {
+      const foundRiders = await this.foodOrderService.findRiderForFoodOrder(
+        new Types.ObjectId(orderId),
+      );
+
+      return {
+        success: true,
+        message: foundRiders.length
+          ? `${foundRiders.length} rider(s) found`
+          : 'No riders found in radius',
+        data: foundRiders,
+      };
+    } catch (error) {
+      console.error('Error finding rider:', error);
+      return {
+        success: false,
+        message: error.message || 'Something went wrong',
+        data: [],
+      };
+    }
+  }
+  @Post('rider/accept-food-order')
+  async acceptOrderByRider(@Body() body: AcceptFoodOrderDto) {
+    return this.foodOrderService.acceptOrderByRider(body);
+  }
+
+  @Post('rider/picked-food-order')
+  async pickedOrderByRider(@Body() body: AcceptFoodOrderDto) {
+    return this.foodOrderService.pickedOrderByRider(body);
+  }
+
+  @Post('rider/complete-food-order')
+  async completeOrderByRider(@Body() body: AcceptFoodOrderDto) {
+    return this.foodOrderService.completeOrderByRider(body);
   }
 
   @Post('/get-order-by-status')

@@ -20,6 +20,14 @@ import mongoose from 'mongoose';
 import { PaymentModule } from 'src/payment/payment.module';
 import { HttpModule } from '@nestjs/axios';
 import { Vendor, VendorSchema } from 'src/food/vendor/entities/vendor.schema';
+import {
+  FoodOrder,
+  FoodOrderSchema,
+} from 'src/food/food-order/entities/food-order.entity';
+import {
+  Restaurant,
+  RestaurantSchema,
+} from 'src/food/restaurant/entities/restaurant.entity';
 
 @Module({
   controllers: [OrderController],
@@ -45,6 +53,8 @@ import { Vendor, VendorSchema } from 'src/food/vendor/entities/vendor.schema';
       { name: 'CancelledOrders', schema: CancelledOrdersSchema },
       { name: 'Rider', schema: RiderSchema },
       { name: Vendor.name, schema: VendorSchema },
+      { name: FoodOrder.name, schema: FoodOrderSchema },
+      { name: Restaurant.name, schema: RestaurantSchema },
     ]),
     FirebaseModule.forRoot(
       {
@@ -60,8 +70,8 @@ import { Vendor, VendorSchema } from 'src/food/vendor/entities/vendor.schema';
       {
         project_id: process.env.FIREBASE_VENDOR_PROJECT_ID,
         client_email: process.env.FIREBASE_VENDOR_CLIENT_EMAIL,
-       private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY
-      }
+        private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY,
+      },
     ),
   ],
   exports: [ParcelService, MongooseModule],

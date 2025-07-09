@@ -159,6 +159,9 @@ export class CreateFoodOrderDto {
   @IsNotEmpty()
   restaurant_id: any;
 
+  @IsNotEmpty()
+  rider_id: any;
+
   @IsOptional()
   @IsString()
   otp: string;

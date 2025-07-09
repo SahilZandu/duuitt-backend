@@ -16,6 +16,7 @@ import { RidersService } from 'src/riders/riders.service';
 import { log } from 'console';
 import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
+import { AcceptFoodOrderDto } from './dto/accept-food-order.dto';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -652,6 +653,8 @@ export class FoodOrderService {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
 
+    let updatedOrder: any;
+
     try {
       const currentOrder: any = await this.foodOrderModel.findOne({
         _id: getObjectId(updateFoodOrderDto.food_order_id),
@@ -659,7 +662,6 @@ export class FoodOrderService {
 
       if (!currentOrder) {
         await session.abortTransaction();
-        session.endSession();
         return 'ORDER_NOT_FOUND';
       }
 
@@ -675,7 +677,6 @@ export class FoodOrderService {
 
         if (timeElapsedMinutes > 5) {
           await session.abortTransaction();
-          session.endSession();
           return 'ORDER_ACCEPTANCE_TIMEOUT';
         }
       }
@@ -692,6 +693,23 @@ export class FoodOrderService {
         'declined',
         'completed',
       ];
+
+      // ⭐️⭐️ START: Only allow restaurant to set specific statuses ⭐️⭐️
+      const allowedRestaurantStatuses = [
+        'waiting_for_confirmation',
+        'cooking',
+        'packing_processing',
+        'ready_to_pickup',
+      ];
+
+      if (
+        updateFoodOrderDto.status &&
+        !allowedRestaurantStatuses.includes(updateFoodOrderDto.status)
+      ) {
+        await session.abortTransaction();
+        return 'STATUS_NOT_ALLOWED_FOR_RESTAURANT';
+      }
+      // ⭐️⭐️ END: Only allow restaurant to set specific statuses ⭐️⭐️
 
       if (
         updateFoodOrderDto.status &&
@@ -720,11 +738,11 @@ export class FoodOrderService {
         delete updateFoodOrderDto.cooking_time;
       }
 
-      const updatedOrder = await this.foodOrderModel
+      updatedOrder = await this.foodOrderModel
         .findOneAndUpdate(
           { _id: getObjectId(updateFoodOrderDto.food_order_id) },
           { $set: { ...updateFoodOrderDto } },
-          { new: true },
+          { new: true, session },
         )
         .populate({
           path: 'restaurant_id',
@@ -732,30 +750,39 @@ export class FoodOrderService {
         });
 
       await session.commitTransaction();
-      session.endSession();
-
-      // 🚀 Trigger rider logic only if status is `packing_processing`
-      if (updateFoodOrderDto.status === 'packing_processing') {
-        await this.findRiderForFoodOrder(getObjectId(updatedOrder._id));
-      }
-
-      const obj = updatedOrder.toObject() as any;
-      obj.restaurant = obj.restaurant_id;
-      delete obj.restaurant_id;
-
-      return obj;
     } catch (err) {
       await session.abortTransaction();
-      session.endSession();
       console.error('Update transaction error:', err);
       throw new Error('Failed to update order status');
+    } finally {
+      session.endSession();
     }
+
+    // 🚀 OUTSIDE transaction but BEFORE return
+    try {
+      if (updateFoodOrderDto.status === 'packing_processing') {
+        await this.findRiderForFoodOrder(
+          getObjectId(updateFoodOrderDto.food_order_id),
+        );
+      }
+    } catch (err) {
+      console.error('Rider assignment failed:', err);
+      // Do not throw here — update succeeded
+    }
+
+    const obj = updatedOrder.toObject();
+    obj.restaurant = obj.restaurant_id;
+    delete obj.restaurant_id;
+
+    return obj;
   }
+
   async findRiderForFoodOrder(orderId: Types.ObjectId) {
+    //  console.log('➡️ Starting rider search for order:', orderId);
     // 1. Fetch the food order
     const order = await this.foodOrderModel.findById(orderId).lean();
     if (!order) throw new Error('Order not found');
-
+    //   console.log('✅ Order fetched:', order);
     // 2. Fetch restaurant details
     const restaurant = await this.restaurantModel
       .findById(order.restaurant_id)
@@ -784,10 +811,11 @@ export class FoodOrderService {
       throw new Error('Invalid or missing restaurant coordinates');
     }
     const senderLocation = { lat, lng };
+    // console.log('📍 Restaurant coordinates:', senderLocation);
 
     // 3. Get all available riders
     const riders = await this.riderService.allRidersWithoutPagination();
-
+    //  console.log('🚴 Total riders fetched:', riders.length);
     // 4. Attempt to find riders within search radius
     let searchRadius = 5; // in KM
     const searchDuration = 20000; // 20 seconds
@@ -801,6 +829,11 @@ export class FoodOrderService {
         searchRadius,
         order.total_amount,
       );
+      // console.log(
+      //   `🔍 Search at radius ${searchRadius}km found`,
+      //   foundRiders.length,
+      //   'riders',
+      // );
       if (foundRiders.length > 0) break;
       await this.delay(2000); // Wait 2 seconds before retrying
     }
@@ -825,7 +858,10 @@ export class FoodOrderService {
       'current_location.lat': { $ne: null },
       'current_location.lng': { $ne: null },
     });
-
+    // console.log(
+    //   '📱 Online riders with valid location/token:',
+    //   onlineRiders.length,
+    // );
     const radiusInMeters = 1000;
 
     const haversine = (
@@ -911,31 +947,64 @@ export class FoodOrderService {
     return foundRiders;
   }
 
-  private async findRidersWithinRadius(
-    riders,
-    findRiderDto,
-    radius,
-    totalAmount,
+  async findRidersWithinRadius(
+    riders: any[],
+    order: any,
+    radiusKm: number,
+    totalAmount: number,
   ) {
-    const output = await Promise.all(
-      riders.map(async (data) => {
-        let dst = this.haversineDistance(
-          findRiderDto.geo_location.lat,
-          findRiderDto.geo_location.lng,
-          data?.current_location?.lat || '0',
-          data?.current_location?.lng || '0',
-        );
-        if (dst <= radius) {
-          return {
-            rider_id: data._id,
-            geo_location: data.current_location || { lat: null, lng: null },
-            total_amount: totalAmount,
-          };
-        }
-      }),
-    );
+    const radiusInMeters = radiusKm * 1000;
 
-    return output.filter(Boolean); // Remove undefined values
+    const restaurant = await this.restaurantModel
+      .findById(order.restaurant_id)
+      .lean();
+
+    if (
+      !restaurant?.location?.coordinates ||
+      !Array.isArray(restaurant.location.coordinates) ||
+      (restaurant.location.coordinates as any[]).length !== 2
+    ) {
+      console.log('❌ Restaurant coordinates invalid in radius filter');
+      return [];
+    }
+
+    const [lng, lat] = restaurant.location.coordinates as unknown as [
+      number,
+      number,
+    ];
+
+    const haversine = (
+      lat1: number,
+      lon1: number,
+      lat2: number,
+      lon2: number,
+    ): number => {
+      const R = 6371000;
+      const toRad = (val: number) => (val * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    return riders.filter((rider) => {
+      const loc = rider?.current_location;
+
+      if (
+        !loc ||
+        typeof loc.lat !== 'number' ||
+        typeof loc.lng !== 'number' ||
+        isNaN(loc.lat) ||
+        isNaN(loc.lng)
+      ) {
+        return false;
+      }
+
+      const distance = haversine(lat, lng, loc.lat, loc.lng);
+      return distance <= radiusInMeters;
+    });
   }
 
   private delay(ms: number) {
@@ -962,6 +1031,229 @@ export class FoodOrderService {
   }
   toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);
+  }
+
+  async acceptOrderByRider(body: AcceptFoodOrderDto) {
+    const { food_order_id, rider_id } = body;
+    const order = await this.foodOrderModel.findById(food_order_id);
+
+    if (!order) {
+      return { statusCode: 404, message: 'Order not found', status: 'error' };
+    }
+
+    if (!['packing_processing', 'ready_to_pickup'].includes(order.status)) {
+      return {
+        statusCode: 400,
+        message: 'Order is not ready for pickup',
+        status: 'error',
+      };
+    }
+    if (order.rider_id) {
+      return {
+        statusCode: 409,
+        message: 'This order has already been accepted by another rider.',
+        status: 'error',
+      };
+    }
+
+    if (['picked', 'completed', 'cancelled'].includes(order.status)) {
+      return {
+        statusCode: 409,
+        message: 'Order has already been picked up or completed.',
+        status: 'error',
+      };
+    }
+
+    order.rider_id = rider_id;
+    // order.status = 'picked';
+
+    if (!order.status_timing) {
+      order.status_timing = {
+        waiting_for_confirmation: null,
+        cooking: null,
+        packing_processing: null,
+        ready_to_pickup: null,
+        picked: null,
+        declined: null,
+        completed: null,
+        cancelled: null,
+      };
+    }
+
+    if (!order.status_timing.picked) {
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
+      order.status_timing.picked = new Date(Date.now() + istOffsetMs);
+    }
+
+    await order.save();
+    // 🔔 Notify customer
+    await this.sendOrderStatusNotification(order);
+    return {
+      statusCode: 200,
+      message: 'Order picked up successfully',
+      data: order,
+      status: 'success',
+    };
+  }
+
+  async pickedOrderByRider(body: AcceptFoodOrderDto) {
+    const { food_order_id, rider_id } = body;
+
+    const order = await this.foodOrderModel.findById(food_order_id);
+    if (!order) {
+      return {
+        statusCode: 404,
+        message: 'Order not found',
+        status: 'error',
+      };
+    }
+
+    if (!order.rider_id || order.rider_id.toString() !== rider_id) {
+      return {
+        statusCode: 403,
+        message: 'You are not assigned to this order',
+        status: 'error',
+      };
+    }
+
+    if (order.status !== 'ready_to_pickup') {
+      return {
+        statusCode: 400,
+        message: 'Order is not ready to be picked',
+        status: 'error',
+      };
+    }
+
+    order.status = 'picked';
+
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    const nowUTC = new Date();
+    const istNow = new Date(nowUTC.getTime() + istOffsetMs);
+
+    if (!order.status_timing) {
+      order.status_timing = {
+        waiting_for_confirmation: null,
+        cooking: null,
+        packing_processing: null,
+        ready_to_pickup: null,
+        picked: null,
+        declined: null,
+        completed: null,
+        cancelled: null,
+      };
+    }
+
+    if (!order.status_timing.picked) {
+      order.status_timing.picked = istNow;
+    }
+
+    await order.save();
+
+    // ✅ Notify customer using your reusable function
+    await this.sendOrderStatusNotification(order);
+
+    return {
+      statusCode: 200,
+      message: 'Order marked as picked',
+      data: order,
+      status: 'success',
+    };
+  }
+
+  async completeOrderByRider(body: AcceptFoodOrderDto) {
+    const { food_order_id, rider_id } = body;
+    const order = await this.foodOrderModel.findById(food_order_id);
+
+    if (!order) {
+      return { statusCode: 404, message: 'Order not found', status: 'error' };
+    }
+
+    if (order.status !== 'picked') {
+      return {
+        statusCode: 400,
+        message: 'Order is not in picked state',
+        status: 'error',
+      };
+    }
+
+    if (!order.rider_id || order.rider_id.toString() !== rider_id) {
+      return {
+        statusCode: 403,
+        message: 'You are not authorized to complete this order',
+        status: 'error',
+      };
+    }
+
+    order.status = 'completed';
+
+    if (!order.status_timing) {
+      order.status_timing = {
+        waiting_for_confirmation: null,
+        cooking: null,
+        packing_processing: null,
+        ready_to_pickup: null,
+        picked: null,
+        declined: null,
+        completed: null,
+        cancelled: null,
+      };
+    }
+
+    if (!order.status_timing.completed) {
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
+      order.status_timing.completed = new Date(Date.now() + istOffsetMs);
+    }
+
+    await order.save();
+    // 🔔 Notify customer
+    await this.sendOrderStatusNotification(order);
+    return {
+      statusCode: 200,
+      message: 'Order marked as completed',
+      data: order,
+      status: 'success',
+    };
+  }
+
+  private async sendOrderStatusNotification(order: any) {
+    try {
+      const customer = await this.customerModel.findById(order.customer_id);
+      if (!customer?.fcm_token) return;
+
+      const title = '📦 Order Update';
+      const body = `Your order is now ${order.status.replace(/_/g, ' ')}`;
+
+      const fcmMessage = {
+        notification: { title, body },
+        token: customer.fcm_token,
+        data: {
+          route: 'orderStatus',
+          order_id: order._id.toString(),
+          status: order.status,
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#2196F3',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title, body },
+              sound: 'default',
+              'content-available': 1,
+            },
+          },
+        },
+      };
+
+      await this.firebaseCustomer.messaging().send(fcmMessage);
+    } catch (err) {
+      console.error('❌ Failed to notify customer:', err);
+    }
   }
 
   async getOrdersByRestaurantStatus(
