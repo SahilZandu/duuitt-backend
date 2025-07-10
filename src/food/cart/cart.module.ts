@@ -7,6 +7,7 @@ import { DishItem, DishItemSchema } from '../dish-items/entities/dish-item.entit
 import { Restaurant, RestaurantSchema } from '../restaurant/entities/restaurant.entity';
 import { Offer,OfferSchema } from '../../offers/schemas/offer.schema'; // ✅ Correct module name
 import { Order,OrderSchema } from 'src/order/schema/order.schema';
+import { FoodOrder,FoodOrderSchema } from '../food-order/entities/food-order.entity';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { Order,OrderSchema } from 'src/order/schema/order.schema';
       { name: Restaurant.name, schema: RestaurantSchema },
       { name: Offer.name, schema: OfferSchema },
       { name: Order.name, schema: OrderSchema },
+      { name: FoodOrder.name, schema: FoodOrderSchema },
 
 
     ]),

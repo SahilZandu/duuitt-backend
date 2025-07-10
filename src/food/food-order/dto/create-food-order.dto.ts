@@ -76,6 +76,39 @@ class AddressDto {
   @Type(() => GeoLocation) // Use class-transformer to convert plain object to GeoLocationDto
   geo_location: GeoLocation;
 }
+class OfferDetailsDto {
+  @IsNotEmpty()
+  offer_id: any;
+
+  @IsNotEmpty()
+  @IsString()
+  coupon_name: string;
+
+  @IsOptional()
+  @IsString()
+  type: string;
+
+  @IsOptional()
+  @IsDateString()
+  start_date: string;
+
+  @IsOptional()
+  @IsDateString()
+  end_date: string;
+
+  @IsOptional()
+  @IsDateString()
+  coupon_added_date: string;
+
+  @IsOptional()
+  @IsString()
+  coupon_type: string;
+
+  @IsOptional()
+  @IsNumber()
+  discount_value: number;
+}
+
 
 export class CreateFoodOrderDto {
   @IsString()
@@ -246,4 +279,11 @@ export class CreateFoodOrderDto {
     completed?: Date | null;
     cancelled?: Date | null;
   };
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => OfferDetailsDto)
+  offer_details?: OfferDetailsDto;
+
 }

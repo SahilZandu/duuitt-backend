@@ -195,12 +195,38 @@ export class CartController {
       return _500_error;
     }
   }
+  @Post('/remove-coupon')
+  async removeCoupon(@Body() body: any) {
+    try {
+      // ✅ Only cart_id is required to remove the coupon
+      if (!body.cart_id) {
+        return {
+          statusCode: 400,
+          status: 'error',
+          data: null,
+          message: 'Cart ID is required',
+        };
+      }
+
+      const data = await this.cartService.removeCoupon(body);
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Coupon removed successfully',
+      };
+    } catch (err) {
+      return _500_error;
+    }
+  }
+
 
   @Get('/customer-offers')
   async findCustomerOffers(@Req() req: any): Promise<any> {
     try {
       const userId = req.user?.id;
-  
+
       if (!userId) {
         return {
           statusCode: 401,
@@ -209,9 +235,9 @@ export class CartController {
           message: 'Unauthorized user',
         };
       }
-  
+
       const data = await this.cartService.findCustomerOffers(userId);
-  
+
       if (!data.offers || data.offers.length === 0) {
         return {
           statusCode: 200,
@@ -220,7 +246,7 @@ export class CartController {
           message: 'No valid offers found for this user',
         };
       }
-  
+
       return {
         statusCode: 200,
         data,
@@ -237,9 +263,8 @@ export class CartController {
       };
     }
   }
-  
-  
+
+
 
 
 }
-           
