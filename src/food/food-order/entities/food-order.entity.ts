@@ -8,7 +8,7 @@ export class FoodOrder extends Document {
   @Prop({ type: mongoose.Schema.Types.ObjectId })
   customer_id: any;
 
-  @Prop({ type: mongoose.Schema.Types.ObjectId })
+  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Rider', default: null })
   rider_id: any;
 
   @Prop({ type: [String], default: [] }) // Changed to string array
@@ -211,7 +211,6 @@ export class FoodOrder extends Document {
     coupon_type: string;
     discount_value: number;
   };
-  
 }
 
 export const FoodOrderSchema = SchemaFactory.createForClass(FoodOrder);

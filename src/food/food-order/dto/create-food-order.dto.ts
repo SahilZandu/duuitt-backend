@@ -109,7 +109,6 @@ class OfferDetailsDto {
   discount_value: number;
 }
 
-
 export class CreateFoodOrderDto {
   @IsString()
   @IsOptional()
@@ -197,7 +196,7 @@ export class CreateFoodOrderDto {
   @IsNotEmpty()
   restaurant_id: any;
 
-  @IsNotEmpty()
+  @IsOptional()
   rider_id: any;
 
   @IsOptional()
@@ -293,5 +292,4 @@ export class CreateFoodOrderDto {
   @ValidateNested()
   @Type(() => OfferDetailsDto)
   offer_details?: OfferDetailsDto;
-
 }
