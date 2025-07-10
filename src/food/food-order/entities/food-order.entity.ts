@@ -187,6 +187,31 @@ export class FoodOrder extends Document {
       add_on_amount: number;
     },
   ];
+
+  @Prop({
+    type: {
+      offer_id: { type: mongoose.Schema.Types.ObjectId },
+      coupon_name: { type: String },
+      type: { type: String },
+      start_date: { type: Date },
+      end_date: { type: Date },
+      coupon_added_date: { type: Date },
+      coupon_type: { type: String },
+      discount_value: { type: Number },
+    },
+    default: {},
+  })
+  offer_details: {
+    offer_id: mongoose.Schema.Types.ObjectId;
+    coupon_name: string;
+    type: string;
+    start_date: Date;
+    end_date: Date;
+    coupon_added_date: Date;
+    coupon_type: string;
+    discount_value: number;
+  };
+  
 }
 
 export const FoodOrderSchema = SchemaFactory.createForClass(FoodOrder);
