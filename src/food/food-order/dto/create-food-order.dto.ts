@@ -156,6 +156,11 @@ export class CreateFoodOrderDto {
   @IsString()
   order_id: string;
 
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true }) // Ensures each element in the array is a string
+  rejected_by_riders?: string[];
+
   @IsNotEmpty()
   restaurant_id: any;
 

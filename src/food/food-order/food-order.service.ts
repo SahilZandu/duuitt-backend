@@ -1266,6 +1266,54 @@ export class FoodOrderService {
     }
   }
 
+  async cancelOrderByRider(body: AcceptFoodOrderDto) {
+    const { food_order_id, rider_id } = body;
+
+    const order = await this.foodOrderModel.findById(food_order_id);
+    if (!order) {
+      return {
+        statusCode: 404,
+        status: 'error',
+        message: 'Order not found',
+        data: null,
+      };
+    }
+
+    // ✅ Only allow rider to decline if status is valid
+    const cancellableStatuses = ['packing_processing', 'ready_to_pickup'];
+    if (!cancellableStatuses.includes(order.status)) {
+      return {
+        statusCode: 400,
+        status: 'error',
+        message: 'This order cannot be cancelled at the current stage.',
+        data: null,
+      };
+    }
+
+    // ✅ Emit tracking removal
+    this.location.server.emit('remove-tracking-id', {
+      user_id: rider_id,
+      order_id: order._id,
+    });
+
+    // ✅ Ensure rejected_by_riders array exists
+    if (!Array.isArray(order.rejected_by_riders)) {
+      order.rejected_by_riders = [];
+    }
+
+    // ✅ Add rider to rejection list if not already present
+    if (!order.rejected_by_riders.includes(rider_id)) {
+      order.rejected_by_riders.push(rider_id);
+    }
+
+    await order.save();
+
+    return {
+      success: true,
+      message: 'Order has been cancelled successfully.',
+    };
+  }
+
   async getOrdersByRestaurantStatus(
     restaurant_id: string,
     status: string,

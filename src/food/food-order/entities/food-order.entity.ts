@@ -11,6 +11,9 @@ export class FoodOrder extends Document {
   @Prop({ type: mongoose.Schema.Types.ObjectId })
   rider_id: any;
 
+  @Prop({ type: [String], default: [] }) // Changed to string array
+  rejected_by_riders?: string[];
+
   @Prop({
     required: true,
     enum: [
@@ -138,8 +141,8 @@ export class FoodOrder extends Document {
   @Prop({ type: Number })
   refund_amt: number;
 
-  @Prop({ type: String, default: 'norefund' })
-  refund_status: string;
+  @Prop({ type: String, default: null })
+  refund_status: string | null;
 
   @Prop({ type: Number, default: 0 })
   review_skipped: number;
