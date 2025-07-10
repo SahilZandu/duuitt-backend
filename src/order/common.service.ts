@@ -384,6 +384,7 @@ export class CommonService {
       // ---------------------- START: Food Orders -----------------------
       const rawFoodOrders = await this.foodOrderModel
         .find({
+          rider_id: null,
           status: { $in: ['packing_processing', 'ready_to_pickup'] },
           rejected_by_riders: { $nin: [rider_id] },
         })
@@ -934,6 +935,7 @@ export class CommonService {
       .findOne({
         rider_id: user_id,
         status: { $in: ['packing_processing', 'ready_to_pickup', 'picked'] },
+        // rejected_by_riders: { $nin: [user_id] },
       })
       .populate('customer_id')
       .populate('restaurant_id')
@@ -1039,12 +1041,32 @@ export class CommonService {
         //  createdAt: foodOrder.createdAt,
 
         rider: {
-          _id: rider._id ?? null,
-          name: rider.name ?? '',
-          email: rider.email ?? '',
-          phone: rider.phone ?? '',
+          _id: rider._id,
+          phone: rider.phone,
+          email: rider.email,
+          name: rider.name,
+          date_of_birth: rider.date_of_birth,
+          gender: rider.gender,
+          is_online: rider.is_online,
+          current_location: rider.current_location,
           profile_pic: rider.profile_pic ?? '',
+          vehicle_type: rider.vehicle_type,
+          vehicle_number: rider.vehicle_number,
+          is_profile_completed: rider.is_profile_completed,
+          vehicle_info: rider.vehicle_info,
+          vehicle_license: rider.vehicle_license,
+          rc: rider.rc,
+          aadhar: rider.aadhar,
+          pan: rider.pan,
+          vehicle_insurance: rider.vehicle_insurance,
+          pcc: rider.pcc,
+          bank_detail: rider.bank_detail,
+          isDeleted: rider.isDeleted,
+          isVerified: rider.isVerified,
+          review_count: rider.review_count,
+          average_rating: rider.average_rating,
         },
+
         customer: {
           _id: customer._id ?? null,
           name: customer.name ?? '',

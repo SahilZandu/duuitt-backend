@@ -16,6 +16,7 @@ import { RidersService } from 'src/riders/riders.service';
 import { log } from 'console';
 import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
+import { AcceptFoodOrderDto } from './dto/accept-food-order.dto';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -1059,6 +1060,963 @@ export class FoodOrderService {
   }
   toRadians(degrees: number): number {
     return degrees * (Math.PI / 180);
+  }
+
+  // async acceptOrderByRider(body: AcceptFoodOrderDto) {
+  //   const { food_order_id, rider_id } = body;
+  //   const order = await this.foodOrderModel.findById(food_order_id);
+
+  //   if (!order) {
+  //     return { statusCode: 404, message: 'Order not found', status: 'error' };
+  //   }
+
+  //   if (!['packing_processing', 'ready_to_pickup'].includes(order.status)) {
+  //     return {
+  //       statusCode: 400,
+  //       message: 'Order is not ready for pickup',
+  //       status: 'error',
+  //     };
+  //   }
+  //   if (order.rider_id) {
+  //     return {
+  //       statusCode: 409,
+  //       message: 'This order has already been accepted by another rider.',
+  //       status: 'error',
+  //     };
+  //   }
+
+  //   if (['picked', 'completed', 'cancelled'].includes(order.status)) {
+  //     return {
+  //       statusCode: 409,
+  //       message: 'Order has already been picked up or completed.',
+  //       status: 'error',
+  //     };
+  //   }
+
+  //   order.rider_id = rider_id;
+  //   // order.status = 'picked';
+
+  //   if (!order.status_timing) {
+  //     order.status_timing = {
+  //       waiting_for_confirmation: null,
+  //       cooking: null,
+  //       packing_processing: null,
+  //       ready_to_pickup: null,
+  //       picked: null,
+  //       declined: null,
+  //       completed: null,
+  //       cancelled: null,
+  //     };
+  //   }
+
+  //   if (!order.status_timing.picked) {
+  //     const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  //     order.status_timing.picked = new Date(Date.now() + istOffsetMs);
+  //   }
+
+  //   await order.save();
+  //   // 🔔 Notify customer
+  //   await this.sendOrderStatusNotification(order);
+  //   return {
+  //     statusCode: 200,
+  //     message: 'Order picked up successfully',
+  //     data: order,
+  //     status: 'success',
+  //   };
+  // }
+
+  async acceptOrderByRider(body: AcceptFoodOrderDto) {
+    const { food_order_id, rider_id } = body;
+
+    const order = await this.foodOrderModel.findById(food_order_id);
+    if (!order) {
+      return { statusCode: 404, message: 'Order not found', status: 'error' };
+    }
+
+    if (!['packing_processing', 'ready_to_pickup'].includes(order.status)) {
+      return {
+        statusCode: 400,
+        message: 'Order is not ready for pickup',
+        status: 'error',
+      };
+    }
+
+    if (order.rider_id) {
+      return {
+        statusCode: 409,
+        message: 'This order has already been accepted by another rider.',
+        status: 'error',
+      };
+    }
+
+    if (['picked', 'completed', 'cancelled'].includes(order.status)) {
+      return {
+        statusCode: 409,
+        message: 'Order has already been picked up or completed.',
+        status: 'error',
+      };
+    }
+
+    // Assign rider
+    order.rider_id = rider_id;
+
+    if (!order.status_timing) {
+      order.status_timing = {
+        waiting_for_confirmation: null,
+        cooking: null,
+        packing_processing: null,
+        ready_to_pickup: null,
+        picked: null,
+        declined: null,
+        completed: null,
+        cancelled: null,
+      };
+    }
+
+    if (!order.status_timing.picked) {
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
+      order.status_timing.picked = new Date(Date.now() + istOffsetMs);
+    }
+
+    await order.save();
+
+    // Fetch related entities
+    const rider = await this.riderModel.findById(rider_id).lean();
+    const customer = await this.customerModel
+      .findById(order.customer_id)
+      .lean();
+    const restaurant = await this.restaurantModel
+      .findById(order.restaurant_id)
+      .lean();
+
+    // 🧮 Distance Calculation
+    let riderToRestaurantKm = 0;
+    let restaurantToCustomerKm = 0;
+    let totalDistanceKm = 0;
+
+    const calculateHaversine = (
+      lat1: number,
+      lon1: number,
+      lat2: number,
+      lon2: number,
+    ): number => {
+      const R = 6371000; // Earth radius in meters
+      const toRad = (val: number) => (val * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    const riderLat = Number(rider?.current_location?.lat);
+    const riderLng = Number(rider?.current_location?.lng);
+
+    const restaurantCoords = Array.isArray(restaurant?.location?.coordinates)
+      ? restaurant.location.coordinates
+      : [];
+    const restLat =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[1] === 'number'
+        ? restaurantCoords[1]
+        : null;
+    const restLng =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[0] === 'number'
+        ? restaurantCoords[0]
+        : null;
+
+    if (
+      riderLat &&
+      riderLng &&
+      restLat !== null &&
+      restLng !== null &&
+      !isNaN(riderLat) &&
+      !isNaN(riderLng) &&
+      !isNaN(restLat) &&
+      !isNaN(restLng)
+    ) {
+      const distance = calculateHaversine(riderLat, riderLng, restLat, restLng);
+      riderToRestaurantKm = +(distance / 1000).toFixed(2);
+    }
+
+    const custGeo = order.delivery_address?.geo_location;
+    if (
+      custGeo &&
+      !isNaN(Number(custGeo.lat)) &&
+      !isNaN(Number(custGeo.lng)) &&
+      restLat !== null &&
+      restLng !== null
+    ) {
+      const distance = calculateHaversine(
+        restLat,
+        restLng,
+        Number(custGeo.lat),
+        Number(custGeo.lng),
+      );
+      restaurantToCustomerKm = +(distance / 1000).toFixed(2);
+    }
+
+    totalDistanceKm = +(riderToRestaurantKm + restaurantToCustomerKm).toFixed(
+      2,
+    );
+
+    const response = {
+      statusCode: 200,
+      message: 'Order marked as completed',
+      status: 'success',
+      data: {
+        _id: order._id,
+        order_type: 'food',
+        status: order.status,
+        total_amount: order.total_amount,
+        payment_mode: order.payment_method_id,
+        parcel_otp: null,
+        secure: false,
+        rider_id: rider_id,
+        customer_id: customer?._id ?? null,
+        sender_address: restaurant?.address ?? '',
+        receiver_address: order.delivery_address || null,
+
+        rider: {
+          _id: rider._id,
+          phone: rider.phone,
+          email: rider.email,
+          name: rider.name,
+          date_of_birth: rider.date_of_birth,
+          gender: rider.gender,
+          is_online: rider.is_online,
+          current_location: rider.current_location,
+          profile_pic: rider.profile_pic ?? '',
+          vehicle_type: rider.vehicle_type,
+          vehicle_number: rider.vehicle_number,
+          is_profile_completed: rider.is_profile_completed,
+          vehicle_info: rider.vehicle_info,
+          vehicle_license: rider.vehicle_license,
+          rc: rider.rc,
+          aadhar: rider.aadhar,
+          pan: rider.pan,
+          vehicle_insurance: rider.vehicle_insurance,
+          pcc: rider.pcc,
+          bank_detail: rider.bank_detail,
+          isDeleted: rider.isDeleted,
+          isVerified: rider.isVerified,
+          review_count: rider.review_count,
+          average_rating: rider.average_rating,
+        },
+
+        customer: {
+          _id: customer?._id ?? null,
+          name: customer?.name ?? '',
+          email: customer?.email ?? '',
+          phone: customer?.phone ?? '',
+          profile_pic: customer?.profile_pic ?? '',
+        },
+
+        restaurant: {
+          _id: restaurant?._id ?? null,
+          name: restaurant?.name ?? '',
+          phone: restaurant?.phone ?? '',
+          address: restaurant?.address ?? '',
+          geo_location: restaurant?.location?.coordinates ?? [],
+          logo: restaurant?.banner ?? '',
+        },
+
+        riderToRestaurantKm,
+        restaurantToCustomerKm,
+        totalRiderRestaurantCustomerKm: totalDistanceKm,
+
+        billing_detail: {
+          delivery_fee: 0,
+          discount: order.coupon_amount ?? 0,
+          distance_fee: 0,
+          gst_fee: order.tax_amount ?? 0,
+          platform_fee: 1.5,
+          item_sub_total_amount: order.item_sub_total_amount ?? 0,
+          after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+          total_amount: order.total_amount ?? 0,
+          coupon_code: order.coupon_code ?? '',
+          coupon_amount: order.coupon_amount ?? 0,
+          packing_fee: order.packing_fee ?? 0,
+          payment_method_id: order.payment_method_id ?? '',
+          amount_recived: order.amount_recived ?? 0,
+          transaction_id: order.transaction_id ?? '',
+        },
+      },
+    };
+
+    // ✅ Send full orderData in notification
+    await this.sendOrderStatusNotification(order, response.data);
+
+    return response;
+  }
+
+  // async pickedOrderByRider(body: AcceptFoodOrderDto) {
+  //   const { food_order_id, rider_id } = body;
+
+  //   const order = await this.foodOrderModel.findById(food_order_id);
+  //   if (!order) {
+  //     return {
+  //       statusCode: 404,
+  //       message: 'Order not found',
+  //       status: 'error',
+  //     };
+  //   }
+
+  //   if (!order.rider_id || order.rider_id.toString() !== rider_id) {
+  //     return {
+  //       statusCode: 403,
+  //       message: 'You are not assigned to this order',
+  //       status: 'error',
+  //     };
+  //   }
+
+  //   if (order.status !== 'ready_to_pickup') {
+  //     return {
+  //       statusCode: 400,
+  //       message: 'Order is not ready to be picked',
+  //       status: 'error',
+  //     };
+  //   }
+
+  //   order.status = 'picked';
+
+  //   const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  //   const nowUTC = new Date();
+  //   const istNow = new Date(nowUTC.getTime() + istOffsetMs);
+
+  //   if (!order.status_timing) {
+  //     order.status_timing = {
+  //       waiting_for_confirmation: null,
+  //       cooking: null,
+  //       packing_processing: null,
+  //       ready_to_pickup: null,
+  //       picked: null,
+  //       declined: null,
+  //       completed: null,
+  //       cancelled: null,
+  //     };
+  //   }
+
+  //   if (!order.status_timing.picked) {
+  //     order.status_timing.picked = istNow;
+  //   }
+
+  //   await order.save();
+
+  //   // ✅ Notify customer using your reusable function
+  //   await this.sendOrderStatusNotification(order);
+
+  //   return {
+  //     statusCode: 200,
+  //     message: 'Order marked as picked',
+  //     data: order,
+  //     status: 'success',
+  //   };
+  // }
+
+  async pickedOrderByRider(body: AcceptFoodOrderDto) {
+    const { food_order_id, rider_id } = body;
+
+    const order = await this.foodOrderModel.findById(food_order_id);
+    if (!order) {
+      return {
+        statusCode: 404,
+        message: 'Order not found',
+        status: 'error',
+      };
+    }
+
+    if (!order.rider_id || order.rider_id.toString() !== rider_id) {
+      return {
+        statusCode: 403,
+        message: 'You are not assigned to this order',
+        status: 'error',
+      };
+    }
+
+    if (order.status !== 'ready_to_pickup') {
+      return {
+        statusCode: 400,
+        message: 'Order is not ready to be picked',
+        status: 'error',
+      };
+    }
+
+    order.status = 'picked';
+
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    const nowUTC = new Date();
+    const istNow = new Date(nowUTC.getTime() + istOffsetMs);
+
+    if (!order.status_timing) {
+      order.status_timing = {
+        waiting_for_confirmation: null,
+        cooking: null,
+        packing_processing: null,
+        ready_to_pickup: null,
+        picked: null,
+        declined: null,
+        completed: null,
+        cancelled: null,
+      };
+    }
+
+    if (!order.status_timing.picked) {
+      order.status_timing.picked = istNow;
+    }
+
+    await order.save();
+
+    // ✅ Fetch related entities
+    const rider = await this.riderModel.findById(rider_id).lean();
+    const customer = await this.customerModel
+      .findById(order.customer_id)
+      .lean();
+    const restaurant = await this.restaurantModel
+      .findById(order.restaurant_id)
+      .lean();
+
+    // ✅ Distance calculation
+    let riderToRestaurantKm = 0;
+    let restaurantToCustomerKm = 0;
+    let totalDistanceKm = 0;
+
+    const calculateHaversine = (
+      lat1: number,
+      lon1: number,
+      lat2: number,
+      lon2: number,
+    ): number => {
+      const R = 6371000;
+      const toRad = (val: number) => (val * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    const riderLat = Number(rider?.current_location?.lat);
+    const riderLng = Number(rider?.current_location?.lng);
+
+    const restaurantCoords = Array.isArray(restaurant?.location?.coordinates)
+      ? restaurant.location.coordinates
+      : [];
+    const restLat =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[1] === 'number'
+        ? restaurantCoords[1]
+        : null;
+    const restLng =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[0] === 'number'
+        ? restaurantCoords[0]
+        : null;
+
+    if (
+      riderLat &&
+      riderLng &&
+      restLat !== null &&
+      restLng !== null &&
+      !isNaN(riderLat) &&
+      !isNaN(riderLng) &&
+      !isNaN(restLat) &&
+      !isNaN(restLng)
+    ) {
+      riderToRestaurantKm = +(
+        calculateHaversine(riderLat, riderLng, restLat, restLng) / 1000
+      ).toFixed(2);
+    }
+
+    const custGeo = order.delivery_address?.geo_location;
+    if (
+      custGeo &&
+      !isNaN(Number(custGeo.lat)) &&
+      !isNaN(Number(custGeo.lng)) &&
+      restLat !== null &&
+      restLng !== null
+    ) {
+      restaurantToCustomerKm = +(
+        calculateHaversine(
+          restLat,
+          restLng,
+          Number(custGeo.lat),
+          Number(custGeo.lng),
+        ) / 1000
+      ).toFixed(2);
+    }
+
+    totalDistanceKm = +(riderToRestaurantKm + restaurantToCustomerKm).toFixed(
+      2,
+    );
+
+    const response = {
+      statusCode: 200,
+      message: 'Order marked as completed',
+      status: 'success',
+      data: {
+        _id: order._id,
+        order_type: 'food',
+        status: order.status,
+        total_amount: order.total_amount,
+        payment_mode: order.payment_method_id,
+        parcel_otp: null,
+        secure: false,
+        rider_id: rider_id,
+        customer_id: customer?._id ?? null,
+        sender_address: restaurant?.address ?? '',
+        receiver_address: order.delivery_address || null,
+
+        rider: {
+          _id: rider._id,
+          phone: rider.phone,
+          email: rider.email,
+          name: rider.name,
+          date_of_birth: rider.date_of_birth,
+          gender: rider.gender,
+          is_online: rider.is_online,
+          current_location: rider.current_location,
+          profile_pic: rider.profile_pic ?? '',
+          vehicle_type: rider.vehicle_type,
+          vehicle_number: rider.vehicle_number,
+          is_profile_completed: rider.is_profile_completed,
+          vehicle_info: rider.vehicle_info,
+          vehicle_license: rider.vehicle_license,
+          rc: rider.rc,
+          aadhar: rider.aadhar,
+          pan: rider.pan,
+          vehicle_insurance: rider.vehicle_insurance,
+          pcc: rider.pcc,
+          bank_detail: rider.bank_detail,
+          isDeleted: rider.isDeleted,
+          isVerified: rider.isVerified,
+          review_count: rider.review_count,
+          average_rating: rider.average_rating,
+        },
+
+        customer: {
+          _id: customer?._id ?? null,
+          name: customer?.name ?? '',
+          email: customer?.email ?? '',
+          phone: customer?.phone ?? '',
+          profile_pic: customer?.profile_pic ?? '',
+        },
+
+        restaurant: {
+          _id: restaurant?._id ?? null,
+          name: restaurant?.name ?? '',
+          phone: restaurant?.phone ?? '',
+          address: restaurant?.address ?? '',
+          geo_location: restaurant?.location?.coordinates ?? [],
+          logo: restaurant?.banner ?? '',
+        },
+
+        riderToRestaurantKm,
+        restaurantToCustomerKm,
+        totalRiderRestaurantCustomerKm: totalDistanceKm,
+
+        billing_detail: {
+          delivery_fee: 0,
+          discount: order.coupon_amount ?? 0,
+          distance_fee: 0,
+          gst_fee: order.tax_amount ?? 0,
+          platform_fee: 1.5,
+          item_sub_total_amount: order.item_sub_total_amount ?? 0,
+          after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+          total_amount: order.total_amount ?? 0,
+          coupon_code: order.coupon_code ?? '',
+          coupon_amount: order.coupon_amount ?? 0,
+          packing_fee: order.packing_fee ?? 0,
+          payment_method_id: order.payment_method_id ?? '',
+          amount_recived: order.amount_recived ?? 0,
+          transaction_id: order.transaction_id ?? '',
+        },
+      },
+    };
+
+    // ✅ Send full orderData in notification
+    await this.sendOrderStatusNotification(order, response.data);
+
+    return response;
+  }
+
+  // async completeOrderByRider(body: AcceptFoodOrderDto) {
+  //   const { food_order_id, rider_id } = body;
+  //   const order = await this.foodOrderModel.findById(food_order_id);
+
+  //   if (!order) {
+  //     return { statusCode: 404, message: 'Order not found', status: 'error' };
+  //   }
+
+  //   if (order.status !== 'picked') {
+  //     return {
+  //       statusCode: 400,
+  //       message: 'Order is not in picked state',
+  //       status: 'error',
+  //     };
+  //   }
+
+  //   if (!order.rider_id || order.rider_id.toString() !== rider_id) {
+  //     return {
+  //       statusCode: 403,
+  //       message: 'You are not authorized to complete this order',
+  //       status: 'error',
+  //     };
+  //   }
+
+  //   order.status = 'completed';
+
+  //   if (!order.status_timing) {
+  //     order.status_timing = {
+  //       waiting_for_confirmation: null,
+  //       cooking: null,
+  //       packing_processing: null,
+  //       ready_to_pickup: null,
+  //       picked: null,
+  //       declined: null,
+  //       completed: null,
+  //       cancelled: null,
+  //     };
+  //   }
+
+  //   if (!order.status_timing.completed) {
+  //     const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  //     order.status_timing.completed = new Date(Date.now() + istOffsetMs);
+  //   }
+
+  //   await order.save();
+  //   // 🔔 Notify customer
+  //   await this.sendOrderStatusNotification(order);
+  //   return {
+  //     statusCode: 200,
+  //     message: 'Order marked as completed',
+  //     data: order,
+  //     status: 'success',
+  //   };
+  // }
+
+  async completeOrderByRider(body: AcceptFoodOrderDto) {
+    const { food_order_id, rider_id } = body;
+
+    const order = await this.foodOrderModel.findById(food_order_id);
+    if (!order) {
+      return { statusCode: 404, message: 'Order not found', status: 'error' };
+    }
+
+    if (order.status !== 'picked') {
+      return {
+        statusCode: 400,
+        message: 'Order is not in picked state',
+        status: 'error',
+      };
+    }
+
+    if (!order.rider_id || order.rider_id.toString() !== rider_id) {
+      return {
+        statusCode: 403,
+        message: 'You are not authorized to complete this order',
+        status: 'error',
+      };
+    }
+
+    order.status = 'completed';
+
+    if (!order.status_timing) {
+      order.status_timing = {
+        waiting_for_confirmation: null,
+        cooking: null,
+        packing_processing: null,
+        ready_to_pickup: null,
+        picked: null,
+        declined: null,
+        completed: null,
+        cancelled: null,
+      };
+    }
+
+    if (!order.status_timing.completed) {
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
+      order.status_timing.completed = new Date(Date.now() + istOffsetMs);
+    }
+
+    await order.save();
+
+    // Fetch related entities
+    const rider = await this.riderModel.findById(rider_id).lean();
+    const customer = await this.customerModel
+      .findById(order.customer_id)
+      .lean();
+    const restaurant = await this.restaurantModel
+      .findById(order.restaurant_id)
+      .lean();
+
+    // Distance calculation
+    let riderToRestaurantKm = 0;
+    let restaurantToCustomerKm = 0;
+    let totalDistanceKm = 0;
+
+    const calculateHaversine = (
+      lat1: number,
+      lon1: number,
+      lat2: number,
+      lon2: number,
+    ): number => {
+      const R = 6371000;
+      const toRad = (val: number) => (val * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    const riderLat = Number(rider?.current_location?.lat);
+    const riderLng = Number(rider?.current_location?.lng);
+
+    const restaurantCoords = Array.isArray(restaurant?.location?.coordinates)
+      ? restaurant.location.coordinates
+      : [];
+    const restLat =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[1] === 'number'
+        ? restaurantCoords[1]
+        : null;
+    const restLng =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[0] === 'number'
+        ? restaurantCoords[0]
+        : null;
+
+    if (
+      riderLat &&
+      riderLng &&
+      restLat !== null &&
+      restLng !== null &&
+      !isNaN(riderLat) &&
+      !isNaN(riderLng) &&
+      !isNaN(restLat) &&
+      !isNaN(restLng)
+    ) {
+      riderToRestaurantKm = +(
+        calculateHaversine(riderLat, riderLng, restLat, restLng) / 1000
+      ).toFixed(2);
+    }
+
+    const custGeo = order.delivery_address?.geo_location;
+    if (
+      custGeo &&
+      !isNaN(Number(custGeo.lat)) &&
+      !isNaN(Number(custGeo.lng)) &&
+      restLat !== null &&
+      restLng !== null
+    ) {
+      restaurantToCustomerKm = +(
+        calculateHaversine(
+          restLat,
+          restLng,
+          Number(custGeo.lat),
+          Number(custGeo.lng),
+        ) / 1000
+      ).toFixed(2);
+    }
+
+    totalDistanceKm = +(riderToRestaurantKm + restaurantToCustomerKm).toFixed(
+      2,
+    );
+
+    // Final response
+    const response = {
+      statusCode: 200,
+      message: 'Order marked as completed',
+      status: 'success',
+      data: {
+        _id: order._id,
+        order_type: 'food',
+        status: order.status,
+        total_amount: order.total_amount,
+        payment_mode: order.payment_method_id,
+        parcel_otp: null,
+        secure: false,
+        rider_id: rider_id,
+        customer_id: customer?._id ?? null,
+        sender_address: restaurant?.address ?? '',
+        receiver_address: order.delivery_address || null,
+
+        rider: {
+          _id: rider._id,
+          phone: rider.phone,
+          email: rider.email,
+          name: rider.name,
+          date_of_birth: rider.date_of_birth,
+          gender: rider.gender,
+          is_online: rider.is_online,
+          current_location: rider.current_location,
+          profile_pic: rider.profile_pic ?? '',
+          vehicle_type: rider.vehicle_type,
+          vehicle_number: rider.vehicle_number,
+          is_profile_completed: rider.is_profile_completed,
+          vehicle_info: rider.vehicle_info,
+          vehicle_license: rider.vehicle_license,
+          rc: rider.rc,
+          aadhar: rider.aadhar,
+          pan: rider.pan,
+          vehicle_insurance: rider.vehicle_insurance,
+          pcc: rider.pcc,
+          bank_detail: rider.bank_detail,
+          isDeleted: rider.isDeleted,
+          isVerified: rider.isVerified,
+          review_count: rider.review_count,
+          average_rating: rider.average_rating,
+        },
+
+        customer: {
+          _id: customer?._id ?? null,
+          name: customer?.name ?? '',
+          email: customer?.email ?? '',
+          phone: customer?.phone ?? '',
+          profile_pic: customer?.profile_pic ?? '',
+        },
+
+        restaurant: {
+          _id: restaurant?._id ?? null,
+          name: restaurant?.name ?? '',
+          phone: restaurant?.phone ?? '',
+          address: restaurant?.address ?? '',
+          geo_location: restaurant?.location?.coordinates ?? [],
+          logo: restaurant?.banner ?? '',
+        },
+
+        riderToRestaurantKm,
+        restaurantToCustomerKm,
+        totalRiderRestaurantCustomerKm: totalDistanceKm,
+
+        billing_detail: {
+          delivery_fee: 0,
+          discount: order.coupon_amount ?? 0,
+          distance_fee: 0,
+          gst_fee: order.tax_amount ?? 0,
+          platform_fee: 1.5,
+          item_sub_total_amount: order.item_sub_total_amount ?? 0,
+          after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+          total_amount: order.total_amount ?? 0,
+          coupon_code: order.coupon_code ?? '',
+          coupon_amount: order.coupon_amount ?? 0,
+          packing_fee: order.packing_fee ?? 0,
+          payment_method_id: order.payment_method_id ?? '',
+          amount_recived: order.amount_recived ?? 0,
+          transaction_id: order.transaction_id ?? '',
+        },
+      },
+    };
+
+    // ✅ Send full orderData in notification
+    await this.sendOrderStatusNotification(order, response.data);
+
+    return response;
+  }
+
+  private async sendOrderStatusNotification(order: any, orderData: any) {
+    const title = '📦 Order Update';
+    const body = `Your order is now ${order.status.replace(/_/g, ' ')}`;
+
+    let message = null;
+
+    try {
+      const customer = await this.customerModel.findById(order.customer_id);
+      if (!customer?.fcm_token) return;
+
+      message = {
+        notification: { title, body },
+        token: customer.fcm_token,
+        data: {
+          route: 'orderStatus',
+          order_id: order._id.toString(),
+          status: order.status,
+          notification_data: JSON.stringify(orderData), // ✅ full data
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#2196F3',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title, body },
+              sound: 'default',
+              'content-available': 1,
+            },
+          },
+        },
+      };
+    } catch (err) {
+      console.error('❌ Failed to build notification payload:', err);
+      return;
+    }
+
+    // 🔔 Send the notification
+    try {
+      await this.firebaseCustomer.messaging().send(message);
+      console.log(`✅ Notification sent`);
+    } catch (err) {
+      console.error(
+        `❌ Notification error for order ${order._id}:`,
+        err.message || err,
+      );
+
+      if (err.code === 'messaging/registration-token-not-registered') {
+        console.log(`🧹 Removed invalid FCM token for customer`);
+      }
+    }
+  }
+
+  async cancelOrderByRider(body: AcceptFoodOrderDto) {
+    const { food_order_id, rider_id } = body;
+
+    const order = await this.foodOrderModel.findById(food_order_id);
+    if (!order) {
+      return {
+        statusCode: 404,
+        status: 'error',
+        message: 'Order not found',
+        data: null,
+      };
+    }
+
+    // ✅ Only allow rider to decline if status is valid
+    const cancellableStatuses = ['packing_processing', 'ready_to_pickup'];
+    if (!cancellableStatuses.includes(order.status)) {
+      return {
+        statusCode: 400,
+        status: 'error',
+        message: 'This order cannot be cancelled at the current stage.',
+        data: null,
+      };
+    }
+
+    // ✅ Emit tracking removal
+    this.location.server.emit('remove-tracking-id', {
+      user_id: rider_id,
+      order_id: order._id,
+    });
+
+    // ✅ Ensure rejected_by_riders array exists
+    if (!Array.isArray(order.rejected_by_riders)) {
+      order.rejected_by_riders = [];
+    }
+
+    // ✅ Add rider to rejection list if not already present
+    if (!order.rejected_by_riders.includes(rider_id)) {
+      order.rejected_by_riders.push(rider_id);
+    }
+
+    await order.save();
+
+    return {
+      success: true,
+      message: 'Order has been cancelled successfully.',
+    };
   }
 
   async getOrdersByRestaurantStatus(

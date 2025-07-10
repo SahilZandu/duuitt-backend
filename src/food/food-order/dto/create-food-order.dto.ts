@@ -110,7 +110,6 @@ class OfferDetailsDto {
   discount_value: number;
 }
 
-
 export class CreateFoodOrderDto {
   @IsString()
   @IsOptional()
@@ -190,10 +189,15 @@ export class CreateFoodOrderDto {
   @IsString()
   order_id: string;
 
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true }) // Ensures each element in the array is a string
+  rejected_by_riders?: string[];
+
   @IsNotEmpty()
   restaurant_id: any;
 
-  @IsNotEmpty()
+  @IsOptional()
   rider_id: any;
 
   @IsOptional()

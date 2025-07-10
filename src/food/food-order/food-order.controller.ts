@@ -229,6 +229,11 @@ export class FoodOrderController {
     return this.foodOrderService.completeOrderByRider(body);
   }
 
+  @Post('rider/decline-food-order')
+  async declineOrderByRider(@Body() body: AcceptFoodOrderDto) {
+    return this.foodOrderService.cancelOrderByRider(body);
+  }
+
   @Post('/get-order-by-status')
   @Roles(Role.VENDOR)
   @UseGuards(RolesGuard)
