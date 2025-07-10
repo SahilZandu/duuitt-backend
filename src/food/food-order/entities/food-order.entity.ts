@@ -1,5 +1,6 @@
 import mongoose, { Document } from 'mongoose';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+
 @Schema({ collection: 'food-order', timestamps: true })
 export class FoodOrder extends Document {
   @Prop({ type: String })
@@ -40,6 +41,7 @@ export class FoodOrder extends Document {
     completed: Date | null;
     cancelled: Date | null;
   };
+
   @Prop({ type: {} })
   delivery_address: {
     title: string;
@@ -57,20 +59,9 @@ export class FoodOrder extends Document {
 
   @Prop({ type: {} })
   delivery_instructions: {
-    audio: '';
+    audio: string;
     instructions: [];
   };
-  // @Prop({ required: true })
-  // ip_address: string;
-
-  // @Prop()
-  // cooking_instructions_text: string;
-
-  // @Prop()
-  // audio_filename: string;
-
-  // @Prop()
-  // cooking_instructions_audio: string;
 
   @Prop({ type: Number })
   item_sub_total_amount: number;
@@ -185,6 +176,12 @@ export class FoodOrder extends Document {
     },
   ];
 
+  @Prop({ type: Boolean, default: false })
+  is_offer_applied: boolean;
+
+  @Prop({ type: Number, default: 0 })
+  original_total_amount: number;
+
   @Prop({
     type: {
       offer_id: { type: mongoose.Schema.Types.ObjectId },
@@ -207,8 +204,7 @@ export class FoodOrder extends Document {
     coupon_added_date: Date;
     coupon_type: string;
     discount_value: number;
-  };
-  
+  } | null;
 }
 
 export const FoodOrderSchema = SchemaFactory.createForClass(FoodOrder);

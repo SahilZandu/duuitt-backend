@@ -10,6 +10,7 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsBoolean,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 class GeoLocation {
@@ -288,5 +289,13 @@ export class CreateFoodOrderDto {
   @ValidateNested()
   @Type(() => OfferDetailsDto)
   offer_details?: OfferDetailsDto;
+
+  @IsOptional()
+  @IsBoolean()
+  is_offer_applied?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  original_total_amount?: number;
 
 }
