@@ -10,6 +10,7 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  IsBoolean,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 class GeoLocation {
@@ -20,6 +21,9 @@ class GeoLocation {
   lng: string;
 }
 export class CartItemDto {
+  @IsOptional()
+  _id?: string;
+
   @IsNotEmpty()
   food_item_id: any; // MongoDB ObjectId as string
 
@@ -308,4 +312,10 @@ export class CreateFoodOrderDto {
 
   @IsOptional()
   food_rating: number;
+  @IsBoolean()
+  is_offer_applied?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  original_total_amount?: number;
 }

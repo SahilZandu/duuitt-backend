@@ -14,6 +14,8 @@ import { Rider } from 'src/riders/entities/rider.schema';
 import { Customer } from 'src/customer/schemas/customer.schema';
 import { Order } from 'src/order/schema/order.schema';
 import { Payment } from 'src/payment/schemas/payment.schema';
+import { BannerDto } from 'src/food/vendor/dto/banner.dto';
+import { Banner } from 'src/food/vendor/entities/banner.schema';
 @Injectable()
 export class AdminService {
   constructor(
@@ -22,6 +24,8 @@ export class AdminService {
     @InjectModel(Customer.name) private readonly CustomerModel: Model<Customer>,
     @InjectModel(Order.name) private readonly OrderModel: Model<Order>,
     @InjectModel(Payment.name) private readonly PaymentModel: Model<Payment>,
+    @InjectModel(Banner.name) private readonly BannerModel: Model<Banner>,
+
 
 
 
@@ -108,16 +112,16 @@ export class AdminService {
         this.CustomerModel.countDocuments(dateFilter),
         this.RiderModel.countDocuments({ is_profile_completed: true }),
         this.OrderModel.find(dateFilter)
-        .sort({ createdAt: -1 })
-        .limit(20)
-        .populate({
-          path: 'customer_id',
-          select: 'name' // include only customer name
-        })
-        .populate({
-          path: 'rider_id',
-          select: 'name' // include only rider name
-        }),
+          .sort({ createdAt: -1 })
+          .limit(20)
+          .populate({
+            path: 'customer_id',
+            select: 'name' // include only customer name
+          })
+          .populate({
+            path: 'rider_id',
+            select: 'name' // include only rider name
+          }),
         // ✅ Total revenue sum WITH date filter
         this.PaymentModel.aggregate([
           { $match: dateFilter },
@@ -160,6 +164,30 @@ export class AdminService {
       throw new Error('Failed to fetch dashboard info');
     }
   }
+  async createBanner(bannerDto: BannerDto): Promise<Banner> {
+    const { restaurant_id, image_urls, title } = bannerDto;
+
+    // Check if a banner already exists for the restaurant
+    let banner = await this.BannerModel.findOne({ restaurant_id });
+
+    if (banner) {
+      // Avoid duplicates
+      const newImages = image_urls.filter((img) => !banner.image_urls.includes(img));
+
+      if (newImages.length > 0) {
+        banner.image_urls.push(...newImages);
+        if (title) banner.title = title; // optional update of title
+        await banner.save();
+      }
+
+      return banner;
+    }
+
+    // No existing banner for restaurant — create new
+    const newBanner = new this.BannerModel({ restaurant_id, image_urls, title });
+    return await newBanner.save();
+  }
+
 
 
 

@@ -1,5 +1,6 @@
 import mongoose, { Document } from 'mongoose';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+
 @Schema({ collection: 'food-order', timestamps: true })
 export class FoodOrder extends Document {
   @Prop({ type: String })
@@ -43,6 +44,7 @@ export class FoodOrder extends Document {
     completed: Date | null;
     cancelled: Date | null;
   };
+
   @Prop({ type: {} })
   delivery_address: {
     title: string;
@@ -60,20 +62,9 @@ export class FoodOrder extends Document {
 
   @Prop({ type: {} })
   delivery_instructions: {
-    audio: '';
+    audio: string;
     instructions: [];
   };
-  // @Prop({ required: true })
-  // ip_address: string;
-
-  // @Prop()
-  // cooking_instructions_text: string;
-
-  // @Prop()
-  // audio_filename: string;
-
-  // @Prop()
-  // cooking_instructions_audio: string;
 
   @Prop({ type: Number })
   item_sub_total_amount: number;
@@ -188,17 +179,26 @@ export class FoodOrder extends Document {
     },
   ];
 
+  @Prop({ type: Boolean, default: false })
+  is_offer_applied: boolean;
+
+  @Prop({ type: Number, default: 0 })
+  original_total_amount: number;
+
   @Prop({
-    type: {
-      offer_id: { type: mongoose.Schema.Types.ObjectId },
-      coupon_name: { type: String },
-      type: { type: String },
-      start_date: { type: Date },
-      end_date: { type: Date },
-      coupon_added_date: { type: Date },
-      coupon_type: { type: String },
-      discount_value: { type: Number },
-    },
+    type: new mongoose.Schema(
+      {
+        offer_id: { type: mongoose.Schema.Types.ObjectId },
+        coupon_name: String,
+        type: String, // this is now correctly interpreted as a field
+        start_date: Date,
+        end_date: Date,
+        coupon_added_date: Date,
+        coupon_type: String,
+        discount_value: Number,
+      },
+      { _id: false } // optional: disables auto _id in subdocument
+    ),
     default: {},
   })
   offer_details: {
