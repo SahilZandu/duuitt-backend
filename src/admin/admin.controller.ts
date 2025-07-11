@@ -18,9 +18,11 @@ import { CreateAdminDto } from './dto/create-admin.dto';
 import { UpdateAdminDto } from './dto/update-admin.dto';
 import { _500_error } from 'src/common/utilities/500';
 import { Public } from 'src/common/decorators/public.decorator';
+import { BannerDto } from 'src/food/vendor/dto/banner.dto';
+import { Banner } from 'src/food/vendor/entities/banner.schema';
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly adminService: AdminService) { }
+  constructor(private readonly adminService: AdminService,) { }
 
   @Public()
   @Post()
@@ -131,6 +133,26 @@ export class AdminController {
       return _500_error;
     }
   }
+  @Post('banner')
+  async createRestaruretBanner(@Body() bannerDto: BannerDto) {
+    try {
+      const banner = await this.adminService.createBanner(bannerDto);
 
+      return {
+        statusCode: 200,
+        data: banner,
+        status: 'success',
+        message: 'Banner created successfully',
+      };
+    } catch (err) {
+      console.error(err);
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'error',
+        message: 'Internal server error',
+      };
+    }
+  }
 
 }

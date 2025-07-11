@@ -21,6 +21,10 @@ class GeoLocation {
   lng: string;
 }
 export class CartItemDto {
+
+  @IsOptional()
+  _id?: string;
+  
   @IsNotEmpty()
   food_item_id: any; // MongoDB ObjectId as string
 

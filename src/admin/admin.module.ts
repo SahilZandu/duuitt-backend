@@ -1,13 +1,17 @@
 import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+
 import { AdminService } from './admin.service';
 import { AdminController } from './admin.controller';
-import { MongooseModule } from '@nestjs/mongoose';
-import { AdminSchema, Admin } from './entities/admin.entity';
+
+import { AuthModule } from 'src/auth/auth.module';
+
+import { Admin, AdminSchema } from './entities/admin.entity';
 import { Rider, RiderSchema } from 'src/riders/entities/rider.schema';
 import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
 import { Order, OrderSchema } from 'src/order/schema/order.schema';
 import { Payment, PaymentSchema } from 'src/payment/schemas/payment.schema';
-import { AuthModule } from 'src/auth/auth.module';
+import { Banner, BannerSchema } from 'src/food/vendor/entities/banner.schema'; // ✅ use 'Banner' not 'BannerModel'
 
 @Module({
   imports: [
@@ -17,6 +21,7 @@ import { AuthModule } from 'src/auth/auth.module';
       { name: Customer.name, schema: CustomerSchema },
       { name: Order.name, schema: OrderSchema },
       { name: Payment.name, schema: PaymentSchema },
+      { name: Banner.name, schema: BannerSchema }, // ✅ schema registration
     ]),
     AuthModule,
   ],

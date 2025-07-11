@@ -186,16 +186,19 @@ export class FoodOrder extends Document {
   original_total_amount: number;
 
   @Prop({
-    type: {
-      offer_id: { type: mongoose.Schema.Types.ObjectId },
-      coupon_name: { type: String },
-      type: { type: String },
-      start_date: { type: Date },
-      end_date: { type: Date },
-      coupon_added_date: { type: Date },
-      coupon_type: { type: String },
-      discount_value: { type: Number },
-    },
+    type: new mongoose.Schema(
+      {
+        offer_id: { type: mongoose.Schema.Types.ObjectId },
+        coupon_name: String,
+        type: String, // this is now correctly interpreted as a field
+        start_date: Date,
+        end_date: Date,
+        coupon_added_date: Date,
+        coupon_type: String,
+        discount_value: Number,
+      },
+      { _id: false } // optional: disables auto _id in subdocument
+    ),
     default: {},
   })
   offer_details: {
@@ -207,7 +210,7 @@ export class FoodOrder extends Document {
     coupon_added_date: Date;
     coupon_type: string;
     discount_value: number;
-  } | null;
+  };
 }
 
 export const FoodOrderSchema = SchemaFactory.createForClass(FoodOrder);
