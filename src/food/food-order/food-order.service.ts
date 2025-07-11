@@ -30,7 +30,7 @@ export class FoodOrderService {
     private readonly location: LocationGateway,
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
-  ) {}
+  ) { }
   // async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
   //   const session = await this.foodOrderModel.db.startSession();
   //   session.startTransaction();
@@ -140,26 +140,39 @@ export class FoodOrderService {
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
-  
+
     try {
       createFoodOrderDto.customer_id = getObjectId(customer_id);
       createFoodOrderDto.cart_id = getObjectId(createFoodOrderDto.cart_id);
       createFoodOrderDto.restaurant_id = getObjectId(createFoodOrderDto.restaurant_id);
-  
-      createFoodOrderDto.cart_items.forEach((data) => {
-        data.food_item_id = getObjectId(data.food_item_id);
-        if (data.varient_id) {
-          data.varient_id = getObjectId(data.varient_id);
+
+      createFoodOrderDto.cart_items.forEach((item) => {
+        item.food_item_id = getObjectId(item.food_item_id);
+        if (item.varient_id) {
+          item.varient_id = getObjectId(item.varient_id);
         }
       });
-  
+
       // 👉 Fetch cart and inject offer metadata
       const cart = await this.cartModel.findById(createFoodOrderDto.cart_id).lean();
-  
+
       if (cart) {
-        if (cart.is_offer_applied) {
+        if (cart.is_offer_applied && cart.offer_details) {
+          const offer = cart.offer_details;
+
+          // Convert Date fields to ISO strings
+          createFoodOrderDto.offer_details = {
+            offer_id: offer.offer_id,
+            coupon_name: offer.coupon_name,
+            type: offer.type,
+            start_date: offer.start_date ? new Date(offer.start_date).toISOString() : null,
+            end_date: offer.end_date ? new Date(offer.end_date).toISOString() : null,
+            coupon_added_date: offer.coupon_added_date ? new Date(offer.coupon_added_date).toISOString() : null,
+            coupon_type: offer.coupon_type,
+            discount_value: offer.discount_value,
+          };
+
           createFoodOrderDto.is_offer_applied = true;
-          createFoodOrderDto.offer_details = cart.offer_details;
           createFoodOrderDto.original_total_amount = cart.total_pay || 0;
           createFoodOrderDto.total_amount = cart.grand_total || 0;
         } else {
@@ -168,25 +181,28 @@ export class FoodOrderService {
           createFoodOrderDto.total_amount = cart.grand_total || 0;
         }
       }
-  
+
+      // Save the order
       const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto });
       const savedOrder = await foodOrder.save({ session });
-  
+
+      // Delete cart
       await this.cartModel.findOneAndDelete(
         { _id: getObjectId(createFoodOrderDto.cart_id) },
         { session }
       );
-  
+
+      // Find available riders
       const availableRiders = await this.riderModel.find({
         availability_status: 'available',
         is_online: true,
         fcm_token: { $ne: null },
       });
-  
+
       const validRiders = availableRiders.filter(
         (rider) => rider.fcm_token && rider.fcm_token.trim() !== ''
       );
-  
+
       for (const rider of validRiders) {
         const message = {
           notification: {
@@ -213,7 +229,7 @@ export class FoodOrderService {
             },
           },
         };
-  
+
         try {
           await this.firebaseRider.messaging().send(message);
           console.log(`📩 Notification sent to rider ${rider._id}`);
@@ -221,7 +237,7 @@ export class FoodOrderService {
           console.error(`❌ Failed to send notification to rider ${rider._id}:`, error.message);
         }
       }
-  
+
       await session.commitTransaction();
       session.endSession();
       return savedOrder;
@@ -232,7 +248,9 @@ export class FoodOrderService {
       throw new Error('Order Creation Failed');
     }
   }
-  
+
+
+
 
   async findAll(restaurant_id, order_type) {
     const session = await this.foodOrderModel.db.startSession();
@@ -494,9 +512,9 @@ export class FoodOrderService {
         avg_order_value:
           orders.length > 0
             ? orders.reduce(
-                (sum, order) => sum + (order.total_amount || 0),
-                0,
-              ) / orders.length
+              (sum, order) => sum + (order.total_amount || 0),
+              0,
+            ) / orders.length
             : 0,
         orders_by_status: {},
       };
@@ -1052,9 +1070,9 @@ export class FoodOrderService {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.toRadians(Number(lat1))) *
-        Math.cos(this.toRadians(Number(lat2))) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos(this.toRadians(Number(lat2))) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }
