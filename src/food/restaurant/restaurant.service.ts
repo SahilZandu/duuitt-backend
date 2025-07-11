@@ -1441,6 +1441,11 @@ export class RestaurantService {
             minimum_order_preparation_time: 1,
             distanceInKm: 1,
             dish_name: 1,
+            food_rating_avg: 1,
+            packaging_rating_avg: 1,
+            taste_rating_avg: 1,
+            total_food_reviews: 1,
+            value_rating_avg: 1,
           },
         },
       ])

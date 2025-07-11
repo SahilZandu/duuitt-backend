@@ -9,6 +9,7 @@ import {
   IsEnum,
   IsNumber,
   IsArray,
+  IsInt,
 } from 'class-validator';
 
 import { Transform, Type } from 'class-transformer';
@@ -190,4 +191,24 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
   @IsNumber()
   @Type(() => Number)
   day_of_week?: number; // single number, e.g. 0 for Sunday, 1 for Monday, etc.
+
+  @IsOptional()
+  @IsNumber()
+  taste_rating_avg?: number;
+
+  @IsOptional()
+  @IsNumber()
+  packaging_rating_avg?: number;
+
+  @IsOptional()
+  @IsNumber()
+  value_rating_avg?: number;
+
+  @IsOptional()
+  @IsNumber()
+  food_rating_avg?: number;
+
+  @IsOptional()
+  @IsInt()
+  total_food_reviews?: number;
 }

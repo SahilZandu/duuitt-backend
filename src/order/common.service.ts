@@ -754,96 +754,6 @@ export class CommonService {
       ]);
     }
   }
-  // async recentPendingOrderOfRider(user_id) {
-  //   let data = await this.Order.aggregate([
-  //     {
-  //       $match: {
-  //         rider_id: new mongoose.Types.ObjectId(user_id),
-  //         status: {
-  //           $in: [
-  //             'accepted',
-  //             'picked',
-  //             'arrive_to_pick',
-  //             'arrived_to_destination',
-  //           ],
-  //         },
-  //       },
-  //     },
-  //     {
-  //       $sort: { createdAt: -1 }, // Sort orders by createdAt in descending order
-  //     },
-  //     {
-  //       $limit: 1, // Limit to only the latest order
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'riders',
-  //         localField: 'rider_id',
-  //         foreignField: '_id',
-  //         as: 'rider',
-  //       },
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'customers',
-  //         localField: 'customer_id',
-  //         foreignField: '_id',
-  //         as: 'customer',
-  //       },
-  //     },
-  //     {
-  //       $unwind: {
-  //         path: '$rider',
-  //         preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
-  //       },
-  //     },
-  //     {
-  //       $unwind: {
-  //         path: '$customer',
-  //         preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
-  //       },
-  //     },
-  //     {
-  //       $project: {
-  //         _id: 1,
-  //         customer_id: 1,
-  //         rider_id: 1,
-  //         sender_address: 1,
-  //         receiver_address: 1,
-  //         billing_detail: 1,
-  //         weight: 1,
-  //         type: 1,
-  //         order_type: 1,
-  //         payment_mode: 1,
-  //         status: 1,
-  //         total_amount: 1,
-  //         distance: 1,
-  //         parcel_otp: 1,
-  //         secure: 1,
-  //         rating_to_rider: 1,
-  //         rider: {
-  //           _id: '$rider._id',
-  //           name: '$rider.name',
-  //           email: '$rider.email',
-  //           phone: '$rider.phone',
-  //           availability_status: '$rider.availability_status',
-  //           profile_pic: '$rider.profile_pic',
-  //           average_rating: '$rider.average_rating',
-  //           review_count: '$rider.review_count',
-  //         },
-  //         customer: {
-  //           _id: '$customer._id',
-  //           name: '$customer.name',
-  //           email: '$customer.email',
-  //           phone: '$customer.phone',
-  //           profile_pic: '$customer.profile_pic',
-  //         },
-  //       },
-  //     },
-  //   ]);
-
-  //   return data ? data[0] : null;
-  // }
 
   async recentPendingOrderOfRider(user_id) {
     const riderObjectId = new mongoose.Types.ObjectId(user_id);
@@ -935,7 +845,7 @@ export class CommonService {
       .findOne({
         rider_id: user_id,
         status: { $in: ['packing_processing', 'ready_to_pickup', 'picked'] },
-        // rejected_by_riders: { $nin: [user_id] },
+        rejected_by_riders: { $nin: [user_id] },
       })
       .populate('customer_id')
       .populate('restaurant_id')
@@ -1045,24 +955,9 @@ export class CommonService {
           phone: rider.phone,
           email: rider.email,
           name: rider.name,
-          date_of_birth: rider.date_of_birth,
           gender: rider.gender,
-          is_online: rider.is_online,
-          current_location: rider.current_location,
           profile_pic: rider.profile_pic ?? '',
-          vehicle_type: rider.vehicle_type,
-          vehicle_number: rider.vehicle_number,
-          is_profile_completed: rider.is_profile_completed,
           vehicle_info: rider.vehicle_info,
-          vehicle_license: rider.vehicle_license,
-          rc: rider.rc,
-          aadhar: rider.aadhar,
-          pan: rider.pan,
-          vehicle_insurance: rider.vehicle_insurance,
-          pcc: rider.pcc,
-          bank_detail: rider.bank_detail,
-          isDeleted: rider.isDeleted,
-          isVerified: rider.isVerified,
           review_count: rider.review_count,
           average_rating: rider.average_rating,
         },

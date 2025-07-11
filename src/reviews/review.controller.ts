@@ -1,4 +1,13 @@
-import { Controller, Post, Get, Param, Body, Req } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Param,
+  Body,
+  Req,
+  ValidationPipe,
+  UsePipes,
+} from '@nestjs/common';
 import { ReviewService } from './review.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { _500_error } from 'src/common/utilities/500';
@@ -147,6 +156,31 @@ export class ReviewController {
           ? 'Rider review stats fetched'
           : 'No reviews found for this rider',
       data: stats,
+    };
+  }
+
+  @Post('create-food-order')
+  @UsePipes(new ValidationPipe({ whitelist: true }))
+  async createfoodorderreview(@Body() dto: CreateReviewDto) {
+    return await this.reviewService.createfoodorderreview(dto);
+  }
+
+  @Post('restaurant-food-reviews')
+  async getRestaurantFoodReviews(@Body('restaurant_id') restaurantId: string) {
+    if (!restaurantId) {
+      return {
+        statusCode: 400,
+        message: 'restaurant_id is required',
+        data: null,
+      };
+    }
+
+    const data =
+      await this.reviewService.getRestaurantFoodReviews(restaurantId);
+    return {
+      statusCode: 200,
+      message: 'Food reviews fetched successfully',
+      data,
     };
   }
 }

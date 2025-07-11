@@ -292,4 +292,20 @@ export class CreateFoodOrderDto {
   @ValidateNested()
   @Type(() => OfferDetailsDto)
   offer_details?: OfferDetailsDto;
+
+  @IsOptional()
+  taste_rating?: number;
+
+  @IsOptional()
+  packaging_rating?: number;
+
+  @IsOptional()
+  value_rating?: number;
+
+  @IsOptional()
+  @IsString()
+  food_review: string;
+
+  @IsOptional()
+  food_rating: number;
 }
