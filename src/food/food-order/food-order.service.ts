@@ -1292,7 +1292,16 @@ export class FoodOrderService {
         secure: false,
         rider_id: rider_id,
         customer_id: customer?._id ?? null,
-        sender_address: restaurant?.address ?? '',
+        sender_address: {
+          note: 'Restaurant Details',
+          name: restaurant.name ?? '',
+          phone: restaurant.phone ?? '',
+          address: restaurant.address ?? '',
+          geo_location: {
+            lat: restLat ?? null,
+            lng: restLng ?? null,
+          },
+        },
         receiver_address: order.delivery_address || null,
 
         rider: {
@@ -1581,7 +1590,16 @@ export class FoodOrderService {
         secure: false,
         rider_id: rider_id,
         customer_id: customer?._id ?? null,
-        sender_address: restaurant?.address ?? '',
+        sender_address: {
+          note: 'Restaurant Details',
+          name: restaurant.name ?? '',
+          phone: restaurant.phone ?? '',
+          address: restaurant.address ?? '',
+          geo_location: {
+            lat: restLat ?? null,
+            lng: restLng ?? null,
+          },
+        },
         receiver_address: order.delivery_address || null,
 
         rider: {
@@ -1855,7 +1873,16 @@ export class FoodOrderService {
         secure: false,
         rider_id: rider_id,
         customer_id: customer?._id ?? null,
-        sender_address: restaurant?.address ?? '',
+        sender_address: {
+          note: 'Restaurant Details',
+          name: restaurant.name ?? '',
+          phone: restaurant.phone ?? '',
+          address: restaurant.address ?? '',
+          geo_location: {
+            lat: restLat ?? null,
+            lng: restLng ?? null,
+          },
+        },
         receiver_address: order.delivery_address || null,
 
         rider: {
