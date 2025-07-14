@@ -12,10 +12,11 @@ import { CartService } from './cart.service';
 import { CreateCartDto } from './dto/create-cart.dto';
 import { UpdateCartDto } from './dto/update-cart.dto';
 import { _500_error } from 'src/common/utilities/500';
+import { ReorderFromOrderDto } from './dto/reorder-from-order.dto';
 
 @Controller('cart')
 export class CartController {
-  constructor(private readonly cartService: CartService) { }
+  constructor(private readonly cartService: CartService) {}
 
   @Post()
   async create(@Body() createCartDto: CreateCartDto, @Req() req: any) {
@@ -137,7 +138,7 @@ export class CartController {
         data: data,
         message: 'cart deleted successfully',
       };
-    } catch (err) { }
+    } catch (err) {}
   }
 
   @Post('delete_items')
@@ -147,9 +148,9 @@ export class CartController {
   ) {
     try {
       const userId = req.user?.id || req.headers['user_id'];
-      console.log(req, ' this is the user')
+      console.log(req, ' this is the user');
       const { cart_id, cart_item_id } = body;
-      console.log(cart_id, cart_item_id, userId, 'this is the dara fas')
+      console.log(cart_id, cart_item_id, userId, 'this is the dara fas');
       const result = await this.cartService.deleteCartItemById(
         userId,
         cart_id,
@@ -221,7 +222,6 @@ export class CartController {
     }
   }
 
-
   @Get('/customer-offers')
   async findCustomerOffers(@Req() req: any): Promise<any> {
     try {
@@ -264,7 +264,63 @@ export class CartController {
     }
   }
 
+  @Post('reorder-from-order')
+  async reorderFromOrder(@Body() body: ReorderFromOrderDto, @Req() req: any) {
+    try {
+      const data = await this.cartService.reorderFromOrder(
+        body.order_id,
+        req.user.id,
+      );
 
-
-
+      if ('key' in data) {
+        switch (data.key) {
+          case 'ORDER_NOT_FOUND':
+            return {
+              statusCode: 404,
+              status: 'error',
+              data: null,
+              message: 'Original order not found.',
+            };
+          case 'CART_ALREADY_EXISTS':
+            return {
+              statusCode: 400,
+              status: 'success',
+              data: null,
+              message: 'Cart already exists.',
+            };
+          case 'EMPTY_CART':
+            return {
+              statusCode: 400,
+              status: 'success',
+              data: null,
+              message: 'Cart is empty.',
+            };
+          case 'EXPIRED_ITEMS':
+            return {
+              statusCode: 400,
+              status: 'success',
+              data,
+              message: 'Some items are unavailable.',
+            };
+          default:
+            return {
+              statusCode: 200,
+              status: 'success',
+              data,
+              message: 'Cart created from order successfully.',
+            };
+        }
+      } else {
+        return {
+          statusCode: 200,
+          status: 'success',
+          data,
+          message: 'Cart created from order successfully.',
+        };
+      }
+    } catch (err) {
+      _500_error.data = err;
+      return _500_error;
+    }
+  }
 }

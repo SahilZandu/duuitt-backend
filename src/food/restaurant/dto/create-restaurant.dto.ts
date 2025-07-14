@@ -196,4 +196,9 @@ export class CreateRestaurantDto {
   @IsOptional()
   @IsInt()
   total_food_reviews?: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'Admin commission must be a number' })
+  @Type(() => Number)
+  admin_commission: number;
 }

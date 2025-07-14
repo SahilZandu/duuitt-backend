@@ -192,6 +192,9 @@ export class Restaurant extends Document {
 
   @Prop({ default: 0 })
   total_food_reviews: number;
+
+  @Prop({ default: 0 })
+  admin_commission: number;
 }
 export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);
 RestaurantSchema.index({ location: '2dsphere' });
