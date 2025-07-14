@@ -1,4 +1,10 @@
-import { IsOptional, IsEmail, IsBoolean, IsNumber } from 'class-validator';
+import {
+  IsOptional,
+  IsEmail,
+  IsBoolean,
+  IsNumber,
+  IsInt,
+} from 'class-validator';
 import mongoose from 'mongoose';
 import { Transform, Type } from 'class-transformer';
 import { GlobalValidation } from 'src/common/validations/validations';
@@ -158,4 +164,24 @@ export class DefaultRestaurantDto {
   @IsNumber({}, { message: 'minimum_order_preparation_time must be a number' })
   @Type(() => Number)
   minimum_order_preparation_time?: number;
+
+  @IsOptional()
+  @IsNumber()
+  taste_rating_avg?: number;
+
+  @IsOptional()
+  @IsNumber()
+  packaging_rating_avg?: number;
+
+  @IsOptional()
+  @IsNumber()
+  value_rating_avg?: number;
+
+  @IsOptional()
+  @IsNumber()
+  food_rating_avg?: number;
+
+  @IsOptional()
+  @IsInt()
+  total_food_reviews?: number;
 }

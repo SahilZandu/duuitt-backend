@@ -177,6 +177,24 @@ export class Restaurant extends Document {
     coordinates: { type: [], default: [0, 0] },
   })
   location: { type: string; coordinates: [] };
+
+  @Prop({ default: 0 })
+  taste_rating_avg: number;
+
+  @Prop({ default: 0 })
+  packaging_rating_avg: number;
+
+  @Prop({ default: 0 })
+  value_rating_avg: number;
+
+  @Prop({ default: 0 })
+  food_rating_avg: number;
+
+  @Prop({ default: 0 })
+  total_food_reviews: number;
+
+  @Prop({ default: 0 })
+  admin_commission: number;
 }
 export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);
 RestaurantSchema.index({ location: '2dsphere' });

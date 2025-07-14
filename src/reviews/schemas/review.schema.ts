@@ -6,19 +6,19 @@ export class Review extends Document {
   @Prop({ required: false })
   review: string;
 
-  @Prop({ required: true, min: 1, max: 5 })
+  @Prop({ required: false, min: 1, max: 5 })
   rating: number;
 
-  @Prop({ required: true, type: mongoose.Types.ObjectId })
+  @Prop({ required: true, type: mongoose.Types.ObjectId, ref: 'Customer' })
   user_id: mongoose.Types.ObjectId;
 
-  @Prop({ required: true, type: mongoose.Types.ObjectId })
+  @Prop({ required: true, type: mongoose.Types.ObjectId, ref: 'FoodOrder' })
   order_id: mongoose.Types.ObjectId;
 
-  @Prop({ required: true, enum: ['RIDE', 'PARCEL', 'FOOD'] })
-  type: 'RIDE' | 'PARCEL' | 'FOOD';
+  @Prop({ required: true, enum: ['RIDE', 'PARCEL', 'FOOD', 'Food-Rest'] })
+  type: 'RIDE' | 'PARCEL' | 'FOOD' | 'Food-Rest';
 
-  @Prop({ type: mongoose.Types.ObjectId })
+  @Prop({ type: mongoose.Types.ObjectId, ref: 'Restaurant' })
   restaurant_id: mongoose.Types.ObjectId;
 
   @Prop({ required: true, type: mongoose.Types.ObjectId })
@@ -26,6 +26,24 @@ export class Review extends Document {
 
   @Prop({ type: Boolean })
   review_to_rider: boolean;
+
+  @Prop({ type: [String], default: [] })
+  images: string[];
+
+  @Prop({ type: Number, min: 1, max: 5 })
+  taste_rating?: number;
+
+  @Prop({ type: Number, min: 1, max: 5 })
+  packaging_rating?: number;
+
+  @Prop({ type: Number, min: 1, max: 5 })
+  value_rating?: number;
+
+  @Prop({ required: false })
+  food_review: string;
+
+  @Prop({ required: false, min: 1, max: 5 })
+  food_rating: number;
 }
 
 export const ReviewSchema = SchemaFactory.createForClass(Review);

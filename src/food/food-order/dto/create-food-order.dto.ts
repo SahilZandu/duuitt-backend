@@ -21,10 +21,9 @@ class GeoLocation {
   lng: string;
 }
 export class CartItemDto {
-
   @IsOptional()
   _id?: string;
-  
+
   @IsNotEmpty()
   food_item_id: any; // MongoDB ObjectId as string
 
@@ -299,11 +298,24 @@ export class CreateFoodOrderDto {
   offer_details?: OfferDetailsDto;
 
   @IsOptional()
+  taste_rating?: number;
+
+  @IsOptional()
+  packaging_rating?: number;
+
+  @IsOptional()
+  value_rating?: number;
+
+  @IsOptional()
+  @IsString()
+  food_review: string;
+
+  @IsOptional()
+  food_rating: number;
   @IsBoolean()
   is_offer_applied?: boolean;
 
   @IsOptional()
   @IsNumber()
   original_total_amount?: number;
-
 }

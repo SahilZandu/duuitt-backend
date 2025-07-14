@@ -30,7 +30,7 @@ export class FoodOrderService {
     private readonly location: LocationGateway,
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
-  ) { }
+  ) {}
   // async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
   //   const session = await this.foodOrderModel.db.startSession();
   //   session.startTransaction();
@@ -46,7 +46,7 @@ export class FoodOrderService {
   //       data.food_item_id = getObjectId(data.food_item_id);
   //       if (data.varient_id) {
   //         data.varient_id = getObjectId(data.varient_id);
-  //       } 
+  //       }
   //     });
 
   //     // Create and save the food order vv
@@ -144,7 +144,9 @@ export class FoodOrderService {
     try {
       createFoodOrderDto.customer_id = getObjectId(customer_id);
       createFoodOrderDto.cart_id = getObjectId(createFoodOrderDto.cart_id);
-      createFoodOrderDto.restaurant_id = getObjectId(createFoodOrderDto.restaurant_id);
+      createFoodOrderDto.restaurant_id = getObjectId(
+        createFoodOrderDto.restaurant_id,
+      );
 
       createFoodOrderDto.cart_items.forEach((item) => {
         item.food_item_id = getObjectId(item.food_item_id);
@@ -154,7 +156,9 @@ export class FoodOrderService {
       });
 
       // 👉 Fetch cart and inject offer metadata
-      const cart = await this.cartModel.findById(createFoodOrderDto.cart_id).lean();
+      const cart = await this.cartModel
+        .findById(createFoodOrderDto.cart_id)
+        .lean();
 
       if (cart) {
         if (cart.is_offer_applied && cart.offer_details) {
@@ -165,9 +169,15 @@ export class FoodOrderService {
             offer_id: offer.offer_id,
             coupon_name: offer.coupon_name,
             type: offer.type,
-            start_date: offer.start_date ? new Date(offer.start_date).toISOString() : null,
-            end_date: offer.end_date ? new Date(offer.end_date).toISOString() : null,
-            coupon_added_date: offer.coupon_added_date ? new Date(offer.coupon_added_date).toISOString() : null,
+            start_date: offer.start_date
+              ? new Date(offer.start_date).toISOString()
+              : null,
+            end_date: offer.end_date
+              ? new Date(offer.end_date).toISOString()
+              : null,
+            coupon_added_date: offer.coupon_added_date
+              ? new Date(offer.coupon_added_date).toISOString()
+              : null,
             coupon_type: offer.coupon_type,
             discount_value: offer.discount_value,
           };
@@ -189,7 +199,7 @@ export class FoodOrderService {
       // Delete cart
       await this.cartModel.findOneAndDelete(
         { _id: getObjectId(createFoodOrderDto.cart_id) },
-        { session }
+        { session },
       );
 
       // Find available riders
@@ -200,7 +210,7 @@ export class FoodOrderService {
       });
 
       const validRiders = availableRiders.filter(
-        (rider) => rider.fcm_token && rider.fcm_token.trim() !== ''
+        (rider) => rider.fcm_token && rider.fcm_token.trim() !== '',
       );
 
       for (const rider of validRiders) {
@@ -234,7 +244,10 @@ export class FoodOrderService {
           await this.firebaseRider.messaging().send(message);
           console.log(`📩 Notification sent to rider ${rider._id}`);
         } catch (error) {
-          console.error(`❌ Failed to send notification to rider ${rider._id}:`, error.message);
+          console.error(
+            `❌ Failed to send notification to rider ${rider._id}:`,
+            error.message,
+          );
         }
       }
 
@@ -248,9 +261,6 @@ export class FoodOrderService {
       throw new Error('Order Creation Failed');
     }
   }
-
-
-
 
   async findAll(restaurant_id, order_type) {
     const session = await this.foodOrderModel.db.startSession();
@@ -269,142 +279,6 @@ export class FoodOrderService {
           $lt: tomorrow,
         },
       };
-
-      // if (order_type == 'new_order') {
-      //   matchCondition = [{ status: 'waiting_for_confirmation' }];
-      // } else if (order_type == 'accept_order') {
-      //   matchCondition = [
-      //     { status: 'cooking' },
-      //     { status: 'packing_processing' },
-      //     { status: 'ready_to_pickup' },
-      //     { status: 'picked' },
-      //   ];
-      // } else {
-      //   matchCondition = [{ status: 'waiting_for_confirmation' }];
-      // }
-
-      // // Fetch today's orders with related data
-      // const orders = await this.foodOrderModel.aggregate([
-      //   {
-      //     $match: {
-      //       $or: matchCondition,
-      //     },
-      //   },
-      //   {
-      //     $lookup: {
-      //       from: 'restaurants',
-      //       localField: 'restaurant_id',
-      //       foreignField: '_id',
-      //       as: 'restaurant',
-      //     },
-      //   },
-      //   {
-      //     $unwind: {
-      //       path: '$restaurant',
-      //       preserveNullAndEmptyArrays: true,
-      //     },
-      //   },
-      //   {
-      //     $lookup: {
-      //       from: 'customers',
-      //       localField: 'customer_id',
-      //       foreignField: '_id',
-      //       as: 'customer',
-      //     },
-      //   },
-      //   {
-      //     $unwind: {
-      //       path: '$customer',
-      //       preserveNullAndEmptyArrays: true,
-      //     },
-      //   },
-      //   {
-      //     $lookup: {
-      //       from: 'dish-item',
-      //       localField: 'cart_items.food_item_id',
-      //       foreignField: '_id',
-      //       as: 'food_items',
-      //     },
-      //   },
-      //   {
-      //     $sort: { createdAt: -1 }, // Sort by most recent first
-      //   },
-      //   {
-      //     $project: {
-      //       _id: 1,
-      //       customer_id: 1,
-      //       restaurant_id: 1,
-      //       rider_id: 1,
-      //       cart_id: 1,
-      //       cart_items: 1,
-      //       status: 1,
-      //       payment_mode: 1,
-      //       payment_status: 1,
-      //       total_amount: 1,
-      //       sub_total: 1,
-      //       discount_amount: 1,
-      //       tax_amount: 1,
-      //       delivery_charge: 1,
-      //       delivery_address: 1,
-      //       createdAt: 1,
-      //       updatedAt: 1,
-      //       restaurant: {
-      //         _id: 1,
-      //         name: 1,
-      //         image: 1,
-      //         contact_number: 1,
-      //         address: 1,
-      //         location: 1,
-      //       },
-      //       customer: {
-      //         _id: 1,
-      //         name: 1,
-      //         email: 1,
-      //         phone: 1,
-      //         profile_pic: 1,
-      //       },
-      //       food_items: 1,
-      //       // Calculate time elapsed since order creation
-      //       order_time_elapsed_minutes: {
-      //         $divide: [
-      //           { $subtract: [new Date(), '$createdAt'] },
-      //           60000, // Convert milliseconds to minutes
-      //         ],
-      //       },
-      //     },
-      //   },
-      // ]);
-
-      // // Calculate summary statistics
-      // const summary = {
-      //   total_orders: orders.length,
-      //   total_revenue: orders.reduce(
-      //     (sum, order) => sum + (order.total_amount || 0),
-      //     0,
-      //   ),
-      //   avg_order_value:
-      //     orders.length > 0
-      //       ? orders.reduce((sum, order) => sum + (order.total_amount || 0), 0) /
-      //         orders.length
-      //       : 0,
-      //   orders_by_status: {},
-      // };
-
-      // // Count orders by status
-      // orders.forEach((order) => {
-      //   const status = order.status || 'unknown';
-      //   summary.orders_by_status[status] =
-      //     (summary.orders_by_status[status] || 0) + 1;
-      // });
-
-      // await session.commitTransaction();
-      // session.endSession();
-
-      // return {
-      //   orders,
-      //   summary,
-      //   date: today,
-      // };
 
       if (restaurant_id) {
         matchCondition.restaurant_id = getObjectId(restaurant_id);
@@ -487,6 +361,11 @@ export class FoodOrderService {
               contact_number: 1,
               address: 1,
               location: 1,
+              food_rating_avg: 1,
+              packaging_rating_avg: 1,
+              taste_rating_avg: 1,
+              total_food_reviews: 1,
+              value_rating_avg: 1,
             },
             customer: {
               _id: 1,
@@ -512,9 +391,9 @@ export class FoodOrderService {
         avg_order_value:
           orders.length > 0
             ? orders.reduce(
-              (sum, order) => sum + (order.total_amount || 0),
-              0,
-            ) / orders.length
+                (sum, order) => sum + (order.total_amount || 0),
+                0,
+              ) / orders.length
             : 0,
         orders_by_status: {},
       };
@@ -558,45 +437,243 @@ export class FoodOrderService {
       throw new Error();
     }
   }
+  // async getTrackingOrder(user_id) {
+  //   const session = await this.foodOrderModel.db.startSession();
+  //   session.startTransaction();
+  //   try {
+  //     let data = await this.foodOrderModel
+  //       .aggregate([
+  //         {
+  //           $match: {
+  //             $and: [
+  //               { customer_id: getObjectId(user_id) }, // Convert restaurant_id to ObjectId
+  //               { status: { $nin: ['declined', 'completed', 'cancelled'] } }, // Exclude 'declined' and 'completed' statuses
+  //             ],
+  //           },
+  //         },
+  //         {
+  //           $lookup: {
+  //             from: 'restaurants',
+  //             foreignField: '_id',
+  //             localField: 'restaurant_id',
+  //             as: 'restaurant',
+  //           },
+  //         },
+  //         {
+  //           $unwind: {
+  //             path: '$restaurant',
+  //             preserveNullAndEmptyArrays: true,
+  //           },
+  //         },
+  //       ])
+  //       .limit(10)
+  //       .sort({ createdAt: -1 });
+
+  //     await session.commitTransaction();
+  //     session.endSession();
+  //     return data;
+  //   } catch (err) {
+  //     await session.abortTransaction();
+  //     session.endSession();
+  //     throw new Error();
+  //   }
+  // }
+
   async getTrackingOrder(user_id) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
+
     try {
-      let data = await this.foodOrderModel
-        .aggregate([
-          {
-            $match: {
-              $and: [
-                { customer_id: getObjectId(user_id) }, // Convert restaurant_id to ObjectId
-                { status: { $nin: ['declined', 'completed', 'cancelled'] } }, // Exclude 'declined' and 'completed' statuses
-              ],
+      const orders = await this.foodOrderModel.aggregate([
+        {
+          $match: {
+            customer_id: getObjectId(user_id),
+            status: { $nin: ['declined', 'completed', 'cancelled'] },
+          },
+        },
+        { $sort: { createdAt: -1 } },
+        { $limit: 10 },
+        {
+          $lookup: {
+            from: 'restaurants',
+            localField: 'restaurant_id',
+            foreignField: '_id',
+            as: 'restaurant',
+          },
+        },
+        {
+          $unwind: {
+            path: '$restaurant',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $lookup: {
+            from: 'riders',
+            localField: 'rider_id',
+            foreignField: '_id',
+            as: 'rider',
+          },
+        },
+        {
+          $unwind: {
+            path: '$rider',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $lookup: {
+            from: 'customers',
+            localField: 'customer_id',
+            foreignField: '_id',
+            as: 'customer',
+          },
+        },
+        {
+          $unwind: {
+            path: '$customer',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+      ]);
+
+      const formattedOrders = [];
+
+      const haversine = (lat1, lon1, lat2, lon2) => {
+        const R = 6371000; // radius in meters
+        const toRad = (val) => (val * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) *
+            Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      };
+
+      for (const order of orders) {
+        let restLat = null;
+        let restLng = null;
+        let riderToRestaurantKm = 0;
+        let restaurantToCustomerKm = 0;
+        let totalDistanceKm = 0;
+
+        if (
+          Array.isArray(order.restaurant?.location?.coordinates) &&
+          order.restaurant.location.coordinates.length === 2
+        ) {
+          [restLng, restLat] = order.restaurant.location.coordinates;
+
+          const riderLat = Number(order.rider?.current_location?.lat);
+          const riderLng = Number(order.rider?.current_location?.lng);
+
+          if (!isNaN(riderLat) && !isNaN(riderLng)) {
+            riderToRestaurantKm = +(
+              haversine(riderLat, riderLng, restLat, restLng) / 1000
+            ).toFixed(2);
+          }
+
+          const custGeo = order.delivery_address?.geo_location;
+          if (
+            custGeo &&
+            !isNaN(Number(custGeo.lat)) &&
+            !isNaN(Number(custGeo.lng))
+          ) {
+            restaurantToCustomerKm = +(
+              haversine(
+                restLat,
+                restLng,
+                Number(custGeo.lat),
+                Number(custGeo.lng),
+              ) / 1000
+            ).toFixed(2);
+          }
+
+          totalDistanceKm = +(
+            riderToRestaurantKm + restaurantToCustomerKm
+          ).toFixed(2);
+        }
+
+        formattedOrders.push({
+          _id: order._id,
+          order_type: 'food',
+          status: order.status,
+          total_amount: order.total_amount,
+          payment_mode: order.payment_method_id,
+          parcel_otp: null,
+          secure: false,
+          rider_id: order.rider?._id ?? null,
+          customer_id: order.customer?._id ?? null,
+          sender_address: {
+            note: 'Restaurant Details',
+            name: order.restaurant?.name ?? '',
+            phone: order.restaurant?.phone ?? '',
+            address: order.restaurant?.address ?? '',
+            geo_location: {
+              lat: restLat ?? null,
+              lng: restLng ?? null,
             },
           },
-          {
-            $lookup: {
-              from: 'restaurants',
-              foreignField: '_id',
-              localField: 'restaurant_id',
-              as: 'restaurant',
+          receiver_address: order.delivery_address || null,
+          rider: {
+            _id: order.rider?._id ?? null,
+            phone: order.rider?.phone ?? '',
+            email: order.rider?.email ?? '',
+            name: order.rider?.name ?? '',
+            gender: order.rider?.gender ?? '',
+            current_location: order.rider?.current_location ?? {},
+            profile_pic: order.rider?.profile_pic ?? '',
+            vehicle_info: order.rider?.vehicle_info ?? {},
+            riderReviews: {
+              review_count: order.rider?.review_count ?? 0,
+              average_rating: order.rider?.average_rating ?? 0,
             },
           },
-          {
-            $unwind: {
-              path: '$restaurant',
-              preserveNullAndEmptyArrays: true,
-            },
+          customer: {
+            _id: order.customer?._id ?? null,
+            name: order.customer?.name ?? '',
+            email: order.customer?.email ?? '',
+            phone: order.customer?.phone ?? '',
+            profile_pic: order.customer?.profile_pic ?? '',
           },
-        ])
-        .limit(10)
-        .sort({ createdAt: -1 });
+          restaurant: {
+            _id: order.restaurant?._id ?? null,
+            name: order.restaurant?.name ?? '',
+            phone: order.restaurant?.phone ?? '',
+            address: order.restaurant?.address ?? '',
+            geo_location: order.restaurant?.location?.coordinates ?? [],
+            logo: order.restaurant?.banner ?? '',
+          },
+          riderToRestaurantKm,
+          restaurantToCustomerKm,
+          totalRiderRestaurantCustomerKm: totalDistanceKm,
+          billing_detail: {
+            delivery_fee: 0,
+            discount: order.coupon_amount ?? 0,
+            distance_fee: 0,
+            gst_fee: order.tax_amount ?? 0,
+            platform_fee: 1.5,
+            item_sub_total_amount: order.item_sub_total_amount ?? 0,
+            after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+            total_amount: order.total_amount ?? 0,
+            coupon_code: order.coupon_code ?? '',
+            coupon_amount: order.coupon_amount ?? 0,
+            packing_fee: order.packing_fee ?? 0,
+            payment_method_id: order.payment_method_id ?? '',
+            amount_recived: order.amount_recived ?? 0,
+            transaction_id: order.transaction_id ?? '',
+          },
+        });
+      }
 
       await session.commitTransaction();
       session.endSession();
-      return data;
+      return formattedOrders;
     } catch (err) {
       await session.abortTransaction();
       session.endSession();
-      throw new Error();
+      throw err;
     }
   }
 
@@ -1070,9 +1147,9 @@ export class FoodOrderService {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.toRadians(Number(lat1))) *
-      Math.cos(this.toRadians(Number(lat2))) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+        Math.cos(this.toRadians(Number(lat2))) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }
@@ -1309,26 +1386,14 @@ export class FoodOrderService {
           phone: rider.phone,
           email: rider.email,
           name: rider.name,
-          date_of_birth: rider.date_of_birth,
           gender: rider.gender,
-          is_online: rider.is_online,
           current_location: rider.current_location,
           profile_pic: rider.profile_pic ?? '',
-          vehicle_type: rider.vehicle_type,
-          vehicle_number: rider.vehicle_number,
-          is_profile_completed: rider.is_profile_completed,
           vehicle_info: rider.vehicle_info,
-          vehicle_license: rider.vehicle_license,
-          rc: rider.rc,
-          aadhar: rider.aadhar,
-          pan: rider.pan,
-          vehicle_insurance: rider.vehicle_insurance,
-          pcc: rider.pcc,
-          bank_detail: rider.bank_detail,
-          isDeleted: rider.isDeleted,
-          isVerified: rider.isVerified,
-          review_count: rider.review_count,
-          average_rating: rider.average_rating,
+          riderReviews: {
+            review_count: rider.review_count,
+            average_rating: rider.average_rating,
+          },
         },
 
         customer: {
@@ -1607,26 +1672,14 @@ export class FoodOrderService {
           phone: rider.phone,
           email: rider.email,
           name: rider.name,
-          date_of_birth: rider.date_of_birth,
           gender: rider.gender,
-          is_online: rider.is_online,
           current_location: rider.current_location,
           profile_pic: rider.profile_pic ?? '',
-          vehicle_type: rider.vehicle_type,
-          vehicle_number: rider.vehicle_number,
-          is_profile_completed: rider.is_profile_completed,
           vehicle_info: rider.vehicle_info,
-          vehicle_license: rider.vehicle_license,
-          rc: rider.rc,
-          aadhar: rider.aadhar,
-          pan: rider.pan,
-          vehicle_insurance: rider.vehicle_insurance,
-          pcc: rider.pcc,
-          bank_detail: rider.bank_detail,
-          isDeleted: rider.isDeleted,
-          isVerified: rider.isVerified,
-          review_count: rider.review_count,
-          average_rating: rider.average_rating,
+          riderReviews: {
+            review_count: rider.review_count,
+            average_rating: rider.average_rating,
+          },
         },
 
         customer: {
@@ -1890,26 +1943,14 @@ export class FoodOrderService {
           phone: rider.phone,
           email: rider.email,
           name: rider.name,
-          date_of_birth: rider.date_of_birth,
           gender: rider.gender,
-          is_online: rider.is_online,
           current_location: rider.current_location,
           profile_pic: rider.profile_pic ?? '',
-          vehicle_type: rider.vehicle_type,
-          vehicle_number: rider.vehicle_number,
-          is_profile_completed: rider.is_profile_completed,
           vehicle_info: rider.vehicle_info,
-          vehicle_license: rider.vehicle_license,
-          rc: rider.rc,
-          aadhar: rider.aadhar,
-          pan: rider.pan,
-          vehicle_insurance: rider.vehicle_insurance,
-          pcc: rider.pcc,
-          bank_detail: rider.bank_detail,
-          isDeleted: rider.isDeleted,
-          isVerified: rider.isVerified,
-          review_count: rider.review_count,
-          average_rating: rider.average_rating,
+          riderReviews: {
+            review_count: rider.review_count,
+            average_rating: rider.average_rating,
+          },
         },
 
         customer: {
@@ -2064,17 +2105,59 @@ export class FoodOrderService {
     };
   }
 
+  // async getOrdersByRestaurantStatus(
+  //   restaurant_id: string,
+  //   status: string,
+  // ): Promise<any[]> {
+  //   const query: any = {
+  //     restaurant_id: getObjectId(restaurant_id),
+  //   };
+
+  //   // ✅ Only add status filter if it's not 'all'
+  //   if (status && status.toLowerCase() !== 'all') {
+  //     query.status = status;
+  //   }
+
+  //   const orders = await this.foodOrderModel
+  //     .find(query)
+  //     .populate({
+  //       path: 'restaurant_id',
+  //       model: 'Restaurant',
+  //     })
+  //     .sort({ createdAt: -1 });
+
+  //   // ✅ Convert restaurant_id to restaurant for response
+  //   return orders.map((order) => {
+  //     const obj = order.toObject() as any;
+  //     obj.restaurant = obj.restaurant_id;
+  //     delete obj.restaurant_id;
+  //     return obj;
+  //   });
+  // }
   async getOrdersByRestaurantStatus(
     restaurant_id: string,
     status: string,
   ): Promise<any[]> {
+    const allowedStatuses = [
+      'waiting_for_confirmation',
+      'cooking',
+      'packing_processing',
+      'ready_to_pickup',
+    ];
+
     const query: any = {
       restaurant_id: getObjectId(restaurant_id),
     };
 
-    // ✅ Only add status filter if it's not 'all'
+    // ✅ If status is not 'all', add the condition
     if (status && status.toLowerCase() !== 'all') {
+      if (!allowedStatuses.includes(status)) {
+        return []; // or throw error if invalid status
+      }
       query.status = status;
+    } else {
+      // ✅ If status is 'all', return only orders in allowed statuses
+      query.status = { $in: allowedStatuses };
     }
 
     const orders = await this.foodOrderModel
@@ -2085,7 +2168,7 @@ export class FoodOrderService {
       })
       .sort({ createdAt: -1 });
 
-    // ✅ Convert restaurant_id to restaurant for response
+    // ✅ Format response
     return orders.map((order) => {
       const obj = order.toObject() as any;
       obj.restaurant = obj.restaurant_id;
@@ -2867,7 +2950,7 @@ export class FoodOrderService {
         {
           $unwind: {
             path: '$customer',
-            preserveNullAndEmptyArrays: true, // Optional
+            preserveNullAndEmptyArrays: true,
           },
         },
         {

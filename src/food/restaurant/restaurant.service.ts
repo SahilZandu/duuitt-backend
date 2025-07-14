@@ -80,106 +80,7 @@ export class RestaurantService {
     );
     return await vendorWithRestaurant(this.vendorModel, vendor_id);
   }
-  // async findAll(body, customer_id) {
-  //   let geonear = {
-  //     $geoNear: {
-  //       near: {
-  //         type: 'Point',
-  //         coordinates: [
-  //           body.near_by ? body.near_by.lng : 0,
-  //           body.near_by ? body.near_by.lat : 0,
-  //         ],
-  //       }, // Customer's location (longitude, latitude)
-  //       distanceField: 'dist.calculated', // Store the distance in 'dist.calculated'
-  //       maxDistance: 10000, // Max distance to filter restaurants (in meters)
-  //       includeLocs: 'dist.location', // Optionally include location data in result
-  //       spherical: true, // Use spherical calculation for distance
-  //     },
-  //   };
-  //   let match = {
-  //     $match: {
-  //       // Filter for veg/non-veg
-  //       veg_non_veg: body.veg_non_veg || { $exists: true },
-  //     },
-  //   };
-  //   let lookup = {
-  //     $lookup: {
-  //       from: 'vendors', // Name of the Vendor collection
-  //       localField: 'vendor_id', // Field in Restaurant collection
-  //       foreignField: '_id', // Field in Vendor collection
-  //       as: 'vendor', // Alias for the joined data
-  //     },
-  //   };
-  //   let unwind = {
-  //     $unwind: {
-  //       path: '$vendor',
-  //       preserveNullAndEmptyArrays: true, // Keeps restaurants without a vendor
-  //     },
-  //   };
-  //   let likedRestaurant = {
-  //     $lookup: {
-  //       from: 'customer-like-restaurant',
-  //       let: { restaurant_id: '$_id', customer_id: getObjectId(customer_id) },
-  //       pipeline: [
-  //         {
-  //           $match: {
-  //             $expr: {
-  //               $and: [
-  //                 { $eq: ['$customer_id', '$$customer_id'] }, // Match customer_id
-  //                 { $eq: ['$restaurant_id', '$$restaurant_id'] },
-  //               ],
-  //             },
-  //           },
-  //         },
-  //       ],
-  //       as: 'likedRestaurant',
-  //     },
-  //   };
-  //   let sort = {
-  //     $sort: { createdAt: -1 }, // Sorting by creation time
-  //   };
-  //   let addLikedFlag = {
-  //     $addFields: {
-  //       likedRestaurant: {
-  //         $cond: {
-  //           if: { $gt: [{ $size: '$likedRestaurant' }, 0] }, // If likedRestaurant array size > 0
-  //           then: true, // If the customer has liked the restaurant
-  //           else: false, // Otherwise, false
-  //         },
-  //       },
-  //     },
-  //   };
-  //   let arr = [];
-  //   if (body.near_by) {
-  //     arr.push(geonear);
-  //   }
-  //   if (body.veg_non_veg) {
-  //     arr.push(match);
-  //   }
-  //   let projectDistance = {
-  //     $addFields: {
-  //       distanceInKm: { $divide: ['$dist.calculated', 1000] }, // Convert distance from meters to kilometers
-  //     },
-  //   };
 
-  //   let calculateTime = {
-  //     $addFields: {
-  //       timeInHours: {
-  //         // Calculate time in hours (Speed is 60 km/h)
-  //         $divide: ['$distanceInKm', 60], // Time = Distance / Speed (60 km/h)
-  //       },
-  //     },
-  //   };
-  //   arr.push(lookup);
-  //   arr.push(unwind);
-  //   arr.push(likedRestaurant);
-  //   arr.push(addLikedFlag);
-  //   arr.push(projectDistance); // Add this stage to extract 'calculated' distance and convert to km
-  //   arr.push(calculateTime);
-  //   arr.push(sort);
-
-  //   return await this.restaurantModel.aggregate(arr);
-  // }
   async findAll(body, customer_id, type) {
     // console.log(type, 'this is the nodu');
     if (type === 'admin') {
@@ -332,89 +233,6 @@ export class RestaurantService {
       ])
       .exec();
   }
-  // async update(updateRestaurantDto: UpdateRestaurantDto, user_id) {
-  //   updateRestaurantDto.vendor_id = getObjectId(user_id);
-  //   updateRestaurantDto.restaurant_id = getObjectId(
-  //     updateRestaurantDto.restaurant_id,
-  //   );
-  //   // let data = await this.restaurantModel
-  //   //   .findOne({
-  //   //     $and: [
-  //   //       {
-  //   //         $or: [
-  //   //           { name: updateRestaurantDto.name },
-  //   //           { phone: updateRestaurantDto.phone },
-  //   //           { email: updateRestaurantDto.email },
-  //   //         ],
-  //   //       },
-  //   //       { _id: { $ne: updateRestaurantDto.restaurant_id } },
-  //   //     ],
-  //   //   })
-  //   //   .exec();
-  //   // if (data) {
-  //   //   return 'ALREADY_EXIST';
-  //   // }
-  //   // ✅ NEW: Check for duplicate name, phone, or email in other restaurants (excluding the current one)
-  //   const duplicate = await this.restaurantModel
-  //     .findOne({
-  //       $and: [
-  //         {
-  //           $or: [
-  //             { name: updateRestaurantDto.name },
-  //             { phone: updateRestaurantDto.phone },
-  //             { email: updateRestaurantDto.email },
-  //           ],
-  //         },
-  //         { _id: { $ne: updateRestaurantDto.restaurant_id } }, // Exclude the current restaurant ID
-  //       ],
-  //     })
-  //     .exec();
-
-  //   if (duplicate) {
-  //     return 'ALREADY_EXIST'; // Reject if a duplicate exists in a different restaurant
-  //   }
-  //   if (updateRestaurantDto.location) {
-  //     updateRestaurantDto.location = JSON.parse(
-  //       updateRestaurantDto.location.toString(),
-  //     );
-  //   }
-  //   const { restaurant_id, vendor_id, ...updateFields } = updateRestaurantDto;
-
-  //   let x = await this.restaurantModel.findOneAndUpdate(
-  //     {
-  //       _id: updateRestaurantDto.restaurant_id,
-  //       vendor_id: updateRestaurantDto.vendor_id,
-  //     },
-  //     {
-  //       $set: { ...updateFields },
-  //     },
-  //     {
-  //       new: true,
-  //     },
-  //   );
-
-  //   let freshdata = await this.vendorModel.aggregate([
-  //     {
-  //       $match: { _id: getObjectId(user_id) }, // Match by order _id
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'restaurants',
-  //         localField: '_id',
-  //         foreignField: 'vendor_id',
-  //         as: 'restaurant',
-  //       },
-  //     },
-  //     {
-  //       $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Flatten the restaurant array
-  //     },
-  //     {
-  //       $limit: 10, // Limit to one restaurant
-  //     },
-  //   ]);
-
-  //   return freshdata[0];
-  // }
 
   async update(updateRestaurantDto: UpdateRestaurantDto, user_id) {
     updateRestaurantDto.vendor_id = getObjectId(user_id);
@@ -1441,6 +1259,11 @@ export class RestaurantService {
             minimum_order_preparation_time: 1,
             distanceInKm: 1,
             dish_name: 1,
+            food_rating_avg: 1,
+            packaging_rating_avg: 1,
+            taste_rating_avg: 1,
+            total_food_reviews: 1,
+            value_rating_avg: 1,
           },
         },
       ])

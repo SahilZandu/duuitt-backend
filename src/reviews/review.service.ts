@@ -9,6 +9,8 @@ import { Order } from 'src/order/schema/order.schema';
 import { FoodOrder } from '../food/food-order/entities/food-order.entity';
 import { DishItem } from '../food/dish-items/entities/dish-item.entity';
 import { Rider } from 'src/riders/entities/rider.schema';
+import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
+import { Types } from 'mongoose';
 
 @Injectable()
 export class ReviewService {
@@ -18,6 +20,8 @@ export class ReviewService {
     @InjectModel(FoodOrder.name) private foodOrderModel: Model<FoodOrder>,
     @InjectModel(DishItem.name) private dishItemModel: Model<DishItem>,
     @InjectModel(Rider.name) private readonly riderModel: Model<Rider>,
+    @InjectModel('Restaurant')
+    private readonly restaurantModel: Model<Restaurant>,
   ) {}
 
   async createReview(createReviewDto: CreateReviewDto, user_id) {
@@ -491,5 +495,169 @@ export class ReviewService {
     }
 
     return result[0];
+  }
+
+  async createfoodorderreview(dto: CreateReviewDto) {
+    const {
+      food_review,
+      food_rating,
+      user_id,
+      order_id,
+      type,
+      rider_id,
+      restaurant_id,
+      review_to_rider,
+      images,
+      taste_rating,
+      packaging_rating,
+      value_rating,
+    } = dto;
+
+    if (type !== 'Food-Rest') {
+      return {
+        statusCode: 400,
+        message: 'This endpoint only accepts Food-Rest type reviews.',
+        data: null,
+      };
+    }
+
+    // Convert all IDs to mongoose ObjectId
+    const userObjectId = new mongoose.Types.ObjectId(user_id);
+    const orderObjectId = new mongoose.Types.ObjectId(order_id);
+    const riderObjectId = new mongoose.Types.ObjectId(rider_id);
+    const restaurantObjectId = new mongoose.Types.ObjectId(restaurant_id);
+
+    // 🔍 Check if review already exists
+    const existingReview = await this.reviewModel.findOne({
+      order_id: orderObjectId,
+      type: 'Food-Rest',
+    });
+
+    if (existingReview) {
+      return {
+        statusCode: 400,
+        message: 'Review already exists for this food order.',
+        data: null,
+      };
+    }
+
+    // ✅ Create and save review
+    const reviewDoc = new this.reviewModel({
+      food_review,
+      food_rating,
+      user_id: userObjectId,
+      order_id: orderObjectId,
+      type,
+      rider_id: riderObjectId,
+      restaurant_id: restaurantObjectId,
+      review_to_rider,
+      images,
+      taste_rating,
+      packaging_rating,
+      value_rating,
+    });
+
+    const savedReview = await reviewDoc.save();
+
+    // ✅ Update food order
+    await this.foodOrderModel.findByIdAndUpdate(orderObjectId, {
+      $set: {
+        taste_rating,
+        packaging_rating,
+        value_rating,
+        food_review,
+        food_rating,
+      },
+    });
+
+    // ✅ Update restaurant rating averages
+    const allReviews = await this.reviewModel.find({
+      restaurant_id: restaurantObjectId,
+      type: 'Food-Rest',
+    });
+
+    const total = allReviews.length;
+
+    const tasteSum = allReviews.reduce(
+      (acc, r) => acc + (r.taste_rating || 0),
+      0,
+    );
+    const packagingSum = allReviews.reduce(
+      (acc, r) => acc + (r.packaging_rating || 0),
+      0,
+    );
+    const valueSum = allReviews.reduce(
+      (acc, r) => acc + (r.value_rating || 0),
+      0,
+    );
+    const foodRatingSum = allReviews.reduce(
+      (acc, r) => acc + (r.food_rating || 0),
+      0,
+    );
+
+    await this.restaurantModel.findByIdAndUpdate(restaurantObjectId, {
+      $set: {
+        taste_rating_avg: +(tasteSum / total).toFixed(1),
+        packaging_rating_avg: +(packagingSum / total).toFixed(1),
+        value_rating_avg: +(valueSum / total).toFixed(1),
+        food_rating_avg: +(foodRatingSum / total).toFixed(1),
+        total_food_reviews: total,
+      },
+    });
+
+    return {
+      statusCode: 200,
+      message: 'Review submitted successfully.',
+      data: savedReview,
+    };
+  }
+
+  async getRestaurantFoodReviews(restaurantId: string) {
+    if (!Types.ObjectId.isValid(restaurantId)) {
+      return {
+        statusCode: 400,
+        message: 'Invalid restaurant ID format',
+        data: null,
+      };
+    }
+
+    const reviews = await this.reviewModel
+      .find({
+        restaurant_id: new Types.ObjectId(restaurantId),
+        type: 'Food-Rest',
+      })
+      .populate({
+        path: 'user_id',
+        select: '_id name profile_pic gender',
+      })
+      .populate({
+        path: 'restaurant_id',
+        select:
+          '_id name address location veg_non_veg food_rating_avg packaging_rating_avg taste_rating_avg total_food_reviews value_rating_avg banner about',
+      })
+      .populate({
+        path: 'order_id',
+        select: '_id cart_items',
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    // 🔁 Rename populated fields
+    const formatted = reviews.map((r) => ({
+      _id: r._id,
+      food_rating: r.food_rating,
+      food_review: r.food_review,
+      taste_rating: r.taste_rating,
+      packaging_rating: r.packaging_rating,
+      value_rating: r.value_rating,
+      images: r.images,
+      // createdAt: r.createdAt, // Optional
+      customer: r.user_id,
+      restaurant: r.restaurant_id,
+      order: r.order_id,
+    }));
+
+    // ✅ RETURN THE FORMATTED RESULT
+    return formatted;
   }
 }

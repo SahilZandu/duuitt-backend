@@ -211,6 +211,21 @@ export class FoodOrder extends Document {
     coupon_type: string;
     discount_value: number;
   };
+
+  @Prop({ type: Number })
+  taste_rating?: number;
+
+  @Prop({ type: Number })
+  packaging_rating?: number;
+
+  @Prop({ type: Number })
+  value_rating?: number;
+
+  @Prop({ required: false })
+  food_review: string;
+
+  @Prop({ required: false })
+  food_rating: number;
 }
 
 export const FoodOrderSchema = SchemaFactory.createForClass(FoodOrder);

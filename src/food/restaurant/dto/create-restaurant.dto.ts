@@ -7,6 +7,7 @@ import {
   IsBoolean,
   IsNumber,
   Validate,
+  IsInt,
 } from 'class-validator';
 import mongoose from 'mongoose';
 import { GlobalValidation } from 'src/common/validations/validations';
@@ -175,4 +176,29 @@ export class CreateRestaurantDto {
   @IsNumber({}, { message: 'minimum_order_preparation_time must be a number' })
   @Type(() => Number)
   minimum_order_preparation_time?: number;
+
+  @IsOptional()
+  @IsNumber()
+  taste_rating_avg?: number;
+
+  @IsOptional()
+  @IsNumber()
+  packaging_rating_avg?: number;
+
+  @IsOptional()
+  @IsNumber()
+  value_rating_avg?: number;
+
+  @IsOptional()
+  @IsNumber()
+  food_rating_avg?: number;
+
+  @IsOptional()
+  @IsInt()
+  total_food_reviews?: number;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'Admin commission must be a number' })
+  @Type(() => Number)
+  admin_commission: number;
 }

@@ -17,10 +17,11 @@ export class CartService {
     @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
     @InjectModel('Offer') private readonly offermodal: Model<Offer>,
     @InjectModel('FoodOrder') private readonly FoodOrdermodal: Model<FoodOrder>,
+    @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
 
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
-  ) { }
+  ) {}
 
   // async create(createCartDto: CreateCartDto, user_id) {
   //   createCartDto.restaurant_id = getObjectId(createCartDto.restaurant_id);
@@ -478,7 +479,7 @@ export class CartService {
           } else if (
             updateCartDto.selected_add_on &&
             cartItem.food_item_id.toString() ===
-            updateCartDto.selected_add_on.food_item_id
+              updateCartDto.selected_add_on.food_item_id
           ) {
             selectedAddOn = updateCartDto.selected_add_on.add_on_items;
           } else {
@@ -595,7 +596,7 @@ export class CartService {
     // Find the cart first
     const cart = await this.cartModel.findOne({
       _id: cartObjectId,
-      user_id: userObjectId
+      user_id: userObjectId,
     });
 
     if (!cart) {
@@ -603,12 +604,15 @@ export class CartService {
       return { key: 'CART_NOT_FOUND' };
     }
 
-    console.log('📝 Step 4: Cart Before Deletion:', cart.cart_items?.map((i) => i._id));
+    console.log(
+      '📝 Step 4: Cart Before Deletion:',
+      cart.cart_items?.map((i) => i._id),
+    );
 
     // Check if cart item exists
     const initialItemCount = cart.cart_items?.length || 0;
-    const cartItemExists = cart.cart_items?.find(item =>
-      item._id.toString() === cartItemObjectId.toString()
+    const cartItemExists = cart.cart_items?.find(
+      (item) => item._id.toString() === cartItemObjectId.toString(),
     );
 
     if (!cartItemExists) {
@@ -617,8 +621,8 @@ export class CartService {
     }
 
     // Filter out the item to be deleted
-    cart.cart_items = cart.cart_items.filter(item =>
-      item._id.toString() !== cartItemObjectId.toString()
+    cart.cart_items = cart.cart_items.filter(
+      (item) => item._id.toString() !== cartItemObjectId.toString(),
     );
 
     const finalItemCount = cart.cart_items.length;
@@ -628,7 +632,10 @@ export class CartService {
       return { key: 'ITEM_NOT_FOUND_OR_ALREADY_REMOVED' };
     }
 
-    console.log('✅ Step 7: Cart After Deletion:', cart.cart_items.map((item: any) => item._id));
+    console.log(
+      '✅ Step 7: Cart After Deletion:',
+      cart.cart_items.map((item: any) => item._id),
+    );
 
     // Check if cart is now empty
     const cartItemsLength = cart.cart_items?.length ?? 0;
@@ -654,7 +661,10 @@ export class CartService {
       const itemTotal = (basePrice + variantPrice + addOnAmount) * quantity;
 
       let selectedAddOnTotal = 0;
-      if (Array.isArray(item.selected_add_on) && item.selected_add_on.length > 0) {
+      if (
+        Array.isArray(item.selected_add_on) &&
+        item.selected_add_on.length > 0
+      ) {
         item.selected_add_on.forEach((addOn: any) => {
           selectedAddOnTotal += (Number(addOn.addon_price) || 0) * quantity;
         });
@@ -678,7 +688,6 @@ export class CartService {
       cart: cart,
     };
   }
-
 
   // async applyCoupen(body) {
   //   let session = await this.cartModel.db.startSession();
@@ -704,7 +713,7 @@ export class CartService {
   //     session.abortTransaction();
   //     session.endSession();
   //     throw new Error();
-  //   }     
+  //   }
   // }
   async applyCoupen(body: { cart_id: string; offer_id?: string }) {
     const session = await this.cartModel.db.startSession();
@@ -777,7 +786,8 @@ export class CartService {
           createdAt: { $gte: startOfDay, $lte: endOfDay },
         });
 
-        if (todayOrders > 0) throw new Error('Coupon valid only for first order of the day');
+        if (todayOrders > 0)
+          throw new Error('Coupon valid only for first order of the day');
       }
 
       // Validity check
@@ -833,7 +843,7 @@ export class CartService {
             total_pay: newGrandTotal,
           },
         },
-        { new: true, session }
+        { new: true, session },
       );
 
       await session.commitTransaction();
@@ -888,7 +898,8 @@ export class CartService {
         const { coupon_type, discount_value } = cart.offer_details;
 
         if (coupon_type === 'percentage') {
-          const discountedAmt = (originalTotal * discount_value) / (100 - discount_value);
+          const discountedAmt =
+            (originalTotal * discount_value) / (100 - discount_value);
           originalTotal = originalTotal + discountedAmt;
         } else if (coupon_type === 'price') {
           originalTotal = originalTotal + discount_value;
@@ -909,11 +920,14 @@ export class CartService {
             total_pay: originalTotal,
           },
         },
-        { new: true, session }
+        { new: true, session },
       );
 
       if (!updatedCart) {
-        console.error('❌ Failed to update cart while removing coupon:', cartId);
+        console.error(
+          '❌ Failed to update cart while removing coupon:',
+          cartId,
+        );
         throw new Error('Failed to remove coupon from cart');
       }
 
@@ -934,7 +948,6 @@ export class CartService {
       throw new Error(err.message || 'Failed to remove coupon');
     }
   }
-
 
   async findCustomerOffers(user_id: string) {
     const now = new Date();
@@ -963,10 +976,38 @@ export class CartService {
     };
   }
 
+  async reorderFromOrder(order_id: string, user_id: string) {
+    //  console.log('dfdfd', order_id, user_id);
+    const order = await this.foodOrderModel
+      .findOne({
+        _id: getObjectId(order_id),
+        customer_id: getObjectId(user_id),
+      })
+      .lean();
 
+    if (!order) {
+      return { key: 'ORDER_NOT_FOUND' };
+    }
 
+    // Prepare cart DTO from order — totals will be calculated inside create()
+    const createCartDto = {
+      user_id,
+      restaurant_id: order.restaurant_id,
+      offer_id: null, // you can use order.offer_id if you want to apply previous offer
+      cart_items: order.cart_items.map((item: any) => ({
+        food_item_id: item.food_item_id,
+        food_item_name: item.food_item_name || null,
+        food_item_image: item.food_item_image || null,
+        food_item_price: item.food_item_price,
+        varient_name: item.varient_name || null,
+        varient_price: item.varient_price,
+        quantity: item.quantity,
+        add_on_amount: item.add_on_amount || 0,
+        selected_add_on: item.selected_add_on || [],
+      })),
+    };
 
-
-
-
+    // ✅ Totals (sub_total, grand_total, total_pay) will be recalculated here
+    return await this.create(createCartDto as any, user_id);
+  }
 }
