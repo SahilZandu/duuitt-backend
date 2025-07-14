@@ -1,0 +1,24 @@
+// GetOrderHistoryDto.ts
+import {
+  IsNotEmpty,
+  IsMongoId,
+  IsIn,
+  IsOptional,
+  IsString,
+} from 'class-validator';
+
+export class GetOrderHistoryDto {
+  @IsNotEmpty({ message: 'restaurant_id is required' })
+  @IsMongoId({ message: 'restaurant_id must be a valid Mongo ID' })
+  restaurant_id: string;
+
+  @IsNotEmpty({ message: 'status is required' })
+  @IsIn(['all', 'completed', 'declined'], {
+    message: 'status must be one of: all, completed, declined',
+  })
+  status: string;
+
+  @IsOptional()
+  @IsString()
+  search?: string;
+}

@@ -4,7 +4,7 @@ import { UpdateFoodOrderDto } from './dto/update-food-order.dto';
 import { _500_error, getObjectId } from 'src/common/utilities/500';
 import { FoodOrder } from './entities/food-order.entity';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import mongoose, { Model, Types } from 'mongoose';
 import { Cart } from '../cart/entities/cart.entity';
 import { RiderAvailableDto } from 'src/riders/dto/rider-availability.dto';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
@@ -605,6 +605,8 @@ export class FoodOrderService {
           secure: false,
           rider_id: order.rider?._id ?? null,
           customer_id: order.customer?._id ?? null,
+          createdAt: order.createdAt ?? null,
+          updatedAt: order.updatedAt ?? null,
           sender_address: {
             note: 'Restaurant Details',
             name: order.restaurant?.name ?? '',
@@ -3136,5 +3138,128 @@ export class FoodOrderService {
         new: true,
       },
     );
+  }
+
+  async getOrderHistory(
+    restaurant_id: string,
+    status: string,
+    search?: string,
+  ) {
+    const statusFilter =
+      status === 'all' ? ['completed', 'declined'] : [status];
+
+    const matchStage: any = {
+      restaurant_id: new mongoose.Types.ObjectId(restaurant_id),
+      status: { $in: statusFilter },
+    };
+
+    if (search && search.trim() !== '') {
+      const regex = new RegExp(search.trim(), 'i');
+      const parsedNumber = parseFloat(search);
+
+      const orConditions: any[] = [
+        { order_id: regex },
+        { transaction_id: regex },
+        { coupon_code: regex },
+        { payment_method_id: regex },
+        { invoice_no: regex },
+      ];
+
+      if (!isNaN(parsedNumber)) {
+        orConditions.push({ total_amount: parsedNumber });
+        orConditions.push({ original_total_amount: parsedNumber });
+        orConditions.push({ 'cart_items.food_item_price': parsedNumber });
+      }
+
+      matchStage.$or = orConditions;
+    }
+
+    const orders = await this.foodOrderModel.aggregate([
+      { $match: matchStage },
+      { $sort: { createdAt: -1 } },
+
+      // Join with restaurants
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: 'restaurant_id',
+          foreignField: '_id',
+          as: 'restaurant',
+        },
+      },
+      {
+        $unwind: {
+          path: '$restaurant',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      // Join with customers
+      {
+        $lookup: {
+          from: 'customers',
+          localField: 'customer_id',
+          foreignField: '_id',
+          as: 'customer',
+        },
+      },
+      {
+        $unwind: {
+          path: '$customer',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      // Project only required fields
+      {
+        $project: {
+          order_id: 1,
+          transaction_id: 1,
+          status: 1,
+          total_amount: 1,
+          delivery_address: 1,
+          item_sub_total_amount: 1,
+          after_discount_sub_amt: 1,
+          coupon_code: 1,
+          tax_amount: 1,
+          coupon_amount: 1,
+          packing_fee: 1,
+          refund_amt: 1,
+          refund_status: 1,
+          remaining_balance_amt: 1,
+          org_pay_amt: 1,
+          admin_pay_amt: 1,
+          offer_details: 1,
+          status_timing: 1,
+          original_total_amount: 1,
+          invoice_no: 1,
+          payment_method_id: 1,
+          cart_items: 1,
+          createdAt: 1,
+
+          // Restaurant specific fields
+          restaurant: {
+            _id: 1,
+            name: 1,
+            vendor_id: 1,
+            banner: 1,
+            food_rating_avg: 1,
+            packaging_rating_avg: 1,
+            taste_rating_avg: 1,
+            total_food_reviews: 1,
+            value_rating_avg: 1,
+          },
+
+          // Customer specific fields
+          customer: {
+            _id: 1,
+            name: 1,
+            profile_pic: 1,
+          },
+        },
+      },
+    ]);
+
+    return orders;
   }
 }

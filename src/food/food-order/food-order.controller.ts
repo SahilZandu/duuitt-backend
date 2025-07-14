@@ -18,6 +18,7 @@ import { Role } from 'src/common/Enums/role.enum';
 import { RolesGuard } from 'src/common/guards/roles/roles.guard';
 import { Types } from 'mongoose';
 import { AcceptFoodOrderDto } from './dto/accept-food-order.dto';
+import { GetOrderHistoryDto } from './dto/GetOrderHistoryDto';
 
 @Controller('food-order')
 export class FoodOrderController {
@@ -386,6 +387,35 @@ export class FoodOrderController {
       };
     } catch (err) {
       return _500_error;
+    }
+  }
+
+  @Post('/get-order-history')
+  @Roles(Role.VENDOR)
+  @UseGuards(RolesGuard)
+  async getOrderHistory(@Body() body: GetOrderHistoryDto) {
+    try {
+      const { restaurant_id, status, search } = body;
+
+      const orders = await this.foodOrderService.getOrderHistory(
+        restaurant_id,
+        status,
+        search,
+      );
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Order history fetched successfully',
+        data: orders,
+      };
+    } catch (err) {
+      console.error('Error fetching order history:', err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error',
+      };
     }
   }
 }
