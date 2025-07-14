@@ -155,4 +155,10 @@ export class AdminController {
     }
   }
 
+  @Get('banners')
+  @Public()
+  async getBanners(@Query('restaurant_id') restaurant_id: string) {
+    return await this.adminService.getBanners(restaurant_id);
+  }
+
 }

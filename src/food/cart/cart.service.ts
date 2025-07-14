@@ -718,38 +718,54 @@ export class CartService {
       try {
         cartId = new mongoose.Types.ObjectId(body.cart_id);
       } catch (err) {
-        console.error('❌ Invalid ObjectId format:', body.cart_id);
         throw new Error('Invalid cart ID');
       }
 
       // Fetch cart
-      const cart = await this.cartModel.findOne({ _id: cartId }).lean();
-      if (!cart) {
-        console.error('❌ Cart not found with ID:', cartId);
-        throw new Error('Cart not found');
-      }
-      console.log('🛒 Cart found:', cart._id);
+      let cart = await this.cartModel.findOne({ _id: cartId }).lean();
+      if (!cart) throw new Error('Cart not found');
 
       if (!body.offer_id) throw new Error('Coupon ID is required');
 
       // Fetch offer
       const offer = await this.offermodal.findById(body.offer_id).lean();
       if (!offer || !offer.status) throw new Error('Invalid or inactive coupon');
-      console.log('🎟️ Offer found:', offer._id);
 
       const usage = (offer.usage_conditions || {}) as UsageConditions;
 
-      // Check usage limit
+      // Usage limit
       if (offer.max_usage_limit > 0 && offer.used_count >= offer.max_usage_limit) {
         throw new Error('Coupon usage limit reached');
       }
 
-      // Check minimum order value
-      if (usage.min_order_value && cart.grand_total < usage.min_order_value) {
+      // Reset previous coupon if applied
+      if (cart.is_offer_applied) {
+        await this.cartModel.updateOne(
+          { _id: cartId },
+          {
+            $unset: {
+              offer_id: '',
+              offer_details: '',
+              is_offer_applied: '',
+            },
+            $set: {
+              grand_total: cart.sub_total,
+              total_pay: cart.sub_total,
+            },
+          },
+          { session }
+        );
+
+        // Re-fetch cart after reset
+        cart = await this.cartModel.findOne({ _id: cartId }).lean();
+      }
+
+      // Check min order value
+      if (usage.min_order_value && cart.sub_total < usage.min_order_value) {
         throw new Error(`Minimum order value should be ₹${usage.min_order_value}`);
       }
 
-      // Check first order of the day
+      // First order of day
       if (usage.first_order_of_day) {
         const startOfDay = new Date();
         startOfDay.setHours(0, 0, 0, 0);
@@ -764,7 +780,7 @@ export class CartService {
         if (todayOrders > 0) throw new Error('Coupon valid only for first order of the day');
       }
 
-      // Check valid date range
+      // Validity check
       const now = new Date();
       if (usage.valid_from && now < new Date(usage.valid_from)) {
         throw new Error('Coupon not valid yet');
@@ -773,7 +789,7 @@ export class CartService {
         throw new Error('Coupon has expired');
       }
 
-      // Check specific user access
+      // Specific user access
       if (Array.isArray(usage.specific_user_ids) && usage.specific_user_ids.length > 0) {
         const isAllowed = usage.specific_user_ids.some(
           (id) => id.toString() === cart.user_id.toString(),
@@ -781,28 +797,26 @@ export class CartService {
         if (!isAllowed) throw new Error('Coupon not applicable for this user');
       }
 
-      // Prepare offer_details object
+      // Prepare offer_details
       const offerDetails = {
         offer_id: offer._id,
         coupon_name: offer.title,
-        type: offer.type, // discount / cashback
+        type: offer.type,
         start_date: usage.valid_from ? new Date(usage.valid_from) : null,
         end_date: usage.valid_until ? new Date(usage.valid_until) : null,
         coupon_added_date: new Date(),
-        coupon_type: offer.discount_type, // flat / percentage
+        coupon_type: offer.discount_type,
         discount_value: offer.discount_price || 0,
       };
 
-      console.log('📦 Setting offer_details:', offerDetails);
-
-      // ✅ Recalculate grand_total after discount
-      let newGrandTotal = cart.grand_total;
+      // Recalculate grand_total
+      let newGrandTotal = cart.sub_total;
 
       if (offerDetails.coupon_type === 'percentage') {
-        const discountAmt = (cart.grand_total * offerDetails.discount_value) / 100;
-        newGrandTotal = cart.grand_total - discountAmt;
+        const discountAmt = (cart.sub_total * offerDetails.discount_value) / 100;
+        newGrandTotal = cart.sub_total - discountAmt;
       } else if (offerDetails.coupon_type === 'price') {
-        newGrandTotal = cart.grand_total - offerDetails.discount_value;
+        newGrandTotal = cart.sub_total - offerDetails.discount_value;
       }
 
       if (newGrandTotal < 0) newGrandTotal = 0;
@@ -822,13 +836,6 @@ export class CartService {
         { new: true, session }
       );
 
-      if (!updatedCart) {
-        console.error('❌ Failed to update cart with ID:', cartId);
-        throw new Error('Failed to update cart');
-      }
-
-      console.log('✅ Coupon applied to cart:', updatedCart._id);
-
       await session.commitTransaction();
       session.endSession();
 
@@ -844,6 +851,7 @@ export class CartService {
       throw new Error(err.message || 'Failed to apply coupon');
     }
   }
+
 
   async removeCoupon(body: { cart_id: string }) {
     const session = await this.cartModel.db.startSession();

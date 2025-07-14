@@ -166,28 +166,26 @@ export class AdminService {
   }
   async createBanner(bannerDto: BannerDto): Promise<Banner> {
     const { restaurant_id, image_urls, title } = bannerDto;
-
-    // Check if a banner already exists for the restaurant
     let banner = await this.BannerModel.findOne({ restaurant_id });
 
     if (banner) {
-      // Avoid duplicates
       const newImages = image_urls.filter((img) => !banner.image_urls.includes(img));
-
       if (newImages.length > 0) {
         banner.image_urls.push(...newImages);
-        if (title) banner.title = title; // optional update of title
+        if (title) banner.title = title; 
         await banner.save();
       }
 
       return banner;
     }
 
-    // No existing banner for restaurant — create new
     const newBanner = new this.BannerModel({ restaurant_id, image_urls, title });
     return await newBanner.save();
   }
-
+  async getBanners(restaurant_id?: string): Promise<Banner[]> {
+    const filter = restaurant_id ? { restaurant_id } : {};
+    return await this.BannerModel.find(filter).sort({ createdAt: -1 }).lean();
+  }
 
 
 
