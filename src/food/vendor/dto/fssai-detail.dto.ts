@@ -14,7 +14,7 @@ import { GlobalValidation } from 'src/common/validations/validations';
   image: string;
 
   @IsEnum(['approved','pending','declined'])
-  status:string
+  status: { type: String, default: null }
  }
 
 export class FssaiDetailDto  {

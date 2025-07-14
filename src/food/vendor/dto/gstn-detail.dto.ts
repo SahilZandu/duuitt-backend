@@ -19,7 +19,7 @@ export class GstnNumberDetailDto {
   image: string;
 
   @IsEnum(['approved', 'pending', 'declined'])
-  status: string;
+  status: { type: String, default: null }
 }
 export class GstnDetailDto {
   @IsNotEmpty()

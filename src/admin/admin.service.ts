@@ -182,9 +182,10 @@ export class AdminService {
     const newBanner = new this.BannerModel({ restaurant_id, image_urls, title });
     return await newBanner.save();
   }
-  async getBanners(restaurant_id?: string): Promise<Banner[]> {
-    const filter = restaurant_id ? { restaurant_id } : {};
-    return await this.BannerModel.find(filter).sort({ createdAt: -1 }).lean();
+  async getBanners(): Promise<Banner[]> {
+    return await this.BannerModel.find({})
+      .sort({ createdAt: -1 }) // latest first
+      .lean();
   }
 
 

@@ -23,7 +23,7 @@ class BankDto {
   ifsc_code: string;
 
   @IsEnum(['approved', 'pending', 'declined'])
-  status: string;
+  status: { type: String, default: null }
 }
 export class BankDetailDto {
   @IsNotEmpty()

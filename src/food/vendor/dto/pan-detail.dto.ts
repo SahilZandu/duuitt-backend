@@ -11,7 +11,7 @@ class PanDto{
     image:string
 
     @IsEnum(['approved','pending','declined'])
-    status:string
+    status: { type: String, default: null }
     
 }
 export class PanDetailDto  {

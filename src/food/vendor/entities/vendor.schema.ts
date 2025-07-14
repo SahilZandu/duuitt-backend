@@ -4,22 +4,22 @@ import { Document } from 'mongoose';
 @Schema({ collection: 'vendors', timestamps: true })
 export class Vendor extends Document {
   @Prop({ type: Number, required: false })
-  phone: number;
+  phone?: number;
 
   @Prop({ type: String, required: false })
   name?: string;
 
   @Prop({ type: Number, required: false })
-  otp: number;
+  otp?: number;
 
   @Prop({ type: String, required: false })
-  email: string;
+  email?: string;
 
   @Prop({ type: Date, required: false })
-  otp_expires_at: Date;
+  otp_expires_at?: Date;
 
   @Prop({ type: Date, required: false })
-  last_login: Date;
+  last_login?: Date;
 
   @Prop({ type: String, required: false })
   password?: string;
@@ -28,7 +28,7 @@ export class Vendor extends Document {
   is_deleted?: boolean;
 
   @Prop({ type: Number, default: 0 })
-  no_of_tries: number;
+  no_of_tries?: number;
 
   @Prop({
     type: String,
@@ -36,10 +36,10 @@ export class Vendor extends Document {
     required: false,
     default: null,
   })
-  gender?: string;
+  gender?: string | null;
 
   @Prop({ type: Date, required: false, default: null })
-  date_of_birth?: Date;
+  date_of_birth?: Date | null;
 
   @Prop({
     type: [
@@ -55,8 +55,9 @@ export class Vendor extends Document {
       },
     ],
     required: false,
+    _id: false,
   })
-  addresses: {
+  addresses?: {
     name: string;
     phone: number;
     title: string;
@@ -65,7 +66,7 @@ export class Vendor extends Document {
     landmark: string;
     location_id: string;
     geo_location: { lat: string; lng: string };
-  };
+  }[];
 
   @Prop({ type: { lat: String, lng: String }, required: false })
   geo_location?: { lat: string; lng: string };
@@ -78,14 +79,14 @@ export class Vendor extends Document {
       bank_name: String,
       account_number: String,
       ifsc_code: String,
-      status: String,
+      status: { type: String, default: null },
       reason: String,
     },
     default: {
       bank_name: '',
       account_number: '',
       ifsc_code: '',
-      status: 'pending',
+      status: null,
       reason: '',
     },
     _id: false,
@@ -94,7 +95,7 @@ export class Vendor extends Document {
     bank_name: string;
     account_number: string;
     ifsc_code: string;
-    status: string;
+    status: string | null;
     reason: string;
   };
 
@@ -103,14 +104,14 @@ export class Vendor extends Document {
       account_number: String,
       expiration_date: String,
       image: String,
-      status: String,
+      status: { type: String, default: null },
       reason: String,
     },
     default: {
       account_number: '',
       expiration_date: '',
       image: '',
-      status: 'pending',
+      status: null,
       reason: '',
     },
     _id: false,
@@ -119,7 +120,7 @@ export class Vendor extends Document {
     account_number: string;
     expiration_date: string;
     image: string;
-    status: string;
+    status: string | null;
     reason: string;
   };
 
@@ -128,14 +129,14 @@ export class Vendor extends Document {
       gstn_number: String,
       expiration_date: String,
       image: String,
-      status: String,
+      status: { type: String, default: null },
       reason: String,
     },
     default: {
       gstn_number: '',
       expiration_date: '',
       image: '',
-      status: 'pending',
+      status: null,
       reason: '',
     },
     _id: false,
@@ -144,52 +145,52 @@ export class Vendor extends Document {
     gstn_number: string;
     expiration_date: string;
     image: string;
-    status: string;
+    status: string | null;
     reason: string;
   };
 
   @Prop({
-    type: { 
-      pan_number: String, 
-      image: String, 
-      status: String, 
-      reason: String 
+    type: {
+      pan_number: String,
+      image: String,
+      status: { type: String, default: null },
+      reason: String,
     },
-    default: { 
-      pan_number: '', 
-      image: '', 
-      status: 'pending', 
-      reason: '' 
+    default: {
+      pan_number: '',
+      image: '',
+      status: null,
+      reason: '',
     },
     _id: false,
   })
-  pan_detail?: { 
-    pan_number: string; 
-    image: string; 
-    status: string; 
+  pan_detail?: {
+    pan_number: string;
+    image: string;
+    status: string | null;
     reason: string;
   };
 
   @Prop({ type: Boolean, default: false })
-  is_kyc_completed: boolean;
+  is_kyc_completed?: boolean;
 
   @Prop({ type: Boolean, default: true })
-  is_active: boolean;
+  is_active?: boolean;
 
   @Prop({ type: String, default: null })
   device_id?: string;
 
   @Prop({ type: String, default: null })
-  fcm_token: string;
+  fcm_token?: string;
 
-  createdAt: Date;
-
-  updatedAt: Date;
   @Prop({ type: [{ id: Number, name: String, active: Boolean }], _id: false })
-  permissions: [{ id: number; name: string; active: boolean }];
+  permissions?: { id: number; name: string; active: boolean }[];
 
   @Prop({ type: String, default: null })
-  role: string;
+  role?: string;
+
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export const VendorSchema = SchemaFactory.createForClass(Vendor);
