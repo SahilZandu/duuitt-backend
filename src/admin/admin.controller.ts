@@ -144,7 +144,7 @@ export class AdminController {
 @UseInterceptors(
   FilesInterceptor('banner_images', 10, {
     storage: diskStorage({
-      destination: './uploads/banners',
+      destination: './public/uploads/banners',
       filename: (req, file, cb) => {
         const ext = path.extname(file.originalname);
         cb(null, `${uuidv4()}${ext}`);
