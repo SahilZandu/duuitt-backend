@@ -32,7 +32,7 @@ export class FoodOrderService {
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
     @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
-  ) {}
+  ) { }
   // async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
   //   const session = await this.foodOrderModel.db.startSession();
   //   session.startTransaction();
@@ -144,42 +144,47 @@ export class FoodOrderService {
     session.startTransaction();
 
     try {
+      // Convert main ObjectId fields
       createFoodOrderDto.customer_id = getObjectId(customer_id);
       createFoodOrderDto.cart_id = getObjectId(createFoodOrderDto.cart_id);
-      createFoodOrderDto.restaurant_id = getObjectId(
-        createFoodOrderDto.restaurant_id,
-      );
+      createFoodOrderDto.restaurant_id = getObjectId(createFoodOrderDto.restaurant_id);
 
-      createFoodOrderDto.cart_items.forEach((item) => {
-        item.food_item_id = getObjectId(item.food_item_id);
-        if (item.varient_id) {
-          item.varient_id = getObjectId(item.varient_id);
-        }
-      });
+      // Convert ObjectIds inside cart items
+      if (Array.isArray(createFoodOrderDto.cart_items)) {
+        createFoodOrderDto.cart_items.forEach((item) => {
+          item.food_item_id = getObjectId(item.food_item_id);
+          if (item.varient_id) {
+            item.varient_id = getObjectId(item.varient_id);
+          }
 
-      // 👉 Fetch cart and inject offer metadata
-      const cart = await this.cartModel
-        .findById(createFoodOrderDto.cart_id)
-        .lean();
+          // Handle selected_add_on if present
+          if (Array.isArray(item.selected_add_on)) {
+            item.selected_add_on.forEach((addon) => {
+              if (addon.addon_prod_id) {
+                addon.addon_prod_id = getObjectId(addon.addon_prod_id).toString();
+              }
+              if (addon.addon_group_id) {
+                addon.addon_group_id = getObjectId(addon.addon_group_id).toString();
+              }
+            });
+          }
+        });
+      }
+
+      // 👉 Fetch cart and apply offer details
+      const cart = await this.cartModel.findById(createFoodOrderDto.cart_id).lean();
 
       if (cart) {
         if (cart.is_offer_applied && cart.offer_details) {
           const offer = cart.offer_details;
 
-          // Convert Date fields to ISO strings
           createFoodOrderDto.offer_details = {
             offer_id: offer.offer_id,
             coupon_name: offer.coupon_name,
             type: offer.type,
-            start_date: offer.start_date
-              ? new Date(offer.start_date).toISOString()
-              : null,
-            end_date: offer.end_date
-              ? new Date(offer.end_date).toISOString()
-              : null,
-            coupon_added_date: offer.coupon_added_date
-              ? new Date(offer.coupon_added_date).toISOString()
-              : null,
+            start_date: offer.start_date ? new Date(offer.start_date).toISOString() : null,
+            end_date: offer.end_date ? new Date(offer.end_date).toISOString() : null,
+            coupon_added_date: offer.coupon_added_date ? new Date(offer.coupon_added_date).toISOString() : null,
             coupon_type: offer.coupon_type,
             discount_value: offer.discount_value,
           };
@@ -194,17 +199,17 @@ export class FoodOrderService {
         }
       }
 
-      // Save the order
+      // Save food order
       const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto });
       const savedOrder = await foodOrder.save({ session });
 
-      // Delete cart
+      // Delete cart after order placed
       await this.cartModel.findOneAndDelete(
         { _id: getObjectId(createFoodOrderDto.cart_id) },
-        { session },
+        { session }
       );
 
-      // Find available riders
+      // Fetch online & available riders
       const availableRiders = await this.riderModel.find({
         availability_status: 'available',
         is_online: true,
@@ -212,9 +217,10 @@ export class FoodOrderService {
       });
 
       const validRiders = availableRiders.filter(
-        (rider) => rider.fcm_token && rider.fcm_token.trim() !== '',
+        (rider) => rider.fcm_token && rider.fcm_token.trim() !== ''
       );
 
+      // Send FCM notifications
       for (const rider of validRiders) {
         const message = {
           notification: {
@@ -246,15 +252,13 @@ export class FoodOrderService {
           await this.firebaseRider.messaging().send(message);
           console.log(`📩 Notification sent to rider ${rider._id}`);
         } catch (error) {
-          console.error(
-            `❌ Failed to send notification to rider ${rider._id}:`,
-            error.message,
-          );
+          console.error(`❌ Failed to notify rider ${rider._id}:`, error.message);
         }
       }
 
       await session.commitTransaction();
       session.endSession();
+
       return savedOrder;
     } catch (err) {
       await session.abortTransaction();
@@ -263,6 +267,7 @@ export class FoodOrderService {
       throw new Error('Order Creation Failed');
     }
   }
+
 
   async findAll(restaurant_id, order_type) {
     const session = await this.foodOrderModel.db.startSession();
@@ -393,9 +398,9 @@ export class FoodOrderService {
         avg_order_value:
           orders.length > 0
             ? orders.reduce(
-                (sum, order) => sum + (order.total_amount || 0),
-                0,
-              ) / orders.length
+              (sum, order) => sum + (order.total_amount || 0),
+              0,
+            ) / orders.length
             : 0,
         orders_by_status: {},
       };
@@ -557,8 +562,8 @@ export class FoodOrderService {
         const a =
           Math.sin(dLat / 2) ** 2 +
           Math.cos(toRad(lat1)) *
-            Math.cos(toRad(lat2)) *
-            Math.sin(dLon / 2) ** 2;
+          Math.cos(toRad(lat2)) *
+          Math.sin(dLon / 2) ** 2;
         return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       };
 
@@ -1068,9 +1073,9 @@ export class FoodOrderService {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(this.toRadians(Number(lat1))) *
-        Math.cos(this.toRadians(Number(lat2))) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos(this.toRadians(Number(lat2))) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c; // Distance in km
   }

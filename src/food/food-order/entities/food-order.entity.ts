@@ -146,7 +146,6 @@ export class FoodOrder extends Document {
 
   @Prop({ type: Number, required: true, default: 0.0 })
   admin_pay_amt: number;
-
   @Prop({
     type: [
       {
@@ -160,6 +159,14 @@ export class FoodOrder extends Document {
         add_on: String,
         quantity: Number,
         add_on_amount: Number,
+        selected_add_on: [
+          {
+            addon_prod_id: mongoose.Schema.Types.ObjectId,
+            addon_name: String,
+            addon_price: Number,
+            addon_group_id: mongoose.Schema.Types.ObjectId,
+          },
+        ],
       },
     ],
     _id: false,
@@ -176,8 +183,15 @@ export class FoodOrder extends Document {
       add_on: string;
       quantity: number;
       add_on_amount: number;
-    },
+      selected_add_on: {
+        addon_prod_id: mongoose.Schema.Types.ObjectId;
+        addon_name: string;
+        addon_price: number;
+        addon_group_id: mongoose.Schema.Types.ObjectId;
+      }[];
+    }
   ];
+
 
   @Prop({ type: Boolean, default: false })
   is_offer_applied: boolean;

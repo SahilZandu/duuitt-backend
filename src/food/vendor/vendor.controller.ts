@@ -38,7 +38,7 @@ export class VendorController {
     private readonly vendorService: VendorService,
     private readonly teamService: TeamService,
     private readonly kycService: KycService,
-  ) {}
+  ) { }
   getDto(key) {
     switch (key) {
       case 'fssai_detail':
@@ -116,6 +116,41 @@ export class VendorController {
       return _500_error;
     }
   }
+  @Public()
+  @Post('sign-up')
+  async registerVendor(@Body() VendorProfileDto: VendorProfileDto) {
+    try {
+      const result = await this.vendorService.registerVendor(VendorProfileDto);
+
+      return {
+        statusCode: 200,
+        data: result.data,
+        status: 'success',
+        message: 'OTP has been sent successfully',
+        otp: result.otp,
+      };
+    } catch (err) {
+      console.error(err);
+
+      if (err.message === 'VENDOR_EXISTS') {
+        return {
+          statusCode: 409,
+          data: null,
+          status: 'error',
+          message: 'Vendor already exists with this phone or email',
+        };
+      }
+
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'error',
+        message: 'Internal server error',
+      };
+    }
+  }
+
+
 
   @Public()
   @Post('check-vendor-role-permission')
