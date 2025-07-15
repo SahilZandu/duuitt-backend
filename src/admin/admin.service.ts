@@ -166,27 +166,40 @@ export class AdminService {
   }
   async createBanner(bannerDto: BannerDto): Promise<Banner> {
     const { restaurant_id, image_urls, title } = bannerDto;
+
     let banner = await this.BannerModel.findOne({ restaurant_id });
 
     if (banner) {
       const newImages = image_urls.filter((img) => !banner.image_urls.includes(img));
       if (newImages.length > 0) {
         banner.image_urls.push(...newImages);
-        if (title) banner.title = title; 
+        if (title) banner.title = title;
         await banner.save();
       }
-
       return banner;
     }
 
     const newBanner = new this.BannerModel({ restaurant_id, image_urls, title });
     return await newBanner.save();
   }
+
+  // admin.service.ts
   async getBanners(): Promise<Banner[]> {
-    return await this.BannerModel.find({})
-      .sort({ createdAt: -1 }) // latest first
-      .lean();
+    try {
+      const banners = await this.BannerModel.find({
+        restaurant_id: { $ne: null },
+      })
+        .sort({ createdAt: -1 })
+        .populate('restaurant_id')
+        .lean();
+
+      return banners;
+    } catch (error) {
+      console.error('Error in getBanners:', error);
+      throw new Error('Failed to fetch banners');
+    }
   }
+
 
 
 
