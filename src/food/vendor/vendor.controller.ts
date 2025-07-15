@@ -116,7 +116,7 @@ export class VendorController {
       return _500_error;
     }
   }
-
+  @Public()
   @Post('sign-up')
   async registerVendor(@Body() VendorProfileDto: VendorProfileDto) {
     try {
