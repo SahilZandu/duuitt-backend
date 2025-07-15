@@ -11,14 +11,42 @@ import {
   Min,
   ValidateNested,
   IsBoolean,
+  Allow,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { Optional } from '@nestjs/common';
 class GeoLocation {
   @IsNotEmpty()
   lat: string;
 
   @IsNotEmpty()
   lng: string;
+}
+
+export class AddOnDto {
+  @IsOptional()
+  @IsNotEmpty()
+  addon_prod_id: string;
+
+  @IsOptional()
+  @IsNotEmpty()
+  addon_group_id: string;
+
+  // ✅ Allow unexpected extra fields to avoid whitelist errors
+  @Allow()
+  _id?: string;
+
+  @Allow()
+  addon_name?: string;
+
+  @Allow()
+  addon_price?: number;
+
+  @Allow()
+  food_item_name?: string;
+
+  @Allow()
+  food_item_image?: string;
 }
 export class CartItemDto {
   @IsOptional()
@@ -49,6 +77,18 @@ export class CartItemDto {
 
   @IsOptional()
   add_on_amount: number;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AddOnDto)
+  selected_add_on?: AddOnDto[];
+
+  @Allow() // 👈 Accept unknown properties
+  food_item_name?: string;
+
+  @Allow()
+  food_item_image?: string;
 }
 class AddressDto {
   @IsOptional()
@@ -312,6 +352,8 @@ export class CreateFoodOrderDto {
 
   @IsOptional()
   food_rating: number;
+
+  @IsOptional()
   @IsBoolean()
   is_offer_applied?: boolean;
 
