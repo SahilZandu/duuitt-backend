@@ -38,6 +38,8 @@ import {
 } from 'src/payment/schemas/order.schema';
 import { lastValueFrom } from 'rxjs';
 import { HttpService } from '@nestjs/axios';
+import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
+import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -61,6 +63,10 @@ export class ParcelService {
     private readonly topupService: TopupService,
     // ✅ Add this line:
     private readonly httpService: HttpService,
+    @InjectModel('Restaurant')
+    private readonly restaurantModel: Model<Restaurant>,
+
+    @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
   ) {}
   // async create(createParcelDto: any, request: any) {
   //   const sender_address = createParcelDto.sender_address.geo_location;
@@ -628,17 +634,181 @@ export class ParcelService {
       },
     ]).exec();
   }
+  // async ParcelsOfUser(id, type, order_type, limit: number = 10) {
+  //   let match: { [key: string]: any } = {};
+  //   if (type == 'customer') {
+  //     if (order_type != 'all') {
+  //       match.customer_id = new mongoose.Types.ObjectId(id);
+  //       match.order_type = order_type;
+  //     } else {
+  //       match.customer_id = new mongoose.Types.ObjectId(id);
+  //     }
+  //     match.status = { $nin: ['deleted', 'pending'] };
+  //     return await this.Order.aggregate([
+  //       { $match: match },
+  //       {
+  //         $lookup: {
+  //           from: 'riders',
+  //           localField: 'rider_id',
+  //           foreignField: '_id',
+  //           as: 'rider',
+  //         },
+  //       },
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           rider_id: 1,
+  //           weight: 1,
+  //           customer_id: 1,
+  //           sender_address: 1, // Assuming you want to keep the Object
+  //           receiver_address: 1, // Assuming you want to keep the Object
+  //           billing_detail: 1, // Assuming you want to keep the Object
+  //           status: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           rating_to_rider: 1,
+  //           rating_review: 1,
+  //           rider_feedback: 1,
+  //           payment_mode: 1,
+  //           order_type: 1,
+  //           secure: 1,
+  //           createdAt: 1,
+  //           rider: { $arrayElemAt: ['$rider', 0] },
+  //           tracking_id: 1,
+  //           order_id: 1,
+  //         },
+  //       },
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           rider_id: 1,
+  //           weight: 1,
+  //           customer_id: 1,
+  //           sender_address: 1, // Assuming you want to keep the Object
+  //           receiver_address: 1, // Assuming you want to keep the Object
+  //           billing_detail: 1, // Assuming you want to keep the Object
+  //           status: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           rating_to_rider: 1,
+  //           rating_review: 1,
+  //           rider_feedback: 1,
+  //           secure: 1,
+  //           payment_mode: 1,
+  //           order_type: 1,
+  //           createdAt: 1,
+  //           rider: {
+  //             name: '$rider.name',
+  //             // last_name: '$rider.last_name',
+  //             email: '$rider.email',
+  //             phone: '$rider.phone',
+  //             profile_pic: '$rider.profile_pic',
+  //             gender: '$rider.gender',
+  //           },
+  //           tracking_id: 1,
+  //           order_id: 1,
+  //         },
+  //       },
+  //       {
+  //         $sort: { createdAt: -1 },
+  //       },
+  //       {
+  //         $limit: limit,
+  //       },
+  //     ]);
+  //   } else {
+  //     if (order_type != 'all') {
+  //       match.rider_id = new mongoose.Types.ObjectId(id);
+  //       match.order_type = order_type;
+  //       console.log(match);
+  //     } else {
+  //       match.rider_id = new mongoose.Types.ObjectId(id);
+  //     }
+  //     return await this.Order.aggregate([
+  //       { $match: match },
+  //       {
+  //         $lookup: {
+  //           from: 'customers',
+  //           localField: 'customer_id',
+  //           foreignField: '_id',
+  //           as: 'customer',
+  //         },
+  //       },
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           rider_id: 1,
+  //           weight: 1,
+  //           customer_id: 1,
+  //           sender_address: 1, // Assuming you want to keep the Object
+  //           receiver_address: 1, // Assuming you want to keep the Object
+  //           billing_detail: 1, // Assuming you want to keep the Object
+  //           status: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           rating_to_rider: 1,
+  //           rating_review: 1,
+  //           rider_feedback: 1,
+  //           secure: 1,
+  //           payment_mode: 1,
+  //           order_type: 1,
+  //           createdAt: 1,
+  //           tracking_id: 1,
+  //           order_id: 1,
+  //           customer: { $arrayElemAt: ['$customer', 0] }, // Get the first customer object directly
+  //         },
+  //       },
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           rider_id: 1,
+  //           weight: 1,
+  //           customer_id: 1,
+  //           sender_address: 1,
+  //           receiver_address: 1,
+  //           billing_detail: 1,
+  //           status: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           rating_to_rider: 1,
+  //           rating_review: 1,
+  //           rider_feedback: 1,
+  //           secure: 1,
+  //           payment_mode: 1,
+  //           order_type: 1,
+  //           createdAt: 1,
+  //           customer: {
+  //             _id: '$customer._id',
+  //             email: '$customer.email',
+  //             isDeleted: '$customer.isDeleted',
+  //             gender: '$customer.gender',
+  //             name: '$customer.name',
+  //             profile_pic: '$customer.profile_pic',
+  //             phone: '$customer.phone',
+  //           },
+  //         },
+  //       },
+  //       {
+  //         $sort: { createdAt: -1 },
+  //       },
+  //       { $limit: limit },
+  //     ]);
+  //   }
+  // }
   async ParcelsOfUser(id, type, order_type, limit: number = 10) {
     let match: { [key: string]: any } = {};
-    if (type == 'customer') {
-      if (order_type != 'all') {
+
+    if (type === 'customer') {
+      if (order_type !== 'all') {
         match.customer_id = new mongoose.Types.ObjectId(id);
         match.order_type = order_type;
       } else {
         match.customer_id = new mongoose.Types.ObjectId(id);
       }
+
       match.status = { $nin: ['deleted', 'pending'] };
-      return await this.Order.aggregate([
+
+      const parcelOrders = await this.Order.aggregate([
         { $match: match },
         {
           $lookup: {
@@ -646,110 +816,6 @@ export class ParcelService {
             localField: 'rider_id',
             foreignField: '_id',
             as: 'rider',
-          },
-        },
-        {
-          $project: {
-            _id: 1,
-            rider_id: 1,
-            weight: 1,
-            customer_id: 1,
-            sender_address: 1, // Assuming you want to keep the Object
-            receiver_address: 1, // Assuming you want to keep the Object
-            billing_detail: 1, // Assuming you want to keep the Object
-            status: 1,
-            total_amount: 1,
-            distance: 1,
-            rating_to_rider: 1,
-            rating_review: 1,
-            rider_feedback: 1,
-            payment_mode: 1,
-            order_type: 1,
-            secure: 1,
-            createdAt: 1,
-            rider: { $arrayElemAt: ['$rider', 0] },
-            tracking_id: 1,
-            order_id: 1,
-          },
-        },
-        {
-          $project: {
-            _id: 1,
-            rider_id: 1,
-            weight: 1,
-            customer_id: 1,
-            sender_address: 1, // Assuming you want to keep the Object
-            receiver_address: 1, // Assuming you want to keep the Object
-            billing_detail: 1, // Assuming you want to keep the Object
-            status: 1,
-            total_amount: 1,
-            distance: 1,
-            rating_to_rider: 1,
-            rating_review: 1,
-            rider_feedback: 1,
-            secure: 1,
-            payment_mode: 1,
-            order_type: 1,
-            createdAt: 1,
-            rider: {
-              name: '$rider.name',
-              // last_name: '$rider.last_name',
-              email: '$rider.email',
-              phone: '$rider.phone',
-              profile_pic: '$rider.profile_pic',
-              gender: '$rider.gender',
-            },
-            tracking_id: 1,
-            order_id: 1,
-          },
-        },
-        {
-          $sort: { createdAt: -1 },
-        },
-        {
-          $limit: limit,
-        },
-      ]);
-    } else {
-      if (order_type != 'all') {
-        match.rider_id = new mongoose.Types.ObjectId(id);
-        match.order_type = order_type;
-        console.log(match);
-      } else {
-        match.rider_id = new mongoose.Types.ObjectId(id);
-      }
-      return await this.Order.aggregate([
-        { $match: match },
-        {
-          $lookup: {
-            from: 'customers',
-            localField: 'customer_id',
-            foreignField: '_id',
-            as: 'customer',
-          },
-        },
-        {
-          $project: {
-            _id: 1,
-            rider_id: 1,
-            weight: 1,
-            customer_id: 1,
-            sender_address: 1, // Assuming you want to keep the Object
-            receiver_address: 1, // Assuming you want to keep the Object
-            billing_detail: 1, // Assuming you want to keep the Object
-            status: 1,
-            total_amount: 1,
-            distance: 1,
-            rating_to_rider: 1,
-            rating_review: 1,
-            rider_feedback: 1,
-            secure: 1,
-            payment_mode: 1,
-            order_type: 1,
-            createdAt: 1,
-            tracking_id: 1,
-            order_id: 1,
-            customer: { $arrayElemAt: ['$customer', 0] }, // Get the first customer object directly
           },
         },
         {
@@ -771,6 +837,202 @@ export class ParcelService {
             payment_mode: 1,
             order_type: 1,
             createdAt: 1,
+            tracking_id: 1,
+            order_id: 1,
+            rider: {
+              $arrayElemAt: ['$rider', 0],
+            },
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            rider_id: 1,
+            weight: 1,
+            customer_id: 1,
+            sender_address: 1,
+            receiver_address: 1,
+            billing_detail: 1,
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            rating_to_rider: 1,
+            rating_review: 1,
+            rider_feedback: 1,
+            secure: 1,
+            payment_mode: 1,
+            order_type: 1,
+            createdAt: 1,
+            tracking_id: 1,
+            order_id: 1,
+            rider: {
+              name: '$rider.name',
+              email: '$rider.email',
+              phone: '$rider.phone',
+              profile_pic: '$rider.profile_pic',
+              gender: '$rider.gender',
+            },
+          },
+        },
+        { $sort: { createdAt: -1 } },
+        { $limit: limit },
+      ]);
+
+      // ---------------- START: Food Orders for Customer ---------------
+      if (order_type === 'food' || order_type === 'all') {
+        const foodOrders = await this.foodOrderModel
+          .find({
+            customer_id: id,
+            status: { $in: ['completed', 'declined', 'cancelled'] },
+          })
+          .sort({ createdAt: -1 })
+          .limit(limit)
+          .lean();
+
+        const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
+        const restaurantIds = [
+          ...new Set(foodOrders.map((o) => o.restaurant_id)),
+        ];
+
+        const [customers, restaurants] = await Promise.all([
+          this.customerModel.find({ _id: { $in: customerIds } }).lean(),
+          this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
+        ]);
+
+        const customerMap = new Map(customers.map((c) => [String(c._id), c]));
+        const restaurantMap = new Map(
+          restaurants.map((r) => [String(r._id), r]),
+        );
+
+        const enrichedFoodOrders = foodOrders.map((order) => {
+          const restaurant = restaurantMap.get(String(order.restaurant_id));
+          const coordinates = Array.isArray(restaurant?.location?.coordinates)
+            ? restaurant.location.coordinates
+            : [];
+
+          return {
+            _id: order._id,
+            order_type: 'food',
+            customer_id: order.customer_id,
+            status: order.status,
+            payment_mode: order.payment_method_id,
+            total_amount: order.total_amount,
+            cartItems: order.cart_items,
+            sender_address: {
+              note: 'Restaurant Details',
+              name: restaurant?.name ?? '',
+              phone: restaurant?.phone ?? '',
+              address: restaurant?.address ?? '',
+              geo_location: {
+                lat: coordinates[1] ?? null,
+                lng: coordinates[0] ?? null,
+              },
+            },
+            receiver_address: order.delivery_address ?? null,
+            billing_detail: {
+              delivery_fee: 10,
+              discount: order.coupon_amount ?? 0,
+              distance_fee: 0,
+              gst_fee: order.tax_amount ?? 0,
+              platform_fee: 1.5,
+              item_sub_total_amount: order.item_sub_total_amount ?? 0,
+              after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+              total_amount: order.total_amount ?? 0,
+              coupon_code: order.coupon_code ?? '',
+              coupon_amount: order.coupon_amount ?? 0,
+              packing_fee: order.packing_fee ?? 0,
+              payment_method_id: order.payment_method_id ?? '',
+              amount_recived: order.amount_recived ?? 0,
+              transaction_id: order.transaction_id ?? '',
+            },
+            restaurant: {
+              _id: restaurant?._id ?? null,
+              name: restaurant?.name ?? '',
+              phone: restaurant?.phone ?? '',
+              address: restaurant?.address ?? '',
+              geo_location: coordinates,
+              banner: restaurant?.banner ?? '',
+            },
+            food_rating: order.food_rating ?? 0,
+            food_review: order.food_review ?? 0,
+            packaging_rating: order.packaging_rating ?? 0,
+            taste_rating: order.taste_rating ?? 0,
+            value_rating: order.value_rating ?? 0,
+          };
+        });
+
+        return [...parcelOrders, ...enrichedFoodOrders.filter(Boolean)].slice(
+          0,
+          limit,
+        );
+      }
+      // ---------------- END: Food Orders for Customer ----------------
+
+      return parcelOrders;
+    } else {
+      if (order_type !== 'all') {
+        match.rider_id = new mongoose.Types.ObjectId(id);
+        match.order_type = order_type;
+      } else {
+        match.rider_id = new mongoose.Types.ObjectId(id);
+      }
+
+      const parcelOrRideOrders = await this.Order.aggregate([
+        { $match: match },
+        {
+          $lookup: {
+            from: 'customers',
+            localField: 'customer_id',
+            foreignField: '_id',
+            as: 'customer',
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            rider_id: 1,
+            weight: 1,
+            customer_id: 1,
+            sender_address: 1,
+            receiver_address: 1,
+            billing_detail: 1,
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            rating_to_rider: 1,
+            rating_review: 1,
+            rider_feedback: 1,
+            secure: 1,
+            payment_mode: 1,
+            order_type: 1,
+            createdAt: 1,
+            tracking_id: 1,
+            order_id: 1,
+            customer: {
+              $arrayElemAt: ['$customer', 0],
+            },
+          },
+        },
+        {
+          $project: {
+            _id: 1,
+            rider_id: 1,
+            weight: 1,
+            customer_id: 1,
+            sender_address: 1,
+            receiver_address: 1,
+            billing_detail: 1,
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            rating_to_rider: 1,
+            rating_review: 1,
+            rider_feedback: 1,
+            secure: 1,
+            payment_mode: 1,
+            order_type: 1,
+            createdAt: 1,
+            tracking_id: 1,
             customer: {
               _id: '$customer._id',
               email: '$customer.email',
@@ -782,13 +1044,111 @@ export class ParcelService {
             },
           },
         },
-        {
-          $sort: { createdAt: -1 },
-        },
+        { $sort: { createdAt: -1 } },
         { $limit: limit },
       ]);
+
+      // ---------------- START: Food Orders for Rider ----------------
+      if (order_type === 'food' || order_type === 'all') {
+        const foodOrders = await this.foodOrderModel
+          .find({
+            rider_id: id,
+            status: { $in: ['completed', 'declined', 'cancelled'] },
+          })
+          .sort({ createdAt: -1 })
+          .limit(limit)
+          .lean();
+
+        const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
+        const restaurantIds = [
+          ...new Set(foodOrders.map((o) => o.restaurant_id)),
+        ];
+
+        const [customers, restaurants] = await Promise.all([
+          this.customerModel.find({ _id: { $in: customerIds } }).lean(),
+          this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
+        ]);
+
+        const customerMap = new Map(customers.map((c) => [String(c._id), c]));
+        const restaurantMap = new Map(
+          restaurants.map((r) => [String(r._id), r]),
+        );
+
+        const enrichedFoodOrders = foodOrders.map((order) => {
+          const customer = customerMap.get(String(order.customer_id));
+          const restaurant = restaurantMap.get(String(order.restaurant_id));
+
+          if (!customer || !restaurant) return null;
+
+          const coordinates = Array.isArray(restaurant.location?.coordinates)
+            ? restaurant.location.coordinates
+            : [];
+
+          return {
+            _id: order._id,
+            order_type: 'food',
+            status: order.status,
+            rider_id: order.rider_id,
+            customer_id: order.customer_id,
+            cartItems: order.cart_items,
+            sender_address: {
+              note: 'Restaurant Details',
+              name: restaurant?.name ?? '',
+              phone: restaurant?.phone ?? '',
+              address: restaurant?.address ?? '',
+              geo_location: {
+                lat: coordinates[1] ?? null,
+                lng: coordinates[0] ?? null,
+              },
+            },
+            receiver_address: order.delivery_address ?? null,
+            billing_detail: {
+              delivery_fee: 10,
+              discount: order.coupon_amount ?? 0,
+              distance_fee: 0,
+              gst_fee: order.tax_amount ?? 0,
+              platform_fee: 1.5,
+              item_sub_total_amount: order.item_sub_total_amount ?? 0,
+              after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+              total_amount: order.total_amount ?? 0,
+              coupon_code: order.coupon_code ?? '',
+              coupon_amount: order.coupon_amount ?? 0,
+              packing_fee: order.packing_fee ?? 0,
+              payment_method_id: order.payment_method_id ?? '',
+              amount_recived: order.amount_recived ?? 0,
+              transaction_id: order.transaction_id ?? '',
+            },
+            total_amount: order.total_amount,
+            payment_mode: order.payment_method_id,
+            customer: {
+              _id: customer._id,
+              name: customer.name,
+              email: customer.email,
+              phone: customer.phone,
+              profile_pic: customer.profile_pic,
+            },
+            restaurant: {
+              _id: restaurant._id,
+              name: restaurant.name,
+              phone: restaurant.phone,
+              address: restaurant.address,
+              geo_location: coordinates,
+              banner: restaurant.banner ?? '',
+            },
+          };
+        });
+
+        return [
+          ...parcelOrRideOrders,
+          ...enrichedFoodOrders.filter(Boolean),
+        ].slice(0, limit);
+      }
+      // ---------------- END: Food Orders for Rider ----------------
+
+      return parcelOrRideOrders;
     }
   }
+
   /*****Rider accepted the order **** */
   // async riderAcceptOrder(riderAcceptOrderDto, user) {
   //   let rinfo = await this.riderService.getLoggedInRiderInfo(user.id);
