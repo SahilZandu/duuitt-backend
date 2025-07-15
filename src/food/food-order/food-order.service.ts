@@ -17,6 +17,8 @@ import { log } from 'console';
 import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import { AcceptFoodOrderDto } from './dto/accept-food-order.dto';
+import { FoodItem } from '../food-item/entities/food-item.entity';
+import { DishItem } from '../dish-items/entities/dish-item.entity';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -30,6 +32,8 @@ export class FoodOrderService {
     private readonly location: LocationGateway,
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
+    @InjectModel(FoodItem.name) private readonly fooditemModel: Model<FoodItem>,
+    @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
   ) {}
   // async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
   //   const session = await this.foodOrderModel.db.startSession();
@@ -501,12 +505,7 @@ export class FoodOrderService {
             as: 'restaurant',
           },
         },
-        {
-          $unwind: {
-            path: '$restaurant',
-            preserveNullAndEmptyArrays: true,
-          },
-        },
+        { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
         {
           $lookup: {
             from: 'riders',
@@ -515,12 +514,7 @@ export class FoodOrderService {
             as: 'rider',
           },
         },
-        {
-          $unwind: {
-            path: '$rider',
-            preserveNullAndEmptyArrays: true,
-          },
-        },
+        { $unwind: { path: '$rider', preserveNullAndEmptyArrays: true } },
         {
           $lookup: {
             from: 'customers',
@@ -529,18 +523,36 @@ export class FoodOrderService {
             as: 'customer',
           },
         },
-        {
-          $unwind: {
-            path: '$customer',
-            preserveNullAndEmptyArrays: true,
-          },
-        },
+        { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
       ]);
 
+      // STEP 1: Extract all food_item_ids
+      const foodItemIds = [
+        ...new Set(
+          orders.flatMap((order) =>
+            (order.cart_items || []).map((item) =>
+              item.food_item_id?.toString(),
+            ),
+          ),
+        ),
+      ];
+
+      // STEP 2: Fetch food item details
+      const foodItems = await this.dishItemModel
+        .find({ _id: { $in: foodItemIds.map((id) => getObjectId(id)) } })
+        .select('_id name image')
+        .lean();
+
+      const foodItemsMap = {};
+      for (const food of foodItems) {
+        foodItemsMap[food._id.toString()] = food;
+      }
+
+      // STEP 3: Format orders
       const formattedOrders = [];
 
       const haversine = (lat1, lon1, lat2, lon2) => {
-        const R = 6371000; // radius in meters
+        const R = 6371000;
         const toRad = (val) => (val * Math.PI) / 180;
         const dLat = toRad(lat2 - lat1);
         const dLon = toRad(lon2 - lon1);
@@ -595,6 +607,16 @@ export class FoodOrderService {
           ).toFixed(2);
         }
 
+        // STEP 4: Enrich cartitems with food item name/image
+        const enrichedCartItems = (order.cart_items || []).map((item) => {
+          const food = foodItemsMap[item.food_item_id?.toString()];
+          return {
+            ...item,
+            food_item_name: food?.name || '',
+            food_item_image: food?.image || '',
+          };
+        });
+
         formattedOrders.push({
           _id: order._id,
           order_type: 'food',
@@ -607,6 +629,7 @@ export class FoodOrderService {
           customer_id: order.customer?._id ?? null,
           createdAt: order.createdAt ?? null,
           updatedAt: order.updatedAt ?? null,
+          cartitems: enrichedCartItems,
           sender_address: {
             note: 'Restaurant Details',
             name: order.restaurant?.name ?? '',
@@ -3261,5 +3284,73 @@ export class FoodOrderService {
     ]);
 
     return orders;
+  }
+
+  async generateVendorOrderReport(restaurantId: string, range: string) {
+    const now = new Date();
+    let startDate: Date | null = null;
+
+    switch (range) {
+      case 'week':
+        startDate = new Date();
+        startDate.setDate(now.getDate() - 7);
+        break;
+      case 'year':
+        startDate = new Date(now.getFullYear(), 0, 1);
+        break;
+      case 'day':
+        startDate = new Date();
+        startDate.setHours(0, 0, 0, 0);
+        break;
+      case 'all':
+      default:
+        startDate = null; // No date filtering
+        break;
+    }
+
+    // Build the match stage
+    const matchConditions: any = {
+      restaurant_id: new mongoose.Types.ObjectId(restaurantId),
+      status: 'completed',
+    };
+
+    if (startDate) {
+      matchConditions.createdAt = { $gte: startDate };
+    }
+
+    // Aggregate data
+    const orders = await this.foodOrderModel.aggregate([
+      { $match: matchConditions },
+
+      {
+        $group: {
+          _id: null,
+          total_orders: { $sum: 1 },
+          total_revenue: { $sum: '$total_amount' },
+          gst_collection: { $sum: '$gst_amount' },
+          tds_collection: { $sum: '$tds_amount' },
+        },
+      },
+    ]);
+
+    const result = orders[0] || {
+      total_orders: 0,
+      total_revenue: 0,
+      gst_collection: 0,
+      tds_collection: 0,
+    };
+
+    // Optional placeholders (replace with actual logic if available)
+    const total_impression = 0;
+    const total_visits = 0;
+
+    return {
+      total_impression,
+      total_visits,
+      total_orders: result.total_orders,
+      total_revenue: result.total_revenue,
+      gst_collection: result.gst_collection,
+      tds_collection: result.tds_collection,
+    };
   }
 }

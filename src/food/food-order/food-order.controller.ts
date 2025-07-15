@@ -19,6 +19,7 @@ import { RolesGuard } from 'src/common/guards/roles/roles.guard';
 import { Types } from 'mongoose';
 import { AcceptFoodOrderDto } from './dto/accept-food-order.dto';
 import { GetOrderHistoryDto } from './dto/GetOrderHistoryDto';
+import { GetVendorOrderReportDto } from './dto/get-vendor-order-report.dto';
 
 @Controller('food-order')
 export class FoodOrderController {
@@ -411,6 +412,32 @@ export class FoodOrderController {
       };
     } catch (err) {
       console.error('Error fetching order history:', err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error',
+      };
+    }
+  }
+
+  @Post('/get-vendor-order-report')
+  @Roles(Role.VENDOR)
+  @UseGuards(RolesGuard)
+  async getVendorOrderReport(@Body() body: GetVendorOrderReportDto) {
+    try {
+      const report = await this.foodOrderService.generateVendorOrderReport(
+        body.restaurant_id,
+        body.range,
+      );
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Vendor order report fetched successfully',
+        data: report,
+      };
+    } catch (error) {
+      console.error('Error fetching vendor order report:', error);
       return {
         statusCode: 500,
         status: 'error',
