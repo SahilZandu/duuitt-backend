@@ -5,6 +5,7 @@ import {
   IsIn,
   IsOptional,
   IsString,
+  IsNumber,
 } from 'class-validator';
 
 export class GetOrderHistoryDto {
@@ -21,4 +22,8 @@ export class GetOrderHistoryDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  @IsOptional()
+  @IsNumber()
+  limit?: number;
 }

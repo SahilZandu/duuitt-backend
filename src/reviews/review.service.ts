@@ -611,8 +611,7 @@ export class ReviewService {
       data: savedReview,
     };
   }
-
-  async getRestaurantFoodReviews(restaurantId: string) {
+  async getRestaurantFoodReviews(restaurantId: string, limit: number = 10) {
     if (!Types.ObjectId.isValid(restaurantId)) {
       return {
         statusCode: 400,
@@ -626,6 +625,9 @@ export class ReviewService {
         restaurant_id: new Types.ObjectId(restaurantId),
         type: 'Food-Rest',
       })
+      .select(
+        '_id food_rating food_review taste_rating packaging_rating value_rating images user_id restaurant_id createdAt order_id',
+      ) // Add createdAt to select
       .populate({
         path: 'user_id',
         select: '_id name profile_pic gender',
@@ -640,24 +642,79 @@ export class ReviewService {
         select: '_id cart_items',
       })
       .sort({ createdAt: -1 })
+      .limit(limit)
       .lean();
 
-    // 🔁 Rename populated fields
-    const formatted = reviews.map((r) => ({
-      _id: r._id,
-      food_rating: r.food_rating,
-      food_review: r.food_review,
-      taste_rating: r.taste_rating,
-      packaging_rating: r.packaging_rating,
-      value_rating: r.value_rating,
-      images: r.images,
-      // createdAt: r.createdAt, // Optional
-      customer: r.user_id,
-      restaurant: r.restaurant_id,
-      order: r.order_id,
-    }));
+    // Collect all food_item_ids from cart_items
+    const allFoodItemIds = new Set<string>();
+    for (const review of reviews) {
+      const cartItems = (review.order_id as any)?.cart_items || [];
+      cartItems.forEach((ci: any) => {
+        if (ci.food_item_id) {
+          allFoodItemIds.add(ci.food_item_id.toString());
+        }
+      });
+    }
 
-    // ✅ RETURN THE FORMATTED RESULT
-    return formatted;
+    // Fetch item details
+    const items = await this.dishItemModel
+      .find({ _id: { $in: Array.from(allFoodItemIds) } })
+      .select('_id name image veg_nonveg')
+      .lean();
+
+    const itemMap = new Map<string, any>();
+    items.forEach((item) => {
+      itemMap.set(item._id.toString(), item);
+    });
+
+    const resturantReview = await this.restaurantModel.findById([
+      new Types.ObjectId(restaurantId),
+    ]);
+
+    const overall_review = {
+      food_rating: resturantReview?.food_rating_avg,
+      food_review: resturantReview.packaging_rating_avg,
+      taste_rating: resturantReview.taste_rating_avg,
+      packaging_rating: resturantReview.total_food_reviews,
+      value_rating: resturantReview.value_rating_avg,
+    };
+
+    // Format response
+    const formatted = reviews.map((r) => {
+      const order = r.order_id as any;
+      const cartItems = (order?.cart_items || []).map((ci: any) => {
+        const item = itemMap.get(ci.food_item_id?.toString());
+        return {
+          food_item_id: ci.food_item_id,
+          food_item_price: ci.food_item_price,
+          quantity: ci.quantity,
+          food_item_name: item?.name || null,
+          food_item_image: item?.image || null,
+          veg_nonveg: item?.veg_nonveg || null,
+        };
+      });
+
+      return {
+        _id: r._id,
+        food_rating: r.food_rating,
+        food_review: r.food_review,
+        taste_rating: r.taste_rating,
+        packaging_rating: r.packaging_rating,
+        value_rating: r.value_rating,
+        images: r.images,
+        customer: r.user_id,
+        restaurant: r.restaurant_id,
+        createdAt: r.createdAt,
+        order: {
+          _id: order?._id,
+          cart_items: cartItems,
+        },
+      };
+    });
+
+    return {
+      overall_review: overall_review,
+      data: formatted,
+    };
   }
 }
