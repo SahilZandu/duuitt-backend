@@ -12,7 +12,10 @@ import {
   InternalServerErrorException,
   Query,
   HttpException,
+  UseInterceptors,
+  UploadedFiles,
 } from '@nestjs/common';
+import { v4 as uuidv4 } from 'uuid';
 import { AdminService } from './admin.service';
 import { CreateAdminDto } from './dto/create-admin.dto';
 import { UpdateAdminDto } from './dto/update-admin.dto';
@@ -20,6 +23,9 @@ import { _500_error } from 'src/common/utilities/500';
 import { Public } from 'src/common/decorators/public.decorator';
 import { BannerDto } from 'src/food/vendor/dto/banner.dto';
 import { Banner } from 'src/food/vendor/entities/banner.schema';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import path, { extname } from 'path';
 @Controller('admin')
 export class AdminController {
   constructor(private readonly adminService: AdminService,) { }
@@ -133,32 +139,57 @@ export class AdminController {
       return _500_error;
     }
   }
+
   @Post('banner')
-  async createRestaruretBanner(@Body() bannerDto: BannerDto) {
+@UseInterceptors(
+  FilesInterceptor('banner_images', 10, {
+    storage: diskStorage({
+      destination: './public/uploads/banners',
+      filename: (req, file, cb) => {
+        const ext = path.extname(file.originalname);
+        cb(null, `${uuidv4()}${ext}`);
+      },
+    }),
+  }),
+)
+async createBanner(
+  @UploadedFiles() files: Express.Multer.File[],
+  @Body() body: any,
+) {
+  const { restaurant_id, title } = body;
+  const image_urls = files.map((file) => `/uploads/banners/${file.filename}`);
+
+  return this.adminService.createBanner({
+    restaurant_id,
+    title,
+    image_urls,
+  });
+}
+
+
+  @Public()
+  @Get('banners')
+  async getBanners() {
     try {
-      const banner = await this.adminService.createBanner(bannerDto);
+      console.log('Controller: getBanners called');
+
+      const banners = await this.adminService.getBanners();
 
       return {
         statusCode: 200,
-        data: banner,
         status: 'success',
-        message: 'Banner created successfully',
+        data: banners,
+        message: 'Banners fetched successfully',
       };
     } catch (err) {
-      console.error(err);
-      return {
+      console.error('Error in controller:', err);
+      throw new InternalServerErrorException({
         statusCode: 500,
-        data: null,
         status: 'error',
-        message: 'Internal server error',
-      };
+        message: 'Failed to fetch banners',
+        error: err.message,
+      });
     }
-  }
-
-  @Get('banners')
-  @Public()
-  async getBanners() {
-    return await this.adminService.getBanners();
   }
 
 }
