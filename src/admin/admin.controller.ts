@@ -141,30 +141,31 @@ export class AdminController {
   }
 
   @Post('banner')
-@UseInterceptors(
-  FilesInterceptor('banner_images', 10, {
-    storage: diskStorage({
-      destination: './public/uploads/banners',
-      filename: (req, file, cb) => {
-        const ext = path.extname(file.originalname);
-        cb(null, `${uuidv4()}${ext}`);
-      },
+  @UseInterceptors(
+    FilesInterceptor('banner_images', 10, {
+      storage: diskStorage({
+        destination: './public/uploads/banners',
+        filename: (req, file, cb) => {
+          const ext = path.extname(file.originalname);
+          cb(null, `${uuidv4()}${ext}`);
+        },
+      }),
     }),
-  }),
-)
-async createBanner(
-  @UploadedFiles() files: Express.Multer.File[],
-  @Body() body: any,
-) {
-  const { restaurant_id, title } = body;
-  const image_urls = files.map((file) => `/uploads/banners/${file.filename}`);
+  )
+  async createBanner(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body() body: any,
+  ) {
+    const { title } = body;
 
-  return this.adminService.createBanner({
-    restaurant_id,
-    title,
-    image_urls,
-  });
-}
+    const image_urls = files.map((file) => `/public/uploads/banners/${file.filename}`);
+
+    return this.adminService.createBanner({
+      title,
+      image_urls,
+    });
+  }
+
 
 
   @Public()
@@ -191,5 +192,34 @@ async createBanner(
       });
     }
   }
+
+  @Delete('banner/:id')
+async deleteBanner(@Param('id') id: string) {
+  try {
+    const result = await this.adminService.deleteBanner(id);
+
+    if (!result) {
+      throw new NotFoundException({
+        statusCode: 404,
+        status: 'error',
+        message: 'Banner not found or already deleted',
+      });
+    }
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Banner deleted successfully',
+    };
+  } catch (err) {
+    console.error('Error deleting banner:', err);
+    throw new InternalServerErrorException({
+      statusCode: err.statusCode || 500,
+      status: 'error',
+      message: err.message || 'Failed to delete banner',
+    });
+  }
+}
+
 
 }
