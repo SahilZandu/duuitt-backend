@@ -166,7 +166,10 @@ export class ReviewController {
   }
 
   @Post('restaurant-food-reviews')
-  async getRestaurantFoodReviews(@Body('restaurant_id') restaurantId: string) {
+  async getRestaurantFoodReviews(
+    @Body('restaurant_id') restaurantId: string,
+    @Body('limit') limit: number = 10,
+  ) {
     if (!restaurantId) {
       return {
         statusCode: 400,
@@ -175,8 +178,11 @@ export class ReviewController {
       };
     }
 
-    const data =
-      await this.reviewService.getRestaurantFoodReviews(restaurantId);
+    const data = await this.reviewService.getRestaurantFoodReviews(
+      restaurantId,
+      limit,
+    );
+
     return {
       statusCode: 200,
       message: 'Food reviews fetched successfully',

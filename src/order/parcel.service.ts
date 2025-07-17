@@ -797,9 +797,10 @@ export class ParcelService {
   // }
   async ParcelsOfUser(id, type, order_type, limit: number = 10) {
     let match: { [key: string]: any } = {};
+    const isAll = order_type === 'all';
 
     if (type === 'customer') {
-      if (order_type !== 'all') {
+      if (!isAll) {
         match.customer_id = new mongoose.Types.ObjectId(id);
         match.order_type = order_type;
       } else {
@@ -840,54 +841,32 @@ export class ParcelService {
             tracking_id: 1,
             order_id: 1,
             rider: {
-              $arrayElemAt: ['$rider', 0],
-            },
-          },
-        },
-        {
-          $project: {
-            _id: 1,
-            rider_id: 1,
-            weight: 1,
-            customer_id: 1,
-            sender_address: 1,
-            receiver_address: 1,
-            billing_detail: 1,
-            status: 1,
-            total_amount: 1,
-            distance: 1,
-            rating_to_rider: 1,
-            rating_review: 1,
-            rider_feedback: 1,
-            secure: 1,
-            payment_mode: 1,
-            order_type: 1,
-            createdAt: 1,
-            tracking_id: 1,
-            order_id: 1,
-            rider: {
-              name: '$rider.name',
-              email: '$rider.email',
-              phone: '$rider.phone',
-              profile_pic: '$rider.profile_pic',
-              gender: '$rider.gender',
+              name: { $arrayElemAt: ['$rider.name', 0] },
+              email: { $arrayElemAt: ['$rider.email', 0] },
+              phone: { $arrayElemAt: ['$rider.phone', 0] },
+              profile_pic: { $arrayElemAt: ['$rider.profile_pic', 0] },
+              gender: { $arrayElemAt: ['$rider.gender', 0] },
             },
           },
         },
         { $sort: { createdAt: -1 } },
-        { $limit: limit },
+        ...(isAll ? [] : [{ $limit: limit }]),
       ]);
 
-      // ---------------- START: Food Orders for Customer ---------------
-      if (order_type === 'food' || order_type === 'all') {
+      // ---------------- START: New Code for Customer Food Orders ----------------
+      let enrichedFoodOrders = [];
+
+      if (order_type === 'food' || isAll) {
         const foodOrders = await this.foodOrderModel
           .find({
             customer_id: id,
             status: { $in: ['completed', 'declined', 'cancelled'] },
           })
           .sort({ createdAt: -1 })
-          .limit(limit)
+          .limit(isAll ? 100 : limit)
           .lean();
+
+        console.log('[Customer] Food orders fetched:', foodOrders.length);
 
         const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
         const restaurantIds = [
@@ -899,16 +878,25 @@ export class ParcelService {
           this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
         ]);
 
-        const customerMap = new Map(customers.map((c) => [String(c._id), c]));
+        console.log('[Customer] Customers found:', customers.length);
+        console.log('[Customer] Restaurants found:', restaurants.length);
+
         const restaurantMap = new Map(
           restaurants.map((r) => [String(r._id), r]),
         );
 
-        const enrichedFoodOrders = foodOrders.map((order) => {
+        enrichedFoodOrders = foodOrders.map((order) => {
           const restaurant = restaurantMap.get(String(order.restaurant_id));
           const coordinates = Array.isArray(restaurant?.location?.coordinates)
             ? restaurant.location.coordinates
             : [];
+
+          // if (!order.createdAt) {
+          //   console.warn(
+          //     '[Customer] Missing createdAt in food order:',
+          //     order._id,
+          //   );
+          // }
 
           return {
             _id: order._id,
@@ -958,19 +946,35 @@ export class ParcelService {
             packaging_rating: order.packaging_rating ?? 0,
             taste_rating: order.taste_rating ?? 0,
             value_rating: order.value_rating ?? 0,
+            //   createdAt: order.createdAt,
           };
         });
 
-        return [...parcelOrders, ...enrichedFoodOrders.filter(Boolean)].slice(
-          0,
-          limit,
+        console.log(
+          '[Customer] Enriched food orders:',
+          enrichedFoodOrders.length,
         );
       }
-      // ---------------- END: Food Orders for Customer ----------------
+      // ---------------- END: New Code for Customer Food Orders ----------------
 
-      return parcelOrders;
+      const allCustomerOrders = [
+        ...parcelOrders,
+        ...enrichedFoodOrders.filter(Boolean),
+      ];
+
+      console.log(
+        '[Customer] Total merged orders (parcel + food):',
+        allCustomerOrders.length,
+      );
+
+      return allCustomerOrders
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        )
+        .slice(0, limit);
     } else {
-      if (order_type !== 'all') {
+      if (!isAll) {
         match.rider_id = new mongoose.Types.ObjectId(id);
         match.order_type = order_type;
       } else {
@@ -1007,57 +1011,35 @@ export class ParcelService {
             order_type: 1,
             createdAt: 1,
             tracking_id: 1,
-            order_id: 1,
             customer: {
-              $arrayElemAt: ['$customer', 0],
-            },
-          },
-        },
-        {
-          $project: {
-            _id: 1,
-            rider_id: 1,
-            weight: 1,
-            customer_id: 1,
-            sender_address: 1,
-            receiver_address: 1,
-            billing_detail: 1,
-            status: 1,
-            total_amount: 1,
-            distance: 1,
-            rating_to_rider: 1,
-            rating_review: 1,
-            rider_feedback: 1,
-            secure: 1,
-            payment_mode: 1,
-            order_type: 1,
-            createdAt: 1,
-            tracking_id: 1,
-            customer: {
-              _id: '$customer._id',
-              email: '$customer.email',
-              isDeleted: '$customer.isDeleted',
-              gender: '$customer.gender',
-              name: '$customer.name',
-              profile_pic: '$customer.profile_pic',
-              phone: '$customer.phone',
+              _id: { $arrayElemAt: ['$customer._id', 0] },
+              email: { $arrayElemAt: ['$customer.email', 0] },
+              isDeleted: { $arrayElemAt: ['$customer.isDeleted', 0] },
+              gender: { $arrayElemAt: ['$customer.gender', 0] },
+              name: { $arrayElemAt: ['$customer.name', 0] },
+              profile_pic: { $arrayElemAt: ['$customer.profile_pic', 0] },
+              phone: { $arrayElemAt: ['$customer.phone', 0] },
             },
           },
         },
         { $sort: { createdAt: -1 } },
-        { $limit: limit },
+        ...(isAll ? [] : [{ $limit: limit }]),
       ]);
 
-      // ---------------- START: Food Orders for Rider ----------------
-      if (order_type === 'food' || order_type === 'all') {
+      // ---------------- START: New Code for Rider Food Orders ----------------
+      let enrichedFoodOrders = [];
+
+      if (order_type === 'food' || isAll) {
         const foodOrders = await this.foodOrderModel
           .find({
             rider_id: id,
             status: { $in: ['completed', 'declined', 'cancelled'] },
           })
           .sort({ createdAt: -1 })
-          .limit(limit)
+          .limit(isAll ? 100 : limit)
           .lean();
+
+        console.log('[Rider] Food orders fetched:', foodOrders.length);
 
         const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
         const restaurantIds = [
@@ -1069,20 +1051,32 @@ export class ParcelService {
           this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
         ]);
 
+        console.log('[Rider] Customers found:', customers.length);
+        console.log('[Rider] Restaurants found:', restaurants.length);
+
         const customerMap = new Map(customers.map((c) => [String(c._id), c]));
         const restaurantMap = new Map(
           restaurants.map((r) => [String(r._id), r]),
         );
 
-        const enrichedFoodOrders = foodOrders.map((order) => {
+        enrichedFoodOrders = foodOrders.map((order) => {
           const customer = customerMap.get(String(order.customer_id));
           const restaurant = restaurantMap.get(String(order.restaurant_id));
+          if (!customer || !restaurant) {
+            console.warn(
+              '[Rider] Missing customer or restaurant for food order:',
+              order._id,
+            );
+            return null;
+          }
 
-          if (!customer || !restaurant) return null;
-
-          const coordinates = Array.isArray(restaurant.location?.coordinates)
+          const coordinates = Array.isArray(restaurant?.location?.coordinates)
             ? restaurant.location.coordinates
             : [];
+
+          // if (!order.createdAt) {
+          //   console.warn('[Rider] Missing createdAt in food order:', order._id);
+          // }
 
           return {
             _id: order._id,
@@ -1135,17 +1129,29 @@ export class ParcelService {
               geo_location: coordinates,
               banner: restaurant.banner ?? '',
             },
+            //   createdAt: order.createdAt,
           };
         });
 
-        return [
-          ...parcelOrRideOrders,
-          ...enrichedFoodOrders.filter(Boolean),
-        ].slice(0, limit);
+        console.log('[Rider] Enriched food orders:', enrichedFoodOrders.length);
       }
-      // ---------------- END: Food Orders for Rider ----------------
+      // ---------------- END: New Code for Rider Food Orders ----------------
 
-      return parcelOrRideOrders;
+      const allRiderOrders = [
+        ...parcelOrRideOrders,
+        ...enrichedFoodOrders.filter(Boolean),
+      ];
+      console.log(
+        '[Rider] Total merged orders (parcel + food):',
+        allRiderOrders.length,
+      );
+
+      return allRiderOrders
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        )
+        .slice(0, limit);
     }
   }
 

@@ -44,6 +44,8 @@ export class Review extends Document {
 
   @Prop({ required: false, min: 1, max: 5 })
   food_rating: number;
+
+  createdAt: Date; // <-- Add this line
 }
 
 export const ReviewSchema = SchemaFactory.createForClass(Review);

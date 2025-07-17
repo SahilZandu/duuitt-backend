@@ -396,12 +396,13 @@ export class FoodOrderController {
   @UseGuards(RolesGuard)
   async getOrderHistory(@Body() body: GetOrderHistoryDto) {
     try {
-      const { restaurant_id, status, search } = body;
+      const { restaurant_id, status, search, limit = 20 } = body;
 
       const orders = await this.foodOrderService.getOrderHistory(
         restaurant_id,
         status,
         search,
+        limit,
       );
 
       return {
