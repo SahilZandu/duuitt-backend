@@ -1143,7 +1143,7 @@ export class FoodOrderService {
     });
     // 🔼 END: ADDITION FOR ENRICHING RESPONSE WITH FOOD ITEM DETAILS 🔼
 
-    // 🚀 Trigger rider logic only if status is `packing_processing`
+    //  🚀 Trigger rider logic only if status is `packing_processing`
     if (obj.rider_id == null) {
       if (
         ['packing_processing', 'ready_to_pickup'].includes(
@@ -1167,13 +1167,14 @@ export class FoodOrderService {
   }
 
   async findRiderForFoodOrder(order: any) {
-    // 1. Fetch the food order
-    const orders = await this.foodOrderModel.findById(order._id).lean();
-    if (!orders) throw new Error('Order not found');
+    // 1. Fetch the food order with full details
+    const fullOrder = await this.foodOrderModel.findById(order._id).lean();
+    //  console.log(`Full Order Details:`, fullOrder);
+    if (!fullOrder) throw new Error('Order not found');
 
     // 2. Fetch restaurant details
     const restaurant = await this.restaurantModel
-      .findById(orders.restaurant_id)
+      .findById(fullOrder.restaurant_id)
       .lean();
 
     if (
@@ -1184,7 +1185,7 @@ export class FoodOrderService {
       throw new Error('Invalid or missing restaurant coordinates');
     }
 
-    // Extract coordinates from GeoJSON format: [longitude, latitude]
+    // Extract coordinates from GeoJSON format: [lng, lat]
     let lng: number, lat: number;
     if (
       Array.isArray(restaurant.location.coordinates) &&
@@ -1199,39 +1200,45 @@ export class FoodOrderService {
       throw new Error('Invalid or missing restaurant coordinates');
     }
     const senderLocation = { lat, lng };
-
     // 3. Get all available riders
     const riders = await this.riderService.allRidersWithoutPagination();
 
+    //   console.log('Available Riders:', riders.length);
+
     // 4. Attempt to find riders within search radius
-    let searchRadius = 5; // in KM
+    let searchRadius = 10; // KM
     const searchDuration = 20000; // 20 seconds
     let foundRiders = [];
     const startTime = Date.now();
 
     while (Date.now() - startTime < searchDuration) {
+      // ✅ Use customer's delivery location (not missing geo_location)
       foundRiders = await this.findRidersWithinRadius(
         riders,
-        orders,
+        {
+          geo_location: fullOrder?.delivery_address?.geo_location || {},
+        },
         searchRadius,
-        orders.total_amount,
+        fullOrder.total_amount,
       );
       if (foundRiders.length > 0) break;
-      await this.delay(2000); // Wait 2 seconds before retrying
+      await this.delay(2000); // Wait before next attempt
     }
 
+    // 5. Expand radius if still not found
     if (foundRiders.length === 0) {
-      // Expand search radius as fallback
       searchRadius = 10;
       foundRiders = await this.findRidersWithinRadius(
         riders,
-        orders,
+        {
+          geo_location: fullOrder?.delivery_address?.geo_location || {},
+        },
         searchRadius,
-        orders.total_amount,
+        fullOrder.total_amount,
       );
     }
 
-    // 5. Find nearby online riders for FCM notification
+    // 6. Get online available riders for push notification
     const onlineRiders = await this.riderModel.find({
       is_online: true,
       availability_status: 'available',
@@ -1241,15 +1248,18 @@ export class FoodOrderService {
       'current_location.lng': { $ne: null },
     });
 
-    const radiusInMeters = 1000;
+    // console.log('Online Riders:', onlineRiders.length);
 
+    const radiusInMeters = 10000;
+
+    // Haversine calculation
     const haversine = (
       lat1: number,
       lon1: number,
       lat2: number,
       lon2: number,
     ): number => {
-      const R = 6371000; // Earth radius in meters
+      const R = 6371000;
       const toRad = (val: number) => (val * Math.PI) / 180;
       const dLat = toRad(lat2 - lat1);
       const dLon = toRad(lon2 - lon1);
@@ -1277,16 +1287,18 @@ export class FoodOrderService {
       return distance <= radiusInMeters;
     });
 
-    // 6. Send FCM Notifications to nearby riders
+    // console.log('Nearby Riders:', nearbyRiders.length);
+
+    // 7. Notify nearby riders
     const title = '🍽️ New Food Order Request';
-    const body = 'A new food order is ready for pickup from the restaurant.';
+    const body = 'A new food order has been requested from the restaurant.';
 
     for (const rider of nearbyRiders) {
       const message = {
         notification: { title, body },
         token: rider.fcm_token,
         data: {
-          notification_data: JSON.stringify(orders),
+          notification_data: JSON.stringify(fullOrder),
           route: 'homeRefresh',
         },
         android: {
@@ -1308,19 +1320,17 @@ export class FoodOrderService {
       };
 
       try {
-        console.log(`Sending notification to rider ${rider._id}...`);
-
+        console.log(`✅ Sending notification to rider ${rider._id}`);
         await this.firebaseRider.messaging().send(message);
       } catch (err: any) {
+        console.error(
+          `❌ Failed to notify rider ${rider._id}:`,
+          err.message || err,
+        );
         if (err.code === 'messaging/registration-token-not-registered') {
           await this.riderModel.findByIdAndUpdate(rider._id, {
             $unset: { fcm_token: '' },
           });
-        } else {
-          console.error(
-            `Failed to send notification to rider ${rider._id}:`,
-            err,
-          );
         }
       }
     }
