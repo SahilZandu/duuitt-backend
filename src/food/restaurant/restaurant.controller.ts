@@ -12,6 +12,8 @@ import {
   UseInterceptors,
   BadRequestException,
   NotFoundException,
+  Query,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { RestaurantService } from './restaurant.service';
 import { CreateRestaurantDto } from './dto/create-restaurant.dto';
@@ -645,4 +647,36 @@ export class RestaurantController {
       };
     }
   }
+
+  @Get('get-banners')
+  async getBanners(@Query('restaurant_id') restaurantId: string) {
+    try {
+      console.log('Controller: getBanners called');
+  
+      if (!restaurantId) {
+        throw new BadRequestException({
+          statusCode: 400,
+          status: 'error',
+          message: 'restaurant_id is required',
+        });
+      }
+  
+      const banners = await this.restaurantService.getBanners(restaurantId);
+  
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: banners,
+        message: 'Banners fetched successfully',
+      };
+    } catch (err) {
+      console.error('Error in controller:', err);
+      throw new InternalServerErrorException({
+        statusCode: err.statusCode || 500,
+        status: 'error',
+        message: err.message || 'Failed to fetch banners',
+      });
+    }
+  }
+  
 }
