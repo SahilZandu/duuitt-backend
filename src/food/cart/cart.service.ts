@@ -118,7 +118,6 @@ export class CartService {
     // Convert incoming IDs to ObjectId
     createCartDto.restaurant_id = getObjectId(createCartDto.restaurant_id);
     createCartDto.user_id = getObjectId(user_id);
-    // createCartDto.offer_id = getObjectId(createCartDto.offer_id);
     createCartDto.offer_id =
       createCartDto.offer_id && createCartDto.offer_id !== ''
         ? getObjectId(createCartDto.offer_id)
@@ -323,6 +322,7 @@ export class CartService {
 
   // async update(updateCartDto: UpdateCartDto) {
   //   try {
+  //     // Step 1: Find existing cart
   //     const existingCart = await this.cartModel.findOne({
   //       _id: getObjectId(updateCartDto.cart_id),
   //     });
@@ -331,6 +331,7 @@ export class CartService {
   //       return 'CART_NOT_FOUND';
   //     }
 
+  //     // Step 2: If cart is empty, delete it
   //     if (updateCartDto.cart_items.length < 1) {
   //       const cart = await this.cartModel
   //         .findOneAndDelete({ _id: getObjectId(updateCartDto.cart_id) })
@@ -340,7 +341,7 @@ export class CartService {
   //       }
   //     }
 
-  //     // Get full dish items data
+  //     // Step 3: Get dish item data from DB
   //     const dishItems = await this.dishItemModel.find({
   //       _id: {
   //         $in: updateCartDto.cart_items.map((item) =>
@@ -349,7 +350,7 @@ export class CartService {
   //       },
   //     });
 
-  //     // Format cart items with full dish data
+  //     // Step 4: Format each cart item
   //     const formattedCartItems = updateCartDto.cart_items.map(
   //       (cartItem: any) => {
   //         const dishItem = dishItems.find(
@@ -374,49 +375,59 @@ export class CartService {
   //           selectedAddOn = existingItem?.selected_add_on;
   //         }
 
+  //         // ⬇️ NEW CODE STARTS: add support for all extra fields
   //         return {
   //           food_item_id: getObjectId(cartItem.food_item_id),
+  //           food_item_name: cartItem.food_item_name,
+  //           food_item_image: cartItem.food_item_image,
   //           food_item_price: cartItem.food_item_price,
+  //           varient_name: cartItem.varient_name,
+  //           varient_price: cartItem.varient_price || 0,
+  //           add_on_amount: cartItem.add_on_amount || 0,
   //           quantity: Number(cartItem.quantity),
   //           selected_add_on: selectedAddOn,
-  //           dish_data: dishItem,
+  //           dish_data: dishItem, // for internal use
   //         };
+  //         // ⬆️ NEW CODE ENDS
   //       },
   //     );
 
-  //     // Calculate totals
+  //     // Step 5: Calculate total
   //     let grandTotal = 0;
   //     formattedCartItems.forEach((item) => {
-  //       // Base price calculation
-  //       const basePrice = Number(item.food_item_price) * item.quantity;
+  //       const basePrice =
+  //         (Number(item.food_item_price) +
+  //           Number(item.varient_price || 0) +
+  //           Number(item.add_on_amount || 0)) *
+  //         Number(item.quantity);
 
-  //       // Add-on price calculation
   //       let addOnTotal = 0;
   //       if (item.selected_add_on && item.selected_add_on.length > 0) {
   //         item.selected_add_on.forEach((addOn) => {
   //           addOnTotal += Number(addOn.addon_price);
-  //           console.log(
-  //             '🚀 ~ CartService ~ addOnTotal=item.selected_add_on.forEach ~ addOn:',
-  //             addOn.addon_price,
-  //           );
   //         });
   //       }
-
-  //       console.log('basePrice -- ', basePrice);
-  //       console.log('addOnTotal -- ', addOnTotal);
 
   //       grandTotal += basePrice + addOnTotal;
   //     });
 
-  //     // Prepare final cart items for update
+  //     // Step 6: Prepare items to save
+  //     // ⬇️ NEW CODE STARTS: save all fields in DB
   //     const finalCartItems = formattedCartItems.map((item) => ({
   //       food_item_id: item.food_item_id,
+  //       food_item_name: item.food_item_name,
+  //       food_item_image: item.food_item_image,
   //       food_item_price: item.food_item_price,
+  //       varient_name: item.varient_name,
+  //       varient_price: item.varient_price,
+  //       add_on_amount: item.add_on_amount,
   //       quantity: item.quantity,
   //       selected_add_on: item.selected_add_on,
   //     }));
+  //     // ⬆️ NEW CODE ENDS
 
-  //     return await this.cartModel.findOneAndUpdate(
+  //     // Step 7: Update cart in DB
+  //     const updatedCart = await this.cartModel.findOneAndUpdate(
   //       {
   //         restaurant_id: getObjectId(updateCartDto.restaurant_id),
   //         _id: getObjectId(updateCartDto.cart_id),
@@ -428,14 +439,29 @@ export class CartService {
   //           grand_total: grandTotal,
   //         },
   //       },
-  //       {
-  //         new: true,
-  //       },
+  //       { new: true },
   //     );
+
+  //     // Step 8: Add restaurant details to response
+  //     // ⬇️ NEW CODE STARTS: fetch and attach restaurant data
+  //     const restaurant = await this.restaurantModel
+  //       .findById(updateCartDto.restaurant_id)
+  //       .select(
+  //         '_id vendor_id name about address phone email veg_non_veg minimum_order_value is_online timings gst_percentage restaurant_charge minimum_order_preparation_time',
+  //       )
+  //       .lean();
+
+  //     // Final response with cart + restaurant
+  //     return {
+  //       ...updatedCart.toObject(),
+  //       restaurant: restaurant || null,
+  //     };
+  //     // ⬆️ NEW CODE ENDS
   //   } catch (error) {
   //     return error;
   //   }
   // }
+
   async update(updateCartDto: UpdateCartDto) {
     try {
       // Step 1: Find existing cart
@@ -443,18 +469,14 @@ export class CartService {
         _id: getObjectId(updateCartDto.cart_id),
       });
 
-      if (!existingCart) {
-        return 'CART_NOT_FOUND';
-      }
+      if (!existingCart) return 'CART_NOT_FOUND';
 
       // Step 2: If cart is empty, delete it
       if (updateCartDto.cart_items.length < 1) {
         const cart = await this.cartModel
           .findOneAndDelete({ _id: getObjectId(updateCartDto.cart_id) })
           .exec();
-        if (cart) {
-          return 'CART_DELETED';
-        }
+        return cart ? 'CART_DELETED' : 'CART_NOT_FOUND';
       }
 
       // Step 3: Get dish item data from DB
@@ -466,32 +488,52 @@ export class CartService {
         },
       });
 
-      // Step 4: Format each cart item
+      // ✅ Step 4: Format each cart item with preserved + merged selected_add_on
       const formattedCartItems = updateCartDto.cart_items.map(
         (cartItem: any) => {
           const dishItem = dishItems.find(
             (dish) => dish._id.toString() === cartItem.food_item_id.toString(),
           );
 
-          let selectedAddOn;
-          if (cartItem._id) {
-            selectedAddOn = cartItem.selected_add_on;
-          } else if (
-            updateCartDto.selected_add_on &&
-            cartItem.food_item_id.toString() ===
-              updateCartDto.selected_add_on.food_item_id
-          ) {
-            selectedAddOn = updateCartDto.selected_add_on.add_on_items;
-          } else {
-            const existingItem = existingCart?.cart_items?.find(
-              (item) =>
-                item.food_item_id.toString() ===
-                cartItem.food_item_id.toString(),
-            );
-            selectedAddOn = existingItem?.selected_add_on;
+          const existingItem = existingCart.cart_items.find(
+            (item) =>
+              item.food_item_id.toString() === cartItem.food_item_id.toString(),
+          );
+
+          // Extract new and existing add-ons safely as arrays
+          const newAddOns = Array.isArray(cartItem.selected_add_on)
+            ? cartItem.selected_add_on
+            : [];
+
+          const existingAddOns = Array.isArray(existingItem?.selected_add_on)
+            ? existingItem.selected_add_on
+            : [];
+
+          // Create a map to merge add-ons without duplication
+          const mergedAddOnsMap = new Map<string, any>();
+
+          // First, add existing add-ons to the map
+          for (const addon of existingAddOns) {
+            if (addon && (addon as any)._id) {
+              mergedAddOnsMap.set((addon as any)._id.toString(), addon);
+            }
           }
 
-          // ⬇️ NEW CODE STARTS: add support for all extra fields
+          // Then, add new add-ons (may overwrite existing ones)
+          for (const addon of newAddOns) {
+            if (addon && (addon as any)._id) {
+              mergedAddOnsMap.set((addon as any)._id.toString(), addon);
+            }
+          }
+
+          // Now assign merged add-ons array
+          const selectedAddOnsArray = Array.from(mergedAddOnsMap.values());
+
+          // Calculate add-on total amount
+          const addOnAmount = selectedAddOnsArray.reduce((sum, addon) => {
+            return sum + (Number((addon as any).addon_price) || 0);
+          }, 0);
+
           return {
             food_item_id: getObjectId(cartItem.food_item_id),
             food_item_name: cartItem.food_item_name,
@@ -499,12 +541,11 @@ export class CartService {
             food_item_price: cartItem.food_item_price,
             varient_name: cartItem.varient_name,
             varient_price: cartItem.varient_price || 0,
-            add_on_amount: cartItem.add_on_amount || 0,
+            add_on_amount: addOnAmount,
             quantity: Number(cartItem.quantity),
-            selected_add_on: selectedAddOn,
-            dish_data: dishItem, // for internal use
+            selected_add_on: selectedAddOnsArray,
+            dish_data: dishItem,
           };
-          // ⬆️ NEW CODE ENDS
         },
       );
 
@@ -519,16 +560,16 @@ export class CartService {
 
         let addOnTotal = 0;
         if (item.selected_add_on && item.selected_add_on.length > 0) {
-          item.selected_add_on.forEach((addOn) => {
-            addOnTotal += Number(addOn.addon_price);
-          });
+          addOnTotal = item.selected_add_on.reduce(
+            (sum, addon) => sum + Number(addon.addon_price || 0),
+            0,
+          );
         }
 
         grandTotal += basePrice + addOnTotal;
       });
 
       // Step 6: Prepare items to save
-      // ⬇️ NEW CODE STARTS: save all fields in DB
       const finalCartItems = formattedCartItems.map((item) => ({
         food_item_id: item.food_item_id,
         food_item_name: item.food_item_name,
@@ -540,7 +581,6 @@ export class CartService {
         quantity: item.quantity,
         selected_add_on: item.selected_add_on,
       }));
-      // ⬆️ NEW CODE ENDS
 
       // Step 7: Update cart in DB
       const updatedCart = await this.cartModel.findOneAndUpdate(
@@ -559,7 +599,6 @@ export class CartService {
       );
 
       // Step 8: Add restaurant details to response
-      // ⬇️ NEW CODE STARTS: fetch and attach restaurant data
       const restaurant = await this.restaurantModel
         .findById(updateCartDto.restaurant_id)
         .select(
@@ -567,12 +606,10 @@ export class CartService {
         )
         .lean();
 
-      // Final response with cart + restaurant
       return {
         ...updatedCart.toObject(),
         restaurant: restaurant || null,
       };
-      // ⬆️ NEW CODE ENDS
     } catch (error) {
       return error;
     }
@@ -738,12 +775,16 @@ export class CartService {
 
       // Fetch offer
       const offer = await this.offermodal.findById(body.offer_id).lean();
-      if (!offer || !offer.status) throw new Error('Invalid or inactive coupon');
+      if (!offer || !offer.status)
+        throw new Error('Invalid or inactive coupon');
 
       const usage = (offer.usage_conditions || {}) as UsageConditions;
 
       // Usage limit
-      if (offer.max_usage_limit > 0 && offer.used_count >= offer.max_usage_limit) {
+      if (
+        offer.max_usage_limit > 0 &&
+        offer.used_count >= offer.max_usage_limit
+      ) {
         throw new Error('Coupon usage limit reached');
       }
 
@@ -762,7 +803,7 @@ export class CartService {
               total_pay: cart.sub_total,
             },
           },
-          { session }
+          { session },
         );
 
         // Re-fetch cart after reset
@@ -771,7 +812,9 @@ export class CartService {
 
       // Check min order value
       if (usage.min_order_value && cart.sub_total < usage.min_order_value) {
-        throw new Error(`Minimum order value should be ₹${usage.min_order_value}`);
+        throw new Error(
+          `Minimum order value should be ₹${usage.min_order_value}`,
+        );
       }
 
       // First order of day
@@ -800,7 +843,10 @@ export class CartService {
       }
 
       // Specific user access
-      if (Array.isArray(usage.specific_user_ids) && usage.specific_user_ids.length > 0) {
+      if (
+        Array.isArray(usage.specific_user_ids) &&
+        usage.specific_user_ids.length > 0
+      ) {
         const isAllowed = usage.specific_user_ids.some(
           (id) => id.toString() === cart.user_id.toString(),
         );
@@ -823,7 +869,8 @@ export class CartService {
       let newGrandTotal = cart.sub_total;
 
       if (offerDetails.coupon_type === 'percentage') {
-        const discountAmt = (cart.sub_total * offerDetails.discount_value) / 100;
+        const discountAmt =
+          (cart.sub_total * offerDetails.discount_value) / 100;
         newGrandTotal = cart.sub_total - discountAmt;
       } else if (offerDetails.coupon_type === 'price') {
         newGrandTotal = cart.sub_total - offerDetails.discount_value;
@@ -861,7 +908,6 @@ export class CartService {
       throw new Error(err.message || 'Failed to apply coupon');
     }
   }
-
 
   async removeCoupon(body: { cart_id: string }) {
     const session = await this.cartModel.db.startSession();

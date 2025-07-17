@@ -198,6 +198,17 @@ export class FoodOrderService {
 
       if (!cart) throw new Error('Cart not found');
 
+      // Generate invoice_no and order_id
+      const now = new Date();
+      const timestamp = now.getTime();
+      const randomSuffix = Math.floor(1000 + Math.random() * 9000); // 4-digit number
+
+      const invoiceNo = `DUUIT${timestamp.toString().slice(-6)}`;
+      const orderId = `ORD${randomSuffix}${timestamp.toString().slice(-5)}`;
+
+      createFoodOrderDto.invoice_no = invoiceNo;
+      createFoodOrderDto.order_id = orderId;
+
       createFoodOrderDto.cart_items = cart.cart_items.map((item) => ({
         _id: item._id?.toString() ?? '',
         food_item_id: item.food_item_id?.toString(),
