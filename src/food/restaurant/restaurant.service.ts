@@ -23,6 +23,7 @@ import { MenuFoodItem } from '../menu-food-item/entities/menu-food-item.entity';
 import { Types } from 'mongoose';
 import * as fs from 'fs';
 import * as path from 'path';
+import { Banner } from '../vendor/entities/banner.schema';
 
 @Injectable()
 export class RestaurantService {
@@ -40,8 +41,10 @@ export class RestaurantService {
     @InjectModel('MenuFoodItem')
     private readonly menuFoodItemModel: Model<MenuFoodItem>,
     @InjectModel('FoodOrder')
-    private readonly foodOrderModel: Model<any>, // Add this line
-  ) {}
+    private readonly foodOrderModel: Model<any>,
+    @InjectModel(Banner.name) private readonly BannerModel: Model<Banner>,
+    // Add this line
+  ) { }
   async create(createRestaurantDto: CreateRestaurantDto, user_id) {
     createRestaurantDto.vendor_id = new mongoose.Types.ObjectId(user_id);
     let data = await this.restaurantModel
@@ -1410,4 +1413,20 @@ export class RestaurantService {
       restaurant: updatedRestaurant,
     };
   }
+  async getBanners(restaurantId: string): Promise<Banner[]> {
+    try {
+      const banners = await this.BannerModel.find({
+        restaurant_id: restaurantId,
+      })
+        .sort({ createdAt: -1 })
+        .populate('restaurant_id')
+        .lean();
+
+      return banners;
+    } catch (error) {
+      console.error('Error in getBanners:', error);
+      throw new Error('Failed to fetch banners');
+    }
+  }
+
 }
