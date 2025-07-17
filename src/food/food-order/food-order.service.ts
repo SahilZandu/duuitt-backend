@@ -180,87 +180,80 @@ export class FoodOrderService {
   //   }
   // }
 
-  async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
+  async create(createFoodOrderDto: CreateFoodOrderDto, customer_id: string) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
 
     try {
-      // Convert main ObjectId fields
       createFoodOrderDto.customer_id = getObjectId(customer_id);
       createFoodOrderDto.cart_id = getObjectId(createFoodOrderDto.cart_id);
       createFoodOrderDto.restaurant_id = getObjectId(
         createFoodOrderDto.restaurant_id,
       );
 
-      // 👉 NEW: Start Here - Convert ObjectIds inside cart_items and selected_add_on
-      if (Array.isArray(createFoodOrderDto.cart_items)) {
-        createFoodOrderDto.cart_items.forEach((item) => {
-          item.food_item_id = getObjectId(item.food_item_id);
-
-          if (item.varient_id) {
-            item.varient_id = getObjectId(item.varient_id);
-          }
-
-          // Convert selected_add_on fields
-          if (Array.isArray(item.selected_add_on)) {
-            item.selected_add_on = item.selected_add_on.map((addon) => ({
-              addon_prod_id: addon.addon_prod_id
-                ? getObjectId(addon.addon_prod_id).toString()
-                : '',
-              addon_group_id: addon.addon_group_id
-                ? getObjectId(addon.addon_group_id).toString()
-                : '',
-              addon_name: addon.addon_name || '',
-              addon_price: addon.addon_price || 0,
-            }));
-          }
-        });
-      }
-      // 👉 NEW: End Here
-
-      // 👉 Fetch cart and apply offer details
+      // 👉 NEW: Start Here - Load cart items
       const cart = await this.cartModel
         .findById(createFoodOrderDto.cart_id)
         .lean();
 
-      if (cart) {
-        if (cart.is_offer_applied && cart.offer_details) {
-          const offer = cart.offer_details;
+      if (!cart) throw new Error('Cart not found');
 
-          createFoodOrderDto.offer_details = {
-            offer_id: offer.offer_id,
-            coupon_name: offer.coupon_name,
-            type: offer.type,
-            start_date: offer.start_date
-              ? new Date(offer.start_date).toISOString()
-              : null,
-            end_date: offer.end_date
-              ? new Date(offer.end_date).toISOString()
-              : null,
-            coupon_added_date: offer.coupon_added_date
-              ? new Date(offer.coupon_added_date).toISOString()
-              : null,
-            coupon_type: offer.coupon_type,
-            discount_value: offer.discount_value,
-          };
+      createFoodOrderDto.cart_items = cart.cart_items.map((item) => ({
+        _id: item._id?.toString() ?? '',
+        food_item_id: item.food_item_id?.toString(),
+        food_item_name: item.food_item_name,
+        food_item_image: item.food_item_image,
+        food_item_price: item.food_item_price,
+        varient_id: item.varient_id?.toString(),
+        varient_name: item.varient_name,
+        varient_price: item.varient_price,
+        quantity: item.quantity,
+        add_on: item.add_on ?? '',
+        add_on_amount: item.add_on_amount ?? 0,
+        selected_add_on: Array.isArray(item.selected_add_on)
+          ? item.selected_add_on.map((addon) => ({
+              addon_prod_id: addon.addon_prod_id?.toString() ?? null,
+              addon_group_id: addon.addon_group_id?.toString() ?? null,
+              addon_name: addon.addon_name || '',
+              addon_price: addon.addon_price || 0,
+            }))
+          : [],
+      }));
+      // 👉 NEW: End Here
 
-          createFoodOrderDto.is_offer_applied = true;
-          createFoodOrderDto.original_total_amount = cart.total_pay || 0;
-          createFoodOrderDto.total_amount = cart.grand_total || 0;
-        } else {
-          createFoodOrderDto.is_offer_applied = false;
-          createFoodOrderDto.original_total_amount = cart.grand_total || 0;
-          createFoodOrderDto.total_amount = cart.grand_total || 0;
-        }
+      // Offer details if applied
+      if (cart.is_offer_applied && cart.offer_details) {
+        const offer = cart.offer_details;
+        createFoodOrderDto.offer_details = {
+          offer_id: offer.offer_id?.toString(),
+          coupon_name: offer.coupon_name,
+          type: offer.type,
+          start_date: offer.start_date
+            ? new Date(offer.start_date).toISOString()
+            : null,
+          end_date: offer.end_date
+            ? new Date(offer.end_date).toISOString()
+            : null,
+          coupon_added_date: offer.coupon_added_date
+            ? new Date(offer.coupon_added_date).toISOString()
+            : null,
+          coupon_type: offer.coupon_type,
+          discount_value: offer.discount_value,
+        };
+        createFoodOrderDto.is_offer_applied = true;
+        createFoodOrderDto.original_total_amount = cart.total_pay || 0;
+        createFoodOrderDto.total_amount = cart.grand_total || 0;
+      } else {
+        createFoodOrderDto.is_offer_applied = false;
+        createFoodOrderDto.original_total_amount = cart.grand_total || 0;
+        createFoodOrderDto.total_amount = cart.grand_total || 0;
       }
 
-      // Save food order
       const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto });
       const savedOrder = await foodOrder.save({ session });
 
-      // Delete cart after order placed
       await this.cartModel.findOneAndDelete(
-        { _id: getObjectId(createFoodOrderDto.cart_id) },
+        { _id: createFoodOrderDto.cart_id },
         { session },
       );
 
