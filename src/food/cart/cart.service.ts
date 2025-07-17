@@ -147,10 +147,9 @@ export class CartService {
       const food_item_id = getObjectId(item.food_item_id);
 
       const itemPrice =
-        (Number(item.food_item_price) +
-          (item.varient_price ? Number(item.varient_price) : 0) +
-          (item.add_on_amount ? Number(item.add_on_amount) : 0)) *
-        Number(item.quantity);
+        (Number(item.varient_price) > 0
+          ? Number(item.varient_price)
+          : Number(item.food_item_price)) * Number(item.quantity);
 
       itemTotal += itemPrice;
 
@@ -548,8 +547,9 @@ export class CartService {
       let grandTotal = 0;
       formattedCartItems.forEach((item) => {
         const basePrice =
-          (Number(item.food_item_price) + Number(item.varient_price || 0)) *
-          Number(item.quantity);
+          Number(item.varient_price) > 0
+            ? Number(item.varient_price) * Number(item.quantity)
+            : Number(item.food_item_price) * Number(item.quantity);
 
         let addOnTotal = 0;
         if (item.selected_add_on && item.selected_add_on.length > 0) {
