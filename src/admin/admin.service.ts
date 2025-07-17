@@ -166,20 +166,8 @@ export class AdminService {
   }
   async createBanner(bannerDto: BannerDto): Promise<Banner> {
     const { image_urls, title } = bannerDto;
-
-    // Optional: Prevent duplicate images (globally) if needed
-    let banner = await this.BannerModel.findOne({});
-
-    if (banner) {
-      const newImages = image_urls.filter((img) => !banner.image_urls.includes(img));
-      if (newImages.length > 0) {
-        banner.image_urls.push(...newImages);
-        if (title) banner.title = title;
-        await banner.save();
-      }
-      return banner;
-    }
-
+  
+    // Always create a new banner
     const newBanner = new this.BannerModel({ image_urls, title });
     return await newBanner.save();
   }
