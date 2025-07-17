@@ -487,41 +487,17 @@ export class CartService {
         },
       });
 
-      // ✅ Step 4: Format each cart item with preserved + merged selected_add_on
+      // ✅ Step 4: Format each cart item (without merging add-ons)
       const formattedCartItems = updateCartDto.cart_items.map(
         (cartItem: any) => {
           const dishItem = dishItems.find(
             (dish) => dish._id.toString() === cartItem.food_item_id.toString(),
           );
 
-          const existingItem = existingCart.cart_items.find(
-            (item) =>
-              item.food_item_id.toString() === cartItem.food_item_id.toString(),
-          );
-
-          // Extract new and existing add-ons safely as arrays
-          const newAddOns = Array.isArray(cartItem.selected_add_on)
+          // Use only new selected_add_on
+          const selectedAddOnsArray = Array.isArray(cartItem.selected_add_on)
             ? cartItem.selected_add_on
             : [];
-
-          const existingAddOns = Array.isArray(existingItem?.selected_add_on)
-            ? existingItem.selected_add_on
-            : [];
-
-          // ✅ Merge by addon_prod_id (not _id)
-          const mergedAddOnsMap = new Map<string, any>();
-
-          for (const addon of existingAddOns) {
-            const key = addon?.addon_prod_id?.toString();
-            if (key) mergedAddOnsMap.set(key, addon);
-          }
-
-          for (const addon of newAddOns) {
-            const key = addon?.addon_prod_id?.toString();
-            if (key) mergedAddOnsMap.set(key, addon); // new one will overwrite
-          }
-
-          const selectedAddOnsArray = Array.from(mergedAddOnsMap.values());
 
           // Calculate add-on total amount
           const addOnAmount = selectedAddOnsArray.reduce((sum, addon) => {
