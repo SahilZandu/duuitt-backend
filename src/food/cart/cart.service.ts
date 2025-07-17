@@ -509,29 +509,24 @@ export class CartService {
             ? existingItem.selected_add_on
             : [];
 
-          // Create a map to merge add-ons without duplication
+          // ✅ Merge by addon_prod_id (not _id)
           const mergedAddOnsMap = new Map<string, any>();
 
-          // First, add existing add-ons to the map
           for (const addon of existingAddOns) {
-            if (addon && (addon as any)._id) {
-              mergedAddOnsMap.set((addon as any)._id.toString(), addon);
-            }
+            const key = addon?.addon_prod_id?.toString();
+            if (key) mergedAddOnsMap.set(key, addon);
           }
 
-          // Then, add new add-ons (may overwrite existing ones)
           for (const addon of newAddOns) {
-            if (addon && (addon as any)._id) {
-              mergedAddOnsMap.set((addon as any)._id.toString(), addon);
-            }
+            const key = addon?.addon_prod_id?.toString();
+            if (key) mergedAddOnsMap.set(key, addon); // new one will overwrite
           }
 
-          // Now assign merged add-ons array
           const selectedAddOnsArray = Array.from(mergedAddOnsMap.values());
 
           // Calculate add-on total amount
           const addOnAmount = selectedAddOnsArray.reduce((sum, addon) => {
-            return sum + (Number((addon as any).addon_price) || 0);
+            return sum + (Number(addon?.addon_price) || 0);
           }, 0);
 
           return {
@@ -553,9 +548,7 @@ export class CartService {
       let grandTotal = 0;
       formattedCartItems.forEach((item) => {
         const basePrice =
-          (Number(item.food_item_price) +
-            Number(item.varient_price || 0) +
-            Number(item.add_on_amount || 0)) *
+          (Number(item.food_item_price) + Number(item.varient_price || 0)) *
           Number(item.quantity);
 
         let addOnTotal = 0;

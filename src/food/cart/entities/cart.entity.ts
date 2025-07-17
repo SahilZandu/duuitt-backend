@@ -2,6 +2,7 @@ import mongoose, { Document } from 'mongoose';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
 type CartItemAddon = {
+  _id?: string;
   addon_prod_id: mongoose.Schema.Types.ObjectId;
   addon_name: string;
   addon_price: number;
