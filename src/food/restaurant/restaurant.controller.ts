@@ -649,19 +649,9 @@ export class RestaurantController {
   }
 
   @Get('get-banners')
-  async getBanners(@Query('restaurant_id') restaurantId: string) {
+  async getBanners() {
     try {
-      console.log('Controller: getBanners called');
-  
-      if (!restaurantId) {
-        throw new BadRequestException({
-          statusCode: 400,
-          status: 'error',
-          message: 'restaurant_id is required',
-        });
-      }
-  
-      const banners = await this.restaurantService.getBanners(restaurantId);
+      const banners = await this.restaurantService.getBanners();
   
       return {
         statusCode: 200,
@@ -678,5 +668,6 @@ export class RestaurantController {
       });
     }
   }
+  
   
 }

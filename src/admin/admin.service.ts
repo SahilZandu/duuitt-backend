@@ -165,9 +165,10 @@ export class AdminService {
     }
   }
   async createBanner(bannerDto: BannerDto): Promise<Banner> {
-    const { restaurant_id, image_urls, title } = bannerDto;
+    const { image_urls, title } = bannerDto;
 
-    let banner = await this.BannerModel.findOne({ restaurant_id });
+    // Optional: Prevent duplicate images (globally) if needed
+    let banner = await this.BannerModel.findOne({});
 
     if (banner) {
       const newImages = image_urls.filter((img) => !banner.image_urls.includes(img));
@@ -179,18 +180,16 @@ export class AdminService {
       return banner;
     }
 
-    const newBanner = new this.BannerModel({ restaurant_id, image_urls, title });
+    const newBanner = new this.BannerModel({ image_urls, title });
     return await newBanner.save();
   }
+
 
   // admin.service.ts
   async getBanners(): Promise<Banner[]> {
     try {
-      const banners = await this.BannerModel.find({
-        restaurant_id: { $ne: null },
-      })
+      const banners = await this.BannerModel.find()
         .sort({ createdAt: -1 })
-        .populate('restaurant_id')
         .lean();
 
       return banners;
@@ -199,6 +198,18 @@ export class AdminService {
       throw new Error('Failed to fetch banners');
     }
   }
+
+  async deleteBanner(id: string): Promise<boolean> {
+    try {
+      const result = await this.BannerModel.findByIdAndDelete(id);
+      return !!result; // true if deleted, false if not found
+    } catch (error) {
+      console.error('Error in deleteBanner:', error);
+      throw new Error('Failed to delete banner');
+    }
+  }
+
+
 
 
 

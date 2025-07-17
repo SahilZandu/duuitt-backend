@@ -8,8 +8,8 @@ export class Banner extends Document {
   @Prop({ type: [String], required: true }) // Multiple images
   image_urls: string[];
   
-  @Prop({ type: Types.ObjectId, required: true, ref: 'Restaurant' })
-  restaurant_id: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, required: true, ref: 'Restaurant' })
+  // restaurant_id: Types.ObjectId;
   
   @Prop({ default: '' })
   title: string;
