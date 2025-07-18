@@ -79,11 +79,32 @@ export class Cart extends Document {
   @Prop({ type: Number })
   sub_total: number;
 
-  @Prop({ type: Number })
-  grand_total: number;
+  @Prop({ type: Number, default: 0 })
+  distance_km: number;
+
+  @Prop({ type: Number, default: 0 })
+  delivery_fee: number;
 
   @Prop({ type: Number })
   platformFree: number;
+
+  @Prop({ type: Number })
+  gst_percentage: number;
+
+  @Prop({ type: Number })
+  tax_amount: number;
+
+  @Prop({ type: Number })
+  restaurantChargePercentage: number;
+
+  @Prop({ type: Number })
+  restaurant_charge_amount: number;
+
+  @Prop({ type: Number })
+  platform_fee: number;
+
+  @Prop({ type: Number })
+  grand_total: number;
 
   @Prop({ type: Number })
   deliveryFree: number;
