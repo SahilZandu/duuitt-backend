@@ -345,19 +345,22 @@ export class CartService {
   //       },
   //     });
 
-  //     // ✅ Step 4: Format each cart item (without merging add-ons)
+  //     // Step 4: Format each cart item (cleaned, no merging)
   //     const formattedCartItems = updateCartDto.cart_items.map(
   //       (cartItem: any) => {
   //         const dishItem = dishItems.find(
   //           (dish) => dish._id.toString() === cartItem.food_item_id.toString(),
   //         );
 
-  //         // Use only new selected_add_on
   //         const selectedAddOnsArray = Array.isArray(cartItem.selected_add_on)
-  //           ? cartItem.selected_add_on
+  //           ? cartItem.selected_add_on.map((addon: any) => ({
+  //               addon_prod_id: getObjectId(addon.addon_prod_id),
+  //               addon_group_id: getObjectId(addon.addon_group_id),
+  //               addon_name: addon.addon_name,
+  //               addon_price: addon.addon_price,
+  //             }))
   //           : [];
 
-  //         // Calculate add-on total amount
   //         const addOnAmount = selectedAddOnsArray.reduce((sum, addon) => {
   //           return sum + (Number(addon?.addon_price) || 0);
   //         }, 0);
@@ -377,7 +380,7 @@ export class CartService {
   //       },
   //     );
 
-  //     // Step 5: Calculate total
+  //     // Step 5: Calculate grand total
   //     let grandTotal = 0;
   //     formattedCartItems.forEach((item) => {
   //       const basePrice =
@@ -385,13 +388,10 @@ export class CartService {
   //           ? Number(item.varient_price) * Number(item.quantity)
   //           : Number(item.food_item_price) * Number(item.quantity);
 
-  //       let addOnTotal = 0;
-  //       if (item.selected_add_on && item.selected_add_on.length > 0) {
-  //         addOnTotal = item.selected_add_on.reduce(
-  //           (sum, addon) => sum + Number(addon.addon_price || 0),
-  //           0,
-  //         );
-  //       }
+  //       const addOnTotal = item.selected_add_on.reduce(
+  //         (sum, addon) => sum + Number(addon.addon_price || 0),
+  //         0,
+  //       );
 
   //       grandTotal += basePrice + addOnTotal;
   //     });
@@ -468,24 +468,31 @@ export class CartService {
         },
       });
 
-      // Step 4: Format each cart item (cleaned, no merging)
+      // Step 4: Format each cart item (with addon quantity logic)
       const formattedCartItems = updateCartDto.cart_items.map(
         (cartItem: any) => {
           const dishItem = dishItems.find(
             (dish) => dish._id.toString() === cartItem.food_item_id.toString(),
           );
 
+          const quantity = Number(cartItem.quantity);
+
           const selectedAddOnsArray = Array.isArray(cartItem.selected_add_on)
-            ? cartItem.selected_add_on.map((addon: any) => ({
-                addon_prod_id: getObjectId(addon.addon_prod_id),
-                addon_group_id: getObjectId(addon.addon_group_id),
-                addon_name: addon.addon_name,
-                addon_price: addon.addon_price,
-              }))
+            ? cartItem.selected_add_on.map((addon: any) => {
+                const addonPrice = Number(addon.addon_price) || 0;
+                return {
+                  addon_prod_id: getObjectId(addon.addon_prod_id),
+                  addon_group_id: getObjectId(addon.addon_group_id),
+                  addon_name: addon.addon_name,
+                  addon_price: addonPrice,
+                  addon_quantity: quantity,
+                  addon_total_price: addonPrice * quantity,
+                };
+              })
             : [];
 
           const addOnAmount = selectedAddOnsArray.reduce((sum, addon) => {
-            return sum + (Number(addon?.addon_price) || 0);
+            return sum + addon.addon_total_price;
           }, 0);
 
           return {
@@ -496,7 +503,7 @@ export class CartService {
             varient_name: cartItem.varient_name,
             varient_price: cartItem.varient_price || 0,
             add_on_amount: addOnAmount,
-            quantity: Number(cartItem.quantity),
+            quantity: quantity,
             selected_add_on: selectedAddOnsArray,
             dish_data: dishItem,
           };
@@ -512,7 +519,7 @@ export class CartService {
             : Number(item.food_item_price) * Number(item.quantity);
 
         const addOnTotal = item.selected_add_on.reduce(
-          (sum, addon) => sum + Number(addon.addon_price || 0),
+          (sum, addon) => sum + Number(addon.addon_total_price || 0),
           0,
         );
 

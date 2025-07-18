@@ -6,6 +6,7 @@ type CartItemAddon = {
   addon_prod_id: mongoose.Schema.Types.ObjectId;
   addon_name: string;
   addon_price: number;
+  addon_quantity?: number;
   addon_group_id: mongoose.Schema.Types.ObjectId;
 };
 
@@ -66,6 +67,7 @@ export class Cart extends Document {
             addon_prod_id: mongoose.Schema.Types.ObjectId,
             addon_name: String,
             addon_price: Number,
+            addon_quantity: { type: Number, default: 1 },
             addon_group_id: mongoose.Schema.Types.ObjectId,
           },
         ],
