@@ -326,18 +326,14 @@ export class CartService {
   //       _id: getObjectId(updateCartDto.cart_id),
   //     });
 
-  //     if (!existingCart) {
-  //       return 'CART_NOT_FOUND';
-  //     }
+  //     if (!existingCart) return 'CART_NOT_FOUND';
 
   //     // Step 2: If cart is empty, delete it
   //     if (updateCartDto.cart_items.length < 1) {
   //       const cart = await this.cartModel
   //         .findOneAndDelete({ _id: getObjectId(updateCartDto.cart_id) })
   //         .exec();
-  //       if (cart) {
-  //         return 'CART_DELETED';
-  //       }
+  //       return cart ? 'CART_DELETED' : 'CART_NOT_FOUND';
   //     }
 
   //     // Step 3: Get dish item data from DB
@@ -349,32 +345,23 @@ export class CartService {
   //       },
   //     });
 
-  //     // Step 4: Format each cart item
+  //     // ✅ Step 4: Format each cart item (without merging add-ons)
   //     const formattedCartItems = updateCartDto.cart_items.map(
   //       (cartItem: any) => {
   //         const dishItem = dishItems.find(
   //           (dish) => dish._id.toString() === cartItem.food_item_id.toString(),
   //         );
 
-  //         let selectedAddOn;
-  //         if (cartItem._id) {
-  //           selectedAddOn = cartItem.selected_add_on;
-  //         } else if (
-  //           updateCartDto.selected_add_on &&
-  //           cartItem.food_item_id.toString() ===
-  //             updateCartDto.selected_add_on.food_item_id
-  //         ) {
-  //           selectedAddOn = updateCartDto.selected_add_on.add_on_items;
-  //         } else {
-  //           const existingItem = existingCart?.cart_items?.find(
-  //             (item) =>
-  //               item.food_item_id.toString() ===
-  //               cartItem.food_item_id.toString(),
-  //           );
-  //           selectedAddOn = existingItem?.selected_add_on;
-  //         }
+  //         // Use only new selected_add_on
+  //         const selectedAddOnsArray = Array.isArray(cartItem.selected_add_on)
+  //           ? cartItem.selected_add_on
+  //           : [];
 
-  //         // ⬇️ NEW CODE STARTS: add support for all extra fields
+  //         // Calculate add-on total amount
+  //         const addOnAmount = selectedAddOnsArray.reduce((sum, addon) => {
+  //           return sum + (Number(addon?.addon_price) || 0);
+  //         }, 0);
+
   //         return {
   //           food_item_id: getObjectId(cartItem.food_item_id),
   //           food_item_name: cartItem.food_item_name,
@@ -382,12 +369,11 @@ export class CartService {
   //           food_item_price: cartItem.food_item_price,
   //           varient_name: cartItem.varient_name,
   //           varient_price: cartItem.varient_price || 0,
-  //           add_on_amount: cartItem.add_on_amount || 0,
+  //           add_on_amount: addOnAmount,
   //           quantity: Number(cartItem.quantity),
-  //           selected_add_on: selectedAddOn,
-  //           dish_data: dishItem, // for internal use
+  //           selected_add_on: selectedAddOnsArray,
+  //           dish_data: dishItem,
   //         };
-  //         // ⬆️ NEW CODE ENDS
   //       },
   //     );
 
@@ -395,23 +381,22 @@ export class CartService {
   //     let grandTotal = 0;
   //     formattedCartItems.forEach((item) => {
   //       const basePrice =
-  //         (Number(item.food_item_price) +
-  //           Number(item.varient_price || 0) +
-  //           Number(item.add_on_amount || 0)) *
-  //         Number(item.quantity);
+  //         Number(item.varient_price) > 0
+  //           ? Number(item.varient_price) * Number(item.quantity)
+  //           : Number(item.food_item_price) * Number(item.quantity);
 
   //       let addOnTotal = 0;
   //       if (item.selected_add_on && item.selected_add_on.length > 0) {
-  //         item.selected_add_on.forEach((addOn) => {
-  //           addOnTotal += Number(addOn.addon_price);
-  //         });
+  //         addOnTotal = item.selected_add_on.reduce(
+  //           (sum, addon) => sum + Number(addon.addon_price || 0),
+  //           0,
+  //         );
   //       }
 
   //       grandTotal += basePrice + addOnTotal;
   //     });
 
   //     // Step 6: Prepare items to save
-  //     // ⬇️ NEW CODE STARTS: save all fields in DB
   //     const finalCartItems = formattedCartItems.map((item) => ({
   //       food_item_id: item.food_item_id,
   //       food_item_name: item.food_item_name,
@@ -423,7 +408,6 @@ export class CartService {
   //       quantity: item.quantity,
   //       selected_add_on: item.selected_add_on,
   //     }));
-  //     // ⬆️ NEW CODE ENDS
 
   //     // Step 7: Update cart in DB
   //     const updatedCart = await this.cartModel.findOneAndUpdate(
@@ -442,7 +426,6 @@ export class CartService {
   //     );
 
   //     // Step 8: Add restaurant details to response
-  //     // ⬇️ NEW CODE STARTS: fetch and attach restaurant data
   //     const restaurant = await this.restaurantModel
   //       .findById(updateCartDto.restaurant_id)
   //       .select(
@@ -450,12 +433,10 @@ export class CartService {
   //       )
   //       .lean();
 
-  //     // Final response with cart + restaurant
   //     return {
   //       ...updatedCart.toObject(),
   //       restaurant: restaurant || null,
   //     };
-  //     // ⬆️ NEW CODE ENDS
   //   } catch (error) {
   //     return error;
   //   }
@@ -487,19 +468,22 @@ export class CartService {
         },
       });
 
-      // ✅ Step 4: Format each cart item (without merging add-ons)
+      // Step 4: Format each cart item (cleaned, no merging)
       const formattedCartItems = updateCartDto.cart_items.map(
         (cartItem: any) => {
           const dishItem = dishItems.find(
             (dish) => dish._id.toString() === cartItem.food_item_id.toString(),
           );
 
-          // Use only new selected_add_on
           const selectedAddOnsArray = Array.isArray(cartItem.selected_add_on)
-            ? cartItem.selected_add_on
+            ? cartItem.selected_add_on.map((addon: any) => ({
+                addon_prod_id: getObjectId(addon.addon_prod_id),
+                addon_group_id: getObjectId(addon.addon_group_id),
+                addon_name: addon.addon_name,
+                addon_price: addon.addon_price,
+              }))
             : [];
 
-          // Calculate add-on total amount
           const addOnAmount = selectedAddOnsArray.reduce((sum, addon) => {
             return sum + (Number(addon?.addon_price) || 0);
           }, 0);
@@ -519,7 +503,7 @@ export class CartService {
         },
       );
 
-      // Step 5: Calculate total
+      // Step 5: Calculate grand total
       let grandTotal = 0;
       formattedCartItems.forEach((item) => {
         const basePrice =
@@ -527,13 +511,10 @@ export class CartService {
             ? Number(item.varient_price) * Number(item.quantity)
             : Number(item.food_item_price) * Number(item.quantity);
 
-        let addOnTotal = 0;
-        if (item.selected_add_on && item.selected_add_on.length > 0) {
-          addOnTotal = item.selected_add_on.reduce(
-            (sum, addon) => sum + Number(addon.addon_price || 0),
-            0,
-          );
-        }
+        const addOnTotal = item.selected_add_on.reduce(
+          (sum, addon) => sum + Number(addon.addon_price || 0),
+          0,
+        );
 
         grandTotal += basePrice + addOnTotal;
       });
