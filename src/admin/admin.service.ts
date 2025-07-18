@@ -167,11 +167,25 @@ export class AdminService {
   async createBanner(bannerDto: BannerDto): Promise<Banner> {
     const { image_urls, title } = bannerDto;
   
-    // Always create a new banner
+    // Find existing banner (no restaurant_id filtering)
+    let banner = await this.BannerModel.findOne({});
+  
+    if (banner) {
+      // Replace image URLs completely
+      banner.image_urls = image_urls;
+  
+      // Optionally update title if provided
+      if (title) banner.title = title;
+  
+      await banner.save();
+      return banner;
+    }
+  
+    // If no banner exists, create a new one
     const newBanner = new this.BannerModel({ image_urls, title });
     return await newBanner.save();
   }
-
+  
 
   // admin.service.ts
   async getBanners(): Promise<Banner[]> {
