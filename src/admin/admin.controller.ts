@@ -26,6 +26,8 @@ import { Banner } from 'src/food/vendor/entities/banner.schema';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import path, { extname } from 'path';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 @Controller('admin')
 export class AdminController {
   constructor(private readonly adminService: AdminService,) { }
@@ -140,32 +142,46 @@ export class AdminController {
     }
   }
 
-  @Post('banner')
-  @UseInterceptors(
-    FilesInterceptor('banner_images', 10, {
-      storage: diskStorage({
-        destination: './public/uploads/banners',
-        filename: (req, file, cb) => {
-          const ext = path.extname(file.originalname);
-          cb(null, `${uuidv4()}${ext}`);
-        },
-      }),
+
+@Post('banner')
+@UseInterceptors(
+  FilesInterceptor('banner_images', 10, {
+    storage: diskStorage({
+      destination: './public/uploads/banners',
+      filename: (req, file, cb) => {
+        const ext = path.extname(file.originalname);
+        cb(null, `${uuidv4()}${ext}`);
+      },
     }),
-  )
-  async createBanner(
-    @UploadedFiles() files: Express.Multer.File[],
-    @Body() body: any,
-  ) {
-    const { title } = body;
+  }),
+)
+async createBanner(
+  @UploadedFiles() files: Express.Multer.File[],
+  @Body() body: any, // Don't validate here
+) {
+  const image_urls = files.map(
+    (file) => `/public/uploads/banners/${file.filename}`,
+  );
 
-    const image_urls = files.map((file) => `/public/uploads/banners/${file.filename}`);
+  // Construct full DTO manually
+  const bannerDto = plainToInstance(BannerDto, {
+    ...body,
+    image_urls,
+  });
 
-    return this.adminService.createBanner({
-      title,
-      image_urls,
-    });
+  // ✅ Validate manually
+  const errors = await validate(bannerDto);
+  if (errors.length > 0) {
+    return {
+      statusCode: 400,
+      status: 'failure',
+      message: Object.values(errors[0].constraints)[0],
+      data: null,
+    };
   }
 
+  return this.adminService.createBanner(bannerDto);
+}
 
 
   @Public()
@@ -194,32 +210,32 @@ export class AdminController {
   }
 
   @Delete('banner/:id')
-async deleteBanner(@Param('id') id: string) {
-  try {
-    const result = await this.adminService.deleteBanner(id);
+  async deleteBanner(@Param('id') id: string) {
+    try {
+      const result = await this.adminService.deleteBanner(id);
 
-    if (!result) {
-      throw new NotFoundException({
-        statusCode: 404,
+      if (!result) {
+        throw new NotFoundException({
+          statusCode: 404,
+          status: 'error',
+          message: 'Banner not found or already deleted',
+        });
+      }
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Banner deleted successfully',
+      };
+    } catch (err) {
+      console.error('Error deleting banner:', err);
+      throw new InternalServerErrorException({
+        statusCode: err.statusCode || 500,
         status: 'error',
-        message: 'Banner not found or already deleted',
+        message: err.message || 'Failed to delete banner',
       });
     }
-
-    return {
-      statusCode: 200,
-      status: 'success',
-      message: 'Banner deleted successfully',
-    };
-  } catch (err) {
-    console.error('Error deleting banner:', err);
-    throw new InternalServerErrorException({
-      statusCode: err.statusCode || 500,
-      status: 'error',
-      message: err.message || 'Failed to delete banner',
-    });
   }
-}
 
 
 }

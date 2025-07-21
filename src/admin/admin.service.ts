@@ -153,7 +153,7 @@ export class AdminService {
         totalOrders,
         totalPayments,
         totalCustomers,
-        totalRiders,
+        totalRiders, 
         recentOrders,
         revenue: totalRevenue,
         weekly_sales
@@ -165,41 +165,40 @@ export class AdminService {
     }
   }
   async createBanner(bannerDto: BannerDto): Promise<Banner> {
-    const { image_urls, title } = bannerDto;
+    const { image_urls, title, expireAt } = bannerDto;
   
-    // Find existing banner (no restaurant_id filtering)
-    let banner = await this.BannerModel.findOne({});
+    const newBanner = new this.BannerModel({
+      image_urls,
+      title,
+      expireAt, // optional
+    });
   
-    if (banner) {
-      // Replace image URLs completely
-      banner.image_urls = image_urls;
-  
-      // Optionally update title if provided
-      if (title) banner.title = title;
-  
-      await banner.save();
-      return banner;
-    }
-  
-    // If no banner exists, create a new one
-    const newBanner = new this.BannerModel({ image_urls, title });
     return await newBanner.save();
   }
+  
   
 
   // admin.service.ts
   async getBanners(): Promise<Banner[]> {
     try {
-      const banners = await this.BannerModel.find()
+      const now = new Date();
+  
+      const banners = await this.BannerModel.find({
+        $or: [
+          { expireAt: { $gt: now } }, // not expired
+          { expireAt: { $exists: false } }, // no expiry set
+        ]
+      })
         .sort({ createdAt: -1 })
         .lean();
-
+  
       return banners;
     } catch (error) {
       console.error('Error in getBanners:', error);
       throw new Error('Failed to fetch banners');
     }
   }
+  
 
   async deleteBanner(id: string): Promise<boolean> {
     try {

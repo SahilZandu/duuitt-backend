@@ -3,13 +3,18 @@ import {
     IsNotEmpty,
     IsOptional,
     IsString,
-    Matches,
     registerDecorator,
     ValidationOptions,
     ValidationArguments,
+    IsDateString,
 } from 'class-validator';
 
-
+/**
+ * Custom decorator to validate an array of image URLs:
+ * - Max 5 entries
+ * - Must be strings
+ * - Must be valid image formats: .jpg, .jpeg, .png, .webp, .gif
+ */
 export function IsImageFormatArray(validationOptions?: ValidationOptions) {
     return function (object: Object, propertyName: string) {
         registerDecorator({
@@ -22,23 +27,16 @@ export function IsImageFormatArray(validationOptions?: ValidationOptions) {
                     if (!Array.isArray(value)) return false;
                     if (value.length > 5) return false;
 
-                    const imageRegex = /\.(jpg|jpeg|png|webp)$/i;
-                    const gifRegex = /\.gif$/i;
+                    const allowedFormats = /\.(jpg|jpeg|png|webp|gif)$/i;
 
-                    let allImages = true;
-                    let allGifs = true;
-
-                    for (const val of value) {
-                        if (typeof val !== 'string') return false;
-                        if (!imageRegex.test(val)) allImages = false;
-                        if (!gifRegex.test(val)) allGifs = false;
-                    }
-
-                    // Must be either all images or all gifs
-                    return allImages || allGifs;
+                    return value.every(
+                        (val) =>
+                            typeof val === 'string' &&
+                            allowedFormats.test(val),
+                    );
                 },
                 defaultMessage(args: ValidationArguments) {
-                    return 'You can upload a maximum of 5 files. All files must be either GIFs or image formats (jpg, jpeg, png, webp). Mixing formats is not allowed.';
+                    return 'You can upload a maximum of 5 files. Only image formats (jpg, jpeg, png, webp, gif) are allowed.';
                 },
             },
         });
@@ -51,12 +49,17 @@ export class BannerDto {
     @IsString({ each: true })
     @IsImageFormatArray({
         message:
-            'You can upload a maximum of 5 files. All files must be either GIFs or image formats (jpg, jpeg, png, webp). Mixing formats is not allowed.',
+            'You can upload a maximum of 5 files. Only image formats (jpg, jpeg, png, webp, gif) are allowed.',
     })
     image_urls: string[];
 
     @IsOptional()
     @IsString()
     title?: string;
-}
 
+    @IsOptional()
+    @IsDateString({}, {
+        message: 'expireAt must be a valid ISO date string',
+    })
+    expireAt?: string;
+}
