@@ -86,6 +86,7 @@ export class FoodOrderService {
               addon_name: addon.addon_name || '',
               addon_quantity: addon.addon_quantity || 1,
               addon_price: addon.addon_price || 0,
+              _id: addon._id?.toString() ?? null,
             }))
           : [],
       }));
@@ -142,7 +143,7 @@ export class FoodOrderService {
         // Org pay amount calculation
         const orgPayAmt =
           subTotal +
-          cart.tax_amount +
+          cart.tax_amount -
           cart.delivery_fee +
           cart.restaurant_charge_amount -
           adminPayAmt;
@@ -181,10 +182,10 @@ export class FoodOrderService {
 
         const orgPayAmt =
           subTotal +
-          cart.tax_amount +
-          cart.delivery_fee +
-          cart.restaurant_charge_amount -
-          adminPayAmt;
+          cart.tax_amount - // Restaurant collects tax
+          cart.delivery_fee + // Delivery fee is passed to rider or admin
+          cart.restaurant_charge_amount - // Restaurant Extra charges (e.g., packaging)
+          adminPayAmt; // Admin’s cut
 
         createFoodOrderDto.org_pay_amt = orgPayAmt;
 
