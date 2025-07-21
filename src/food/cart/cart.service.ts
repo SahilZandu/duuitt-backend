@@ -1544,7 +1544,7 @@ export class CartService {
 
     const distance = haversineDistance(customer_location, rest_location);
 
-    // Step 3: Define fee calculation slabs
+    // Step 3: Define delivery rate slabs
     function calculateRate(
       distance: number,
       slabs: { max: number; rate: number }[],
@@ -1561,34 +1561,56 @@ export class CartService {
       { max: 100, rate: 4 },
     ]);
 
-    const delivery_fee = rate * distance;
+    const deliveryFee = rate * distance;
 
-    // Step 4: Update cart
-    cart.delivery_fee = delivery_fee;
-    cart.distance_km = distance;
-    cart.grand_total = Number(
-      (Number(cart.grand_total || 0) + delivery_fee).toFixed(2),
-    );
-    await cart.save();
-
-    // Step 5: Fetch full cart with populated details (optional: customize this)
-    const updatedCart = await this.cartModel.findById(cart_id);
-
+    // Step 4: Fetch restaurant for fee calculations
     const restaurant = await this.restaurantModel
-      .findById(updatedCart.restaurant_id)
+      .findById(cart.restaurant_id)
       .select(
         '_id vendor_id name about address phone email veg_non_veg minimum_order_value is_online timings gst_percentage restaurant_charge minimum_order_preparation_time location',
       )
       .lean();
 
-    const finalCart = {
-      ...updatedCart.toObject(),
-      restaurant,
-    };
+    const platformFee = cart.platform_fee || 0;
+    const itemTotal = cart.sub_total || 0;
+
+    const tax_amount = cart.tax_amount || 0;
+    const restaurant_charge_amount = cart.restaurant_charge_amount || 0;
+    const discount_amount = cart.discount_amount || 0;
+
+    const grandTotal = Number(
+      (
+        itemTotal +
+        tax_amount +
+        restaurant_charge_amount +
+        platformFee +
+        deliveryFee +
+        discount_amount
+      ).toFixed(2),
+    );
+
+    // Step 5: Update and return cart
+    const updatedCart = await this.cartModel.findOneAndUpdate(
+      {
+        _id: cart_id,
+      },
+      {
+        $set: {
+          delivery_fee: deliveryFee,
+          distance_km: distance,
+          grand_total: grandTotal,
+          total_pay: grandTotal,
+        },
+      },
+      { new: true },
+    );
 
     return {
-      message: 'Cart updated with delivery and distance fee',
-      data: finalCart,
+      message: 'Cart updated with delivery fee and distance',
+      data: {
+        ...updatedCart.toObject(),
+        restaurant: restaurant || null,
+      },
     };
   }
 }
