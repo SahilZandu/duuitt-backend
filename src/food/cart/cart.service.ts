@@ -123,7 +123,7 @@ export class CartService {
         ? getObjectId(createCartDto.offer_id)
         : null;
 
-    // Check if cart already exists for the user and restaurant
+    // Check if cart already exists for the user and restauran
     const cart = await this.cartModel
       .findOne({
         user_id: createCartDto.user_id,
