@@ -201,4 +201,8 @@ export class CreateRestaurantDto {
   @IsNumber({}, { message: 'Admin commission must be a number' })
   @Type(() => Number)
   admin_commission: number;
+
+  @IsOptional()
+  @IsNumber()
+  total_org_amt?: number;
 }

@@ -52,6 +52,10 @@ export class FoodOrderService {
 
       if (!cart) throw new Error('Cart not found');
 
+      const cartrestaurant = await this.restaurantModel.findOne({
+        _id: getObjectId(cart.restaurant_id),
+      });
+
       // Generate invoice_no and order_id
       const now = new Date();
       const timestamp = now.getTime();
@@ -107,12 +111,88 @@ export class FoodOrderService {
           discount_value: offer.discount_value,
         };
         createFoodOrderDto.is_offer_applied = true;
-        createFoodOrderDto.original_total_amount = cart.total_pay || 0;
-        createFoodOrderDto.total_amount = cart.grand_total || 0;
+        createFoodOrderDto.coupon_code = offer.coupon_name;
+        createFoodOrderDto.original_total_amount = cart.total_pay ?? 0;
+        createFoodOrderDto.total_amount = cart.grand_total ?? 0;
+        createFoodOrderDto.tax_amount = cart.tax_amount ?? 0;
+        createFoodOrderDto.packing_fee = cart.platform_fee ?? 0;
+        createFoodOrderDto.item_sub_total_amount = cart.sub_total ?? 0;
+        createFoodOrderDto.after_discount_sub_amt =
+          (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
+        createFoodOrderDto.coupon_amount = cart.discount_amount ?? 0;
+
+        // Ensure distance is a string with 2 decimal places
+        createFoodOrderDto.distance_from_customer = (cart.distance_km ?? 0)
+          .toFixed(2)
+          .toString();
+
+        createFoodOrderDto.delivery_fee = cart.delivery_fee ?? 0;
+        createFoodOrderDto.gst_percentage = cart.gst_percentage ?? 0;
+        createFoodOrderDto.restaurantChargePercentage =
+          cart.restaurantChargePercentage ?? 0;
+        createFoodOrderDto.restaurant_charge_amount =
+          cart.restaurant_charge_amount ?? 0;
+
+        // Admin pay calculation
+        const subTotal = (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
+        const adminCommission = cartrestaurant.admin_commission ?? 0;
+        const adminPayAmt = subTotal * (adminCommission / 100);
+        createFoodOrderDto.admin_pay_amt = adminPayAmt;
+
+        // Org pay amount calculation
+        const orgPayAmt =
+          subTotal +
+          cart.tax_amount +
+          cart.delivery_fee +
+          cart.restaurant_charge_amount -
+          adminPayAmt;
+
+        createFoodOrderDto.org_pay_amt = orgPayAmt;
+
+        // Update org_pay_amt in the restaurant model
+        await this.restaurantModel.updateOne(
+          { _id: getObjectId(cart.restaurant_id) },
+          { $inc: { total_org_amt: orgPayAmt } },
+        );
       } else {
         createFoodOrderDto.is_offer_applied = false;
-        createFoodOrderDto.original_total_amount = cart.grand_total || 0;
-        createFoodOrderDto.total_amount = cart.grand_total || 0;
+        createFoodOrderDto.original_total_amount = cart.grand_total ?? 0;
+        createFoodOrderDto.total_amount = cart.grand_total ?? 0;
+        createFoodOrderDto.tax_amount = cart.tax_amount ?? 0;
+        createFoodOrderDto.packing_fee = cart.platform_fee ?? 0;
+        createFoodOrderDto.item_sub_total_amount = cart.sub_total ?? 0;
+        createFoodOrderDto.after_discount_sub_amt =
+          (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
+        createFoodOrderDto.coupon_amount = cart.discount_amount ?? 0;
+        createFoodOrderDto.distance_from_customer = (cart.distance_km ?? 0)
+          .toFixed(2)
+          .toString();
+        createFoodOrderDto.delivery_fee = cart.delivery_fee ?? 0;
+        createFoodOrderDto.gst_percentage = cart.gst_percentage ?? 0;
+        createFoodOrderDto.restaurantChargePercentage =
+          cart.restaurantChargePercentage ?? 0;
+        createFoodOrderDto.restaurant_charge_amount =
+          cart.restaurant_charge_amount ?? 0;
+
+        const subTotal = (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
+        const adminCommission = cartrestaurant.admin_commission ?? 0;
+        const adminPayAmt = subTotal * (adminCommission / 100);
+        createFoodOrderDto.admin_pay_amt = adminPayAmt;
+
+        const orgPayAmt =
+          subTotal +
+          cart.tax_amount +
+          cart.delivery_fee +
+          cart.restaurant_charge_amount -
+          adminPayAmt;
+
+        createFoodOrderDto.org_pay_amt = orgPayAmt;
+
+        // Update org_pay_amt in the restaurant model
+        await this.restaurantModel.updateOne(
+          { _id: getObjectId(cart.restaurant_id) },
+          { $inc: { total_org_amt: orgPayAmt } },
+        );
       }
 
       const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto });
