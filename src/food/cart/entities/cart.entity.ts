@@ -80,6 +80,9 @@ export class Cart extends Document {
   sub_total: number;
 
   @Prop({ type: Number, default: 0 })
+  discount_amount: number;
+
+  @Prop({ type: Number, default: 0 })
   distance_km: number;
 
   @Prop({ type: Number, default: 0 })

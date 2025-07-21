@@ -68,6 +68,10 @@ export class CreateCartDto {
 
   @IsOptional()
   @IsNumber()
+  discount_amount: number;
+
+  @IsOptional()
+  @IsNumber()
   distance_km: number;
 
   @IsOptional()

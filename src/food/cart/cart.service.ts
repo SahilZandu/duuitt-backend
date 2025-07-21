@@ -730,6 +730,13 @@ export class CartService {
             delivery_fee: deliveryFee,
             distance_km: distanceKm,
             grand_total: grandTotal,
+            total_pay: grandTotal,
+            is_offer_applied: false,
+            discount_amount: 0,
+          },
+          $unset: {
+            offer_id: '',
+            offer_details: '',
           },
         },
         { new: true },
@@ -1017,38 +1024,60 @@ export class CartService {
 
     try {
       await session.startTransaction();
-      console.log('➡️ Starting coupon application...');
 
       // Validate cart ID
       let cartId;
       try {
         cartId = new mongoose.Types.ObjectId(body.cart_id);
       } catch (err) {
-        throw new Error('Invalid cart ID');
+        return {
+          statusCode: 400,
+          message: 'Invalid cart ID',
+          data: null,
+        };
       }
 
       // Fetch cart
       let cart = await this.cartModel.findOne({ _id: cartId }).lean();
-      if (!cart) throw new Error('Cart not found');
+      if (!cart) {
+        return {
+          statusCode: 404,
+          message: 'Cart not found',
+          data: null,
+        };
+      }
 
-      if (!body.offer_id) throw new Error('Coupon ID is required');
+      if (!body.offer_id) {
+        return {
+          statusCode: 400,
+          message: 'Coupon ID is required',
+          data: null,
+        };
+      }
 
-      // Fetch offer
       const offer = await this.offermodal.findById(body.offer_id).lean();
-      if (!offer || !offer.status)
-        throw new Error('Invalid or inactive coupon');
+      if (!offer || !offer.status) {
+        return {
+          statusCode: 400,
+          message: 'Invalid or inactive coupon',
+          data: null,
+        };
+      }
 
       const usage = (offer.usage_conditions || {}) as UsageConditions;
 
-      // Usage limit
       if (
         offer.max_usage_limit > 0 &&
         offer.used_count >= offer.max_usage_limit
       ) {
-        throw new Error('Coupon usage limit reached');
+        return {
+          statusCode: 400,
+          message: 'Coupon usage limit reached',
+          data: null,
+        };
       }
 
-      // Reset previous coupon if applied
+      // Reset if offer applied
       if (cart.is_offer_applied) {
         await this.cartModel.updateOne(
           { _id: cartId },
@@ -1066,18 +1095,17 @@ export class CartService {
           { session },
         );
 
-        // Re-fetch cart after reset
         cart = await this.cartModel.findOne({ _id: cartId }).lean();
       }
 
-      // Check min order value
       if (usage.min_order_value && cart.sub_total < usage.min_order_value) {
-        throw new Error(
-          `Minimum order value should be ₹${usage.min_order_value}`,
-        );
+        return {
+          statusCode: 400,
+          message: `Minimum order value should be ₹${usage.min_order_value}`,
+          data: null,
+        };
       }
 
-      // First order of day
       if (usage.first_order_of_day) {
         const startOfDay = new Date();
         startOfDay.setHours(0, 0, 0, 0);
@@ -1089,20 +1117,32 @@ export class CartService {
           createdAt: { $gte: startOfDay, $lte: endOfDay },
         });
 
-        if (todayOrders > 0)
-          throw new Error('Coupon valid only for first order of the day');
+        if (todayOrders > 0) {
+          return {
+            statusCode: 400,
+            message: 'Coupon valid only for first order of the day',
+            data: null,
+          };
+        }
       }
 
-      // Validity check
       const now = new Date();
       if (usage.valid_from && now < new Date(usage.valid_from)) {
-        throw new Error('Coupon not valid yet');
-      }
-      if (usage.valid_until && now > new Date(usage.valid_until)) {
-        throw new Error('Coupon has expired');
+        return {
+          statusCode: 400,
+          message: 'Coupon not valid yet',
+          data: null,
+        };
       }
 
-      // Specific user access
+      if (usage.valid_until && now > new Date(usage.valid_until)) {
+        return {
+          statusCode: 400,
+          message: 'Coupon has expired',
+          data: null,
+        };
+      }
+
       if (
         Array.isArray(usage.specific_user_ids) &&
         usage.specific_user_ids.length > 0
@@ -1110,7 +1150,13 @@ export class CartService {
         const isAllowed = usage.specific_user_ids.some(
           (id) => id.toString() === cart.user_id.toString(),
         );
-        if (!isAllowed) throw new Error('Coupon not applicable for this user');
+        if (!isAllowed) {
+          return {
+            statusCode: 403,
+            message: 'Coupon not applicable for this user',
+            data: null,
+          };
+        }
       }
 
       // Prepare offer_details
@@ -1124,8 +1170,6 @@ export class CartService {
         coupon_type: offer.discount_type,
         discount_value: offer.discount_price || 0,
       };
-
-      // <<======== 🆕 CALCULATIONS BLOCK START ==========> //
 
       const sub_total = cart.sub_total || 0;
       const delivery_fee = cart.delivery_fee || 0;
@@ -1145,16 +1189,13 @@ export class CartService {
 
       const discounted_sub_total = sub_total - discount_amount;
 
-      // Restaurant charge
       const restaurant_charge_amount =
         (discounted_sub_total * restaurantChargePercentage) / 100;
 
-      // GST / Tax
       const tax_amount =
         ((discounted_sub_total + restaurant_charge_amount) * gst_percentage) /
         100;
 
-      // Final total calculation
       const grand_total =
         discounted_sub_total +
         restaurant_charge_amount +
@@ -1162,9 +1203,6 @@ export class CartService {
         delivery_fee +
         platform_fee;
 
-      // <<======== 🆕 CALCULATIONS BLOCK END ==========> //
-
-      // Update cart
       const updatedCart = await this.cartModel.findOneAndUpdate(
         { _id: cartId },
         {
@@ -1174,8 +1212,6 @@ export class CartService {
             offer_details: offerDetails,
             grand_total: grand_total,
             total_pay: grand_total,
-
-            // Add calculated fields
             discount_amount: discount_amount,
             restaurant_charge_amount: restaurant_charge_amount,
             tax_amount: tax_amount,
@@ -1198,7 +1234,12 @@ export class CartService {
       console.error('❌ Error applying coupon:', err);
       await session.abortTransaction();
       session.endSession();
-      throw new Error(err.message || 'Failed to apply coupon');
+
+      return {
+        statusCode: 500,
+        message: err.message || 'Failed to apply coupon',
+        data: null,
+      };
     }
   }
 
@@ -1301,33 +1342,47 @@ export class CartService {
         cartId = new mongoose.Types.ObjectId(body.cart_id);
       } catch (err) {
         console.error('❌ Invalid ObjectId format:', body.cart_id);
-        throw new Error('Invalid cart ID');
+        return {
+          statusCode: 400,
+          message: 'Invalid cart ID',
+          data: null,
+        };
       }
 
       // Fetch cart
       const cart = await this.cartModel.findOne({ _id: cartId }).lean();
       if (!cart) {
         console.error('❌ Cart not found with ID:', cartId);
-        throw new Error('Cart not found');
+        return {
+          statusCode: 404,
+          message: 'Cart not found',
+          data: null,
+        };
       }
 
       if (!cart.is_offer_applied) {
-        throw new Error('No coupon applied to this cart');
+        return {
+          statusCode: 400,
+          message: 'No coupon applied to this cart',
+          data: null,
+        };
       }
 
-      // ⬇️⬇️ New Calculation Block STARTS here ⬇️⬇️
+      // ⬇️ New Calculation Block
       let sub_total = cart.sub_total || 0;
       let distance_km = cart.distance_km || 0;
       let delivery_fee = cart.delivery_fee || 0;
 
-      const gst_percentage = 18;
-      const restaurantChargePercentage = 20;
-      const platform_fee = 6;
+      const gst_percentage = cart.gst_percentage || 0;
+      const restaurantChargePercentage = cart.restaurantChargePercentage || 0;
+      const platform_fee = cart.platform_fee || 0;
 
       let tax_amount = Number(((sub_total * gst_percentage) / 100).toFixed(2));
       let restaurant_charge_amount = Number(
         ((sub_total * restaurantChargePercentage) / 100).toFixed(2),
       );
+
+      let discount_amount = 0;
 
       const grand_total = Number(
         (
@@ -1338,7 +1393,7 @@ export class CartService {
           delivery_fee
         ).toFixed(2),
       );
-      // ⬆️⬆️ New Calculation Block ENDS here ⬆️⬆️
+      // ⬆️ Calculation Block Ends
 
       // Update cart
       const updatedCart = await this.cartModel.findOneAndUpdate(
@@ -1355,6 +1410,7 @@ export class CartService {
             delivery_fee,
             gst_percentage,
             tax_amount,
+            discount_amount,
             restaurantChargePercentage,
             restaurant_charge_amount,
             platform_fee,
@@ -1370,7 +1426,11 @@ export class CartService {
           '❌ Failed to update cart while removing coupon:',
           cartId,
         );
-        throw new Error('Failed to remove coupon from cart');
+        return {
+          statusCode: 500,
+          message: 'Failed to remove coupon from cart',
+          data: null,
+        };
       }
 
       console.log('✅ Coupon removed from cart:', updatedCart._id);
@@ -1387,7 +1447,11 @@ export class CartService {
       console.error('❌ Error removing coupon:', err);
       await session.abortTransaction();
       session.endSession();
-      throw new Error(err.message || 'Failed to remove coupon');
+      return {
+        statusCode: 500,
+        message: err.message || 'Failed to remove coupon',
+        data: null,
+      };
     }
   }
 
