@@ -97,6 +97,7 @@ export class CartController {
       return _500_error;
     }
   }
+
   @Post('/update')
   async update(@Body() updateCartDto: UpdateCartDto) {
     try {
@@ -322,5 +323,10 @@ export class CartController {
       _500_error.data = err;
       return _500_error;
     }
+  }
+
+  @Post('calculate-delivery-fee')
+  async calculateDeliveryFee(@Body() body: any) {
+    return this.cartService.calculateDeliveryFee(body);
   }
 }

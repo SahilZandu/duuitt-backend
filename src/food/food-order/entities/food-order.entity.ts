@@ -81,6 +81,15 @@ export class FoodOrder extends Document {
   @Prop({ type: Number })
   tax_amount: number;
 
+  @Prop({ type: Number, default: 0 })
+  delivery_fee: number;
+  @Prop({ type: Number, default: 0 })
+  gst_percentage: number;
+  @Prop({ type: Number, default: 0 })
+  restaurantChargePercentage: number;
+  @Prop({ type: Number, default: 0 })
+  restaurant_charge_amount: number;
+
   @Prop({ type: Number })
   coupon_amount: number;
 
@@ -164,6 +173,7 @@ export class FoodOrder extends Document {
             addon_prod_id: mongoose.Schema.Types.ObjectId,
             addon_name: String,
             addon_price: Number,
+            addon_quantity: { type: Number, default: 1 },
             addon_group_id: mongoose.Schema.Types.ObjectId,
           },
         ],
@@ -187,11 +197,11 @@ export class FoodOrder extends Document {
         addon_prod_id: mongoose.Schema.Types.ObjectId;
         addon_name: string;
         addon_price: number;
+        addon_quantity?: number;
         addon_group_id: mongoose.Schema.Types.ObjectId;
       }[];
-    }
+    },
   ];
-
 
   @Prop({ type: Boolean, default: false })
   is_offer_applied: boolean;
@@ -211,7 +221,7 @@ export class FoodOrder extends Document {
         coupon_type: String,
         discount_value: Number,
       },
-      { _id: false } // optional: disables auto _id in subdocument
+      { _id: false }, // optional: disables auto _id in subdocument
     ),
     default: {},
   })

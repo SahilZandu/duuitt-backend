@@ -34,152 +34,6 @@ export class FoodOrderService {
     @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
   ) {}
 
-  // async create(createFoodOrderDto: CreateFoodOrderDto, customer_id) {
-  //   const session = await this.foodOrderModel.db.startSession();
-  //   session.startTransaction();
-
-  //   try {
-  //     // Convert main ObjectId fields
-  //     createFoodOrderDto.customer_id = getObjectId(customer_id);
-  //     createFoodOrderDto.cart_id = getObjectId(createFoodOrderDto.cart_id);
-  //     createFoodOrderDto.restaurant_id = getObjectId(
-  //       createFoodOrderDto.restaurant_id,
-  //     );
-
-  //     // Convert ObjectIds inside cart items
-  //     if (Array.isArray(createFoodOrderDto.cart_items)) {
-  //       createFoodOrderDto.cart_items.forEach((item) => {
-  //         item.food_item_id = getObjectId(item.food_item_id);
-  //         if (item.varient_id) {
-  //           item.varient_id = getObjectId(item.varient_id);
-  //         }
-
-  //         // Handle selected_add_on if present
-  //         if (Array.isArray(item.selected_add_on)) {
-  //           item.selected_add_on.forEach((addon) => {
-  //             if (addon.addon_prod_id) {
-  //               addon.addon_prod_id = getObjectId(
-  //                 addon.addon_prod_id,
-  //               ).toString();
-  //             }
-  //             if (addon.addon_group_id) {
-  //               addon.addon_group_id = getObjectId(
-  //                 addon.addon_group_id,
-  //               ).toString();
-  //             }
-  //           });
-  //         }
-  //       });
-  //     }
-
-  //     // 👉 Fetch cart and apply offer details
-  //     const cart = await this.cartModel
-  //       .findById(createFoodOrderDto.cart_id)
-  //       .lean();
-
-  //     if (cart) {
-  //       if (cart.is_offer_applied && cart.offer_details) {
-  //         const offer = cart.offer_details;
-
-  //         createFoodOrderDto.offer_details = {
-  //           offer_id: offer.offer_id,
-  //           coupon_name: offer.coupon_name,
-  //           type: offer.type,
-  //           start_date: offer.start_date
-  //             ? new Date(offer.start_date).toISOString()
-  //             : null,
-  //           end_date: offer.end_date
-  //             ? new Date(offer.end_date).toISOString()
-  //             : null,
-  //           coupon_added_date: offer.coupon_added_date
-  //             ? new Date(offer.coupon_added_date).toISOString()
-  //             : null,
-  //           coupon_type: offer.coupon_type,
-  //           discount_value: offer.discount_value,
-  //         };
-
-  //         createFoodOrderDto.is_offer_applied = true;
-  //         createFoodOrderDto.original_total_amount = cart.total_pay || 0;
-  //         createFoodOrderDto.total_amount = cart.grand_total || 0;
-  //       } else {
-  //         createFoodOrderDto.is_offer_applied = false;
-  //         createFoodOrderDto.original_total_amount = cart.grand_total || 0;
-  //         createFoodOrderDto.total_amount = cart.grand_total || 0;
-  //       }
-  //     }
-
-  //     // Save food order
-  //     const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto });
-  //     const savedOrder = await foodOrder.save({ session });
-
-  //     // Delete cart after order placed
-  //     await this.cartModel.findOneAndDelete(
-  //       { _id: getObjectId(createFoodOrderDto.cart_id) },
-  //       { session },
-  //     );
-
-  //     // Fetch online & available riders
-  //     const availableRiders = await this.riderModel.find({
-  //       availability_status: 'available',
-  //       is_online: true,
-  //       fcm_token: { $ne: null },
-  //     });
-
-  //     const validRiders = availableRiders.filter(
-  //       (rider) => rider.fcm_token && rider.fcm_token.trim() !== '',
-  //     );
-
-  //     // Send FCM notifications
-  //     for (const rider of validRiders) {
-  //       const message = {
-  //         notification: {
-  //           title: 'New order from customer',
-  //           body: 'A new food delivery order is waiting for acceptance!',
-  //         },
-  //         data: {
-  //           order_id: savedOrder._id.toString(),
-  //           customer_id: customer_id.toString(),
-  //           route: 'newOrder',
-  //         },
-  //         token: rider.fcm_token,
-  //         android: { priority: 'high' },
-  //         apns: {
-  //           headers: { 'apns-priority': '10' },
-  //           payload: {
-  //             aps: {
-  //               alert: {
-  //                 title: 'New Order From Customer',
-  //                 body: 'A new food delivery order is waiting for acceptance!',
-  //               },
-  //               'content-available': 1,
-  //             },
-  //           },
-  //         },
-  //       };
-
-  //       try {
-  //         await this.firebaseRider.messaging().send(message);
-  //         console.log(`📩 Notification sent to rider ${rider._id}`);
-  //       } catch (error) {
-  //         console.error(
-  //           `❌ Failed to notify rider ${rider._id}:`,
-  //           error.message,
-  //         );
-  //       }
-  //     }
-
-  //     await session.commitTransaction();
-  //     session.endSession();
-
-  //     return savedOrder;
-  //   } catch (err) {
-  //     await session.abortTransaction();
-  //     session.endSession();
-  //     console.error('❌ Order Creation Failed:', err.message);
-  //     throw new Error('Order Creation Failed');
-  //   }
-  // }
-
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id: string) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();
@@ -198,6 +52,21 @@ export class FoodOrderService {
 
       if (!cart) throw new Error('Cart not found');
 
+      const cartrestaurant = await this.restaurantModel.findOne({
+        _id: getObjectId(cart.restaurant_id),
+      });
+
+      // Generate invoice_no and order_id
+      const now = new Date();
+      const timestamp = now.getTime();
+      const randomSuffix = Math.floor(1000 + Math.random() * 9000); // 4-digit number
+
+      const invoiceNo = `DUUIT${timestamp.toString().slice(-6)}`;
+      const orderId = `ORD${randomSuffix}${timestamp.toString().slice(-5)}`;
+
+      createFoodOrderDto.invoice_no = invoiceNo;
+      createFoodOrderDto.order_id = orderId;
+
       createFoodOrderDto.cart_items = cart.cart_items.map((item) => ({
         _id: item._id?.toString() ?? '',
         food_item_id: item.food_item_id?.toString(),
@@ -215,6 +84,7 @@ export class FoodOrderService {
               addon_prod_id: addon.addon_prod_id?.toString() ?? null,
               addon_group_id: addon.addon_group_id?.toString() ?? null,
               addon_name: addon.addon_name || '',
+              addon_quantity: addon.addon_quantity || 1,
               addon_price: addon.addon_price || 0,
             }))
           : [],
@@ -241,12 +111,88 @@ export class FoodOrderService {
           discount_value: offer.discount_value,
         };
         createFoodOrderDto.is_offer_applied = true;
-        createFoodOrderDto.original_total_amount = cart.total_pay || 0;
-        createFoodOrderDto.total_amount = cart.grand_total || 0;
+        createFoodOrderDto.coupon_code = offer.coupon_name;
+        createFoodOrderDto.original_total_amount = cart.total_pay ?? 0;
+        createFoodOrderDto.total_amount = cart.grand_total ?? 0;
+        createFoodOrderDto.tax_amount = cart.tax_amount ?? 0;
+        createFoodOrderDto.packing_fee = cart.platform_fee ?? 0;
+        createFoodOrderDto.item_sub_total_amount = cart.sub_total ?? 0;
+        createFoodOrderDto.after_discount_sub_amt =
+          (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
+        createFoodOrderDto.coupon_amount = cart.discount_amount ?? 0;
+
+        // Ensure distance is a string with 2 decimal places
+        createFoodOrderDto.distance_from_customer = (cart.distance_km ?? 0)
+          .toFixed(2)
+          .toString();
+
+        createFoodOrderDto.delivery_fee = cart.delivery_fee ?? 0;
+        createFoodOrderDto.gst_percentage = cart.gst_percentage ?? 0;
+        createFoodOrderDto.restaurantChargePercentage =
+          cart.restaurantChargePercentage ?? 0;
+        createFoodOrderDto.restaurant_charge_amount =
+          cart.restaurant_charge_amount ?? 0;
+
+        // Admin pay calculation
+        const subTotal = (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
+        const adminCommission = cartrestaurant.admin_commission ?? 0;
+        const adminPayAmt = subTotal * (adminCommission / 100);
+        createFoodOrderDto.admin_pay_amt = adminPayAmt;
+
+        // Org pay amount calculation
+        const orgPayAmt =
+          subTotal +
+          cart.tax_amount +
+          cart.delivery_fee +
+          cart.restaurant_charge_amount -
+          adminPayAmt;
+
+        createFoodOrderDto.org_pay_amt = orgPayAmt;
+
+        // Update org_pay_amt in the restaurant model
+        await this.restaurantModel.updateOne(
+          { _id: getObjectId(cart.restaurant_id) },
+          { $inc: { total_org_amt: orgPayAmt } },
+        );
       } else {
         createFoodOrderDto.is_offer_applied = false;
-        createFoodOrderDto.original_total_amount = cart.grand_total || 0;
-        createFoodOrderDto.total_amount = cart.grand_total || 0;
+        createFoodOrderDto.original_total_amount = cart.grand_total ?? 0;
+        createFoodOrderDto.total_amount = cart.grand_total ?? 0;
+        createFoodOrderDto.tax_amount = cart.tax_amount ?? 0;
+        createFoodOrderDto.packing_fee = cart.platform_fee ?? 0;
+        createFoodOrderDto.item_sub_total_amount = cart.sub_total ?? 0;
+        createFoodOrderDto.after_discount_sub_amt =
+          (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
+        createFoodOrderDto.coupon_amount = cart.discount_amount ?? 0;
+        createFoodOrderDto.distance_from_customer = (cart.distance_km ?? 0)
+          .toFixed(2)
+          .toString();
+        createFoodOrderDto.delivery_fee = cart.delivery_fee ?? 0;
+        createFoodOrderDto.gst_percentage = cart.gst_percentage ?? 0;
+        createFoodOrderDto.restaurantChargePercentage =
+          cart.restaurantChargePercentage ?? 0;
+        createFoodOrderDto.restaurant_charge_amount =
+          cart.restaurant_charge_amount ?? 0;
+
+        const subTotal = (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
+        const adminCommission = cartrestaurant.admin_commission ?? 0;
+        const adminPayAmt = subTotal * (adminCommission / 100);
+        createFoodOrderDto.admin_pay_amt = adminPayAmt;
+
+        const orgPayAmt =
+          subTotal +
+          cart.tax_amount +
+          cart.delivery_fee +
+          cart.restaurant_charge_amount -
+          adminPayAmt;
+
+        createFoodOrderDto.org_pay_amt = orgPayAmt;
+
+        // Update org_pay_amt in the restaurant model
+        await this.restaurantModel.updateOne(
+          { _id: getObjectId(cart.restaurant_id) },
+          { $inc: { total_org_amt: orgPayAmt } },
+        );
       }
 
       const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto });

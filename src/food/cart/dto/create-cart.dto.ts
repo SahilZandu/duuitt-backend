@@ -67,6 +67,33 @@ export class CreateCartDto {
   sub_total: number;
 
   @IsOptional()
+  @IsNumber()
+  discount_amount: number;
+
+  @IsOptional()
+  @IsNumber()
+  distance_km: number;
+
+  @IsOptional()
+  @IsNumber()
+  delivery_fee: number;
+
+  @IsOptional()
+  gst_percentage: number;
+
+  @IsOptional()
+  tax_amount: number;
+
+  @IsOptional()
+  restaurantChargePercentage: number;
+
+  @IsOptional()
+  restaurant_charge_amount: number;
+
+  @IsOptional()
+  platform_fee: number;
+
+  @IsOptional()
   @Transform(({ value }) => Number(value))
   @Validate(GlobalValidation, ['IsNumber'], {
     message: 'Grand total  should be number',
@@ -75,12 +102,6 @@ export class CreateCartDto {
 
   @IsOptional()
   offer_id: any;
-
-  @IsOptional()
-  platform_fee: number;
-
-  @IsOptional()
-  delivery_fee: number;
 
   @IsOptional()
   gst_charges: number;
