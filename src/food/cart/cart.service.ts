@@ -1584,7 +1584,7 @@ export class CartService {
         tax_amount +
         restaurant_charge_amount +
         platformFee +
-        deliveryFee +
+        deliveryFee -
         discount_amount
       ).toFixed(2),
     );
