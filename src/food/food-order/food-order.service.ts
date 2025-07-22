@@ -2048,41 +2048,11 @@ export class FoodOrderService {
     };
   }
 
-  // async getOrdersByRestaurantStatus(
-  //   restaurant_id: string,
-  //   status: string,
-  // ): Promise<any[]> {
-  //   const query: any = {
-  //     restaurant_id: getObjectId(restaurant_id),
-  //   };
-
-  //   // ✅ Only add status filter if it's not 'all'
-  //   if (status && status.toLowerCase() !== 'all') {
-  //     query.status = status;
-  //   }
-
-  //   const orders = await this.foodOrderModel
-  //     .find(query)
-  //     .populate({
-  //       path: 'restaurant_id',
-  //       model: 'Restaurant',
-  //     })
-  //     .sort({ createdAt: -1 });
-
-  //   // ✅ Convert restaurant_id to restaurant for response
-  //   return orders.map((order) => {
-  //     const obj = order.toObject() as any;
-  //     obj.restaurant = obj.restaurant_id;
-  //     delete obj.restaurant_id;
-  //     return obj;
-  //   });
-  // }
   async getOrdersByRestaurantStatus(
     restaurant_id: string,
     status: string,
   ): Promise<any[]> {
     const allowedStatuses = [
-      'waiting_for_confirmation',
       'cooking',
       'packing_processing',
       'ready_to_pickup',
@@ -2092,17 +2062,16 @@ export class FoodOrderService {
       restaurant_id: getObjectId(restaurant_id),
     };
 
-    // ✅ If status is not 'all', add the condition
     if (status && status.toLowerCase() !== 'all') {
       if (!allowedStatuses.includes(status)) {
-        return []; // or throw error if invalid status
+        return []; // or throw error
       }
       query.status = status;
     } else {
-      // ✅ If status is 'all', return only orders in allowed statuses
       query.status = { $in: allowedStatuses };
     }
 
+    // Fetch orders
     const orders = await this.foodOrderModel
       .find(query)
       .populate({
@@ -2111,11 +2080,49 @@ export class FoodOrderService {
       })
       .sort({ createdAt: -1 });
 
-    // ✅ Format response
+    if (!orders || orders.length === 0) return [];
+
+    // Collect unique food_item_ids
+    const allFoodItemIds = new Set<string>();
+    orders.forEach((order) => {
+      const cartItems = order.cart_items || [];
+      cartItems.forEach((ci: any) => {
+        if (ci.food_item_id) {
+          allFoodItemIds.add(ci.food_item_id.toString());
+        }
+      });
+    });
+
+    // Fetch food item details
+    const foodItems = await this.dishItemModel
+      .find({ _id: { $in: Array.from(allFoodItemIds) } })
+      .select('_id name image veg_nonveg')
+      .lean();
+
+    const foodItemMap = new Map<string, any>();
+    foodItems.forEach((item) => {
+      foodItemMap.set(item._id.toString(), item);
+    });
+
+    // Enrich orders
     return orders.map((order) => {
       const obj = order.toObject() as any;
+
+      // Rename restaurant_id → restaurant
       obj.restaurant = obj.restaurant_id;
       delete obj.restaurant_id;
+
+      // Enrich cart items
+      obj.cart_items = (obj.cart_items || []).map((ci: any) => {
+        const foodItem = foodItemMap.get(ci.food_item_id?.toString()) || {};
+        return {
+          ...ci,
+          food_item_name: foodItem.name || null,
+          food_item_image: foodItem.image || null,
+          veg_nonveg: foodItem.veg_nonveg || null,
+        };
+      });
+
       return obj;
     });
   }
