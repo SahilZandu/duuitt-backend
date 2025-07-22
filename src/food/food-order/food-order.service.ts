@@ -3382,7 +3382,11 @@ export class FoodOrderService {
   }
 
   // 🔽 PAYMENT STARTS HERE
-  async getRestaurantPaymentLogs(restaurantId: string, status: string = 'all') {
+  async getRestaurantPaymentLogs(
+    restaurantId: string,
+    status: string = 'all',
+    search: string = '',
+  ) {
     const matchConditions: any = {
       _id: new mongoose.Types.ObjectId(restaurantId),
     };
@@ -3420,6 +3424,12 @@ export class FoodOrderService {
       { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
 
       {
+        $addFields: {
+          restaurant: '$$ROOT', // includes full restaurant document
+        },
+      },
+
+      {
         $project: {
           _id: 0,
           amount: '$payment_logs.amount',
@@ -3432,8 +3442,29 @@ export class FoodOrderService {
           invoice_no: '$payment_logs.invoice_no',
           id: '$payment_logs._id',
           customer_name: '$customer.name',
+          restaurant: 1, // includes all restaurant fields
         },
       },
+
+      ...(search
+        ? [
+            {
+              $match: {
+                $or: [
+                  { amount: { $regex: search, $options: 'i' } },
+                  { order_id: { $regex: search, $options: 'i' } },
+                  { status: { $regex: search, $options: 'i' } },
+                  { payment_method: { $regex: search, $options: 'i' } },
+                  { transaction_type: { $regex: search, $options: 'i' } },
+                  { transaction_id: { $regex: search, $options: 'i' } },
+                  { invoice_no: { $regex: search, $options: 'i' } },
+                  { customer_name: { $regex: search, $options: 'i' } },
+                ],
+              },
+            },
+          ]
+        : []),
+
       { $sort: { date: -1 } },
     ];
 
