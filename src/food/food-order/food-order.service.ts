@@ -606,6 +606,7 @@ export class FoodOrderService {
           status: order.status,
           total_amount: order.total_amount,
           payment_mode: order.payment_method_id,
+          order_id: order.order_id,
           parcel_otp: null,
           secure: false,
           rider_id: order.rider?._id ?? null,
@@ -657,20 +658,22 @@ export class FoodOrderService {
           restaurantToCustomerKm,
           totalRiderRestaurantCustomerKm: totalDistanceKm,
           billing_detail: {
-            delivery_fee: 0,
+            delivery_fee: order.delivery_fee ?? 0,
             discount: order.coupon_amount ?? 0,
-            distance_fee: 0,
+            distance_fee: order.distance_from_customer ?? 0,
             gst_fee: order.tax_amount ?? 0,
-            platform_fee: 1.5,
+            platform_fee: order.packing_fee ?? 0,
             item_sub_total_amount: order.item_sub_total_amount ?? 0,
             after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
             total_amount: order.total_amount ?? 0,
             coupon_code: order.coupon_code ?? '',
             coupon_amount: order.coupon_amount ?? 0,
-            packing_fee: order.packing_fee ?? 0,
+            restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
             payment_method_id: order.payment_method_id ?? '',
-            amount_recived: order.amount_recived ?? 0,
             transaction_id: order.transaction_id ?? '',
+            payment_status: order.payment_status ?? '',
+            invoice_no: order.invoice_no ?? '',
+            tax_amount: order.tax_amount ?? '',
           },
         });
       }
@@ -1424,20 +1427,22 @@ export class FoodOrderService {
         totalRiderRestaurantCustomerKm: totalDistanceKm,
 
         billing_detail: {
-          delivery_fee: 0,
+          delivery_fee: order.delivery_fee ?? 0,
           discount: order.coupon_amount ?? 0,
-          distance_fee: 0,
+          distance_fee: order.distance_from_customer ?? 0,
           gst_fee: order.tax_amount ?? 0,
-          platform_fee: 1.5,
+          platform_fee: order.packing_fee ?? 0,
           item_sub_total_amount: order.item_sub_total_amount ?? 0,
           after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
           total_amount: order.total_amount ?? 0,
           coupon_code: order.coupon_code ?? '',
           coupon_amount: order.coupon_amount ?? 0,
-          packing_fee: order.packing_fee ?? 0,
+          restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
           payment_method_id: order.payment_method_id ?? '',
-          amount_recived: order.amount_recived ?? 0,
           transaction_id: order.transaction_id ?? '',
+          payment_status: order.payment_status ?? '',
+          invoice_no: order.invoice_no ?? '',
+          tax_amount: order.tax_amount ?? '',
         },
       },
     };
@@ -1646,20 +1651,22 @@ export class FoodOrderService {
         totalRiderRestaurantCustomerKm: totalDistanceKm,
 
         billing_detail: {
-          delivery_fee: 0,
+          delivery_fee: order.delivery_fee ?? 0,
           discount: order.coupon_amount ?? 0,
-          distance_fee: 0,
+          distance_fee: order.distance_from_customer ?? 0,
           gst_fee: order.tax_amount ?? 0,
-          platform_fee: 1.5,
+          platform_fee: order.packing_fee ?? 0,
           item_sub_total_amount: order.item_sub_total_amount ?? 0,
           after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
           total_amount: order.total_amount ?? 0,
           coupon_code: order.coupon_code ?? '',
           coupon_amount: order.coupon_amount ?? 0,
-          packing_fee: order.packing_fee ?? 0,
+          restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
           payment_method_id: order.payment_method_id ?? '',
-          amount_recived: order.amount_recived ?? 0,
           transaction_id: order.transaction_id ?? '',
+          payment_status: order.payment_status ?? '',
+          invoice_no: order.invoice_no ?? '',
+          tax_amount: order.tax_amount ?? '',
         },
       },
     };
@@ -1917,20 +1924,22 @@ export class FoodOrderService {
         totalRiderRestaurantCustomerKm: totalDistanceKm,
 
         billing_detail: {
-          delivery_fee: 0,
+          delivery_fee: order.delivery_fee ?? 0,
           discount: order.coupon_amount ?? 0,
-          distance_fee: 0,
+          distance_fee: order.distance_from_customer ?? 0,
           gst_fee: order.tax_amount ?? 0,
-          platform_fee: 1.5,
+          platform_fee: order.packing_fee ?? 0,
           item_sub_total_amount: order.item_sub_total_amount ?? 0,
           after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
           total_amount: order.total_amount ?? 0,
           coupon_code: order.coupon_code ?? '',
           coupon_amount: order.coupon_amount ?? 0,
-          packing_fee: order.packing_fee ?? 0,
+          restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
           payment_method_id: order.payment_method_id ?? '',
-          amount_recived: order.amount_recived ?? 0,
           transaction_id: order.transaction_id ?? '',
+          payment_status: order.payment_status ?? '',
+          invoice_no: order.invoice_no ?? '',
+          tax_amount: order.tax_amount ?? '',
         },
       },
     };
@@ -3371,4 +3380,65 @@ export class FoodOrderService {
       tds_collection: result.tds_collection,
     };
   }
+
+  // 🔽 PAYMENT STARTS HERE
+  async getRestaurantPaymentLogs(restaurantId: string, status: string = 'all') {
+    const matchConditions: any = {
+      _id: new mongoose.Types.ObjectId(restaurantId),
+    };
+
+    const paymentMatch: any = {};
+
+    if (status && status !== 'all') {
+      paymentMatch['payment_logs.status'] = { $regex: status, $options: 'i' };
+    }
+
+    const pipeline: any[] = [
+      { $match: matchConditions },
+      { $unwind: '$payment_logs' },
+
+      ...(Object.keys(paymentMatch).length ? [{ $match: paymentMatch }] : []),
+
+      {
+        $lookup: {
+          from: 'food-order',
+          localField: 'payment_logs.order_id',
+          foreignField: 'order_id',
+          as: 'order_details',
+        },
+      },
+      { $unwind: { path: '$order_details', preserveNullAndEmptyArrays: true } },
+
+      {
+        $lookup: {
+          from: 'customers',
+          localField: 'order_details.customer_id',
+          foreignField: '_id',
+          as: 'customer',
+        },
+      },
+      { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
+
+      {
+        $project: {
+          _id: 0,
+          amount: '$payment_logs.amount',
+          order_id: '$payment_logs.order_id',
+          status: '$payment_logs.status',
+          date: '$payment_logs.date',
+          payment_method: '$payment_logs.payment_method',
+          transaction_type: '$payment_logs.transaction_type',
+          transaction_id: '$payment_logs.transaction_id',
+          invoice_no: '$payment_logs.invoice_no',
+          id: '$payment_logs._id',
+          customer_name: '$customer.name',
+        },
+      },
+      { $sort: { date: -1 } },
+    ];
+
+    return await this.restaurantModel.aggregate(pipeline);
+  }
+
+  // 🔼 PAYMENT ENDS HERE
 }

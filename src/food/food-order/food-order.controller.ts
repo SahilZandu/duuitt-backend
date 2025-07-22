@@ -446,4 +446,25 @@ export class FoodOrderController {
       };
     }
   }
+
+  // Payment Logs Start
+  @Post('/get-payment-collection-logs')
+  @Roles(Role.VENDOR)
+  @UseGuards(RolesGuard)
+  async getPaymentLogs(@Body() body: any) {
+    const { restaurant_id, status = 'all' } = body;
+
+    const data = await this.foodOrderService.getRestaurantPaymentLogs(
+      restaurant_id,
+      status,
+    );
+
+    return {
+      statusCode: 200,
+      data: data,
+      message: 'success',
+      status: 'success',
+    };
+  }
+  // Payment Logs End
 }
