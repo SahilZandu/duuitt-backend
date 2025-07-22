@@ -3313,6 +3313,74 @@ export class FoodOrderService {
     return formatted;
   }
 
+  // async generateVendorOrderReport(restaurantId: string, range: string) {
+  //   const now = new Date();
+  //   let startDate: Date | null = null;
+
+  //   switch (range) {
+  //     case 'week':
+  //       startDate = new Date();
+  //       startDate.setDate(now.getDate() - 7);
+  //       break;
+  //     case 'year':
+  //       startDate = new Date(now.getFullYear(), 0, 1);
+  //       break;
+  //     case 'day':
+  //       startDate = new Date();
+  //       startDate.setHours(0, 0, 0, 0);
+  //       break;
+  //     case 'all':
+  //     default:
+  //       startDate = null; // No date filtering
+  //       break;
+  //   }
+
+  //   // Build the match stage
+  //   const matchConditions: any = {
+  //     restaurant_id: new mongoose.Types.ObjectId(restaurantId),
+  //     status: 'completed',
+  //   };
+
+  //   if (startDate) {
+  //     matchConditions.createdAt = { $gte: startDate };
+  //   }
+
+  //   // Aggregate data
+  //   const orders = await this.foodOrderModel.aggregate([
+  //     { $match: matchConditions },
+
+  //     {
+  //       $group: {
+  //         _id: null,
+  //         total_orders: { $sum: 1 },
+  //         total_revenue: { $sum: '$total_amount' },
+  //         gst_collection: { $sum: '$gst_amount' },
+  //         tds_collection: { $sum: '$tds_amount' },
+  //       },
+  //     },
+  //   ]);
+
+  //   const result = orders[0] || {
+  //     total_orders: 0,
+  //     total_revenue: 0,
+  //     gst_collection: 0,
+  //     tds_collection: 0,
+  //   };
+
+  //   // Optional placeholders (replace with actual logic if available)
+  //   const total_impression = 0;
+  //   const total_visits = 0;
+
+  //   return {
+  //     total_impression,
+  //     total_visits,
+  //     total_orders: result.total_orders,
+  //     total_revenue: result.total_revenue,
+  //     gst_collection: result.gst_collection,
+  //     tds_collection: result.tds_collection,
+  //   };
+  // }
+
   async generateVendorOrderReport(restaurantId: string, range: string) {
     const now = new Date();
     let startDate: Date | null = null;
@@ -3331,11 +3399,10 @@ export class FoodOrderService {
         break;
       case 'all':
       default:
-        startDate = null; // No date filtering
+        startDate = null;
         break;
     }
 
-    // Build the match stage
     const matchConditions: any = {
       restaurant_id: new mongoose.Types.ObjectId(restaurantId),
       status: 'completed',
@@ -3345,39 +3412,75 @@ export class FoodOrderService {
       matchConditions.createdAt = { $gte: startDate };
     }
 
-    // Aggregate data
-    const orders = await this.foodOrderModel.aggregate([
+    const aggregation = await this.foodOrderModel.aggregate([
       { $match: matchConditions },
+
+      // Join with restaurant collection
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: 'restaurant_id',
+          foreignField: '_id',
+          as: 'restaurant_info',
+        },
+      },
+      {
+        $unwind: {
+          path: '$restaurant_info',
+          preserveNullAndEmptyArrays: true, // just in case
+        },
+      },
 
       {
         $group: {
           _id: null,
           total_orders: { $sum: 1 },
           total_revenue: { $sum: '$total_amount' },
-          gst_collection: { $sum: '$gst_amount' },
-          tds_collection: { $sum: '$tds_amount' },
+          gst_collection: { $sum: '$tax_amount' },
+          restaurant_charge: { $sum: '$restaurant_charge_amount' },
+          coupon_discount: { $sum: '$coupon_amount' },
+          admin_share: { $sum: '$admin_pay_amt' },
+          delivery_fee: { $sum: '$delivery_fee' },
+          packing_fee: { $sum: '$packing_fee' },
+          offer_applied_count: {
+            $sum: {
+              $cond: [{ $eq: ['$is_offer_applied', true] }, 1, 0],
+            },
+          },
+          restaurant: { $first: '$restaurant_info' }, // ✅ Grab full restaurant info
         },
       },
     ]);
 
-    const result = orders[0] || {
+    const stats = aggregation[0] || {
       total_orders: 0,
       total_revenue: 0,
       gst_collection: 0,
-      tds_collection: 0,
+      restaurant_charge: 0,
+      coupon_discount: 0,
+      admin_share: 0,
+      delivery_fee: 0,
+      packing_fee: 0,
+      offer_applied_count: 0,
+      restaurant: {},
     };
 
-    // Optional placeholders (replace with actual logic if available)
+    // Placeholder for impressions/visits
     const total_impression = 0;
     const total_visits = 0;
 
     return {
       total_impression,
       total_visits,
-      total_orders: result.total_orders,
-      total_revenue: result.total_revenue,
-      gst_collection: result.gst_collection,
-      tds_collection: result.tds_collection,
+      total_orders: stats.total_orders,
+      total_revenue: stats.total_revenue,
+      gst_collection: stats.gst_collection,
+      // delivery_fee_total: stats.delivery_fee,
+      coupon_discount_total: stats.coupon_discount,
+      restaurant_charge_total: stats.restaurant_charge,
+      offer_applied_count: stats.offer_applied_count,
+      restaurant_total_collection: stats.restaurant.total_org_amt,
+      restaurant: stats.restaurant, // ✅ Add restaurant info in final response
     };
   }
 

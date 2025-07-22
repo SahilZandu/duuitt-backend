@@ -264,97 +264,6 @@ export class CartService {
     return `This action returns all cart`;
   }
 
-  // async findOne(user_id) {
-  //   const data = await this.cartModel.aggregate([
-  //     {
-  //       $match: {
-  //         user_id: getObjectId(user_id),
-  //       },
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'dish-item',
-  //         localField: 'cart_items.food_item_id',
-  //         foreignField: '_id',
-  //         as: 'food_item',
-  //       },
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'restaurants',
-  //         localField: 'restaurant_id',
-  //         foreignField: '_id',
-  //         as: 'restaurant',
-  //       },
-  //     },
-  //     {
-  //       $unwind: {
-  //         path: '$restaurant',
-  //         preserveNullAndEmptyArrays: true, // Includes documents where 'tags' is null or empty
-  //       },
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'offers',
-  //         localField: 'offer_id',
-  //         foreignField: '_id',
-  //         as: 'offer',
-  //       },
-  //     },
-  //     {
-  //       $unwind: {
-  //         path: '$offer',
-  //         preserveNullAndEmptyArrays: true, // Includes documents where 'tags' is null or empty
-  //       },
-  //     },
-  //   ]);
-  //   if (data && data[0]) {
-  //     const food = data[0].food_item;
-  //     data[0].food_item = [];
-  //     for (let i = 0; i < data[0].cart_items.length; i++) {
-  //       for (let j = 0; j < food.length; j++) {
-  //         if (
-  //           data[0].cart_items[i].food_item_id.toString() ==
-  //           food[j]._id.toString()
-  //         ) {
-  //           food[j].quantity = data[0].cart_items[i].quantity;
-  //           data[0].food_item.push(food[j]);
-  //           break;
-  //         }
-  //       }
-  //     }
-  //   }
-  //   const modifiedSelectedAddOn = data?.[0]?.cart_items?.map((item) => {
-  //     return {
-  //       food_item_id: item.food_item_id,
-  //       selected_add_on: item.selected_add_on,
-  //     };
-  //   });
-  //   // deleting selected_add_on from cart_items
-  //   data?.[0]?.cart_items?.forEach((item) => {
-  //     delete item.selected_add_on;
-  //   });
-  //   const modifiedDFoodItem = data?.[0]?.food_item?.map((item) => {
-  //     modifiedSelectedAddOn?.forEach((addOn) => {
-  //       if (item._id.toString() === addOn.food_item_id.toString()) {
-  //         item.selected_add_on = addOn.selected_add_on;
-  //       }
-  //     });
-  //     return {
-  //       ...item,
-  //       selling_price: data[0]?.cart_items?.find(
-  //         (cartItem) =>
-  //           cartItem.food_item_id.toString() === item._id.toString(),
-  //       ).food_item_price,
-  //     };
-  //   });
-  //   const modifiedData = {
-  //     ...data?.[0],
-  //     food_item: modifiedDFoodItem,
-  //   };
-  //   return data ? modifiedData : null;
-  // }
-
   async findOne(user_id) {
     const data = await this.cartModel.aggregate([
       {
@@ -454,136 +363,6 @@ export class CartService {
 
     return data ? modifiedData : null;
   }
-
-  // async update(updateCartDto: UpdateCartDto) {
-  //   try {
-  //     // Step 1: Find existing cart
-  //     const existingCart = await this.cartModel.findOne({
-  //       _id: getObjectId(updateCartDto.cart_id),
-  //     });
-
-  //     if (!existingCart) return 'CART_NOT_FOUND';
-
-  //     // Step 2: If cart is empty, delete it
-  //     if (updateCartDto.cart_items.length < 1) {
-  //       const cart = await this.cartModel
-  //         .findOneAndDelete({ _id: getObjectId(updateCartDto.cart_id) })
-  //         .exec();
-  //       return cart ? 'CART_DELETED' : 'CART_NOT_FOUND';
-  //     }
-
-  //     // Step 3: Get dish item data from DB
-  //     const dishItems = await this.dishItemModel.find({
-  //       _id: {
-  //         $in: updateCartDto.cart_items.map((item) =>
-  //           getObjectId(item.food_item_id),
-  //         ),
-  //       },
-  //     });
-
-  //     // Step 4: Format each cart item (with addon quantity logic)
-  //     const formattedCartItems = updateCartDto.cart_items.map(
-  //       (cartItem: any) => {
-  //         const dishItem = dishItems.find(
-  //           (dish) => dish._id.toString() === cartItem.food_item_id.toString(),
-  //         );
-
-  //         const quantity = Number(cartItem.quantity);
-
-  //         const selectedAddOnsArray = Array.isArray(cartItem.selected_add_on)
-  //           ? cartItem.selected_add_on.map((addon: any) => {
-  //               const addonPrice = Number(addon.addon_price) || 0;
-  //               return {
-  //                 addon_prod_id: getObjectId(addon.addon_prod_id),
-  //                 addon_group_id: getObjectId(addon.addon_group_id),
-  //                 addon_name: addon.addon_name,
-  //                 addon_price: addonPrice,
-  //                 addon_quantity: quantity,
-  //                 addon_total_price: addonPrice * quantity,
-  //               };
-  //             })
-  //           : [];
-
-  //         const addOnAmount = selectedAddOnsArray.reduce((sum, addon) => {
-  //           return sum + addon.addon_total_price;
-  //         }, 0);
-
-  //         return {
-  //           food_item_id: getObjectId(cartItem.food_item_id),
-  //           food_item_name: cartItem.food_item_name,
-  //           food_item_image: cartItem.food_item_image,
-  //           food_item_price: cartItem.food_item_price,
-  //           varient_name: cartItem.varient_name,
-  //           varient_price: cartItem.varient_price || 0,
-  //           add_on_amount: addOnAmount,
-  //           quantity: quantity,
-  //           selected_add_on: selectedAddOnsArray,
-  //           dish_data: dishItem,
-  //         };
-  //       },
-  //     );
-
-  //     // Step 5: Calculate grand total
-  //     let grandTotal = 0;
-  //     formattedCartItems.forEach((item) => {
-  //       const basePrice =
-  //         Number(item.varient_price) > 0
-  //           ? Number(item.varient_price) * Number(item.quantity)
-  //           : Number(item.food_item_price) * Number(item.quantity);
-
-  //       const addOnTotal = item.selected_add_on.reduce(
-  //         (sum, addon) => sum + Number(addon.addon_total_price || 0),
-  //         0,
-  //       );
-
-  //       grandTotal += basePrice + addOnTotal;
-  //     });
-
-  //     // Step 6: Prepare items to save
-  //     const finalCartItems = formattedCartItems.map((item) => ({
-  //       food_item_id: item.food_item_id,
-  //       food_item_name: item.food_item_name,
-  //       food_item_image: item.food_item_image,
-  //       food_item_price: item.food_item_price,
-  //       varient_name: item.varient_name,
-  //       varient_price: item.varient_price,
-  //       add_on_amount: item.add_on_amount,
-  //       quantity: item.quantity,
-  //       selected_add_on: item.selected_add_on,
-  //     }));
-
-  //     // Step 7: Update cart in DB
-  //     const updatedCart = await this.cartModel.findOneAndUpdate(
-  //       {
-  //         restaurant_id: getObjectId(updateCartDto.restaurant_id),
-  //         _id: getObjectId(updateCartDto.cart_id),
-  //       },
-  //       {
-  //         $set: {
-  //           cart_items: finalCartItems,
-  //           sub_total: grandTotal,
-  //           grand_total: grandTotal,
-  //         },
-  //       },
-  //       { new: true },
-  //     );
-
-  //     // Step 8: Add restaurant details to response
-  //     const restaurant = await this.restaurantModel
-  //       .findById(updateCartDto.restaurant_id)
-  //       .select(
-  //         '_id vendor_id name about address phone email veg_non_veg minimum_order_value is_online timings gst_percentage restaurant_charge minimum_order_preparation_time',
-  //       )
-  //       .lean();
-
-  //     return {
-  //       ...updatedCart.toObject(),
-  //       restaurant: restaurant || null,
-  //     };
-  //   } catch (error) {
-  //     return error;
-  //   }
-  // }
 
   async update(updateCartDto: UpdateCartDto) {
     try {
@@ -862,163 +641,6 @@ export class CartService {
     };
   }
 
-  // async applyCoupen(body: { cart_id: string; offer_id?: string }) {
-  //   const session = await this.cartModel.db.startSession();
-
-  //   try {
-  //     await session.startTransaction();
-  //     console.log('➡️ Starting coupon application...');
-
-  //     // Validate cart ID
-  //     let cartId;
-  //     try {
-  //       cartId = new mongoose.Types.ObjectId(body.cart_id);
-  //     } catch (err) {
-  //       throw new Error('Invalid cart ID');
-  //     }
-
-  //     // Fetch cart
-  //     let cart = await this.cartModel.findOne({ _id: cartId }).lean();
-  //     if (!cart) throw new Error('Cart not found');
-
-  //     if (!body.offer_id) throw new Error('Coupon ID is required');
-
-  //     // Fetch offer
-  //     const offer = await this.offermodal.findById(body.offer_id).lean();
-  //     if (!offer || !offer.status)
-  //       throw new Error('Invalid or inactive coupon');
-
-  //     const usage = (offer.usage_conditions || {}) as UsageConditions;
-
-  //     // Usage limit
-  //     if (
-  //       offer.max_usage_limit > 0 &&
-  //       offer.used_count >= offer.max_usage_limit
-  //     ) {
-  //       throw new Error('Coupon usage limit reached');
-  //     }
-
-  //     // Reset previous coupon if applied
-  //     if (cart.is_offer_applied) {
-  //       await this.cartModel.updateOne(
-  //         { _id: cartId },
-  //         {
-  //           $unset: {
-  //             offer_id: '',
-  //             offer_details: '',
-  //             is_offer_applied: '',
-  //           },
-  //           $set: {
-  //             grand_total: cart.sub_total,
-  //             total_pay: cart.sub_total,
-  //           },
-  //         },
-  //         { session },
-  //       );
-
-  //       // Re-fetch cart after reset
-  //       cart = await this.cartModel.findOne({ _id: cartId }).lean();
-  //     }
-
-  //     // Check min order value
-  //     if (usage.min_order_value && cart.sub_total < usage.min_order_value) {
-  //       throw new Error(
-  //         `Minimum order value should be ₹${usage.min_order_value}`,
-  //       );
-  //     }
-
-  //     // First order of day
-  //     if (usage.first_order_of_day) {
-  //       const startOfDay = new Date();
-  //       startOfDay.setHours(0, 0, 0, 0);
-  //       const endOfDay = new Date();
-  //       endOfDay.setHours(23, 59, 59, 999);
-
-  //       const todayOrders = await this.FoodOrdermodal.countDocuments({
-  //         user_id: cart.user_id,
-  //         createdAt: { $gte: startOfDay, $lte: endOfDay },
-  //       });
-
-  //       if (todayOrders > 0)
-  //         throw new Error('Coupon valid only for first order of the day');
-  //     }
-
-  //     // Validity check
-  //     const now = new Date();
-  //     if (usage.valid_from && now < new Date(usage.valid_from)) {
-  //       throw new Error('Coupon not valid yet');
-  //     }
-  //     if (usage.valid_until && now > new Date(usage.valid_until)) {
-  //       throw new Error('Coupon has expired');
-  //     }
-
-  //     // Specific user access
-  //     if (
-  //       Array.isArray(usage.specific_user_ids) &&
-  //       usage.specific_user_ids.length > 0
-  //     ) {
-  //       const isAllowed = usage.specific_user_ids.some(
-  //         (id) => id.toString() === cart.user_id.toString(),
-  //       );
-  //       if (!isAllowed) throw new Error('Coupon not applicable for this user');
-  //     }
-
-  //     // Prepare offer_details
-  //     const offerDetails = {
-  //       offer_id: offer._id,
-  //       coupon_name: offer.title,
-  //       type: offer.type,
-  //       start_date: usage.valid_from ? new Date(usage.valid_from) : null,
-  //       end_date: usage.valid_until ? new Date(usage.valid_until) : null,
-  //       coupon_added_date: new Date(),
-  //       coupon_type: offer.discount_type,
-  //       discount_value: offer.discount_price || 0,
-  //     };
-
-  //     // Recalculate grand_total
-  //     let newGrandTotal = cart.sub_total;
-
-  //     if (offerDetails.coupon_type === 'percentage') {
-  //       const discountAmt =
-  //         (cart.sub_total * offerDetails.discount_value) / 100;
-  //       newGrandTotal = cart.sub_total - discountAmt;
-  //     } else if (offerDetails.coupon_type === 'price') {
-  //       newGrandTotal = cart.sub_total - offerDetails.discount_value;
-  //     }
-
-  //     if (newGrandTotal < 0) newGrandTotal = 0;
-
-  //     // Update cart
-  //     const updatedCart = await this.cartModel.findOneAndUpdate(
-  //       { _id: cartId },
-  //       {
-  //         $set: {
-  //           offer_id: offer._id,
-  //           is_offer_applied: true,
-  //           offer_details: offerDetails,
-  //           grand_total: newGrandTotal,
-  //           total_pay: newGrandTotal,
-  //         },
-  //       },
-  //       { new: true, session },
-  //     );
-
-  //     await session.commitTransaction();
-  //     session.endSession();
-
-  //     return {
-  //       statusCode: 200,
-  //       message: 'Coupon applied successfully',
-  //       data: updatedCart,
-  //     };
-  //   } catch (err) {
-  //     console.error('❌ Error applying coupon:', err);
-  //     await session.abortTransaction();
-  //     session.endSession();
-  //     throw new Error(err.message || 'Failed to apply coupon');
-  //   }
-  // }
-
   async applyCoupen(body: { cart_id: string; offer_id?: string }) {
     const session = await this.cartModel.db.startSession();
 
@@ -1243,92 +865,6 @@ export class CartService {
     }
   }
 
-  // async removeCoupon(body: { cart_id: string }) {
-  //   const session = await this.cartModel.db.startSession();
-
-  //   try {
-  //     await session.startTransaction();
-  //     console.log('🧹 Starting coupon removal...');
-
-  //     // Validate cart ID
-  //     let cartId;
-  //     try {
-  //       cartId = new mongoose.Types.ObjectId(body.cart_id);
-  //     } catch (err) {
-  //       console.error('❌ Invalid ObjectId format:', body.cart_id);
-  //       throw new Error('Invalid cart ID');
-  //     }
-
-  //     // Fetch cart
-  //     const cart = await this.cartModel.findOne({ _id: cartId }).lean();
-  //     if (!cart) {
-  //       console.error('❌ Cart not found with ID:', cartId);
-  //       throw new Error('Cart not found');
-  //     }
-
-  //     if (!cart.is_offer_applied) {
-  //       throw new Error('No coupon applied to this cart');
-  //     }
-
-  //     // Recalculate grand_total and total_pay after removing offer
-  //     let originalTotal = cart.grand_total;
-
-  //     // If offer_details is available, try to reverse it
-  //     if (cart.offer_details) {
-  //       const { coupon_type, discount_value } = cart.offer_details;
-
-  //       if (coupon_type === 'percentage') {
-  //         const discountedAmt =
-  //           (originalTotal * discount_value) / (100 - discount_value);
-  //         originalTotal = originalTotal + discountedAmt;
-  //       } else if (coupon_type === 'price') {
-  //         originalTotal = originalTotal + discount_value;
-  //       }
-  //     }
-
-  //     // Update cart
-  //     const updatedCart = await this.cartModel.findOneAndUpdate(
-  //       { _id: cartId },
-  //       {
-  //         $unset: {
-  //           offer_id: '',
-  //           offer_details: '',
-  //         },
-  //         $set: {
-  //           is_offer_applied: false,
-  //           grand_total: originalTotal,
-  //           total_pay: originalTotal,
-  //         },
-  //       },
-  //       { new: true, session },
-  //     );
-
-  //     if (!updatedCart) {
-  //       console.error(
-  //         '❌ Failed to update cart while removing coupon:',
-  //         cartId,
-  //       );
-  //       throw new Error('Failed to remove coupon from cart');
-  //     }
-
-  //     console.log('✅ Coupon removed from cart:', updatedCart._id);
-
-  //     await session.commitTransaction();
-  //     session.endSession();
-
-  //     return {
-  //       statusCode: 200,
-  //       message: 'Coupon removed successfully',
-  //       data: updatedCart,
-  //     };
-  //   } catch (err) {
-  //     console.error('❌ Error removing coupon:', err);
-  //     await session.abortTransaction();
-  //     session.endSession();
-  //     throw new Error(err.message || 'Failed to remove coupon');
-  //   }
-  // }
-
   async removeCoupon(body: { cart_id: string }) {
     const session = await this.cartModel.db.startSession();
 
@@ -1517,6 +1053,103 @@ export class CartService {
     return await this.create(createCartDto as any, user_id);
   }
 
+  // async calculateDeliveryFee(body: any) {
+  //   const { cart_id, customer_location, rest_location } = body;
+
+  //   // Step 1: Fetch the cart
+  //   const cart = await this.cartModel.findById(cart_id);
+  //   if (!cart) throw new Error('CART_NOT_FOUND');
+
+  //   // Step 2: Calculate distance using Haversine formula
+  //   function haversineDistance(coord1: any, coord2: any): number {
+  //     const toRad = (value: number) => (value * Math.PI) / 180;
+  //     const R = 6371; // Earth radius in KM
+
+  //     const dLat = toRad(coord2.lat - coord1.lat);
+  //     const dLng = toRad(coord2.lng - coord1.lng);
+
+  //     const a =
+  //       Math.sin(dLat / 2) ** 2 +
+  //       Math.cos(toRad(coord1.lat)) *
+  //         Math.cos(toRad(coord2.lat)) *
+  //         Math.sin(dLng / 2) ** 2;
+
+  //     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  //     return R * c;
+  //   }
+
+  //   const distance = haversineDistance(customer_location, rest_location);
+
+  //   // Step 3: Define delivery rate slabs
+  //   function calculateRate(
+  //     distance: number,
+  //     slabs: { max: number; rate: number }[],
+  //   ) {
+  //     for (const slab of slabs) {
+  //       if (distance <= slab.max) return slab.rate;
+  //     }
+  //     return slabs[slabs.length - 1].rate;
+  //   }
+
+  //   const rate = calculateRate(distance, [
+  //     { max: 4, rate: 2 },
+  //     { max: 6, rate: 2 },
+  //     { max: 100, rate: 4 },
+  //   ]);
+
+  //   const deliveryFee = rate * distance;
+
+  //   // Step 4: Fetch restaurant for fee calculations
+  //   const restaurant = await this.restaurantModel
+  //     .findById(cart.restaurant_id)
+  //     .select(
+  //       '_id vendor_id name about address phone email veg_non_veg minimum_order_value is_online timings gst_percentage restaurant_charge minimum_order_preparation_time location',
+  //     )
+  //     .lean();
+
+  //   const platformFee = cart.platform_fee || 0;
+  //   const itemTotal = cart.sub_total || 0;
+
+  //   const tax_amount = cart.tax_amount || 0;
+  //   const restaurant_charge_amount = cart.restaurant_charge_amount || 0;
+  //   const discount_amount = cart.discount_amount || 0;
+
+  //   const grandTotal = Number(
+  //     (
+  //       itemTotal +
+  //       tax_amount +
+  //       restaurant_charge_amount +
+  //       platformFee +
+  //       deliveryFee -
+  //       discount_amount
+  //     ).toFixed(2),
+  //   );
+
+  //   // Step 5: Update and return cart
+  //   const updatedCart = await this.cartModel.findOneAndUpdate(
+  //     {
+  //       _id: cart_id,
+  //     },
+  //     {
+  //       $set: {
+  //         delivery_fee: deliveryFee,
+  //         distance_km: distance,
+  //         grand_total: grandTotal,
+  //         total_pay: grandTotal,
+  //       },
+  //     },
+  //     { new: true },
+  //   );
+
+  //   return {
+  //     message: 'Cart updated with delivery fee and distance',
+  //     data: {
+  //       ...updatedCart.toObject(),
+  //       restaurant: restaurant || null,
+  //     },
+  //   };
+  // }
+
   async calculateDeliveryFee(body: any) {
     const { cart_id, customer_location, rest_location } = body;
 
@@ -1524,27 +1157,24 @@ export class CartService {
     const cart = await this.cartModel.findById(cart_id);
     if (!cart) throw new Error('CART_NOT_FOUND');
 
-    // Step 2: Calculate distance using Haversine formula
+    // Step 2: Calculate distance
     function haversineDistance(coord1: any, coord2: any): number {
       const toRad = (value: number) => (value * Math.PI) / 180;
-      const R = 6371; // Earth radius in KM
-
+      const R = 6371;
       const dLat = toRad(coord2.lat - coord1.lat);
       const dLng = toRad(coord2.lng - coord1.lng);
-
       const a =
         Math.sin(dLat / 2) ** 2 +
         Math.cos(toRad(coord1.lat)) *
           Math.cos(toRad(coord2.lat)) *
           Math.sin(dLng / 2) ** 2;
-
       const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       return R * c;
     }
 
     const distance = haversineDistance(customer_location, rest_location);
 
-    // Step 3: Define delivery rate slabs
+    // Step 3: Rate calculation
     function calculateRate(
       distance: number,
       slabs: { max: number; rate: number }[],
@@ -1563,17 +1193,9 @@ export class CartService {
 
     const deliveryFee = rate * distance;
 
-    // Step 4: Fetch restaurant for fee calculations
-    const restaurant = await this.restaurantModel
-      .findById(cart.restaurant_id)
-      .select(
-        '_id vendor_id name about address phone email veg_non_veg minimum_order_value is_online timings gst_percentage restaurant_charge minimum_order_preparation_time location',
-      )
-      .lean();
-
+    // Step 4: Grand total calculation
     const platformFee = cart.platform_fee || 0;
     const itemTotal = cart.sub_total || 0;
-
     const tax_amount = cart.tax_amount || 0;
     const restaurant_charge_amount = cart.restaurant_charge_amount || 0;
     const discount_amount = cart.discount_amount || 0;
@@ -1589,28 +1211,101 @@ export class CartService {
       ).toFixed(2),
     );
 
-    // Step 5: Update and return cart
-    const updatedCart = await this.cartModel.findOneAndUpdate(
-      {
-        _id: cart_id,
+    // Step 5: Update cart
+    await this.cartModel.findByIdAndUpdate(cart_id, {
+      $set: {
+        delivery_fee: deliveryFee,
+        distance_km: distance,
+        grand_total: grandTotal,
+        total_pay: grandTotal,
       },
+    });
+
+    // Step 6: Return full cart using the same logic as `findOne`
+    const data = await this.cartModel.aggregate([
+      { $match: { _id: getObjectId(cart_id) } },
       {
-        $set: {
-          delivery_fee: deliveryFee,
-          distance_km: distance,
-          grand_total: grandTotal,
-          total_pay: grandTotal,
+        $lookup: {
+          from: 'dish-item',
+          localField: 'cart_items.food_item_id',
+          foreignField: '_id',
+          as: 'food_item',
         },
       },
-      { new: true },
-    );
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: 'restaurant_id',
+          foreignField: '_id',
+          as: 'restaurant',
+        },
+      },
+      { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: 'offers',
+          localField: 'offer_id',
+          foreignField: '_id',
+          as: 'offer',
+        },
+      },
+      { $unwind: { path: '$offer', preserveNullAndEmptyArrays: true } },
+    ]);
+
+    if (data && data[0]) {
+      const food = data[0].food_item;
+      data[0].food_item = [];
+
+      for (let i = 0; i < data[0].cart_items.length; i++) {
+        for (let j = 0; j < food.length; j++) {
+          if (
+            data[0].cart_items[i].food_item_id.toString() ===
+            food[j]._id.toString()
+          ) {
+            food[j].quantity = data[0].cart_items[i].quantity;
+            food[j].selected_add_on = data[0].cart_items[i].selected_add_on;
+            data[0].food_item.push(food[j]);
+            break;
+          }
+        }
+      }
+
+      const modifiedSelectedAddOn = data?.[0]?.cart_items?.map((item) => ({
+        food_item_id: item.food_item_id,
+        selected_add_on: item.selected_add_on,
+      }));
+
+      const modifiedDFoodItem = data?.[0]?.food_item?.map((item) => {
+        modifiedSelectedAddOn?.forEach((addOn) => {
+          if (item._id.toString() === addOn.food_item_id.toString()) {
+            item.selected_add_on = addOn.selected_add_on;
+          }
+        });
+        return {
+          ...item,
+          selling_price: data[0]?.cart_items?.find(
+            (cartItem) =>
+              cartItem.food_item_id.toString() === item._id.toString(),
+          )?.food_item_price,
+        };
+      });
+
+      const modifiedData = {
+        ...data[0],
+        food_item: modifiedDFoodItem,
+        delivery_fee: data[0]?.delivery_fee || 0,
+        distance_km: data[0]?.distance_km || 0,
+      };
+
+      return {
+        message: 'Cart updated with delivery fee and distance',
+        data: modifiedData,
+      };
+    }
 
     return {
-      message: 'Cart updated with delivery fee and distance',
-      data: {
-        ...updatedCart.toObject(),
-        restaurant: restaurant || null,
-      },
+      message: 'Cart updated but not found',
+      data: null,
     };
   }
 }
