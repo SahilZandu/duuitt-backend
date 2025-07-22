@@ -99,6 +99,9 @@ export class FoodOrder extends Document {
   @Prop({ type: String })
   payment_method_id: string;
 
+  @Prop({ type: String })
+  payment_status: string;
+
   @Prop({ type: Number })
   amount_recived: number;
 

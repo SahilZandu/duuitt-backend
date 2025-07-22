@@ -238,6 +238,10 @@ export class CreateFoodOrderDto {
   payment_method_id: string;
 
   @IsOptional()
+  @IsString()
+  payment_status: string;
+
+  @IsOptional()
   @IsNumber()
   amount_recived: number;
 

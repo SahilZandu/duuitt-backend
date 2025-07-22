@@ -18,6 +18,7 @@ import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import { AcceptFoodOrderDto } from './dto/accept-food-order.dto';
 import { DishItem } from '../dish-items/entities/dish-item.entity';
+import Razorpay from 'razorpay';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -44,6 +45,36 @@ export class FoodOrderService {
       createFoodOrderDto.restaurant_id = getObjectId(
         createFoodOrderDto.restaurant_id,
       );
+
+      // 🔐 Payment: Start – Fetch from Razorpay
+      if (createFoodOrderDto.transaction_id) {
+        try {
+          // ✅ Create Razorpay instance with your API credentials
+          const razorpayInstance = new Razorpay({
+            key_id: process.env.RAZORPAY_KEY_ID, // Use env vars for safety
+            key_secret: process.env.RAZORPAY_KEY_SECRET,
+          });
+
+          // ✅ Fetch payment details from Razorpay using transaction_id
+          const razorpayPayment = await razorpayInstance.payments.fetch(
+            createFoodOrderDto.transaction_id,
+          );
+
+          // ✅ Attach payment info to DTO
+          createFoodOrderDto.payment_status =
+            razorpayPayment.status || 'Pending';
+          createFoodOrderDto.payment_method_id = razorpayPayment.method || '';
+
+          console.log('✅ Razorpay Payment Info:', {
+            status: razorpayPayment.status,
+            method: razorpayPayment.method,
+            name: razorpayPayment.email || razorpayPayment.contact,
+          });
+        } catch (err) {
+          console.warn('⚠️ Razorpay fetch failed:', err.message || err);
+        }
+      }
+      // 🔐 Payment: End – Fetch from Razorpay
 
       // 👉 NEW: Start Here - Load cart items
       const cart = await this.cartModel
@@ -153,7 +184,21 @@ export class FoodOrderService {
         // Update org_pay_amt in the restaurant model
         await this.restaurantModel.updateOne(
           { _id: getObjectId(cart.restaurant_id) },
-          { $inc: { total_org_amt: orgPayAmt } },
+          {
+            $inc: { total_org_amt: orgPayAmt },
+            $push: {
+              payment_logs: {
+                amount: orgPayAmt,
+                status: createFoodOrderDto.payment_status || '', // or 'Refund', depending on flow
+                date: new Date(),
+                order_id: orderId,
+                invoice_no: invoiceNo,
+                transaction_type: 'Credit', // or 'Refund'
+                transaction_id: createFoodOrderDto.transaction_id || '',
+                payment_method: createFoodOrderDto.payment_method_id || '',
+              },
+            },
+          },
         );
       } else {
         createFoodOrderDto.is_offer_applied = false;
@@ -192,9 +237,38 @@ export class FoodOrderService {
         // Update org_pay_amt in the restaurant model
         await this.restaurantModel.updateOne(
           { _id: getObjectId(cart.restaurant_id) },
-          { $inc: { total_org_amt: orgPayAmt } },
+          {
+            $inc: { total_org_amt: orgPayAmt },
+            $push: {
+              payment_logs: {
+                amount: orgPayAmt,
+                status: createFoodOrderDto.payment_status || '', // or 'Refund', depending on flow
+                date: new Date(),
+                order_id: orderId,
+                invoice_no: invoiceNo,
+                transaction_type: 'Credit', // or 'Refund'
+                transaction_id: createFoodOrderDto.transaction_id || '',
+                payment_method: createFoodOrderDto.payment_method_id || '',
+              },
+            },
+          },
         );
       }
+
+      // 👉 STATUS TIMING: START - Initialize order status timestamps
+      const nowDate = new Date();
+
+      createFoodOrderDto.status_timing = {
+        waiting_for_confirmation: nowDate,
+        cooking: null,
+        packing_processing: null,
+        ready_to_pickup: null,
+        picked: null,
+        declined: null,
+        completed: null,
+        cancelled: null,
+      };
+      // 👉 STATUS TIMING: END
 
       const foodOrder = new this.foodOrderModel({ ...createFoodOrderDto });
       const savedOrder = await foodOrder.save({ session });
@@ -391,47 +465,6 @@ export class FoodOrderService {
       throw new Error();
     }
   }
-  // async getTrackingOrder(user_id) {
-  //   const session = await this.foodOrderModel.db.startSession();
-  //   session.startTransaction();
-  //   try {
-  //     let data = await this.foodOrderModel
-  //       .aggregate([
-  //         {
-  //           $match: {
-  //             $and: [
-  //               { customer_id: getObjectId(user_id) }, // Convert restaurant_id to ObjectId
-  //               { status: { $nin: ['declined', 'completed', 'cancelled'] } }, // Exclude 'declined' and 'completed' statuses
-  //             ],
-  //           },
-  //         },
-  //         {
-  //           $lookup: {
-  //             from: 'restaurants',
-  //             foreignField: '_id',
-  //             localField: 'restaurant_id',
-  //             as: 'restaurant',
-  //           },
-  //         },
-  //         {
-  //           $unwind: {
-  //             path: '$restaurant',
-  //             preserveNullAndEmptyArrays: true,
-  //           },
-  //         },
-  //       ])
-  //       .limit(10)
-  //       .sort({ createdAt: -1 });
-
-  //     await session.commitTransaction();
-  //     session.endSession();
-  //     return data;
-  //   } catch (err) {
-  //     await session.abortTransaction();
-  //     session.endSession();
-  //     throw new Error();
-  //   }
-  // }
 
   async getTrackingOrder(user_id) {
     const session = await this.foodOrderModel.db.startSession();
@@ -652,68 +685,6 @@ export class FoodOrderService {
     }
   }
 
-  // async getWaitingOrdersByRestaurant(restaurantId: string) {
-  //   // Get IST-adjusted time: current time minus 5 minutes
-  //   const istOffsetMs = 5.5 * 60 * 60 * 1000; // IST = UTC + 5:30
-  //   const nowUTC = new Date();
-  //   const istNow = new Date(nowUTC.getTime() + istOffsetMs);
-  //   //  const fiveMinutesAgo = new Date(istNow.getTime() - 5 * 60 * 1000);
-  //   const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
-
-  //   const outdatedOrders = await this.foodOrderModel.find({
-  //     restaurant_id: new Types.ObjectId(restaurantId),
-  //     status: 'waiting_for_confirmation',
-  //     createdAt: { $lte: fiveMinutesAgo },
-  //   });
-
-  //   for (const order of outdatedOrders) {
-  //     // Initialize status_timing if not present
-  //     if (!order.status_timing) {
-  //       order.status_timing = {
-  //         waiting_for_confirmation: null,
-  //         cooking: null,
-  //         packing_processing: null,
-  //         ready_to_pickup: null,
-  //         picked: null,
-  //         declined: null,
-  //         completed: null,
-  //         cancelled: null,
-  //       };
-  //     }
-
-  //     // Skip if already cancelled
-  //     if (order.status_timing.cancelled) continue;
-
-  //     // Cancel it
-  //     order.status = 'cancelled';
-  //     order.reason_of_cancellation =
-  //       'Auto-cancelled due to no response from restaurant within 5 minutes.';
-  //     order.status_timing.cancelled = nowUTC;
-
-  //     await order.save();
-  //   }
-
-  //   // Step 2: Refetch only waiting orders for that restaurant
-  //   const waitingOrders = await this.foodOrderModel
-  //     .find({
-  //       restaurant_id: new Types.ObjectId(restaurantId),
-  //       status: 'waiting_for_confirmation',
-  //     })
-  //     .populate({
-  //       path: 'restaurant_id',
-  //       model: 'Restaurant',
-  //     })
-  //     .sort({ createdAt: -1 });
-
-  //   // Step 3: Rename restaurant_id → restaurant (optional)
-  //   return waitingOrders.map((order) => {
-  //     const obj = order.toObject() as any;
-  //     obj.restaurant = obj.restaurant_id;
-  //     delete obj.restaurant_id;
-  //     return obj;
-  //   });
-  // }
-
   async getWaitingOrdersByRestaurant(restaurantId: string) {
     const istOffsetMs = 5.5 * 60 * 60 * 1000; // IST = UTC + 5:30
     const nowUTC = new Date();
@@ -805,145 +776,6 @@ export class FoodOrderService {
 
     return enrichedOrders;
   }
-
-  // async update(updateFoodOrderDto: UpdateFoodOrderDto) {
-  //   const session = await this.foodOrderModel.db.startSession();
-  //   session.startTransaction();
-
-  //   try {
-  //     const currentOrder: any = await this.foodOrderModel.findOne({
-  //       _id: getObjectId(updateFoodOrderDto.food_order_id),
-  //     });
-
-  //     if (!currentOrder) {
-  //       await session.abortTransaction();
-  //       session.endSession();
-  //       return 'ORDER_NOT_FOUND';
-  //     }
-
-  //     // Order acceptance timeout validation
-  //     if (
-  //       currentOrder.status === 'waiting_for_confirmation' &&
-  //       updateFoodOrderDto.status === 'cooking'
-  //     ) {
-  //       const creationTime = currentOrder.createdAt;
-  //       const currentTime = new Date();
-  //       const timeElapsedMinutes =
-  //         (currentTime.getTime() - creationTime.getTime()) / (1000 * 60);
-
-  //       if (timeElapsedMinutes > 5) {
-  //         await session.abortTransaction();
-  //         session.endSession();
-  //         return 'ORDER_ACCEPTANCE_TIMEOUT';
-  //       }
-  //     }
-
-  //     const istOffsetMs = 5.5 * 60 * 60 * 1000;
-  //     const nowUTC = new Date();
-  //     const istNow = new Date(nowUTC.getTime() + istOffsetMs);
-
-  //     const statusList = [
-  //       'cooking',
-  //       'packing_processing',
-  //       'ready_to_pickup',
-  //       'picked',
-  //       'declined',
-  //       'completed',
-  //     ];
-
-  //     if (
-  //       updateFoodOrderDto.status &&
-  //       updateFoodOrderDto.status !== currentOrder.status &&
-  //       statusList.includes(updateFoodOrderDto.status)
-  //     ) {
-  //       const existingTiming = currentOrder.status_timing || {
-  //         waiting_for_confirmation: null,
-  //         cooking: null,
-  //         packing_processing: null,
-  //         ready_to_pickup: null,
-  //         picked: null,
-  //         declined: null,
-  //         completed: null,
-  //         cancelled: null,
-  //       };
-
-  //       if (!existingTiming[updateFoodOrderDto.status]) {
-  //         existingTiming[updateFoodOrderDto.status] = istNow;
-  //       }
-
-  //       updateFoodOrderDto.status_timing = existingTiming;
-  //     }
-
-  //     if (updateFoodOrderDto.status !== 'cooking') {
-  //       delete updateFoodOrderDto.cooking_time;
-  //     }
-
-  //     const updatedOrder = await this.foodOrderModel
-  //       .findOneAndUpdate(
-  //         { _id: getObjectId(updateFoodOrderDto.food_order_id) },
-  //         { $set: { ...updateFoodOrderDto } },
-  //         { new: true },
-  //       )
-  //       .populate({
-  //         path: 'restaurant_id',
-  //         model: 'Restaurant',
-  //       });
-
-  //     await session.commitTransaction();
-  //     session.endSession();
-
-  //     // 🚀 Trigger rider logic only if status is `packing_processing`
-  //     if (updateFoodOrderDto.status === 'packing_processing') {
-  //       await this.findRiderForFoodOrder(getObjectId(updatedOrder._id));
-  //     }
-
-  //     const obj = updatedOrder.toObject() as any;
-  //     obj.restaurant = obj.restaurant_id;
-  //     delete obj.restaurant_id;
-
-  //     // Add food item details to cart_items
-  //     const allFoodItemIds = new Set<string>();
-  //     const cartItems = obj.cart_items || [];
-
-  //     cartItems.forEach((ci: any) => {
-  //       if (ci.food_item_id) {
-  //         allFoodItemIds.add(ci.food_item_id.toString());
-  //       }
-  //     });
-
-  //     const foodItems = await this.dishItemModel
-  //       .find({ _id: { $in: Array.from(allFoodItemIds) } })
-  //       .select('_id name image veg_nonveg')
-  //       .lean();
-
-  //     const foodItemMap = new Map<string, any>();
-  //     foodItems.forEach((item) => {
-  //       foodItemMap.set(item._id.toString(), item);
-  //     });
-
-  //     obj.cart_items = cartItems.map((ci: any) => {
-  //       const foodItem = foodItemMap.get(ci.food_item_id?.toString()) || {};
-  //       return {
-  //         ...ci,
-  //         food_item_name: foodItem.name || null,
-  //         food_item_image: foodItem.image || null,
-  //         veg_nonveg: foodItem.veg_nonveg || null,
-  //       };
-  //     });
-
-  //     // ✅ Fix here: use `updatedOrder` instead of undefined `order`
-  //     await this.sendOrderStatusNotification(updatedOrder, obj);
-
-  //     return obj;
-  //   } catch (err) {
-  //     await session.abortTransaction();
-  //     session.endSession();
-  //     console.error('Update transaction error:', err);
-  //     throw new Error('Failed to update order status');
-  //   } finally {
-  //     session.endSession(); // Always clean up session safely
-  //   }
-  // }
 
   async update(updateFoodOrderDto: UpdateFoodOrderDto) {
     const session = await this.foodOrderModel.db.startSession();
