@@ -6,6 +6,12 @@ export class FoodOrder extends Document {
   @Prop({ type: String })
   invoice_no: string;
 
+  @Prop()
+  createdAt?: Date;
+
+  @Prop()
+  updatedAt?: Date;
+
   @Prop({ type: mongoose.Schema.Types.ObjectId })
   customer_id: any;
 
