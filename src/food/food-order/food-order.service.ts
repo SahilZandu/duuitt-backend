@@ -19,6 +19,7 @@ import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import { AcceptFoodOrderDto } from './dto/accept-food-order.dto';
 import { DishItem } from '../dish-items/entities/dish-item.entity';
 import Razorpay from 'razorpay';
+import { Team } from '../vendor/entities/team.schema';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -33,6 +34,8 @@ export class FoodOrderService {
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
     @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
+    @InjectModel(Team.name)
+    private readonly teamModel: Model<Team>,
   ) {}
 
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id: string) {
@@ -688,6 +691,15 @@ export class FoodOrderService {
     }
   }
 
+  async getTeamMemberById(teamId) {
+    const teamMember = await this.teamModel
+      .findOne({ _id: getObjectId(teamId) })
+      .populate('vendor_id', 'name email phone')
+      .exec();
+
+    return teamMember;
+  }
+
   async getWaitingOrdersByRestaurant(restaurantId: string) {
     const istOffsetMs = 5.5 * 60 * 60 * 1000; // IST = UTC + 5:30
     const nowUTC = new Date();
@@ -769,11 +781,30 @@ export class FoodOrderService {
           veg_nonveg: foodItem.veg_nonveg || null,
         };
       });
+      const billing_detail = {
+        delivery_fee: order.delivery_fee ?? 0,
+        discount: order.coupon_amount ?? 0,
+        distance_fee: order.distance_from_customer ?? 0,
+        gst_fee: order.tax_amount ?? 0,
+        platform_fee: order.packing_fee ?? 0,
+        item_sub_total_amount: order.item_sub_total_amount ?? 0,
+        after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+        total_amount: order.total_amount ?? 0,
+        coupon_code: order.coupon_code ?? '',
+        coupon_amount: order.coupon_amount ?? 0,
+        restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
+        payment_method_id: order.payment_method_id ?? '',
+        transaction_id: order.transaction_id ?? '',
+        payment_status: order.payment_status ?? '',
+        invoice_no: order.invoice_no ?? '',
+        tax_amount: order.tax_amount ?? '',
+      };
 
       return {
         ...order,
         restaurant: order.restaurant_id,
         cart_items: enrichedCartItems,
+        billing_detail,
       };
     });
 
@@ -2132,6 +2163,26 @@ export class FoodOrderService {
         };
       });
 
+      // Add billing_detail
+      obj.billing_detail = {
+        delivery_fee: order.delivery_fee ?? 0,
+        discount: order.coupon_amount ?? 0,
+        distance_fee: order.distance_from_customer ?? 0,
+        gst_fee: order.tax_amount ?? 0,
+        platform_fee: order.packing_fee ?? 0,
+        item_sub_total_amount: order.item_sub_total_amount ?? 0,
+        after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+        total_amount: order.total_amount ?? 0,
+        coupon_code: order.coupon_code ?? '',
+        coupon_amount: order.coupon_amount ?? 0,
+        restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
+        payment_method_id: order.payment_method_id ?? '',
+        transaction_id: order.transaction_id ?? '',
+        payment_status: order.payment_status ?? '',
+        invoice_no: order.invoice_no ?? '',
+        tax_amount: order.tax_amount ?? '',
+      };
+
       return obj;
     });
   }
@@ -2169,184 +2220,6 @@ export class FoodOrderService {
     }
   }
 
-  // async RepeatOrderList(customer_id: string, lat: number, lng: number) {
-  //   const session = await this.foodOrderModel.db.startSession();
-  //   session.startTransaction();
-
-  //   try {
-  //     const maxDistanceInMeters = 10000;
-
-  //     // Step 1: Get nearby restaurant IDs
-  //     const nearbyRestaurants = await this.foodOrderModel.db
-  //       .collection('restaurants')
-  //       .aggregate([
-  //         {
-  //           $geoNear: {
-  //             near: {
-  //               type: 'Point',
-  //               coordinates: [
-  //                 parseFloat(lng.toString()),
-  //                 parseFloat(lat.toString()),
-  //               ],
-  //             },
-  //             distanceField: 'distance',
-  //             maxDistance: maxDistanceInMeters,
-  //             spherical: true,
-  //           },
-  //         },
-  //         { $match: { is_online: true } },
-  //         { $project: { _id: 1 } },
-  //       ])
-  //       .toArray();
-
-  //     const nearbyRestaurantIds = nearbyRestaurants.map((r) => r._id);
-  //     if (nearbyRestaurantIds.length === 0) {
-  //       await session.commitTransaction();
-  //       session.endSession();
-  //       return [];
-  //     }
-
-  //     // Step 2: Repeated orders aggregation
-  //     const result = await this.foodOrderModel.aggregate([
-  //       {
-  //         $match: {
-  //           customer_id: getObjectId(customer_id),
-  //           restaurant_id: { $in: nearbyRestaurantIds },
-  //         },
-  //       },
-  //       {
-  //         $unwind: '$cart_items',
-  //       },
-  //       {
-  //         $group: {
-  //           _id: {
-  //             restaurant_id: '$restaurant_id',
-  //             food_item_id: '$cart_items.food_item_id',
-  //           },
-  //           totalOrderCount: { $sum: 1 },
-  //           latestOrderTime: { $max: '$created_at' }, // assumes you have a created_at field
-  //         },
-  //       },
-  //       {
-  //         $match: {
-  //           totalOrderCount: { $gt: 1 }, // only items ordered more than once
-  //         },
-  //       },
-  //       {
-  //         $group: {
-  //           _id: '$_id.restaurant_id',
-  //           items: {
-  //             $push: {
-  //               food_item_id: '$_id.food_item_id',
-  //               totalOrderCount: '$totalOrderCount',
-  //               latestOrderTime: '$latestOrderTime',
-  //             },
-  //           },
-  //         },
-  //       },
-  //       {
-  //         $lookup: {
-  //           from: 'restaurants',
-  //           localField: '_id',
-  //           foreignField: '_id',
-  //           as: 'restaurant',
-  //         },
-  //       },
-  //       { $unwind: '$restaurant' },
-
-  //       // Check if customer liked the restaurant
-  //       {
-  //         $lookup: {
-  //           from: 'customer-like-restaurant',
-  //           let: {
-  //             restaurant_id: '$_id',
-  //             customer_id: getObjectId(customer_id),
-  //           },
-  //           pipeline: [
-  //             {
-  //               $match: {
-  //                 $expr: {
-  //                   $and: [
-  //                     { $eq: ['$customer_id', '$$customer_id'] },
-  //                     { $eq: ['$restaurant_id', '$$restaurant_id'] },
-  //                   ],
-  //                 },
-  //               },
-  //             },
-  //           ],
-  //           as: 'likedRestaurant',
-  //         },
-  //       },
-  //       {
-  //         $addFields: {
-  //           'restaurant.likedRestaurant': {
-  //             $cond: [{ $gt: [{ $size: '$likedRestaurant' }, 0] }, true, false],
-  //           },
-  //         },
-  //       },
-
-  //       // Lookup dish item details
-  //       {
-  //         $unwind: '$items',
-  //       },
-  //       {
-  //         $lookup: {
-  //           from: 'dish-item',
-  //           localField: 'items.food_item_id',
-  //           foreignField: '_id',
-  //           as: 'dishItem',
-  //         },
-  //       },
-  //       { $unwind: '$dishItem' },
-
-  //       // Combine item info with count/time
-  //       {
-  //         $addFields: {
-  //           dishItem: {
-  //             $mergeObjects: [
-  //               '$dishItem',
-  //               {
-  //                 totalOrderCount: '$items.totalOrderCount',
-  //                 latestOrderTime: '$items.latestOrderTime',
-  //               },
-  //             ],
-  //           },
-  //         },
-  //       },
-  //       {
-  //         $group: {
-  //           _id: '$_id',
-  //           restaurant: { $first: '$restaurant' },
-  //           items: { $push: '$dishItem' },
-  //         },
-  //       },
-
-  //       // Final output
-  //       {
-  //         $project: {
-  //           _id: 0,
-  //           restaurant: {
-  //             $mergeObjects: [
-  //               '$restaurant',
-  //               {
-  //                 likedRestaurant: '$restaurant.likedRestaurant',
-  //                 items: '$items',
-  //               },
-  //             ],
-  //           },
-  //         },
-  //       },
-  //     ]);
-
-  //     await session.commitTransaction();
-  //     session.endSession();
-  //     return result;
-  //   } catch (err) {
-  //     await session.abortTransaction();
-  //     session.endSession();
-  //     throw new Error(err.message);
-  //   }
-  // }
   async RepeatOrderList(customer_id: string, lat: number, lng: number) {
     const session = await this.foodOrderModel.db.startSession();
     session.startTransaction();

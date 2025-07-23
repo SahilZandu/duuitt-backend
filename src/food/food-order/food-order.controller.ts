@@ -111,10 +111,41 @@ export class FoodOrderController {
     }
   }
 
+  // @Post('/get-waiting-order')
+  // @Roles(Role.VENDOR)
+  // @UseGuards(RolesGuard)
+  // async getWaitingOrders(@Body() body: any) {
+  //   try {
+  //     const { restaurant_id } = body;
+
+  //     if (!restaurant_id) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'error',
+  //         message: 'restaurant_id is required',
+  //       };
+  //     }
+
+  //     const orders =
+  //       await this.foodOrderService.getWaitingOrdersByRestaurant(restaurant_id);
+
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'Waiting orders fetched successfully',
+  //       data: orders,
+  //     };
+  //   } catch (err) {
+  //     console.error('Error fetching waiting orders:', err);
+  //     return {
+  //       statusCode: 500,
+  //       status: 'error',
+  //       message: 'Internal server error',
+  //     };
+  //   }
+  // }
   @Post('/get-waiting-order')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
-  async getWaitingOrders(@Body() body: any) {
+  async getWaitingOrders(@Body() body: any, @Req() request: any) {
     try {
       const { restaurant_id } = body;
 
@@ -123,6 +154,27 @@ export class FoodOrderController {
           statusCode: 400,
           status: 'error',
           message: 'restaurant_id is required',
+        };
+      }
+
+      let user_id = null;
+
+      if (request.user.user_type === 'vendor') {
+        user_id = request.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else if (request.user.vendor_id) {
+        // ✅ Use vendor_id directly from JWT payload
+        user_id = request.user.vendor_id;
+        console.log(
+          `👥 Manager or team: resolved vendor_id from JWT => ${user_id}`,
+        );
+      } else {
+        console.log(`❌ No vendor_id found in token or user type unsupported`);
+        return {
+          statusCode: 403,
+          status: 'failure',
+          message: 'Forbidden resource',
+          data: null,
         };
       }
 
@@ -144,6 +196,7 @@ export class FoodOrderController {
       };
     }
   }
+
   @Post('/update-order-status')
   @Roles(Role.VENDOR)
   @UseGuards(RolesGuard)
