@@ -3097,6 +3097,222 @@ export class FoodOrderService {
     );
   }
 
+  // async getOrderHistory(
+  //   restaurant_id: string,
+  //   status: string,
+  //   search?: string,
+  //   limit: number = 20,
+  // ) {
+  //   const statusFilter =
+  //     status === 'all' ? ['completed', 'declined'] : [status];
+
+  //   const matchStage: any = {
+  //     restaurant_id: new mongoose.Types.ObjectId(restaurant_id),
+  //     status: { $in: statusFilter },
+  //   };
+
+  //   if (search && search.trim() !== '') {
+  //     const regex = new RegExp(search.trim().split('').join('.*'), 'i'); // fuzzy match
+
+  //     const parsedNumber = parseFloat(search);
+
+  //     const orConditions: any[] = [
+  //       { order_id: regex },
+  //       { transaction_id: regex },
+  //       { coupon_code: regex },
+  //       { payment_method_id: regex },
+  //       { invoice_no: regex },
+  //       { 'customer.name': regex },
+  //       { 'food_item_info.name': regex },
+  //       { 'food_item_info.veg_non_veg': regex },
+  //     ];
+
+  //     if (!isNaN(parsedNumber)) {
+  //       orConditions.push({ total_amount: parsedNumber });
+  //       orConditions.push({ original_total_amount: parsedNumber });
+  //       orConditions.push({ 'cart_items.food_item_price': parsedNumber });
+  //     }
+
+  //     matchStage.$or = orConditions;
+  //   }
+
+  //   const orders = await this.foodOrderModel.aggregate([
+  //     { $match: matchStage },
+  //     { $sort: { createdAt: -1 } },
+  //     { $limit: limit },
+
+  //     // Convert food_item_id to ObjectId
+  //     {
+  //       $addFields: {
+  //         cart_items: {
+  //           $map: {
+  //             input: '$cart_items',
+  //             as: 'ci',
+  //             in: {
+  //               $mergeObjects: [
+  //                 '$$ci',
+  //                 {
+  //                   food_item_id: {
+  //                     $toObjectId: '$$ci.food_item_id',
+  //                   },
+  //                 },
+  //               ],
+  //             },
+  //           },
+  //         },
+  //       },
+  //     },
+
+  //     { $unwind: { path: '$cart_items', preserveNullAndEmptyArrays: true } },
+
+  //     // Lookup food item details
+  //     {
+  //       $lookup: {
+  //         from: 'dish-item',
+  //         localField: 'cart_items.food_item_id',
+  //         foreignField: '_id',
+  //         as: 'food_item_info',
+  //       },
+  //     },
+  //     {
+  //       $unwind: {
+  //         path: '$food_item_info',
+  //         preserveNullAndEmptyArrays: true,
+  //       },
+  //     },
+
+  //     // Lookup restaurant
+  //     {
+  //       $lookup: {
+  //         from: 'restaurants',
+  //         localField: 'restaurant_id',
+  //         foreignField: '_id',
+  //         as: 'restaurant',
+  //       },
+  //     },
+  //     { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
+
+  //     // Lookup customer
+  //     {
+  //       $lookup: {
+  //         from: 'customers',
+  //         localField: 'customer_id',
+  //         foreignField: '_id',
+  //         as: 'customer',
+  //       },
+  //     },
+  //     { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
+
+  //     // Group back the data
+  //     {
+  //       $group: {
+  //         _id: '$_id',
+  //         order_id: { $first: '$order_id' },
+  //         transaction_id: { $first: '$transaction_id' },
+  //         status: { $first: '$status' },
+  //         total_amount: { $first: '$total_amount' },
+  //         delivery_address: { $first: '$delivery_address' },
+  //         item_sub_total_amount: { $first: '$item_sub_total_amount' },
+  //         after_discount_sub_amt: { $first: '$after_discount_sub_amt' },
+  //         coupon_code: { $first: '$coupon_code' },
+  //         tax_amount: { $first: '$tax_amount' },
+  //         coupon_amount: { $first: '$coupon_amount' },
+  //         packing_fee: { $first: '$packing_fee' },
+  //         refund_amt: { $first: '$refund_amt' },
+  //         refund_status: { $first: '$refund_status' },
+  //         remaining_balance_amt: { $first: '$remaining_balance_amt' },
+  //         org_pay_amt: { $first: '$org_pay_amt' },
+  //         admin_pay_amt: { $first: '$admin_pay_amt' },
+  //         offer_details: { $first: '$offer_details' },
+  //         status_timing: { $first: '$status_timing' },
+  //         original_total_amount: { $first: '$original_total_amount' },
+  //         invoice_no: { $first: '$invoice_no' },
+  //         payment_method_id: { $first: '$payment_method_id' },
+  //         createdAt: { $first: '$createdAt' },
+  //         restaurant: { $first: '$restaurant' },
+  //         customer: { $first: '$customer' },
+
+  //         cart_items: {
+  //           $push: {
+  //             $mergeObjects: [
+  //               '$cart_items',
+  //               {
+  //                 food_item_name: '$food_item_info.name',
+  //                 food_item_image: '$food_item_info.image',
+  //                 veg_non_veg: '$food_item_info.veg_nonveg',
+  //               },
+  //             ],
+  //           },
+  //         },
+  //       },
+  //     },
+
+  //     // Final projection
+  //     {
+  //       $project: {
+  //         order_id: 1,
+  //         transaction_id: 1,
+  //         status: 1,
+  //         total_amount: 1,
+  //         delivery_address: 1,
+  //         item_sub_total_amount: 1,
+  //         after_discount_sub_amt: 1,
+  //         coupon_code: 1,
+  //         tax_amount: 1,
+  //         coupon_amount: 1,
+  //         packing_fee: 1,
+  //         refund_amt: 1,
+  //         refund_status: 1,
+  //         remaining_balance_amt: 1,
+  //         org_pay_amt: 1,
+  //         admin_pay_amt: 1,
+  //         offer_details: 1,
+  //         status_timing: 1,
+  //         original_total_amount: 1,
+  //         invoice_no: 1,
+  //         payment_method_id: 1,
+  //         cart_items: 1,
+  //         createdAt: 1,
+  //         restaurant: {
+  //           _id: 1,
+  //           name: 1,
+  //           vendor_id: 1,
+  //           banner: 1,
+  //           food_rating_avg: 1,
+  //           packaging_rating_avg: 1,
+  //           taste_rating_avg: 1,
+  //           total_food_reviews: 1,
+  //           value_rating_avg: 1,
+  //         },
+  //         customer: {
+  //           _id: 1,
+  //           name: 1,
+  //           profile_pic: 1,
+  //         },
+  //       },
+  //     },
+  //   ]);
+
+  //   // Optional formatting for return
+  //   const formatted = orders.map((order: any) => {
+  //     const cartItems = (order.cart_items || []).map((ci: any) => ({
+  //       food_item_id: ci.food_item_id,
+  //       food_item_price: ci.food_item_price,
+  //       quantity: ci.quantity,
+  //       food_item_name: ci.food_item_name || null,
+  //       food_item_image: ci.food_item_image || null,
+  //       veg_non_veg: ci.veg_non_veg || null,
+  //     }));
+
+  //     return {
+  //       ...order,
+  //       cart_items: cartItems,
+  //     };
+  //   });
+
+  //   return formatted;
+  // }
+
   async getOrderHistory(
     restaurant_id: string,
     status: string,
@@ -3112,8 +3328,7 @@ export class FoodOrderService {
     };
 
     if (search && search.trim() !== '') {
-      const regex = new RegExp(search.trim().split('').join('.*'), 'i'); // fuzzy match
-
+      const regex = new RegExp(search.trim().split('').join('.*'), 'i');
       const parsedNumber = parseFloat(search);
 
       const orConditions: any[] = [
@@ -3141,115 +3356,9 @@ export class FoodOrderService {
       { $sort: { createdAt: -1 } },
       { $limit: limit },
 
-      // Convert food_item_id to ObjectId
-      {
-        $addFields: {
-          cart_items: {
-            $map: {
-              input: '$cart_items',
-              as: 'ci',
-              in: {
-                $mergeObjects: [
-                  '$$ci',
-                  {
-                    food_item_id: {
-                      $toObjectId: '$$ci.food_item_id',
-                    },
-                  },
-                ],
-              },
-            },
-          },
-        },
-      },
-
-      { $unwind: { path: '$cart_items', preserveNullAndEmptyArrays: true } },
-
-      // Lookup food item details
-      {
-        $lookup: {
-          from: 'dish-item',
-          localField: 'cart_items.food_item_id',
-          foreignField: '_id',
-          as: 'food_item_info',
-        },
-      },
-      {
-        $unwind: {
-          path: '$food_item_info',
-          preserveNullAndEmptyArrays: true,
-        },
-      },
-
-      // Lookup restaurant
-      {
-        $lookup: {
-          from: 'restaurants',
-          localField: 'restaurant_id',
-          foreignField: '_id',
-          as: 'restaurant',
-        },
-      },
-      { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
-
-      // Lookup customer
-      {
-        $lookup: {
-          from: 'customers',
-          localField: 'customer_id',
-          foreignField: '_id',
-          as: 'customer',
-        },
-      },
-      { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
-
-      // Group back the data
-      {
-        $group: {
-          _id: '$_id',
-          order_id: { $first: '$order_id' },
-          transaction_id: { $first: '$transaction_id' },
-          status: { $first: '$status' },
-          total_amount: { $first: '$total_amount' },
-          delivery_address: { $first: '$delivery_address' },
-          item_sub_total_amount: { $first: '$item_sub_total_amount' },
-          after_discount_sub_amt: { $first: '$after_discount_sub_amt' },
-          coupon_code: { $first: '$coupon_code' },
-          tax_amount: { $first: '$tax_amount' },
-          coupon_amount: { $first: '$coupon_amount' },
-          packing_fee: { $first: '$packing_fee' },
-          refund_amt: { $first: '$refund_amt' },
-          refund_status: { $first: '$refund_status' },
-          remaining_balance_amt: { $first: '$remaining_balance_amt' },
-          org_pay_amt: { $first: '$org_pay_amt' },
-          admin_pay_amt: { $first: '$admin_pay_amt' },
-          offer_details: { $first: '$offer_details' },
-          status_timing: { $first: '$status_timing' },
-          original_total_amount: { $first: '$original_total_amount' },
-          invoice_no: { $first: '$invoice_no' },
-          payment_method_id: { $first: '$payment_method_id' },
-          createdAt: { $first: '$createdAt' },
-          restaurant: { $first: '$restaurant' },
-          customer: { $first: '$customer' },
-
-          cart_items: {
-            $push: {
-              $mergeObjects: [
-                '$cart_items',
-                {
-                  food_item_name: '$food_item_info.name',
-                  food_item_image: '$food_item_info.image',
-                  veg_non_veg: '$food_item_info.veg_nonveg',
-                },
-              ],
-            },
-          },
-        },
-      },
-
-      // Final projection
       {
         $project: {
+          _id: 1,
           order_id: 1,
           transaction_id: 1,
           status: 1,
@@ -3271,115 +3380,107 @@ export class FoodOrderService {
           original_total_amount: 1,
           invoice_no: 1,
           payment_method_id: 1,
-          cart_items: 1,
           createdAt: 1,
-          restaurant: {
-            _id: 1,
-            name: 1,
-            vendor_id: 1,
-            banner: 1,
-            food_rating_avg: 1,
-            packaging_rating_avg: 1,
-            taste_rating_avg: 1,
-            total_food_reviews: 1,
-            value_rating_avg: 1,
-          },
-          customer: {
-            _id: 1,
-            name: 1,
-            profile_pic: 1,
-          },
+          delivery_fee: 1,
+          distance_from_customer: 1,
+          restaurant_charge_amount: 1,
+          payment_status: 1,
+          cart_items: 1,
+          restaurant_id: 1,
+          customer_id: 1,
         },
       },
     ]);
 
-    // Optional formatting for return
-    const formatted = orders.map((order: any) => {
-      const cartItems = (order.cart_items || []).map((ci: any) => ({
-        food_item_id: ci.food_item_id,
-        food_item_price: ci.food_item_price,
-        quantity: ci.quantity,
-        food_item_name: ci.food_item_name || null,
-        food_item_image: ci.food_item_image || null,
-        veg_non_veg: ci.veg_non_veg || null,
-      }));
+    // ✅ Step 1: Collect all unique food_item_ids
+    const allFoodItemIds = new Set<string>();
+    for (const order of orders) {
+      const cartItems = order.cart_items || [];
+      cartItems.forEach((ci: any) => {
+        if (ci.food_item_id) {
+          allFoodItemIds.add(ci.food_item_id.toString());
+        }
+      });
+    }
+
+    // ✅ Step 2: Fetch food item details
+    const foodItems = await this.dishItemModel
+      .find({ _id: { $in: Array.from(allFoodItemIds) } })
+      .select('_id name image veg_nonveg')
+      .lean();
+
+    const foodItemMap = new Map<string, any>();
+    foodItems.forEach((item) => {
+      foodItemMap.set(item._id.toString(), item);
+    });
+
+    // ✅ Step 3: Fetch restaurant & customer data for lookup
+    const customerIds = [
+      ...new Set(orders.map((o) => o.customer_id?.toString()).filter(Boolean)),
+    ];
+    const restaurantIds = [
+      ...new Set(
+        orders.map((o) => o.restaurant_id?.toString()).filter(Boolean),
+      ),
+    ];
+
+    const customers = await this.customerModel
+      .find({ _id: { $in: customerIds } })
+      .select('_id name profile_pic')
+      .lean();
+    const restaurants = await this.restaurantModel
+      .find({ _id: { $in: restaurantIds } })
+      .select(
+        '_id name vendor_id banner food_rating_avg packaging_rating_avg taste_rating_avg total_food_reviews value_rating_avg',
+      )
+      .lean();
+
+    const customerMap = new Map<string, any>();
+    customers.forEach((c) => customerMap.set(c._id.toString(), c));
+
+    const restaurantMap = new Map<string, any>();
+    restaurants.forEach((r) => restaurantMap.set(r._id.toString(), r));
+
+    // ✅ Step 4: Enrich orders with cart items, customer, restaurant & billing
+    const enrichedOrders = orders.map((order) => {
+      const enrichedCartItems = (order.cart_items || []).map((ci: any) => {
+        const foodItem = foodItemMap.get(ci.food_item_id?.toString()) || {};
+        return {
+          ...ci,
+          food_item_name: foodItem.name || null,
+          food_item_image: foodItem.image || null,
+          veg_non_veg: foodItem.veg_nonveg || null,
+        };
+      });
 
       return {
         ...order,
-        cart_items: cartItems,
+        cart_items: enrichedCartItems,
+        customer: customerMap.get(order.customer_id?.toString()) || null,
+        restaurant: restaurantMap.get(order.restaurant_id?.toString()) || null,
+        billing_detail: {
+          delivery_fee: order.delivery_fee ?? 0,
+          discount: order.coupon_amount ?? 0,
+          distance_fee: order.distance_from_customer ?? 0,
+          gst_fee: order.tax_amount ?? 0,
+          platform_fee: order.packing_fee ?? 0,
+          item_sub_total_amount: order.item_sub_total_amount ?? 0,
+          after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+          total_amount: order.total_amount ?? 0,
+          coupon_code: order.coupon_code ?? '',
+          coupon_amount: order.coupon_amount ?? 0,
+          restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
+          payment_method_id: order.payment_method_id ?? '',
+          transaction_id: order.transaction_id ?? '',
+          payment_status: order.payment_status ?? '',
+          invoice_no: order.invoice_no ?? '',
+          tax_amount: order.tax_amount ?? '',
+        },
       };
     });
 
-    return formatted;
+    return enrichedOrders;
   }
-
-  // async generateVendorOrderReport(restaurantId: string, range: string) {
-  //   const now = new Date();
-  //   let startDate: Date | null = null;
-
-  //   switch (range) {
-  //     case 'week':
-  //       startDate = new Date();
-  //       startDate.setDate(now.getDate() - 7);
-  //       break;
-  //     case 'year':
-  //       startDate = new Date(now.getFullYear(), 0, 1);
-  //       break;
-  //     case 'day':
-  //       startDate = new Date();
-  //       startDate.setHours(0, 0, 0, 0);
-  //       break;
-  //     case 'all':
-  //     default:
-  //       startDate = null; // No date filtering
-  //       break;
-  //   }
-
-  //   // Build the match stage
-  //   const matchConditions: any = {
-  //     restaurant_id: new mongoose.Types.ObjectId(restaurantId),
-  //     status: 'completed',
-  //   };
-
-  //   if (startDate) {
-  //     matchConditions.createdAt = { $gte: startDate };
-  //   }
-
-  //   // Aggregate data
-  //   const orders = await this.foodOrderModel.aggregate([
-  //     { $match: matchConditions },
-
-  //     {
-  //       $group: {
-  //         _id: null,
-  //         total_orders: { $sum: 1 },
-  //         total_revenue: { $sum: '$total_amount' },
-  //         gst_collection: { $sum: '$gst_amount' },
-  //         tds_collection: { $sum: '$tds_amount' },
-  //       },
-  //     },
-  //   ]);
-
-  //   const result = orders[0] || {
-  //     total_orders: 0,
-  //     total_revenue: 0,
-  //     gst_collection: 0,
-  //     tds_collection: 0,
-  //   };
-
-  //   // Optional placeholders (replace with actual logic if available)
-  //   const total_impression = 0;
-  //   const total_visits = 0;
-
-  //   return {
-  //     total_impression,
-  //     total_visits,
-  //     total_orders: result.total_orders,
-  //     total_revenue: result.total_revenue,
-  //     gst_collection: result.gst_collection,
-  //     tds_collection: result.tds_collection,
-  //   };
-  // }
 
   async generateVendorOrderReport(restaurantId: string, range: string) {
     const now = new Date();
