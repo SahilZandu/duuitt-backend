@@ -3462,6 +3462,7 @@ export class FoodOrderService {
       delivery_fee: 0,
       packing_fee: 0,
       offer_applied_count: 0,
+      tds_collection: 0,
       restaurant: {},
     };
 
@@ -3480,6 +3481,7 @@ export class FoodOrderService {
       restaurant_charge_total: stats.restaurant_charge,
       offer_applied_count: stats.offer_applied_count,
       restaurant_total_collection: stats.restaurant.total_org_amt,
+      tds_collection: stats.tds_collection || 0,
       restaurant: stats.restaurant, // ✅ Add restaurant info in final response
     };
   }
@@ -3527,25 +3529,23 @@ export class FoodOrderService {
       { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
 
       {
-        $addFields: {
-          restaurant: '$$ROOT', // includes full restaurant document
-        },
-      },
-
-      {
         $project: {
-          _id: 0,
-          amount: '$payment_logs.amount',
           order_id: '$payment_logs.order_id',
+          total_amount: '$payment_logs.amount',
+          transaction_number: '$payment_logs.transaction_id',
+          created_at: '$payment_logs.date',
           status: '$payment_logs.status',
-          date: '$payment_logs.date',
+          name: '$customer.name',
+          formatted_date: {
+            $dateToString: {
+              format: '%d/%m/%Y',
+              date: '$payment_logs.date',
+            },
+          },
+          // Include fields needed for search
           payment_method: '$payment_logs.payment_method',
           transaction_type: '$payment_logs.transaction_type',
-          transaction_id: '$payment_logs.transaction_id',
           invoice_no: '$payment_logs.invoice_no',
-          id: '$payment_logs._id',
-          customer_name: '$customer.name',
-          restaurant: 1, // includes all restaurant fields
         },
       },
 
@@ -3554,21 +3554,46 @@ export class FoodOrderService {
             {
               $match: {
                 $or: [
-                  { amount: { $regex: search, $options: 'i' } },
+                  { total_amount: { $regex: search, $options: 'i' } },
                   { order_id: { $regex: search, $options: 'i' } },
                   { status: { $regex: search, $options: 'i' } },
+                  { transaction_number: { $regex: search, $options: 'i' } },
+                  { name: { $regex: search, $options: 'i' } },
                   { payment_method: { $regex: search, $options: 'i' } },
                   { transaction_type: { $regex: search, $options: 'i' } },
-                  { transaction_id: { $regex: search, $options: 'i' } },
                   { invoice_no: { $regex: search, $options: 'i' } },
-                  { customer_name: { $regex: search, $options: 'i' } },
                 ],
               },
             },
           ]
         : []),
 
-      { $sort: { date: -1 } },
+      {
+        $group: {
+          _id: '$formatted_date',
+          data: {
+            $push: {
+              order_id: '$order_id',
+              invoice_no: '$invoice_no',
+              payment_method: '$payment_method',
+              transaction_type: '$transaction_type',
+              total_amount: '$total_amount',
+              transaction_number: '$transaction_number',
+              created_at: '$created_at',
+              status: '$status',
+              name: '$name',
+            },
+          },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          title: '$_id',
+          data: 1,
+        },
+      },
+      { $sort: { title: -1 } },
     ];
 
     return await this.restaurantModel.aggregate(pipeline);
