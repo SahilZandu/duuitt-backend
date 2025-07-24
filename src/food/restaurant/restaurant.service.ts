@@ -236,7 +236,9 @@ export class RestaurantService {
       ])
       .exec();
   }
-
+  async getById(restaurant_id: string) {
+    return this.restaurantModel.findById(restaurant_id).select('assets');
+  }
   async update(updateRestaurantDto: UpdateRestaurantDto, user_id) {
     updateRestaurantDto.vendor_id = getObjectId(user_id);
     updateRestaurantDto.restaurant_id = getObjectId(
@@ -1418,13 +1420,13 @@ export class RestaurantService {
       const banners = await this.BannerModel.find()
         .sort({ createdAt: -1 })
         .lean();
-  
+
       return banners;
     } catch (error) {
       console.error('Error in getBanners:', error);
       throw new Error('Failed to fetch banners');
     }
   }
-  
+
 
 }
