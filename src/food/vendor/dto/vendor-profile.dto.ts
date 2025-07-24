@@ -1,41 +1,44 @@
-import {GlobalValidation} from "src/common/validations/validations"
-import { Validate,IsOptional,Length,ValidateIf,IsEnum,IsNumberString, IsDateString} from "class-validator"
+import { GlobalValidation } from "src/common/validations/validations"
+import { Validate, IsOptional, Length, ValidateIf, IsEnum, IsNumberString, IsDateString } from "class-validator"
 import { Transform } from 'class-transformer';
-export class VendorProfileDto{
+export class VendorProfileDto {
 
     @IsOptional()
-    @Validate(GlobalValidation,['IsEmpty'],{message:"Vendor name is required"})
-    name:string
+    @Validate(GlobalValidation, ['IsEmpty'], { message: "Vendor name is required" })
+    name: string
 
     @IsOptional()
-    @Validate(GlobalValidation,['IsEmail'],{"message":"Email format is incorrect"})
-    email:string
+    @Validate(GlobalValidation, ['IsEmail'], { "message": "Email format is incorrect" })
+    email: string
 
     @IsOptional()
     @Transform(({ value }) => Number(value))
-    @Validate(GlobalValidation,['IsNumber'],{"message":"Phone number should be in number"})
-    phone:number    
-    
+    @Validate(GlobalValidation, ['IsNumber'], { "message": "Phone number should be in number" })
+    phone: number
+
     @IsOptional()
     @IsDateString({}, { message: 'Invalid date format' })
     date_of_birth: string;
-    
-    @IsOptional()
-    @IsEnum(['male','female','others'],{message:"Gender should be in male, female or others"})
-    gender:string
 
     @IsOptional()
-    profile_pic?:string
+    @IsEnum(['male', 'female', 'others'], { message: "Gender should be in male, female or others" })
+    gender: string
 
     @IsOptional()
-    is_active:boolean
+    profile_pic?: string
 
     @IsOptional()
-    restaurant_name:string
+    is_active: boolean
 
     @IsOptional()
-    password:string
+    restaurant_name: string
 
+    @IsOptional()
+    password: string
+
+    @IsOptional()
+    @IsDateString({}, { message: 'Invalid founding date format' })
+    date_of_founding: string;
 
 
 }
