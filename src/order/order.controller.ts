@@ -175,15 +175,15 @@ export class OrderController {
           userID = body.rider_id;
         }
       }
-      console.log(body, 'hi this is the body');
-      console.log(userID, 'this is the user id');
+      // console.log(body, 'hi this is the body');
+      // console.log(userID, 'this is the user id');
       let data = await this.parcelService.ParcelsOfUser(
         userID,
         body.type,
         body.order_type,
         body.limit,
       );
-      console.log('Data:', data); // Debugging line
+      //  console.log('Data:', data); // Debugging line
 
       return {
         statusCode: HttpStatus.OK,

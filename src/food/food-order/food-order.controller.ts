@@ -111,39 +111,6 @@ export class FoodOrderController {
     }
   }
 
-  // @Post('/get-waiting-order')
-  // @Roles(Role.VENDOR)
-  // @UseGuards(RolesGuard)
-  // async getWaitingOrders(@Body() body: any) {
-  //   try {
-  //     const { restaurant_id } = body;
-
-  //     if (!restaurant_id) {
-  //       return {
-  //         statusCode: 400,
-  //         status: 'error',
-  //         message: 'restaurant_id is required',
-  //       };
-  //     }
-
-  //     const orders =
-  //       await this.foodOrderService.getWaitingOrdersByRestaurant(restaurant_id);
-
-  //     return {
-  //       statusCode: 200,
-  //       status: 'success',
-  //       message: 'Waiting orders fetched successfully',
-  //       data: orders,
-  //     };
-  //   } catch (err) {
-  //     console.error('Error fetching waiting orders:', err);
-  //     return {
-  //       statusCode: 500,
-  //       status: 'error',
-  //       message: 'Internal server error',
-  //     };
-  //   }
-  // }
   @Post('/get-waiting-order')
   async getWaitingOrders(@Body() body: any, @Req() request: any) {
     try {
@@ -198,8 +165,8 @@ export class FoodOrderController {
   }
 
   @Post('/update-order-status')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
+  // @Roles(Role.VENDOR)
+  // @UseGuards(RolesGuard)
   async update(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
     try {
       const data: any = await this.foodOrderService.update(updateFoodOrderDto);
@@ -290,8 +257,6 @@ export class FoodOrderController {
   }
 
   @Post('/get-order-by-status')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
   async getOrderByStatus(@Body() body: any): Promise<any> {
     try {
       const { restaurant_id, status } = body;
@@ -445,8 +410,8 @@ export class FoodOrderController {
   }
 
   @Post('/get-order-history')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
+  // @Roles(Role.VENDOR)
+  // @UseGuards(RolesGuard)
   async getOrderHistory(@Body() body: GetOrderHistoryDto) {
     try {
       const { restaurant_id, status, search, limit = 20 } = body;

@@ -1409,6 +1409,11 @@ export class FoodOrderService {
         secure: false,
         rider_id: rider_id,
         customer_id: customer?._id ?? null,
+        order_id: order.order_id,
+        distance: order.distance_from_customer,
+        createdAt: order.createdAt ?? null,
+        updatedAt: order.updatedAt ?? null,
+        cartitems: order.cart_items || [],
         sender_address: {
           note: 'Restaurant Details',
           name: restaurant.name ?? '',
@@ -1430,6 +1435,7 @@ export class FoodOrderService {
           current_location: rider.current_location,
           profile_pic: rider.profile_pic ?? '',
           vehicle_info: rider.vehicle_info,
+
           riderReviews: {
             review_count: rider.review_count,
             average_rating: rider.average_rating,
@@ -1633,6 +1639,11 @@ export class FoodOrderService {
         secure: false,
         rider_id: rider_id,
         customer_id: customer?._id ?? null,
+        distance: order.distance_from_customer,
+        order_id: order.order_id,
+        createdAt: order.createdAt ?? null,
+        updatedAt: order.updatedAt ?? null,
+        cartitems: order.cart_items || [],
         sender_address: {
           note: 'Restaurant Details',
           name: restaurant.name ?? '',
@@ -1707,61 +1718,6 @@ export class FoodOrderService {
 
     return response;
   }
-
-  // async completeOrderByRider(body: AcceptFoodOrderDto) {
-  //   const { food_order_id, rider_id } = body;
-  //   const order = await this.foodOrderModel.findById(food_order_id);
-
-  //   if (!order) {
-  //     return { statusCode: 404, message: 'Order not found', status: 'error' };
-  //   }
-
-  //   if (order.status !== 'picked') {
-  //     return {
-  //       statusCode: 400,
-  //       message: 'Order is not in picked state',
-  //       status: 'error',
-  //     };
-  //   }
-
-  //   if (!order.rider_id || order.rider_id.toString() !== rider_id) {
-  //     return {
-  //       statusCode: 403,
-  //       message: 'You are not authorized to complete this order',
-  //       status: 'error',
-  //     };
-  //   }
-
-  //   order.status = 'completed';
-
-  //   if (!order.status_timing) {
-  //     order.status_timing = {
-  //       waiting_for_confirmation: null,
-  //       cooking: null,
-  //       packing_processing: null,
-  //       ready_to_pickup: null,
-  //       picked: null,
-  //       declined: null,
-  //       completed: null,
-  //       cancelled: null,
-  //     };
-  //   }
-
-  //   if (!order.status_timing.completed) {
-  //     const istOffsetMs = 5.5 * 60 * 60 * 1000;
-  //     order.status_timing.completed = new Date(Date.now() + istOffsetMs);
-  //   }
-
-  //   await order.save();
-  //   // 🔔 Notify customer
-  //   await this.sendOrderStatusNotification(order);
-  //   return {
-  //     statusCode: 200,
-  //     message: 'Order marked as completed',
-  //     data: order,
-  //     status: 'success',
-  //   };
-  // }
 
   async completeOrderByRider(body: AcceptFoodOrderDto) {
     const { food_order_id, rider_id } = body;

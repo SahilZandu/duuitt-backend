@@ -40,6 +40,7 @@ import { lastValueFrom } from 'rxjs';
 import { HttpService } from '@nestjs/axios';
 import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
 import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
+import { DishItem } from 'src/food/dish-items/entities/dish-item.entity';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -65,6 +66,7 @@ export class ParcelService {
     private readonly httpService: HttpService,
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
+    @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
 
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
   ) {}
@@ -634,17 +636,22 @@ export class ParcelService {
       },
     ]).exec();
   }
+
   // async ParcelsOfUser(id, type, order_type, limit: number = 10) {
   //   let match: { [key: string]: any } = {};
-  //   if (type == 'customer') {
-  //     if (order_type != 'all') {
+  //   const isAll = order_type === 'all';
+
+  //   if (type === 'customer') {
+  //     if (!isAll) {
   //       match.customer_id = new mongoose.Types.ObjectId(id);
   //       match.order_type = order_type;
   //     } else {
   //       match.customer_id = new mongoose.Types.ObjectId(id);
   //     }
+
   //     match.status = { $nin: ['deleted', 'pending'] };
-  //     return await this.Order.aggregate([
+
+  //     const parcelOrders = await this.Order.aggregate([
   //       { $match: match },
   //       {
   //         $lookup: {
@@ -652,110 +659,6 @@ export class ParcelService {
   //           localField: 'rider_id',
   //           foreignField: '_id',
   //           as: 'rider',
-  //         },
-  //       },
-  //       {
-  //         $project: {
-  //           _id: 1,
-  //           rider_id: 1,
-  //           weight: 1,
-  //           customer_id: 1,
-  //           sender_address: 1, // Assuming you want to keep the Object
-  //           receiver_address: 1, // Assuming you want to keep the Object
-  //           billing_detail: 1, // Assuming you want to keep the Object
-  //           status: 1,
-  //           total_amount: 1,
-  //           distance: 1,
-  //           rating_to_rider: 1,
-  //           rating_review: 1,
-  //           rider_feedback: 1,
-  //           payment_mode: 1,
-  //           order_type: 1,
-  //           secure: 1,
-  //           createdAt: 1,
-  //           rider: { $arrayElemAt: ['$rider', 0] },
-  //           tracking_id: 1,
-  //           order_id: 1,
-  //         },
-  //       },
-  //       {
-  //         $project: {
-  //           _id: 1,
-  //           rider_id: 1,
-  //           weight: 1,
-  //           customer_id: 1,
-  //           sender_address: 1, // Assuming you want to keep the Object
-  //           receiver_address: 1, // Assuming you want to keep the Object
-  //           billing_detail: 1, // Assuming you want to keep the Object
-  //           status: 1,
-  //           total_amount: 1,
-  //           distance: 1,
-  //           rating_to_rider: 1,
-  //           rating_review: 1,
-  //           rider_feedback: 1,
-  //           secure: 1,
-  //           payment_mode: 1,
-  //           order_type: 1,
-  //           createdAt: 1,
-  //           rider: {
-  //             name: '$rider.name',
-  //             // last_name: '$rider.last_name',
-  //             email: '$rider.email',
-  //             phone: '$rider.phone',
-  //             profile_pic: '$rider.profile_pic',
-  //             gender: '$rider.gender',
-  //           },
-  //           tracking_id: 1,
-  //           order_id: 1,
-  //         },
-  //       },
-  //       {
-  //         $sort: { createdAt: -1 },
-  //       },
-  //       {
-  //         $limit: limit,
-  //       },
-  //     ]);
-  //   } else {
-  //     if (order_type != 'all') {
-  //       match.rider_id = new mongoose.Types.ObjectId(id);
-  //       match.order_type = order_type;
-  //       console.log(match);
-  //     } else {
-  //       match.rider_id = new mongoose.Types.ObjectId(id);
-  //     }
-  //     return await this.Order.aggregate([
-  //       { $match: match },
-  //       {
-  //         $lookup: {
-  //           from: 'customers',
-  //           localField: 'customer_id',
-  //           foreignField: '_id',
-  //           as: 'customer',
-  //         },
-  //       },
-  //       {
-  //         $project: {
-  //           _id: 1,
-  //           rider_id: 1,
-  //           weight: 1,
-  //           customer_id: 1,
-  //           sender_address: 1, // Assuming you want to keep the Object
-  //           receiver_address: 1, // Assuming you want to keep the Object
-  //           billing_detail: 1, // Assuming you want to keep the Object
-  //           status: 1,
-  //           total_amount: 1,
-  //           distance: 1,
-  //           rating_to_rider: 1,
-  //           rating_review: 1,
-  //           rider_feedback: 1,
-  //           secure: 1,
-  //           payment_mode: 1,
-  //           order_type: 1,
-  //           createdAt: 1,
-  //           tracking_id: 1,
-  //           order_id: 1,
-  //           customer: { $arrayElemAt: ['$customer', 0] }, // Get the first customer object directly
   //         },
   //       },
   //       {
@@ -777,24 +680,336 @@ export class ParcelService {
   //           payment_mode: 1,
   //           order_type: 1,
   //           createdAt: 1,
-  //           customer: {
-  //             _id: '$customer._id',
-  //             email: '$customer.email',
-  //             isDeleted: '$customer.isDeleted',
-  //             gender: '$customer.gender',
-  //             name: '$customer.name',
-  //             profile_pic: '$customer.profile_pic',
-  //             phone: '$customer.phone',
+  //           tracking_id: 1,
+  //           order_id: 1,
+  //           rider: {
+  //             name: { $arrayElemAt: ['$rider.name', 0] },
+  //             email: { $arrayElemAt: ['$rider.email', 0] },
+  //             phone: { $arrayElemAt: ['$rider.phone', 0] },
+  //             profile_pic: { $arrayElemAt: ['$rider.profile_pic', 0] },
+  //             gender: { $arrayElemAt: ['$rider.gender', 0] },
   //           },
   //         },
   //       },
-  //       {
-  //         $sort: { createdAt: -1 },
-  //       },
-  //       { $limit: limit },
+  //       { $sort: { createdAt: -1 } },
+  //       ...(isAll ? [] : [{ $limit: limit }]),
   //     ]);
+
+  //     // ---------------- START: New Code for Customer Food Orders ----------------
+  //     let enrichedFoodOrders = [];
+
+  //     if (order_type === 'food' || isAll) {
+  //       const foodOrders = await this.foodOrderModel
+  //         .find({
+  //           customer_id: id,
+  //           status: { $in: ['completed', 'declined', 'cancelled'] },
+  //         })
+  //         .sort({ createdAt: -1 })
+  //         .limit(isAll ? 100 : limit)
+  //         .lean();
+
+  //       console.log('[Customer] Food orders fetched:', foodOrders.length);
+
+  //       const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
+  //       const restaurantIds = [
+  //         ...new Set(foodOrders.map((o) => o.restaurant_id)),
+  //       ];
+
+  //       const [customers, restaurants] = await Promise.all([
+  //         this.customerModel.find({ _id: { $in: customerIds } }).lean(),
+  //         this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
+  //       ]);
+
+  //       console.log('[Customer] Customers found:', customers.length);
+  //       console.log('[Customer] Restaurants found:', restaurants.length);
+
+  //       const restaurantMap = new Map(
+  //         restaurants.map((r) => [String(r._id), r]),
+  //       );
+
+  //       enrichedFoodOrders = foodOrders.map((order) => {
+  //         const restaurant = restaurantMap.get(String(order.restaurant_id));
+  //         const coordinates = Array.isArray(restaurant?.location?.coordinates)
+  //           ? restaurant.location.coordinates
+  //           : [];
+
+  //         // if (!order.createdAt) {
+  //         //   console.warn(
+  //         //     '[Customer] Missing createdAt in food order:',
+  //         //     order._id,
+  //         //   );
+  //         // }
+
+  //         return {
+  //           _id: order._id,
+  //           order_type: 'food',
+  //           customer_id: order.customer_id,
+  //           status: order.status,
+  //           payment_mode: order.payment_method_id,
+  //           total_amount: order.total_amount,
+  //           cartItems: order.cart_items,
+  //           order_id: order.order_id,
+  //           invoice_no: order.invoice_no,
+  //           createdAt: order.createdAt ?? null,
+  //           updatedAt: order.updatedAt ?? null,
+  //           sender_address: {
+  //             note: 'Restaurant Details',
+  //             name: restaurant?.name ?? '',
+  //             phone: restaurant?.phone ?? '',
+  //             address: restaurant?.address ?? '',
+  //             geo_location: {
+  //               lat: coordinates[1] ?? null,
+  //               lng: coordinates[0] ?? null,
+  //             },
+  //           },
+  //           receiver_address: order.delivery_address ?? null,
+  //           billing_detail: {
+  //             delivery_fee: order.delivery_fee ?? 0,
+  //             discount: order.coupon_amount ?? 0,
+  //             distance_fee: order.distance_from_customer ?? 0,
+  //             gst_fee: order.tax_amount ?? 0,
+  //             platform_fee: order.packing_fee ?? 0,
+  //             item_sub_total_amount: order.item_sub_total_amount ?? 0,
+  //             after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+  //             total_amount: order.total_amount ?? 0,
+  //             coupon_code: order.coupon_code ?? '',
+  //             coupon_amount: order.coupon_amount ?? 0,
+  //             restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
+  //             payment_method_id: order.payment_method_id ?? '',
+  //             transaction_id: order.transaction_id ?? '',
+  //             payment_status: order.payment_status ?? '',
+  //             invoice_no: order.invoice_no ?? '',
+  //             tax_amount: order.tax_amount ?? '',
+  //           },
+  //           restaurant: {
+  //             _id: restaurant?._id ?? null,
+  //             name: restaurant?.name ?? '',
+  //             phone: restaurant?.phone ?? '',
+  //             address: restaurant?.address ?? '',
+  //             geo_location: coordinates,
+  //             banner: restaurant?.banner ?? '',
+  //           },
+  //           food_rating: order.food_rating ?? 0,
+  //           food_review: order.food_review ?? 0,
+  //           packaging_rating: order.packaging_rating ?? 0,
+  //           taste_rating: order.taste_rating ?? 0,
+  //           value_rating: order.value_rating ?? 0,
+  //           //   createdAt: order.createdAt,
+  //         };
+  //       });
+
+  //       console.log(
+  //         '[Customer] Enriched food orders:',
+  //         enrichedFoodOrders.length,
+  //       );
+  //     }
+  //     // ---------------- END: New Code for Customer Food Orders ----------------
+
+  //     const allCustomerOrders = [
+  //       ...parcelOrders,
+  //       ...enrichedFoodOrders.filter(Boolean),
+  //     ];
+
+  //     console.log(
+  //       '[Customer] Total merged orders (parcel + food):',
+  //       allCustomerOrders.length,
+  //     );
+
+  //     return allCustomerOrders
+  //       .sort(
+  //         (a, b) =>
+  //           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  //       )
+  //       .slice(0, limit);
+  //   } else {
+  //     if (!isAll) {
+  //       match.rider_id = new mongoose.Types.ObjectId(id);
+  //       match.order_type = order_type;
+  //     } else {
+  //       match.rider_id = new mongoose.Types.ObjectId(id);
+  //     }
+
+  //     const parcelOrRideOrders = await this.Order.aggregate([
+  //       { $match: match },
+  //       {
+  //         $lookup: {
+  //           from: 'customers',
+  //           localField: 'customer_id',
+  //           foreignField: '_id',
+  //           as: 'customer',
+  //         },
+  //       },
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           rider_id: 1,
+  //           weight: 1,
+  //           customer_id: 1,
+  //           sender_address: 1,
+  //           receiver_address: 1,
+  //           billing_detail: 1,
+  //           status: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           rating_to_rider: 1,
+  //           rating_review: 1,
+  //           rider_feedback: 1,
+  //           secure: 1,
+  //           payment_mode: 1,
+  //           order_type: 1,
+  //           createdAt: 1,
+  //           tracking_id: 1,
+  //           customer: {
+  //             _id: { $arrayElemAt: ['$customer._id', 0] },
+  //             email: { $arrayElemAt: ['$customer.email', 0] },
+  //             isDeleted: { $arrayElemAt: ['$customer.isDeleted', 0] },
+  //             gender: { $arrayElemAt: ['$customer.gender', 0] },
+  //             name: { $arrayElemAt: ['$customer.name', 0] },
+  //             profile_pic: { $arrayElemAt: ['$customer.profile_pic', 0] },
+  //             phone: { $arrayElemAt: ['$customer.phone', 0] },
+  //           },
+  //         },
+  //       },
+  //       { $sort: { createdAt: -1 } },
+  //       ...(isAll ? [] : [{ $limit: limit }]),
+  //     ]);
+
+  //     // ---------------- START: New Code for Rider Food Orders ----------------
+  //     let enrichedFoodOrders = [];
+
+  //     if (order_type === 'food' || isAll) {
+  //       const foodOrders = await this.foodOrderModel
+  //         .find({
+  //           rider_id: id,
+  //           status: { $in: ['completed', 'declined', 'cancelled'] },
+  //         })
+  //         .sort({ createdAt: -1 })
+  //         .limit(isAll ? 100 : limit)
+  //         .lean();
+
+  //       console.log('[Rider] Food orders fetched:', foodOrders.length);
+
+  //       const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
+  //       const restaurantIds = [
+  //         ...new Set(foodOrders.map((o) => o.restaurant_id)),
+  //       ];
+
+  //       const [customers, restaurants] = await Promise.all([
+  //         this.customerModel.find({ _id: { $in: customerIds } }).lean(),
+  //         this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
+  //       ]);
+
+  //       console.log('[Rider] Customers found:', customers.length);
+  //       console.log('[Rider] Restaurants found:', restaurants.length);
+
+  //       const customerMap = new Map(customers.map((c) => [String(c._id), c]));
+  //       const restaurantMap = new Map(
+  //         restaurants.map((r) => [String(r._id), r]),
+  //       );
+
+  //       enrichedFoodOrders = foodOrders.map((order) => {
+  //         const customer = customerMap.get(String(order.customer_id));
+  //         const restaurant = restaurantMap.get(String(order.restaurant_id));
+  //         if (!customer || !restaurant) {
+  //           console.warn(
+  //             '[Rider] Missing customer or restaurant for food order:',
+  //             order._id,
+  //           );
+  //           return null;
+  //         }
+
+  //         const coordinates = Array.isArray(restaurant?.location?.coordinates)
+  //           ? restaurant.location.coordinates
+  //           : [];
+
+  //         // if (!order.createdAt) {
+  //         //   console.warn('[Rider] Missing createdAt in food order:', order._id);
+  //         // }
+
+  //         return {
+  //           _id: order._id,
+  //           order_type: 'food',
+  //           status: order.status,
+  //           rider_id: order.rider_id,
+  //           customer_id: order.customer_id,
+  //           cartItems: order.cart_items,
+  //           order_id: order.order_id,
+  //           invoice_no: order.invoice_no,
+  //           createdAt: order.createdAt ?? null,
+  //           updatedAt: order.updatedAt ?? null,
+  //           distance: order.distance_from_customer ?? 0,
+  //           sender_address: {
+  //             note: 'Restaurant Details',
+  //             name: restaurant?.name ?? '',
+  //             phone: restaurant?.phone ?? '',
+  //             address: restaurant?.address ?? '',
+  //             geo_location: {
+  //               lat: coordinates[1] ?? null,
+  //               lng: coordinates[0] ?? null,
+  //             },
+  //           },
+  //           receiver_address: order.delivery_address ?? null,
+  //           billing_detail: {
+  //             delivery_fee: order.delivery_fee ?? 0,
+  //             discount: order.coupon_amount ?? 0,
+  //             distance_fee: order.distance_from_customer ?? 0,
+  //             gst_fee: order.tax_amount ?? 0,
+  //             platform_fee: order.packing_fee ?? 0,
+  //             item_sub_total_amount: order.item_sub_total_amount ?? 0,
+  //             after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+  //             total_amount: order.total_amount ?? 0,
+  //             coupon_code: order.coupon_code ?? '',
+  //             coupon_amount: order.coupon_amount ?? 0,
+  //             restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
+  //             payment_method_id: order.payment_method_id ?? '',
+  //             transaction_id: order.transaction_id ?? '',
+  //             payment_status: order.payment_status ?? '',
+  //             invoice_no: order.invoice_no ?? '',
+  //             tax_amount: order.tax_amount ?? '',
+  //           },
+  //           total_amount: order.total_amount,
+  //           payment_mode: order.payment_method_id,
+  //           customer: {
+  //             _id: customer._id,
+  //             name: customer.name,
+  //             email: customer.email,
+  //             phone: customer.phone,
+  //             profile_pic: customer.profile_pic,
+  //           },
+  //           restaurant: {
+  //             _id: restaurant._id,
+  //             name: restaurant.name,
+  //             phone: restaurant.phone,
+  //             address: restaurant.address,
+  //             geo_location: coordinates,
+  //             banner: restaurant.banner ?? '',
+  //           },
+  //           //   createdAt: order.createdAt,
+  //         };
+  //       });
+
+  //       console.log('[Rider] Enriched food orders:', enrichedFoodOrders.length);
+  //     }
+  //     // ---------------- END: New Code for Rider Food Orders ----------------
+
+  //     const allRiderOrders = [
+  //       ...parcelOrRideOrders,
+  //       ...enrichedFoodOrders.filter(Boolean),
+  //     ];
+  //     console.log(
+  //       '[Rider] Total merged orders (parcel + food):',
+  //       allRiderOrders.length,
+  //     );
+
+  //     return allRiderOrders
+  //       .sort(
+  //         (a, b) =>
+  //           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  //       )
+  //       .slice(0, limit);
   //   }
   // }
+
   async ParcelsOfUser(id, type, order_type, limit: number = 10) {
     let match: { [key: string]: any } = {};
     const isAll = order_type === 'all';
@@ -866,8 +1081,6 @@ export class ParcelService {
           .limit(isAll ? 100 : limit)
           .lean();
 
-        console.log('[Customer] Food orders fetched:', foodOrders.length);
-
         const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
         const restaurantIds = [
           ...new Set(foodOrders.map((o) => o.restaurant_id)),
@@ -878,25 +1091,36 @@ export class ParcelService {
           this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
         ]);
 
-        console.log('[Customer] Customers found:', customers.length);
-        console.log('[Customer] Restaurants found:', restaurants.length);
-
         const restaurantMap = new Map(
           restaurants.map((r) => [String(r._id), r]),
         );
+
+        // -------- START: New Code Add Here - Enrich cartItems with food item info --------
+        const allFoodItemIds = new Set<string>();
+        foodOrders.forEach((order) => {
+          (order.cart_items || []).forEach((ci: any) => {
+            if (ci.food_item_id) {
+              allFoodItemIds.add(ci.food_item_id.toString());
+            }
+          });
+        });
+
+        const foodItems = await this.dishItemModel
+          .find({ _id: { $in: Array.from(allFoodItemIds) } })
+          .select('_id name image veg_nonveg')
+          .lean();
+
+        const foodItemMap = new Map<string, any>();
+        foodItems.forEach((item) => {
+          foodItemMap.set(item._id.toString(), item);
+        });
+        // -------- END: New Code Add Here --------
 
         enrichedFoodOrders = foodOrders.map((order) => {
           const restaurant = restaurantMap.get(String(order.restaurant_id));
           const coordinates = Array.isArray(restaurant?.location?.coordinates)
             ? restaurant.location.coordinates
             : [];
-
-          // if (!order.createdAt) {
-          //   console.warn(
-          //     '[Customer] Missing createdAt in food order:',
-          //     order._id,
-          //   );
-          // }
 
           return {
             _id: order._id,
@@ -905,7 +1129,16 @@ export class ParcelService {
             status: order.status,
             payment_mode: order.payment_method_id,
             total_amount: order.total_amount,
-            cartItems: order.cart_items,
+            cartItems: (order.cart_items || []).map((ci: any) => {
+              const foodItem =
+                foodItemMap.get(ci.food_item_id?.toString()) || {};
+              return {
+                ...ci,
+                food_item_name: foodItem.name || null,
+                food_item_image: foodItem.image || null,
+                veg_nonveg: foodItem.veg_nonveg || null,
+              };
+            }),
             order_id: order.order_id,
             invoice_no: order.invoice_no,
             createdAt: order.createdAt ?? null,
@@ -952,14 +1185,8 @@ export class ParcelService {
             packaging_rating: order.packaging_rating ?? 0,
             taste_rating: order.taste_rating ?? 0,
             value_rating: order.value_rating ?? 0,
-            //   createdAt: order.createdAt,
           };
         });
-
-        console.log(
-          '[Customer] Enriched food orders:',
-          enrichedFoodOrders.length,
-        );
       }
       // ---------------- END: New Code for Customer Food Orders ----------------
 
@@ -967,11 +1194,6 @@ export class ParcelService {
         ...parcelOrders,
         ...enrichedFoodOrders.filter(Boolean),
       ];
-
-      console.log(
-        '[Customer] Total merged orders (parcel + food):',
-        allCustomerOrders.length,
-      );
 
       return allCustomerOrders
         .sort(
@@ -1045,8 +1267,6 @@ export class ParcelService {
           .limit(isAll ? 100 : limit)
           .lean();
 
-        console.log('[Rider] Food orders fetched:', foodOrders.length);
-
         const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
         const restaurantIds = [
           ...new Set(foodOrders.map((o) => o.restaurant_id)),
@@ -1057,32 +1277,40 @@ export class ParcelService {
           this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
         ]);
 
-        console.log('[Rider] Customers found:', customers.length);
-        console.log('[Rider] Restaurants found:', restaurants.length);
-
         const customerMap = new Map(customers.map((c) => [String(c._id), c]));
         const restaurantMap = new Map(
           restaurants.map((r) => [String(r._id), r]),
         );
 
+        // -------- START: New Code Add Here - Enrich cartItems with food item info --------
+        const allFoodItemIds = new Set<string>();
+        foodOrders.forEach((order) => {
+          (order.cart_items || []).forEach((ci: any) => {
+            if (ci.food_item_id) {
+              allFoodItemIds.add(ci.food_item_id.toString());
+            }
+          });
+        });
+
+        const foodItems = await this.dishItemModel
+          .find({ _id: { $in: Array.from(allFoodItemIds) } })
+          .select('_id name image veg_nonveg')
+          .lean();
+
+        const foodItemMap = new Map<string, any>();
+        foodItems.forEach((item) => {
+          foodItemMap.set(item._id.toString(), item);
+        });
+        // -------- END: New Code Add Here --------
+
         enrichedFoodOrders = foodOrders.map((order) => {
           const customer = customerMap.get(String(order.customer_id));
           const restaurant = restaurantMap.get(String(order.restaurant_id));
-          if (!customer || !restaurant) {
-            console.warn(
-              '[Rider] Missing customer or restaurant for food order:',
-              order._id,
-            );
-            return null;
-          }
+          if (!customer || !restaurant) return null;
 
           const coordinates = Array.isArray(restaurant?.location?.coordinates)
             ? restaurant.location.coordinates
             : [];
-
-          // if (!order.createdAt) {
-          //   console.warn('[Rider] Missing createdAt in food order:', order._id);
-          // }
 
           return {
             _id: order._id,
@@ -1090,11 +1318,21 @@ export class ParcelService {
             status: order.status,
             rider_id: order.rider_id,
             customer_id: order.customer_id,
-            cartItems: order.cart_items,
+            cartItems: (order.cart_items || []).map((ci: any) => {
+              const foodItem =
+                foodItemMap.get(ci.food_item_id?.toString()) || {};
+              return {
+                ...ci,
+                food_item_name: foodItem.name || null,
+                food_item_image: foodItem.image || null,
+                veg_nonveg: foodItem.veg_nonveg || null,
+              };
+            }),
             order_id: order.order_id,
             invoice_no: order.invoice_no,
             createdAt: order.createdAt ?? null,
             updatedAt: order.updatedAt ?? null,
+            distance: order.distance_from_customer ?? 0,
             sender_address: {
               note: 'Restaurant Details',
               name: restaurant?.name ?? '',
@@ -1141,11 +1379,8 @@ export class ParcelService {
               geo_location: coordinates,
               banner: restaurant.banner ?? '',
             },
-            //   createdAt: order.createdAt,
           };
         });
-
-        console.log('[Rider] Enriched food orders:', enrichedFoodOrders.length);
       }
       // ---------------- END: New Code for Rider Food Orders ----------------
 
@@ -1153,10 +1388,6 @@ export class ParcelService {
         ...parcelOrRideOrders,
         ...enrichedFoodOrders.filter(Boolean),
       ];
-      console.log(
-        '[Rider] Total merged orders (parcel + food):',
-        allRiderOrders.length,
-      );
 
       return allRiderOrders
         .sort(
@@ -1168,379 +1399,6 @@ export class ParcelService {
   }
 
   /*****Rider accepted the order **** */
-  // async riderAcceptOrder(riderAcceptOrderDto, user) {
-  //   let rinfo = await this.riderService.getLoggedInRiderInfo(user.id);
-  //   // checking rider can accept ride or not
-  //   const canAcceptViaWallet = await this.walletService.canAcceptRide(
-  //     user.id,
-  //     user,
-  //   );
-  //   console.log(canAcceptViaWallet, 'canAcceptViaWalletcanAcceptViaWallet');
-  //   //as of client need to check topup should not work in this case right now,
-  //   // const canAcceptViaTopup = await this.topupService.canAcceptRide(user.id);
-
-  //   if (!canAcceptViaWallet) {
-  //     throw new BadRequestException({
-  //       statusCode: 400,
-  //       status: 'error',
-  //       message: 'Insufficient balance. Please recharge your wallet.',
-  //     });
-  //   }
-  //   // if (!canAcceptViaTopup) {
-  //   //   throw new BadRequestException({
-  //   //     statusCode: 400,
-  //   //     status: 'error',
-  //   //     message: 'Your top-up has expired or your ride acceptance limit has been reached.',
-  //   //   });
-  //   // }
-
-  //   //  console.log('rider status', rinfo);
-  //   if (rinfo.availability_status != 'available' || rinfo.is_online == false) {
-  //     return 'UNAVAILABLE';
-  //   }
-
-  //   let u = await this.Order.findOneAndUpdate(
-  //     {
-  //       _id: new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-  //       //   status: 'find-rider',
-  //       status: { $in: ['find-rider', 'pending'] }, // ✅ match either status
-  //     },
-  //     {
-  //       $set: {
-  //         rider_id: new mongoose.Types.ObjectId(user.id),
-  //         status: 'accepted',
-  //       },
-  //     },
-  //     {
-  //       new: true,
-  //     },
-  //   );
-  //   if (!u) {
-  //     return 'ALREADY_ACCEPTED';
-  //   }
-  //   this.location.server.emit('remove-tracking-id', {
-  //     user_id: u.rider_id,
-  //     order_id: u._id,
-  //   });
-  //   let riderAvailableDto = new RiderAvailableDto();
-  //   riderAvailableDto.availability_status = 'occupied';
-  //   let rider_data = await this.riderService.updateRiderAvailability(
-  //     riderAvailableDto,
-  //     user.id,
-  //   );
-  //   let data = await this.Order.aggregate([
-  //     {
-  //       $match: {
-  //         _id: new mongoose.Types.ObjectId(riderAcceptOrderDto.parcel_id),
-  //       },
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'riders',
-  //         localField: 'rider_id',
-  //         foreignField: '_id',
-  //         as: 'rider',
-  //       },
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'customers',
-  //         localField: 'customer_id',
-  //         foreignField: '_id',
-  //         as: 'customer',
-  //       },
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'reviews',
-  //         let: { riderId: '$rider_id' },
-  //         pipeline: [
-  //           {
-  //             $match: {
-  //               $expr: {
-  //                 $and: [
-  //                   { $eq: ['$rider_id', '$riderId'] },
-  //                   { $eq: ['$review_to_rider', true] },
-  //                   { $in: ['$type', ['RIDE', 'PARCEL']] },
-  //                 ],
-  //               },
-  //             },
-  //           },
-  //           {
-  //             $group: {
-  //               _id: null,
-  //               averageRating: { $avg: '$rating' },
-  //               totalReviews: { $sum: 1 },
-  //             },
-  //           },
-  //         ],
-  //         as: 'riderReviews',
-  //       },
-  //     },
-  //     {
-  //       $unwind: {
-  //         path: '$rider',
-  //         preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
-  //       },
-  //     },
-  //     {
-  //       $unwind: {
-  //         path: '$customer',
-  //         preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
-  //       },
-  //     },
-  //     {
-  //       $project: {
-  //         _id: 1,
-  //         customer_id: 1,
-  //         rider_id: 1,
-  //         sender_address: 1,
-  //         receiver_address: 1,
-  //         billing_detail: 1,
-  //         weight: 1,
-  //         type: 1,
-  //         order_type: 1,
-  //         payment_mode: 1,
-  //         status: 1,
-  //         total_amount: 1,
-  //         distance: 1,
-  //         parcel_otp: 1,
-  //         secure: 1,
-  //         rider: {
-  //           _id: '$rider._id',
-  //           name: '$rider.name',
-  //           email: '$rider.email',
-  //           phone: '$rider.phone',
-  //           availability_status: '$rider.availability_status',
-  //           profile_pic: '$rider.profile_pic',
-  //           geo_location: '$rider.current_location',
-  //           vehicle_info: '$rider.vehicle_info',
-  //           average_rating: '$rider.average_rating',
-  //           review_count: '$rider.review_count',
-  //         },
-  //         customer: {
-  //           _id: '$customer._id',
-  //           name: '$customer.name',
-  //           email: '$customer.email',
-  //           phone: '$customer.phone',
-  //           profile_pic: '$customer.profile_pic',
-  //           geo_location: '$customer.current_location',
-  //         },
-  //         riderReviews: {
-  //           $cond: {
-  //             if: { $gt: [{ $size: '$riderReviews' }, 0] },
-  //             then: {
-  //               averageRating: {
-  //                 $round: [
-  //                   { $arrayElemAt: ['$riderReviews.averageRating', 0] },
-  //                   2,
-  //                 ],
-  //               },
-  //               totalReviews: {
-  //                 $arrayElemAt: ['$riderReviews.totalReviews', 0],
-  //               },
-  //             },
-  //             else: {
-  //               averageRating: 0,
-  //               totalReviews: 0,
-  //             },
-  //           },
-  //         },
-  //       },
-  //     },
-  //   ]);
-  //   // Log the review data for debugging
-  //   // console.log(
-  //   //   'Rider Review Data: ',
-  //   //   data.map((order) => ({
-  //   //     riderId: order.rider_id,
-  //   //     averageRating: order.riderReviews.averageRating,
-  //   //     totalReviews: order.riderReviews.totalReviews,
-  //   //   })),
-  //   // );
-
-  //   // You can also log the whole data if needed
-  //   // console.log('Full Data: ', data);
-  //   const data2 = await this.customerModel.findOne({
-  //     _id: new mongoose.Types.ObjectId(data[0].customer_id),
-  //   });
-  //   // console.log({...data[0],route:"searchingRide"})
-
-  //   const ndata = data[0];
-  //   // console.log('check types', ndata.order_type);
-  //   ndata.route = 'searchingRide';
-  //   const message = {
-  //     notification: {
-  //       // title: 'Order accepted',
-  //       // body: 'Your order is accepted',
-  //       title:
-  //         ndata.order_type === 'ride'
-  //           ? 'Ride request accepted'
-  //           : 'Parcel delivery request accepted',
-  //       body:
-  //         ndata.order_type === 'ride'
-  //           ? 'Your ride request has been accepted. The ride is on the way.'
-  //           : 'Your parcel delivery has been accepted. The ride is on its way.',
-  //     },
-  //     data: {
-  //       notification_data: JSON.stringify(ndata),
-  //       route: 'searchingRide',
-  //     },
-  //     token: data2.fcm_token,
-  //     android: {
-  //       priority: 'high',
-  //       notification: {
-  //         icon: 'ic_launcher',
-  //         color: '#FF5733', // Optional, sets the color of the icon
-  //       },
-  //     },
-  //     apns: {
-  //       headers: {
-  //         'apns-priority': '10',
-  //       },
-  //       payload: {
-  //         aps: {
-  //           alert: {
-  //             // title: 'Order accepted',
-  //             // body: 'Your order is accepted',
-  //             title:
-  //               ndata.order_type === 'ride'
-  //                 ? 'Ride request accepted'
-  //                 : 'Parcel delivery request accepted',
-  //             body:
-  //               ndata.order_type === 'ride'
-  //                 ? 'Your ride request has been accepted. The ride is on the way.'
-  //                 : 'Your parcel delivery has been accepted. The ride is on its way.',
-  //           },
-  //           'content-available': 1,
-  //         },
-  //       },
-  //     },
-  //   };
-  //   //     console.log(message)
-  //   await this.firebaseCustomer.messaging().send(message);
-
-  //   // Haversine formula to calculate distance between two points in meters
-  //   function haversine(lat1, lon1, lat2, lon2) {
-  //     const R = 6371000; // Earth radius in meters
-  //     const φ1 = lat1 * (Math.PI / 180);
-  //     const φ2 = lat2 * (Math.PI / 180);
-  //     const Δφ = (lat2 - lat1) * (Math.PI / 180);
-  //     const Δλ = (lon2 - lon1) * (Math.PI / 180);
-
-  //     const a =
-  //       Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-  //       Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-  //     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  //     return R * c; // distance in meters
-  //   }
-
-  //   const parcelId = riderAcceptOrderDto.parcel_id;
-
-  //   // Get order details
-  //   const orderDetails = await this.Order.findOne({
-  //     _id: new mongoose.Types.ObjectId(parcelId),
-  //   });
-
-  //   const currentLocation = orderDetails.sender_address?.geo_location ?? null;
-
-  //   if (currentLocation) {
-  //     const radiusInMeters = 10000; // 10km radius
-
-  //     const totalRiders = await this.riderModel.countDocuments({
-  //       is_online: true,
-  //       availability_status: 'available',
-  //       is_deleted: false,
-  //       fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
-  //       'current_location.lat': { $ne: null },
-  //       'current_location.lng': { $ne: null },
-  //     });
-
-  //     console.log(
-  //       `Total number of available and online riders: ${totalRiders}`,
-  //     );
-
-  //     const riders = await this.riderModel.find({
-  //       is_online: true,
-  //       availability_status: 'available',
-  //       is_deleted: false,
-  //       fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
-  //       'current_location.lat': { $ne: null },
-  //       'current_location.lng': { $ne: null },
-  //     });
-
-  //     const nearbyRiders = riders.filter((rider) => {
-  //       const distance = haversine(
-  //         currentLocation.lat,
-  //         currentLocation.lng,
-  //         rider.current_location.lat,
-  //         rider.current_location.lng,
-  //       );
-  //       return distance <= radiusInMeters;
-  //     });
-
-  //     console.log(
-  //       `Number of nearby riders within ${radiusInMeters} meters: ${nearbyRiders.length}`,
-  //     );
-  //     for (let rider of nearbyRiders) {
-  //       if (rider._id.toString() !== rinfo.id.toString()) {
-  //         const title =
-  //           orderDetails.order_type === 'parcel'
-  //             ? 'Parcel order accepted'
-  //             : 'Ride accepted';
-  //         const body =
-  //           orderDetails.order_type === 'parcel'
-  //             ? 'This parcel order has been accepted by another rider.'
-  //             : 'This ride request has been accepted by another rider.';
-
-  //         // ✅ Add log before sending notification
-  //         console.log(
-  //           `Sending notification to Rider ID: ${rider._id}, Name: ${rider.name || 'N/A'}, Token: ${rider.fcm_token}`,
-  //         );
-  //         const message = {
-  //           notification: { title, body },
-  //           token: rider.fcm_token,
-  //           data: {
-  //             notification_data: JSON.stringify(data),
-  //             route: 'homeRefresh',
-  //           },
-  //           android: { priority: 'high' },
-  //           apns: {
-  //             headers: { 'apns-priority': '10' },
-  //             payload: {
-  //               aps: {
-  //                 alert: { title, body },
-  //                 'content-available': 1,
-  //               },
-  //             },
-  //           },
-  //         };
-
-  //         try {
-  //           // Send the notification
-  //           await this.firebaseRider.messaging().send(message);
-  //           console.log(`🔔 Notification sent to rider ${rider._id}`);
-  //         } catch (err) {
-  //           console.error(
-  //             `Failed to notify rider ${rider._id}:`,
-  //             err.message || err,
-  //           );
-  //           if (err.code === 'messaging/registration-token-not-registered') {
-  //             await this.riderModel.findByIdAndUpdate(rider._id, {
-  //               $unset: { fcm_token: '' },
-  //             });
-  //             console.log(
-  //               `🧹 Removed invalid FCM token for rider ${rider._id}`,
-  //             );
-  //           }
-  //         }
-  //       }
-  //     }
-  //   }
-
-  //   return data ? data[0] : u;
-  // }
 
   async riderAcceptOrder(riderAcceptOrderDto, user) {
     try {
