@@ -28,6 +28,10 @@ import {
   Restaurant,
   RestaurantSchema,
 } from 'src/food/restaurant/entities/restaurant.entity';
+import {
+  DishItem,
+  DishItemSchema,
+} from 'src/food/dish-items/entities/dish-item.entity';
 
 @Module({
   controllers: [OrderController],
@@ -55,6 +59,7 @@ import {
       { name: Vendor.name, schema: VendorSchema },
       { name: FoodOrder.name, schema: FoodOrderSchema },
       { name: Restaurant.name, schema: RestaurantSchema },
+      { name: DishItem.name, schema: DishItemSchema },
     ]),
     FirebaseModule.forRoot(
       {

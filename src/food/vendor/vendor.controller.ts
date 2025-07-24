@@ -38,7 +38,7 @@ export class VendorController {
     private readonly vendorService: VendorService,
     private readonly teamService: TeamService,
     private readonly kycService: KycService,
-  ) { }
+  ) {}
   getDto(key) {
     switch (key) {
       case 'fssai_detail':
@@ -149,8 +149,6 @@ export class VendorController {
       };
     }
   }
-
-
 
   @Public()
   @Post('check-vendor-role-permission')
@@ -780,33 +778,7 @@ export class VendorController {
       };
     }
   }
-  // @Post('add-team-member')
-  // async addTeamMember(@Req() req: any, @Body() createTeamDto: CreateTeamDto) {
-  //   try {
-  //     const data = await this.teamService.addTeamMember(
-  //       createTeamDto,
-  //       req.user.id,
-  //     );
-  //     if (data == 'ALREADY_EXIST') {
-  //       return {
-  //         statusCode: 400,
-  //         data: null,
-  //         status: 'success',
-  //         message: 'Team member already exist',
-  //       };
-  //     } else {
-  //       return {
-  //         statusCode: 200,
-  //         data: data,
-  //         status: 'success',
-  //         message: 'Record created successfully',
-  //       };
-  //     }
-  //   } catch (err) {
-  //     console.log(err);
-  //     return _500_error;
-  //   }
-  // }
+
   @Post('add-team-member')
   async addTeamMember(@Req() req: any, @Body() createTeamDto: CreateTeamDto) {
     try {
@@ -1008,28 +980,6 @@ export class VendorController {
     }
   }
 
-  // @Post('/manage-profile')
-  // async manageProfile(@Body() body: any, @Req() req: any) {
-  //   try {
-  //     let data = await this.vendorService.manageProfile(body, req.user.id);
-  //     if (data == 'ALREADY_EXIST') {
-  //       return {
-  //         statusCode: 400,
-  //         status: 'success',
-  //         data: null,
-  //         message: 'Email/phone already exists',
-  //       };
-  //     }
-  //     return {
-  //       statusCode: 200,
-  //       status: 'success',
-  //       data: data ? data[0] : null,
-  //       message: 'Profile upated successfully',
-  //     };
-  //   } catch (err) {
-  //     return _500_error;
-  //   }
-  // }
   @Post('/manage-profile')
   @UseInterceptors(
     FileInterceptor('profile_pic', {
@@ -1070,5 +1020,60 @@ export class VendorController {
       data,
       message: 'Profile updated successfully',
     };
+  }
+
+  @Post('save-vendor-fcm-token')
+  async saveVendorFCMToken(
+    @Body() updateVendorDto: UpdateVendorDto,
+    @Req() request: any,
+  ) {
+    try {
+      const { vendor_id, device_id, fcm_token } = updateVendorDto;
+
+      if (!vendor_id || !device_id || !fcm_token) {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'failure',
+          message: 'vendor_id, device_id, and fcm_token are required',
+        };
+      }
+
+      let userteam = null;
+
+      if (request.user.user_type !== 'vendor') {
+        userteam = request.user.id; // Assuming this is the team member's ID
+        console.log(`👥 Team member: user ID from JWT => ${userteam}`);
+      }
+
+      const response = await this.vendorService.saveVendorFCMToken(
+        updateVendorDto,
+        userteam,
+      );
+
+      if (!response.success) {
+        return {
+          statusCode: 404,
+          data: null,
+          status: 'failure',
+          message: response.message,
+        };
+      }
+
+      return {
+        statusCode: 200,
+        data: response.data,
+        status: 'success',
+        message: response.message,
+      };
+    } catch (error) {
+      console.error('Error saving FCM token:', error);
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'failure',
+        message: 'Internal server error',
+      };
+    }
   }
 }

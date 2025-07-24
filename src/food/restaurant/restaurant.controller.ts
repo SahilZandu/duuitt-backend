@@ -74,12 +74,32 @@ export class RestaurantController {
       };
     }
     let user_id = null;
+
     if (body.vendor_id) {
-      //work for admin
+      // ✅ Admin use-case
       user_id = body.vendor_id;
+      console.log(`🔧 Admin override: using vendor_id from body => ${user_id}`);
     } else {
-      user_id = request.user.id;
+      if (request.user.user_type === 'vendor') {
+        // ✅ Vendor use-case
+        user_id = request.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else {
+        // ✅ Team member (manager etc.) use-case
+        const teamId = request.user.id;
+        const team = await this.restaurantService.getTeamMemberById(teamId);
+        if (!team || !team.vendor_id) {
+          console.log(
+            `❌ Team member not found or no vendor_id associated with team member ${teamId}`,
+          );
+        }
+        user_id = team.vendor_id;
+        console.log(
+          `👥 Team member (${request.user.user_type}) resolved to vendor_id => ${user_id}`,
+        );
+      }
     }
+
     if (typeof body.is_online == 'boolean') {
       try {
         const data = await this.restaurantService.updateRestaurantOnlineStatus(

@@ -198,6 +198,23 @@ export class Restaurant extends Document {
 
   @Prop({ default: 0 })
   total_org_amt: number;
+
+  @Prop({
+    type: [
+      {
+        amount: { type: Number },
+        status: { type: String },
+        date: { type: Date },
+        order_id: { type: String },
+        invoice_no: { type: String },
+        transaction_id: { type: String },
+        transaction_type: { type: String },
+        payment_method: { type: String },
+      },
+    ],
+    default: [],
+  })
+  payment_logs?: any[];
 }
 export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);
 RestaurantSchema.index({ location: '2dsphere' });

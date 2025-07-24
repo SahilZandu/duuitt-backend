@@ -47,6 +47,10 @@ export class AddOnDto {
 
   @Allow()
   food_item_image?: string;
+
+  // ✅ Add this line to allow addon_quantity
+  @Allow()
+  addon_quantity?: number;
 }
 export class CartItemDto {
   @IsOptional()
@@ -232,6 +236,10 @@ export class CreateFoodOrderDto {
   @IsOptional()
   @IsString()
   payment_method_id: string;
+
+  @IsOptional()
+  @IsString()
+  payment_status: string;
 
   @IsOptional()
   @IsNumber()

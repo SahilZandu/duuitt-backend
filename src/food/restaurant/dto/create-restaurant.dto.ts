@@ -205,4 +205,7 @@ export class CreateRestaurantDto {
   @IsOptional()
   @IsNumber()
   total_org_amt?: number;
+
+  @IsOptional()
+  payment_logs?: any[];
 }

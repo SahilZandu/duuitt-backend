@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { CreateVendorDto } from './dto/create-vendor.dto';
 import { UpdateVendorDto } from './dto/update-vendor.dto';
 import { Vendor } from './entities/vendor.schema';
-import mongoose, { Model } from 'mongoose';
+import mongoose, { Model, Types } from 'mongoose';
 import { EmailService } from 'src/common/utilities/send_emails';
 import { AuthService } from '../../auth/auth.service';
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
@@ -40,7 +40,7 @@ export class VendorService {
     private readonly teamModel: Model<Team>,
     // ✅ Add this line:
     private readonly httpService: HttpService,
-  ) { }
+  ) {}
   // async create(createVendorDto: CreateVendorDto) {
   //   let existingVendor: Vendor | null;
 
@@ -166,41 +166,43 @@ export class VendorService {
 
   async registerVendor(vendorProfileDto: VendorProfileDto) {
     const { phone, email } = vendorProfileDto;
-  
+
     // Check if vendor already exists
     const existingVendor = await this.vendorModel.findOne({
       $or: [{ phone }, { email }],
       is_active: true,
     });
-  
+
     if (existingVendor) {
       throw new Error('VENDOR_EXISTS');
     }
-  
+
     // Set password (default or encrypt the provided one)
-    let password = vendorProfileDto.password 
+    let password = vendorProfileDto.password
       ? await encryptPassword(vendorProfileDto.password)
       : await encryptPassword('password');
-  
+
     // Force is_active to true regardless of incoming value
     vendorProfileDto.is_active = true;
-  
+
     // Create new vendor
     let newVendor = new this.vendorModel({
       ...vendorProfileDto,
       password,
     });
     newVendor = await newVendor.save();
-  
+
     // Create associated restaurant
     const restaurantDto = new DefaultRestaurantDto();
     const restaurantData = instanceToPlain(restaurantDto);
     restaurantData.name = vendorProfileDto.restaurant_name;
-    restaurantData.vendor_id = new mongoose.Types.ObjectId(newVendor._id.toString());
-  
+    restaurantData.vendor_id = new mongoose.Types.ObjectId(
+      newVendor._id.toString(),
+    );
+
     let newRestaurant = new this.restaurantModel(restaurantData);
     newRestaurant = await newRestaurant.save();
-  
+
     // Create default menu group
     const defaultMenuGroup = new this.menuGroupModel({
       name: 'Complete your meal',
@@ -208,24 +210,25 @@ export class VendorService {
       status: true,
     });
     await defaultMenuGroup.save();
-  
+
     // Send OTP
     const otpResponse = await this.sendOtp(phone, email);
-  
+
     // Return vendor with restaurant data
-    const vendorWithRest = await vendorWithRestaurant(this.vendorModel, newVendor._id);
-  
+    const vendorWithRest = await vendorWithRestaurant(
+      this.vendorModel,
+      newVendor._id,
+    );
+
     return {
       role: 'vendor',
-      otp: otpResponse && typeof otpResponse === 'object' && 'otp' in otpResponse
-        ? otpResponse.otp
-        : otpResponse,
+      otp:
+        otpResponse && typeof otpResponse === 'object' && 'otp' in otpResponse
+          ? otpResponse.otp
+          : otpResponse,
       data: vendorWithRest,
     };
   }
-  
-
-
 
   // async sendOtp(phone?: number, email?: string) {
   //   let vendor: Vendor | null;
@@ -1177,5 +1180,154 @@ export class VendorService {
     }
 
     return null;
+  }
+
+  async saveVendorFCMToken(
+    updateVendorDto: UpdateVendorDto,
+    userteam?: string,
+  ) {
+    const { vendor_id, device_id, fcm_token } = updateVendorDto;
+    const vendorObjectId = new Types.ObjectId(vendor_id);
+
+    if (userteam) {
+      // 🎯 For team members
+      const teamMember = await this.teamModel.findById(userteam);
+
+      if (!teamMember) {
+        return {
+          success: false,
+          message: 'Team member not found',
+          data: null,
+        };
+      }
+
+      // Ensure the team member belongs to the vendor
+      if (teamMember.vendor_id.toString() !== vendorObjectId.toString()) {
+        return {
+          success: false,
+          message: 'Team member does not belong to this vendor',
+          data: null,
+        };
+      }
+
+      // ✅ Update FCM token and device ID for team member
+      await this.teamModel.updateOne(
+        { _id: userteam },
+        {
+          $set: {
+            device_id,
+            fcm_token,
+          },
+        },
+      );
+
+      // ✅ Lookup restaurant using vendor_id
+      const result = await this.vendorModel.aggregate([
+        { $match: { _id: vendorObjectId } },
+        {
+          $lookup: {
+            from: 'restaurants',
+            localField: '_id',
+            foreignField: 'vendor_id',
+            as: 'restaurant',
+          },
+        },
+        {
+          $unwind: {
+            path: '$restaurant',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+      ]);
+
+      const vendorData = result[0];
+
+      return {
+        success: true,
+        message: 'FCM token updated successfully for team member',
+        data: {
+          _id: teamMember._id,
+          name: teamMember.name,
+          device_id,
+          fcm_token,
+          role: teamMember.role,
+          roles: teamMember.roles,
+          permissions: teamMember.permissions,
+          vendor_id: teamMember.vendor_id,
+          profile_pic: teamMember.profile_pic,
+          phone: teamMember.phone || null,
+          createdAt: vendorData.createdAt || null,
+          bank_detail: vendorData.bank_detail || null,
+          fssai_detail: vendorData.fssai_detail || null,
+          gstn_detail: vendorData.gstn_detail || null,
+          pan_detail: vendorData.pan_detail || null,
+          is_kyc_completed: vendorData.is_kyc_completed || false,
+          is_active: vendorData.is_active || null,
+          restaurant: vendorData?.restaurant || null,
+        },
+      };
+    } else {
+      // 🎯 For vendor
+      await this.vendorModel.updateOne(
+        { _id: vendorObjectId },
+        {
+          $set: {
+            device_id,
+            fcm_token,
+          },
+        },
+      );
+
+      const result = await this.vendorModel.aggregate([
+        { $match: { _id: vendorObjectId } },
+        {
+          $lookup: {
+            from: 'restaurants',
+            localField: '_id',
+            foreignField: 'vendor_id',
+            as: 'restaurant',
+          },
+        },
+        {
+          $unwind: {
+            path: '$restaurant',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+      ]);
+
+      const vendorData = result[0];
+
+      if (!vendorData) {
+        return {
+          success: false,
+          message: 'Vendor not found after update',
+          data: null,
+        };
+      }
+
+      return {
+        success: true,
+        message: 'FCM token updated successfully for vendor',
+        data: {
+          _id: vendorData._id,
+          name: vendorData.name,
+          device_id: vendorData.device_id,
+          fcm_token: vendorData.fcm_token,
+          profile_pic: vendorData.profile_pic,
+          permissions: vendorData.permissions,
+          role: vendorData.role,
+          bank_detail: vendorData.bank_detail || null,
+          fssai_detail: vendorData.fssai_detail || null,
+          gstn_detail: vendorData.gstn_detail || null,
+          pan_detail: vendorData.pan_detail || null,
+          is_kyc_completed: vendorData.is_kyc_completed || false,
+          is_active: vendorData.is_active || null,
+          phone: vendorData.phone || null,
+          createdAt: vendorData.createdAt || null,
+          restaurant: vendorData.restaurant || null,
+        },
+      };
+    }
   }
 }

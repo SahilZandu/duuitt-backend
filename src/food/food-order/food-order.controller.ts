@@ -112,9 +112,7 @@ export class FoodOrderController {
   }
 
   @Post('/get-waiting-order')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
-  async getWaitingOrders(@Body() body: any) {
+  async getWaitingOrders(@Body() body: any, @Req() request: any) {
     try {
       const { restaurant_id } = body;
 
@@ -123,6 +121,27 @@ export class FoodOrderController {
           statusCode: 400,
           status: 'error',
           message: 'restaurant_id is required',
+        };
+      }
+
+      let user_id = null;
+
+      if (request.user.user_type === 'vendor') {
+        user_id = request.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else if (request.user.vendor_id) {
+        // ✅ Use vendor_id directly from JWT payload
+        user_id = request.user.vendor_id;
+        console.log(
+          `👥 Manager or team: resolved vendor_id from JWT => ${user_id}`,
+        );
+      } else {
+        console.log(`❌ No vendor_id found in token or user type unsupported`);
+        return {
+          statusCode: 403,
+          status: 'failure',
+          message: 'Forbidden resource',
+          data: null,
         };
       }
 
@@ -144,9 +163,10 @@ export class FoodOrderController {
       };
     }
   }
+
   @Post('/update-order-status')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
+  // @Roles(Role.VENDOR)
+  // @UseGuards(RolesGuard)
   async update(@Body() updateFoodOrderDto: UpdateFoodOrderDto) {
     try {
       const data: any = await this.foodOrderService.update(updateFoodOrderDto);
@@ -237,8 +257,6 @@ export class FoodOrderController {
   }
 
   @Post('/get-order-by-status')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
   async getOrderByStatus(@Body() body: any): Promise<any> {
     try {
       const { restaurant_id, status } = body;
@@ -392,8 +410,8 @@ export class FoodOrderController {
   }
 
   @Post('/get-order-history')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
+  // @Roles(Role.VENDOR)
+  // @UseGuards(RolesGuard)
   async getOrderHistory(@Body() body: GetOrderHistoryDto) {
     try {
       const { restaurant_id, status, search, limit = 20 } = body;
@@ -446,4 +464,26 @@ export class FoodOrderController {
       };
     }
   }
+
+  // Payment Logs Start
+  @Post('/get-restaurant-payment-collection-logs')
+  @Roles(Role.VENDOR)
+  @UseGuards(RolesGuard)
+  async getPaymentLogs(@Body() body: any) {
+    const { restaurant_id, status = 'all', search = '' } = body;
+
+    const data = await this.foodOrderService.getRestaurantPaymentLogs(
+      restaurant_id,
+      status,
+      search,
+    );
+
+    return {
+      statusCode: 200,
+      data: data,
+      message: 'success',
+      status: 'success',
+    };
+  }
+  // Payment Logs End
 }

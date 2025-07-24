@@ -175,15 +175,15 @@ export class OrderController {
           userID = body.rider_id;
         }
       }
-      console.log(body, 'hi this is the body');
-      console.log(userID, 'this is the user id');
+      // console.log(body, 'hi this is the body');
+      // console.log(userID, 'this is the user id');
       let data = await this.parcelService.ParcelsOfUser(
         userID,
         body.type,
         body.order_type,
         body.limit,
       );
-      console.log('Data:', data); // Debugging line
+      //  console.log('Data:', data); // Debugging line
 
       return {
         statusCode: HttpStatus.OK,
@@ -314,46 +314,6 @@ export class OrderController {
   @Post('/rider-accept-order')
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)
-  // async riderAcceptOrder(
-  //   @Body() riderAcceptOrderDto: RiderAcceptOrderDto,
-  //   @Req() request: any,
-  // ) {
-  //   console.log('here')
-  //   try {
-  //     let data = await this.parcelService.riderAcceptOrder(
-  //       riderAcceptOrderDto,
-  //       request.user,
-  //     );
-  //     let obj = {
-  //       statusCode: 200,
-  //       status: 'success',
-  //       message: 'Rider accepted the order',
-  //       data: null,
-  //     };
-  //     if (data == 'UNAVAILABLE') {
-  //       obj.message = 'Rider is unavailable';
-  //       obj.statusCode = 400;
-  //       return obj;
-  //     }
-  //     if (data == 'ALREADY_ACCEPTED') {
-  //       obj.message = 'Order already accepted by another rider';
-  //       obj.statusCode = 400;
-  //       return obj;
-  //     }
-  //     obj.data = data;
-  //     return obj;
-  //   } catch (error) {
-  //     if (error instanceof BadRequestException) {
-  //       return error.getResponse();
-  //     }
-  //     console.log(error);
-  //     return {
-  //       statusCode: 500,
-  //       status: 'error',
-  //       message: 'Internal server error',
-  //     };
-  //   }
-  // }
   async riderAcceptOrder(
     @Body() riderAcceptOrderDto: RiderAcceptOrderDto,
     @Req() request: any,
