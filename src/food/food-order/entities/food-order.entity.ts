@@ -32,6 +32,8 @@ export class FoodOrder extends Document {
       'declined',
       'completed',
       'cancelled',
+      'refund_initiated',
+      'refund_completed',
     ],
   })
   status: string;

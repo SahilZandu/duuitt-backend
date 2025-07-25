@@ -24,8 +24,8 @@ export class UpdateWalletDto {
   // @IsEnum(['credit', 'debit'])
   // type: 'credit' | 'debit';
   // Add by Shivendra
-  @IsEnum(['credit', 'debit', 'credit-earning'])
-  type: 'credit' | 'debit' | 'credit-earning';
+  @IsEnum(['credit', 'debit', 'credit-earning', 'food-order-credit'])
+  type: 'credit' | 'debit' | 'credit-earning' | 'food-order-credit';
 
   @IsEnum(['recharge', 'completed', 'deposits', 'duuitt_credits'])
   status: 'recharge' | 'completed' | 'deposits' | 'duuitt_credits';

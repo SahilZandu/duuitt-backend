@@ -20,6 +20,7 @@ import { AcceptFoodOrderDto } from './dto/accept-food-order.dto';
 import { DishItem } from '../dish-items/entities/dish-item.entity';
 import Razorpay from 'razorpay';
 import { Team } from '../vendor/entities/team.schema';
+import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -36,6 +37,8 @@ export class FoodOrderService {
     @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
     @InjectModel(Team.name)
     private readonly teamModel: Model<Team>,
+    @InjectModel(Wallet.name)
+    private readonly walletModel: Model<WalletDocument>,
   ) {}
 
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id: string) {
@@ -876,6 +879,32 @@ export class FoodOrderService {
           existingTiming[updateFoodOrderDto.status] = istNow;
         }
 
+        // ✅ REFUND LOGIC — ONLY IF DECLINED
+        if (updateFoodOrderDto.status === 'declined') {
+          const refundAmount = currentOrder.total_amount || 0;
+
+          updateFoodOrderDto.refund_amt = refundAmount;
+          updateFoodOrderDto.refund_status = 'initiated';
+          existingTiming['refund_initiated'] = istNow;
+
+          const refundLog = {
+            amount: refundAmount,
+            status: 'initiated',
+            date: istNow,
+            order_id: currentOrder.order_id,
+            invoice_no: currentOrder.invoice_no,
+            transaction_id: currentOrder.transaction_id,
+            transaction_type: 'bank_transfer',
+            payment_method: currentOrder.payment_method || '',
+          };
+
+          await this.restaurantModel.updateOne(
+            { _id: currentOrder.restaurant_id },
+            { $push: { payment_logs: refundLog } },
+            { session },
+          );
+        }
+
         updateFoodOrderDto.status_timing = existingTiming;
       }
 
@@ -1413,7 +1442,7 @@ export class FoodOrderService {
         distance: order.distance_from_customer,
         createdAt: order.createdAt ?? null,
         updatedAt: order.updatedAt ?? null,
-        cartitems: order.cart_items || [],
+        cartItems: order.cart_items || [],
         sender_address: {
           note: 'Restaurant Details',
           name: restaurant.name ?? '',
@@ -1643,7 +1672,7 @@ export class FoodOrderService {
         order_id: order.order_id,
         createdAt: order.createdAt ?? null,
         updatedAt: order.updatedAt ?? null,
-        cartitems: order.cart_items || [],
+        cartItems: order.cart_items || [],
         sender_address: {
           note: 'Restaurant Details',
           name: restaurant.name ?? '',
@@ -1764,6 +1793,43 @@ export class FoodOrderService {
     }
 
     await order.save();
+
+    // 💰 New code add here - update rider wallet with delivery fee
+    const deliveryFee = order.delivery_fee ?? 0;
+
+    const wallet = await this.walletModel.findOne({ created_by: rider_id });
+
+    if (wallet) {
+      const today = new Date().toISOString().slice(0, 10); // format YYYY-MM-DD
+      const lastUpdatedDay = wallet.last_updated?.toISOString().slice(0, 10);
+
+      // If the wallet was updated today, add to today's earnings, otherwise reset it
+      if (today === lastUpdatedDay) {
+        wallet.total_earnings_today += deliveryFee;
+      } else {
+        wallet.total_earnings_today = deliveryFee;
+      }
+
+      wallet.total_earnings += deliveryFee;
+      wallet.balance += deliveryFee;
+      wallet.food_order_earnings += deliveryFee;
+      wallet.last_updated = new Date();
+
+      // Optional: Add to earning_transaction_history
+      wallet.earning_transaction_history.push({
+        amount: deliveryFee,
+        user_type: 'rider',
+        payment_id: null,
+        order_id: order._id.toString(),
+        type: 'food-order-credit',
+        status: 'success',
+        reason: `Food delivery fee for order ${order._id}`,
+        created_at: new Date(),
+      });
+
+      await wallet.save();
+    }
+    // 💰 New code end here
 
     // Fetch related entities
     const rider = await this.riderModel.findById(rider_id).lean();
