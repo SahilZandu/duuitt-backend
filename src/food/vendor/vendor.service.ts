@@ -40,7 +40,7 @@ export class VendorService {
     private readonly teamModel: Model<Team>,
     // ✅ Add this line:
     private readonly httpService: HttpService,
-  ) {}
+  ) { }
   // async create(createVendorDto: CreateVendorDto) {
   //   let existingVendor: Vendor | null;
 
@@ -165,9 +165,9 @@ export class VendorService {
   }
 
   async registerVendor(vendorProfileDto: VendorProfileDto) {
-    const { phone, email } = vendorProfileDto;
+    const { phone, email, date_of_founding, restaurant_name } = vendorProfileDto;
 
-    // Check if vendor already exists
+    // ✅ Check if vendor already exists
     const existingVendor = await this.vendorModel.findOne({
       $or: [{ phone }, { email }],
       is_active: true,
@@ -177,33 +177,38 @@ export class VendorService {
       throw new Error('VENDOR_EXISTS');
     }
 
-    // Set password (default or encrypt the provided one)
+    // ✅ Encrypt password
     let password = vendorProfileDto.password
       ? await encryptPassword(vendorProfileDto.password)
       : await encryptPassword('password');
 
-    // Force is_active to true regardless of incoming value
+    // ✅ Force is_active to true
     vendorProfileDto.is_active = true;
 
-    // Create new vendor
+    // ✅ Create vendor
     let newVendor = new this.vendorModel({
       ...vendorProfileDto,
       password,
     });
     newVendor = await newVendor.save();
 
-    // Create associated restaurant
+    // ✅ Prepare restaurant DTO and override fields
     const restaurantDto = new DefaultRestaurantDto();
     const restaurantData = instanceToPlain(restaurantDto);
-    restaurantData.name = vendorProfileDto.restaurant_name;
-    restaurantData.vendor_id = new mongoose.Types.ObjectId(
-      newVendor._id.toString(),
-    );
 
+    restaurantData.name = restaurant_name;
+    restaurantData.vendor_id = new mongoose.Types.ObjectId(newVendor._id.toString());
+
+    // ✅ Inject date_of_founding if present
+    if (date_of_founding) {
+      restaurantData.date_of_founding = date_of_founding;
+    }
+
+    // ✅ Save restaurant
     let newRestaurant = new this.restaurantModel(restaurantData);
     newRestaurant = await newRestaurant.save();
 
-    // Create default menu group
+    // ✅ Create default menu group
     const defaultMenuGroup = new this.menuGroupModel({
       name: 'Complete your meal',
       restaurant_id: getObjectId(newRestaurant._id.toString()),
@@ -211,14 +216,11 @@ export class VendorService {
     });
     await defaultMenuGroup.save();
 
-    // Send OTP
+    // ✅ Send OTP
     const otpResponse = await this.sendOtp(phone, email);
 
-    // Return vendor with restaurant data
-    const vendorWithRest = await vendorWithRestaurant(
-      this.vendorModel,
-      newVendor._id,
-    );
+    // ✅ Return vendor with restaurant info
+    const vendorWithRest = await vendorWithRestaurant(this.vendorModel, newVendor._id);
 
     return {
       role: 'vendor',
@@ -229,6 +231,7 @@ export class VendorService {
       data: vendorWithRest,
     };
   }
+
 
   // async sendOtp(phone?: number, email?: string) {
   //   let vendor: Vendor | null;

@@ -250,7 +250,9 @@ export class RestaurantService {
       ])
       .exec();
   }
-
+  async getById(restaurant_id: string) {
+    return this.restaurantModel.findById(restaurant_id).select('assets');
+  }
   async update(updateRestaurantDto: UpdateRestaurantDto, user_id) {
     updateRestaurantDto.vendor_id = getObjectId(user_id);
     updateRestaurantDto.restaurant_id = getObjectId(
@@ -1439,4 +1441,6 @@ export class RestaurantService {
       throw new Error('Failed to fetch banners');
     }
   }
+
+
 }
