@@ -726,19 +726,41 @@ export class FoodOrderService {
           declined: null,
           completed: null,
           cancelled: null,
+          refund_initiated: null,
+          refund_completed: null,
         };
       }
 
       if (order.status_timing.cancelled) continue;
 
-      order.status = 'cancelled';
+      const refundAmount = order.org_pay_amt || 0;
+
+      order.status = 'declined';
       order.reason_of_cancellation =
-        'Auto-cancelled due to no response from restaurant within 5 minutes.';
-      order.status_timing.cancelled = nowUTC;
+        'Auto-declined due to no response from restaurant within 5 minutes.';
+      order.status_timing.declined = istNow;
+      order.status_timing.refund_initiated = istNow;
+      order.refund_amt = refundAmount;
+      order.refund_status = 'initiated';
 
       await order.save();
-    }
 
+      const refundLog = {
+        amount: refundAmount,
+        status: 'refund',
+        date: istNow,
+        order_id: order.order_id,
+        invoice_no: order.invoice_no,
+        transaction_id: order.transaction_id,
+        transaction_type: 'bank_transfer',
+        payment_method: order.payment_method_id || '',
+      };
+
+      await this.restaurantModel.updateOne(
+        { _id: order.restaurant_id },
+        { $push: { payment_logs: refundLog } },
+      );
+    }
     const waitingOrders = await this.foodOrderModel
       .find({
         restaurant_id: new Types.ObjectId(restaurantId),
