@@ -829,6 +829,9 @@ export class FoodOrderService {
         await session.abortTransaction();
         return 'ORDER_NOT_FOUND';
       }
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
+      const nowUTC = new Date();
+      const istNow = new Date(nowUTC.getTime() + istOffsetMs);
 
       // Order acceptance timeout validation
       if (
@@ -841,14 +844,47 @@ export class FoodOrderService {
           (currentTime.getTime() - creationTime.getTime()) / (1000 * 60);
 
         if (timeElapsedMinutes > 5) {
+          const refundAmount = currentOrder.org_pay_amt || 0;
+
+          // Update status_timing
+          const existingTiming = currentOrder.status_timing || {};
+          existingTiming['declined'] = istNow;
+          existingTiming['refund_initiated'] = istNow;
+
+          // Update order to declined and initiate refund
+          await this.foodOrderModel.updateOne(
+            { _id: currentOrder._id },
+            {
+              $set: {
+                status: 'declined',
+                refund_amt: refundAmount,
+                refund_status: 'initiated',
+                status_timing: existingTiming,
+              },
+            },
+            { session },
+          );
+
+          const refundLog = {
+            amount: refundAmount,
+            status: 'refund',
+            date: istNow,
+            order_id: currentOrder.order_id,
+            invoice_no: currentOrder.invoice_no,
+            transaction_id: currentOrder.transaction_id,
+            transaction_type: 'bank_transfer',
+            payment_method: currentOrder.payment_method_id || '',
+          };
+
+          await this.restaurantModel.updateOne(
+            { _id: currentOrder.restaurant_id },
+            { $push: { payment_logs: refundLog } },
+            { session },
+          );
           await session.abortTransaction();
           return 'ORDER_ACCEPTANCE_TIMEOUT';
         }
       }
-
-      const istOffsetMs = 5.5 * 60 * 60 * 1000;
-      const nowUTC = new Date();
-      const istNow = new Date(nowUTC.getTime() + istOffsetMs);
 
       const statusList = [
         'cooking',
@@ -881,7 +917,7 @@ export class FoodOrderService {
 
         // ✅ REFUND LOGIC — ONLY IF DECLINED
         if (updateFoodOrderDto.status === 'declined') {
-          const refundAmount = currentOrder.total_amount || 0;
+          const refundAmount = currentOrder.org_pay_amt || 0;
 
           updateFoodOrderDto.refund_amt = refundAmount;
           updateFoodOrderDto.refund_status = 'initiated';
@@ -889,13 +925,13 @@ export class FoodOrderService {
 
           const refundLog = {
             amount: refundAmount,
-            status: 'initiated',
+            status: 'refund',
             date: istNow,
             order_id: currentOrder.order_id,
             invoice_no: currentOrder.invoice_no,
             transaction_id: currentOrder.transaction_id,
             transaction_type: 'bank_transfer',
-            payment_method: currentOrder.payment_method || '',
+            payment_method: currentOrder.payment_method_id || '',
           };
 
           await this.restaurantModel.updateOne(
