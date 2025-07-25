@@ -9,6 +9,7 @@ import { _500_error } from 'src/common/utilities/500';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
 import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
 import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
+import { DishItem } from 'src/food/dish-items/entities/dish-item.entity';
 @Injectable()
 export class CommonService {
   constructor(
@@ -23,6 +24,7 @@ export class CommonService {
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
+    @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
   ) {}
   /****Latest Completed Order of** */
   async recentCompletedOrder(user_id, body) {
@@ -856,6 +858,34 @@ export class CommonService {
     if (foodOrder) {
       console.log('🍽️ Food order found:', foodOrder._id);
 
+      // ✅ Enrich cart items with food item info
+      const allFoodItemIds = new Set<string>();
+      (foodOrder.cart_items || []).forEach((ci: any) => {
+        if (ci.food_item_id) {
+          allFoodItemIds.add(ci.food_item_id.toString());
+        }
+      });
+
+      const foodItems = await this.dishItemModel
+        .find({ _id: { $in: Array.from(allFoodItemIds) } })
+        .select('_id name image veg_nonveg')
+        .lean();
+
+      const foodItemMap = new Map<string, any>();
+      foodItems.forEach((item) => {
+        foodItemMap.set(item._id.toString(), item);
+      });
+
+      const enrichedCartItems = (foodOrder.cart_items || []).map((ci: any) => {
+        const foodItem = foodItemMap.get(ci.food_item_id?.toString()) || {};
+        return {
+          ...ci,
+          food_item_name: foodItem.name || null,
+          food_item_image: foodItem.image || null,
+          veg_nonveg: foodItem.veg_nonveg || null,
+        };
+      });
+
       //const customer = foodOrder.customer_id || {};
       const customer = await this.customerModel.findOne({
         _id: foodOrder.customer_id,
@@ -948,6 +978,7 @@ export class CommonService {
         distance: foodOrder.distance_from_customer,
         createdAt: foodOrder.createdAt ?? null,
         updatedAt: foodOrder.updatedAt ?? null,
+        cartItems: enrichedCartItems,
         // ✅ Set restaurant info as sender_address
         sender_address: sender_address,
         // ✅ Delivery address as receiver
