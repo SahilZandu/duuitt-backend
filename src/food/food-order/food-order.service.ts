@@ -335,6 +335,7 @@ export class FoodOrderService {
       },
 
       data: {
+        _id: order._id?.toString() || '',
         order_id: order.order_id?.toString() || '',
         invoice_no: order.invoice_no?.toString() || '',
         total_amount: order.total_amount?.toString() || '',
@@ -3628,6 +3629,18 @@ export class FoodOrderService {
       const restaurant = await this.restaurantModel.findById(
         order.restaurant_id,
       );
+      const vendor = await this.vendorModel.findById(restaurant.vendor_id);
+      const customer = await this.customerModel
+        .findById(order.customer_id)
+        .lean();
+
+      // Send notification to vendor
+      await this.sendCustomerOrderCancelNotification(
+        vendor,
+        order,
+        restaurant,
+        customer,
+      );
 
       return {
         success: true,
@@ -3643,6 +3656,47 @@ export class FoodOrderService {
     }
   }
 
+  private async sendCustomerOrderCancelNotification(
+    vendor: any,
+    order: any,
+    restaurant: any,
+    customer: any,
+  ) {
+    if (!vendor || !vendor.fcm_token) {
+      console.log(`⚠️ No FCM token found for vendor`);
+      return;
+    }
+
+    const token = vendor.fcm_token;
+
+    const message = {
+      token,
+      notification: {
+        title: '❌ Order Cancelled',
+        body: `Order #${order.order_id} has been cancelled by ${customer?.name || 'the customer'}.`,
+      },
+      data: {
+        _id: order._id?.toString() || '',
+        order_id: order.order_id?.toString() || '',
+        invoice_no: order.invoice_no?.toString() || '',
+        total_amount: order.total_amount?.toString() || '',
+        payment_status: order.payment_status?.toString() || '',
+        customer_name: customer?.name?.toString() || '',
+        customer_phone: customer?.phone?.toString() || '',
+        restaurant_name: restaurant?.name?.toString() || '',
+        restaurant_location: restaurant?.address?.toString() || '',
+        restaurant_id: restaurant?._id?.toString() || '',
+      },
+    };
+
+    try {
+      console.log('🔥 Sending FCM message:', message);
+      const response = await this.firebaseVendor.messaging().send(message);
+      console.log('✅ Firebase notification sent to vendor:', response);
+    } catch (err) {
+      console.error('❌ Error sending vendor notification:', err.message);
+    }
+  }
   async getOrderIDWiseDetails(order_id: string) {
     try {
       // 1. Find order using custom order_id

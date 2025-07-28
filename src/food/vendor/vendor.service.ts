@@ -1262,13 +1262,13 @@ export class VendorService {
       }
 
       // Ensure the team member belongs to the vendor
-      if (teamMember.vendor_id.toString() !== vendorObjectId.toString()) {
-        return {
-          success: false,
-          message: 'Team member does not belong to this vendor',
-          data: null,
-        };
-      }
+      // if (teamMember.vendor_id.toString() !== vendorObjectId.toString()) {
+      //   return {
+      //     success: false,
+      //     message: 'Team member does not belong to this vendor',
+      //     data: null,
+      //   };
+      // }
 
       // ✅ Update FCM token and device ID for team member
       await this.teamModel.updateOne(
