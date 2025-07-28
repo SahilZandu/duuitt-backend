@@ -2943,8 +2943,19 @@ export class FoodOrderService {
     search?: string,
     limit: number = 20,
   ) {
-    const statusFilter =
-      status === 'all' ? ['completed', 'declined'] : [status];
+    // const statusFilter =
+    //   status === 'all' ? ['completed', 'declined', 'cancelled'] : [status];
+
+    let statusFilter: string[];
+
+    if (status === 'all') {
+      statusFilter = ['completed', 'declined', 'cancelled'];
+    } else if (status === 'declined') {
+      // Treat declined as declined + cancelled
+      statusFilter = ['declined', 'cancelled'];
+    } else {
+      statusFilter = [status];
+    }
 
     const matchStage: any = {
       restaurant_id: new mongoose.Types.ObjectId(restaurant_id),
