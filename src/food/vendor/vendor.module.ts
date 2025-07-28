@@ -25,6 +25,8 @@ import {
   MenuGroupSchema,
 } from '../menu-group/entities/menu-group.entity';
 import { HttpModule } from '@nestjs/axios';
+import { FirebaseModule } from 'src/firebase/firebase-module.module';
+
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -39,6 +41,23 @@ import { HttpModule } from '@nestjs/axios';
     ]),
     AuthModule,
     HttpModule,
+    FirebaseModule.forRoot(
+      {
+        project_id: process.env.RIDER_PROJECT_ID,
+        client_email: process.env.RIDER_CLIENT_EMAIL,
+        private_key: process.env.RIDER_PRIVATE_KEY,
+      },
+      {
+        project_id: process.env.CUSTOMER_PROJECT_ID,
+        client_email: process.env.CUSTOMER_CLIENT_EMAIL,
+        private_key: process.env.CUSTOMER_PRIVATE_KEY,
+      },
+      {
+        project_id: process.env.VENDOR_PROJECT_ID,
+        client_email: process.env.VENDOR_CLIENT_EMAIL,
+        private_key: process.env.VENDOR_PRIVATE_KEY,
+      },
+    ),
   ],
   controllers: [VendorController],
   providers: [VendorService, EmailService, TeamService, KycService],

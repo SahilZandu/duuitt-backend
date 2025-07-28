@@ -25,6 +25,8 @@ import * as path from 'path';
 import { lastValueFrom } from 'rxjs';
 import { HttpService } from '@nestjs/axios';
 import { VendorProfileDto } from './dto/vendor-profile.dto';
+import { App } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 @Injectable()
 export class VendorService {
   constructor(
@@ -40,7 +42,53 @@ export class VendorService {
     private readonly teamModel: Model<Team>,
     // ✅ Add this line:
     private readonly httpService: HttpService,
+    @Inject('FIREBASE_VENDOR')
+    private readonly firebaseVendorApp: App,
   ) { }
+
+
+  async verifyFirebaseConnection(): Promise<{
+    statusCode: number;
+    status: string;
+    message: string;
+    data: any;
+  }> {
+    try {
+      const messaging = getMessaging(this.firebaseVendorApp);
+      const appName = this.firebaseVendorApp.name;
+
+      const token = 'eTMoqW_ASj2sYa5G-ImzoS:APA91bEN78YsCi_bwKAM1V7J33_k3sxVjYxoMAaFXe_Saou9HC_rI5-tSJ3hEuSzrg3IX3DMtzPvVXSugWl5UEbnl8zJQmNBv0yyYvyDqefzsFmx6L4E628';
+
+      const message = {
+        token,
+        notification: {
+          title: 'Hello Sam',
+          body: 'I am Vicky and I have integrated the messaging service for Vendor.',
+        },
+      };
+
+      const response = await messaging.send(message); // this returns the message ID
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: `✅ Firebase Vendor App (${appName}) is initialized and message sent successfully.`,
+        data: {
+          appName,
+          messageId: response,
+          sentToToken: token,
+          notification: message.notification
+        }
+      };
+    } catch (error) {
+      console.error('❌ Firebase Vendor App error:', error);
+      throw new Error(`Firebase Vendor Messaging failed: ${error.message || 'Unknown error'}`);
+    }
+  }
+
+
+
+
   // async create(createVendorDto: CreateVendorDto) {
   //   let existingVendor: Vendor | null;
 
