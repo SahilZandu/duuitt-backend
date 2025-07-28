@@ -9,6 +9,7 @@ import { _500_error } from 'src/common/utilities/500';
 import { LocationGateway } from 'src/common/utilities/locationGateway';
 import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
 import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
+import { DishItem } from 'src/food/dish-items/entities/dish-item.entity';
 @Injectable()
 export class CommonService {
   constructor(
@@ -23,6 +24,7 @@ export class CommonService {
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
+    @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
   ) {}
   /****Latest Completed Order of** */
   async recentCompletedOrder(user_id, body) {
@@ -856,6 +858,34 @@ export class CommonService {
     if (foodOrder) {
       console.log('🍽️ Food order found:', foodOrder._id);
 
+      // ✅ Enrich cart items with food item info
+      const allFoodItemIds = new Set<string>();
+      (foodOrder.cart_items || []).forEach((ci: any) => {
+        if (ci.food_item_id) {
+          allFoodItemIds.add(ci.food_item_id.toString());
+        }
+      });
+
+      const foodItems = await this.dishItemModel
+        .find({ _id: { $in: Array.from(allFoodItemIds) } })
+        .select('_id name image veg_nonveg')
+        .lean();
+
+      const foodItemMap = new Map<string, any>();
+      foodItems.forEach((item) => {
+        foodItemMap.set(item._id.toString(), item);
+      });
+
+      const enrichedCartItems = (foodOrder.cart_items || []).map((ci: any) => {
+        const foodItem = foodItemMap.get(ci.food_item_id?.toString()) || {};
+        return {
+          ...ci,
+          food_item_name: foodItem.name || null,
+          food_item_image: foodItem.image || null,
+          veg_nonveg: foodItem.veg_nonveg || null,
+        };
+      });
+
       //const customer = foodOrder.customer_id || {};
       const customer = await this.customerModel.findOne({
         _id: foodOrder.customer_id,
@@ -944,6 +974,11 @@ export class CommonService {
         secure: false,
         rider_id: user_id,
         customer_id: customer._id ?? null,
+        order_id: foodOrder.order_id,
+        distance: foodOrder.distance_from_customer,
+        createdAt: foodOrder.createdAt ?? null,
+        updatedAt: foodOrder.updatedAt ?? null,
+        cartItems: enrichedCartItems,
         // ✅ Set restaurant info as sender_address
         sender_address: sender_address,
         // ✅ Delivery address as receiver
@@ -986,20 +1021,22 @@ export class CommonService {
 
         // 🆕 START: Billing detail
         billing_detail: {
-          delivery_fee: 10,
+          delivery_fee: foodOrder.delivery_fee ?? 0,
           discount: foodOrder.coupon_amount ?? 0,
-          distance_fee: 51,
+          distance_fee: foodOrder.distance_from_customer ?? 0,
           gst_fee: foodOrder.tax_amount ?? 0,
-          platform_fee: 1.5,
+          platform_fee: foodOrder.packing_fee ?? 0,
           item_sub_total_amount: foodOrder.item_sub_total_amount ?? 0,
           after_discount_sub_amt: foodOrder.after_discount_sub_amt ?? 0,
           total_amount: foodOrder.total_amount ?? 0,
           coupon_code: foodOrder.coupon_code ?? '',
           coupon_amount: foodOrder.coupon_amount ?? 0,
-          packing_fee: foodOrder.packing_fee ?? 0,
+          restaurant_charge_amount: foodOrder.restaurant_charge_amount ?? 0,
           payment_method_id: foodOrder.payment_method_id ?? '',
-          amount_recived: foodOrder.amount_recived ?? 0,
           transaction_id: foodOrder.transaction_id ?? '',
+          payment_status: foodOrder.payment_status ?? '',
+          invoice_no: foodOrder.invoice_no ?? '',
+          tax_amount: foodOrder.tax_amount ?? '',
         },
         // 🆕 END
       };
@@ -1010,327 +1047,6 @@ export class CommonService {
   }
 
   /***  Order Cancelled by customer/rider/Multiple Riders ****/
-  // async cancelOrder(body) {
-  //   try {
-  //     if (body.user_type == 'customer') {
-  //       let data = await this.Order.findOneAndUpdate(
-  //         {
-  //           _id: new mongoose.Types.ObjectId(body.order_id),
-  //           customer_id: new mongoose.Types.ObjectId(body.user_id),
-  //           status: { $ne: 'cancelled' },
-  //         },
-  //         {
-  //           $set: {
-  //             customer_cancel_order: 'true',
-  //             status: 'cancelled',
-  //           },
-  //         },
-  //         { new: true },
-  //       );
-  //       this.location.server.emit('remove-tracking-id', {
-  //         user_id: data.rider_id,
-  //         order_id: data._id,
-  //       });
-  //       //  console.log(data.rider_id)
-  //       //          return data.rider_id
-
-  //       let data2 = await this.riderModel.findOneAndUpdate(
-  //         { _id: new mongoose.Types.ObjectId(data.rider_id.toString()) },
-  //         {
-  //           $set: { availability_status: 'available' },
-  //         },
-  //       );
-  //       //this.server.to(roomId).emit('message', message);
-  //       let ndata: any = data;
-  //       ndata.route = 'home';
-  //       var message: any = {
-  //         notification: {
-  //           title: 'Order cancelled',
-  //           body: 'Your order cancelled by user',
-  //           //"notification_data":JSON.stringify(ndata)
-  //         },
-  //         token: data2.fcm_token,
-  //         data: { notification_data: JSON.stringify(ndata), route: 'home' },
-  //         android: {
-  //           priority: 'high',
-  //           notification: {
-  //             icon: 'ic_launcher',
-  //             color: '#FF5733', // Optional, sets the color of the icon
-  //           },
-  //         },
-  //         apns: {
-  //           headers: {
-  //             'apns-priority': '10',
-  //           },
-  //           payload: {
-  //             aps: {
-  //               alert: {
-  //                 title: 'Order cancelled',
-  //                 body: 'Your order cancelled by user',
-  //               },
-  //               'content-available': 1,
-  //             },
-  //           },
-  //         },
-  //       };
-  //       ///console.log(message)
-  //       await this.firebaseRider.messaging().send(message);
-  //       /// await new this.cancelledOrders({...body}).save()
-  //       return data ? data : null;
-  //     } else {
-  //       //return body
-  //       // RIDER CANCEL FLOW //////////////////////////////////////////////////
-  //       let data = await this.Order.findOneAndUpdate(
-  //         {
-  //           _id: new mongoose.Types.ObjectId(body.order_id),
-  //           //"rider_id":new mongoose.Types.ObjectId(body.user_id),
-  //           //"status":{$ne:"cancelled"},
-  //         },
-  //         {
-  //           $set: {
-  //             rider_id: null,
-  //             status: 'find-rider',
-  //           },
-  //           $addToSet: {
-  //             rejected_by_riders: body.user_id, // So this rider doesn't see it again   me
-  //           },
-  //         },
-  //         { new: true },
-  //       );
-  //       //return data
-  //       // Make rider available again
-  //       await this.riderModel.findOneAndUpdate(
-  //         { _id: new mongoose.Types.ObjectId(body.user_id.toString()) },
-  //         {
-  //           $set: { availability_status: 'available' },
-  //         },
-  //       );
-  //       // Remove tracking  me
-  //       this.location.server.emit('remove-tracking-id', {
-  //         user_id: body.user_id,
-  //         order_id: data._id, // ✅ use `data`, not `order`
-  //       });
-
-  //       let data2 = await this.customerModel.findOne({
-  //         _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
-  //       });
-  //       let ndata: any = data;
-  //       ndata.route = 'home';
-  //       var message: any = {
-  //         notification: {
-  //           title: 'Order cancelled',
-  //           body: 'Your order cancelled by user',
-  //           //"notification_data":JSON.stringify(ndata)
-  //         },
-  //         token: data2.fcm_token,
-  //         data: { notification_data: JSON.stringify(ndata), route: 'home' },
-  //         android: {
-  //           priority: 'high',
-  //         },
-  //         apns: {
-  //           headers: {
-  //             'apns-priority': '10',
-  //           },
-  //           payload: {
-  //             aps: {
-  //               alert: {
-  //                 title: 'Order cancelled',
-  //                 body: 'Your order cancelled by user',
-  //               },
-  //               'content-available': 1,
-  //             },
-  //           },
-  //         },
-  //       };
-  //       this.location.server.emit('remove-tracking-id', {
-  //         user_id: data.rider_id,
-  //         order_id: data._id,
-  //       });
-  //       await this.firebaseCustomer.messaging().send(message);
-  //       // await new this.cancelledOrders({...body}).save()
-  //       return data ? data : null;
-  //       //return body
-  //     }
-
-  //     return null;
-  //   } catch (e) {
-  //     console.log(e);
-  //     return _500_error;
-  //   }
-  // }
-
-  // async cancelOrder(body) {
-  //   try {
-  //     // ✅ Newly added debug log
-  //     console.log('CancelOrder called with:', body);
-
-  //     if (body.user_type == 'customer') {
-  //       let data = await this.Order.findOneAndUpdate(
-  //         {
-  //           _id: new mongoose.Types.ObjectId(body.order_id),
-  //           customer_id: new mongoose.Types.ObjectId(body.user_id),
-  //           status: { $ne: 'cancelled' },
-  //         },
-  //         {
-  //           $set: {
-  //             customer_cancel_order: 'true',
-  //             status: 'cancelled',
-  //           },
-  //         },
-  //         { new: true },
-  //       );
-
-  //       // ✅ Newly added debug log
-  //       console.log('Order update result (customer):', data);
-
-  //       if (!data) {
-  //         console.warn('No matching order found or already cancelled.');
-  //         return null;
-  //       }
-
-  //       // Remove tracking
-  //       this.location.server.emit('remove-tracking-id', {
-  //         user_id: data.rider_id,
-  //         order_id: data._id,
-  //       });
-
-  //       // Set rider as available
-  //       let data2 = await this.riderModel.findOneAndUpdate(
-  //         { _id: new mongoose.Types.ObjectId(data.rider_id.toString()) },
-  //         {
-  //           $set: { availability_status: 'available' },
-  //         },
-  //       );
-
-  //       // ✅ Newly added debug log
-  //       console.log('Rider update result:', data2);
-
-  //       let ndata: any = data;
-  //       ndata.route = 'home';
-
-  //       var message: any = {
-  //         notification: {
-  //           title: 'Order cancelled',
-  //           body: 'Your order cancelled by user',
-  //         },
-  //         token: data2.fcm_token,
-  //         data: { notification_data: JSON.stringify(ndata), route: 'home' },
-  //         android: {
-  //           priority: 'high',
-  //           notification: {
-  //             icon: 'ic_launcher',
-  //             color: '#FF5733',
-  //           },
-  //         },
-  //         apns: {
-  //           headers: {
-  //             'apns-priority': '10',
-  //           },
-  //           payload: {
-  //             aps: {
-  //               alert: {
-  //                 title: 'Order cancelled',
-  //                 body: 'Your order cancelled by user',
-  //               },
-  //               'content-available': 1,
-  //             },
-  //           },
-  //         },
-  //       };
-
-  //       // ✅ Newly added debug log
-  //       console.log('Firebase message to rider:', message);
-
-  //       await this.firebaseRider.messaging().send(message);
-  //       return data;
-  //     } else {
-  //       // RIDER CANCEL FLOW
-  //       let data = await this.Order.findOneAndUpdate(
-  //         {
-  //           _id: new mongoose.Types.ObjectId(body.order_id),
-  //         },
-  //         {
-  //           $set: {
-  //             rider_id: null,
-  //             // status: 'find-rider',
-  //             status: 'pending',
-  //           },
-  //           $addToSet: {
-  //             rejected_by_riders: body.user_id,
-  //           },
-  //         },
-  //         { new: true },
-  //       );
-
-  //       // ✅ Newly added debug log
-  //       console.log('Order update result (rider):', data);
-
-  //       if (!data) {
-  //         console.warn('Order not found during rider cancel flow.');
-  //         return null;
-  //       }
-
-  //       await this.riderModel.findOneAndUpdate(
-  //         { _id: new mongoose.Types.ObjectId(body.user_id.toString()) },
-  //         {
-  //           $set: { availability_status: 'available' },
-  //         },
-  //       );
-
-  //       this.location.server.emit('remove-tracking-id', {
-  //         user_id: body.user_id,
-  //         order_id: data._id,
-  //       });
-
-  //       let data2 = await this.customerModel.findOne({
-  //         _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
-  //       });
-
-  //       let ndata: any = data;
-  //       ndata.route = 'home';
-
-  //       var message: any = {
-  //         notification: {
-  //           title: 'Order cancelled',
-  //           body: 'Your order cancelled by user',
-  //         },
-  //         token: data2.fcm_token,
-  //         data: { notification_data: JSON.stringify(ndata), route: 'home' },
-  //         android: {
-  //           priority: 'high',
-  //         },
-  //         apns: {
-  //           headers: {
-  //             'apns-priority': '10',
-  //           },
-  //           payload: {
-  //             aps: {
-  //               alert: {
-  //                 title: 'Order cancelled',
-  //                 body: 'Your order cancelled by user',
-  //               },
-  //               'content-available': 1,
-  //             },
-  //           },
-  //         },
-  //       };
-
-  //       // ✅ Newly added debug log
-  //       console.log('Firebase message to customer:', message);
-
-  //       await this.firebaseCustomer.messaging().send(message);
-  //       return data;
-  //     }
-  //   } catch (e) {
-  //     // ✅ Newly added error logging
-  //     console.error('cancelOrder service error:', e);
-  //     return {
-  //       statusCode: 500,
-  //       status: 'error',
-  //       message: e.message || 'Unexpected error',
-  //     };
-  //   }
-  // }
 
   async cancelOrder(body) {
     try {

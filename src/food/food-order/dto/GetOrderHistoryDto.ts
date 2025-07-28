@@ -14,8 +14,8 @@ export class GetOrderHistoryDto {
   restaurant_id: string;
 
   @IsNotEmpty({ message: 'status is required' })
-  @IsIn(['all', 'completed', 'declined'], {
-    message: 'status must be one of: all, completed, declined',
+  @IsIn(['all', 'completed', 'declined', 'cancelled'], {
+    message: 'status must be one of: all, completed, declined,cancelled',
   })
   status: string;
 

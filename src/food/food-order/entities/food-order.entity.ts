@@ -32,6 +32,8 @@ export class FoodOrder extends Document {
       'declined',
       'completed',
       'cancelled',
+      'refund_initiated',
+      'refund_completed',
     ],
   })
   status: string;
@@ -49,6 +51,8 @@ export class FoodOrder extends Document {
     declined: Date | null;
     completed: Date | null;
     cancelled: Date | null;
+    refund_initiated?: Date | null; // ✅ When refund was initiated
+    refund_completed?: Date | null; // ✅ When refund was successfully processed
   };
 
   @Prop({ type: {} })

@@ -679,6 +679,7 @@ export class OrderController {
         message: 'Recent pending order fetched successfully',
       };
     } catch (error) {
+      console.error('Error in recentPendingOrderOfRider:', error);
       return _500_error;
     }
   }

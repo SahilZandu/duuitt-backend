@@ -81,7 +81,7 @@ export class FoodItemController {
         return {
           statusCode: 404,
           status: 'error',
-          data: data,
+          data: null,
           message: 'Product already existed',
         };
       }

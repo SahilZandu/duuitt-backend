@@ -20,5 +20,10 @@ export class UpdateFoodOrderDto extends PartialType(CreateFoodOrderDto) {
     declined?: Date | null;
     completed?: Date | null;
     cancelled?: Date | null;
+    refund_initiated?: Date | null; // ✅ When refund was initiated
+    refund_completed?: Date | null; // ✅ When refund was successfully processed
   };
+
+  refund_amt?: number;
+  refund_status?: 'norefund' | 'initiated' | 'completed';
 }

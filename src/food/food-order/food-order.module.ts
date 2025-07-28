@@ -36,6 +36,7 @@ import {
   Restaurant,
   RestaurantSchema,
 } from '../restaurant/entities/restaurant.entity';
+import { WalletSchema } from 'src/wallet/entities/wallet.schema';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import {
       { name: 'TempOtp', schema: TempOtpSchema },
       { name: Team.name, schema: TeamSchema }, // new added
       { name: Restaurant.name, schema: RestaurantSchema },
+      { name: 'Wallet', schema: WalletSchema },
     ]),
     FirebaseModule.forRoot(
       {

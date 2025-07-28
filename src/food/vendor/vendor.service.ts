@@ -213,7 +213,8 @@ export class VendorService {
   }
 
   async registerVendor(vendorProfileDto: VendorProfileDto) {
-    const { phone, email, date_of_founding, restaurant_name } = vendorProfileDto;
+    const { phone, email, date_of_founding, restaurant_name } =
+      vendorProfileDto;
 
     // ✅ Check if vendor already exists
     const existingVendor = await this.vendorModel.findOne({
@@ -245,7 +246,9 @@ export class VendorService {
     const restaurantData = instanceToPlain(restaurantDto);
 
     restaurantData.name = restaurant_name;
-    restaurantData.vendor_id = new mongoose.Types.ObjectId(newVendor._id.toString());
+    restaurantData.vendor_id = new mongoose.Types.ObjectId(
+      newVendor._id.toString(),
+    );
 
     // ✅ Inject date_of_founding if present
     if (date_of_founding) {
@@ -268,7 +271,10 @@ export class VendorService {
     const otpResponse = await this.sendOtp(phone, email);
 
     // ✅ Return vendor with restaurant info
-    const vendorWithRest = await vendorWithRestaurant(this.vendorModel, newVendor._id);
+    const vendorWithRest = await vendorWithRestaurant(
+      this.vendorModel,
+      newVendor._id,
+    );
 
     return {
       role: 'vendor',
@@ -279,7 +285,6 @@ export class VendorService {
       data: vendorWithRest,
     };
   }
-
 
   // async sendOtp(phone?: number, email?: string) {
   //   let vendor: Vendor | null;
@@ -1307,6 +1312,7 @@ export class VendorService {
           vendor_id: teamMember.vendor_id,
           profile_pic: teamMember.profile_pic,
           phone: teamMember.phone || null,
+          email: teamMember.email || null,
           createdAt: vendorData.createdAt || null,
           bank_detail: vendorData.bank_detail || null,
           fssai_detail: vendorData.fssai_detail || null,
@@ -1365,6 +1371,7 @@ export class VendorService {
           name: vendorData.name,
           device_id: vendorData.device_id,
           fcm_token: vendorData.fcm_token,
+          email: vendorData.email || null,
           profile_pic: vendorData.profile_pic,
           permissions: vendorData.permissions,
           role: vendorData.role,
