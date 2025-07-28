@@ -1129,6 +1129,8 @@ export class ParcelService {
             status: order.status,
             payment_mode: order.payment_method_id,
             total_amount: order.total_amount,
+            refund_amt: order.refund_amt ?? 0,
+            refund_status: order.refund_status ?? '',
             cartItems: (order.cart_items || []).map((ci: any) => {
               const foodItem =
                 foodItemMap.get(ci.food_item_id?.toString()) || {};
@@ -1318,6 +1320,8 @@ export class ParcelService {
             status: order.status,
             rider_id: order.rider_id,
             customer_id: order.customer_id,
+            refund_amt: order.refund_amt ?? 0,
+            refund_status: order.refund_status ?? '',
             cartItems: (order.cart_items || []).map((ci: any) => {
               const foodItem =
                 foodItemMap.get(ci.food_item_id?.toString()) || {};

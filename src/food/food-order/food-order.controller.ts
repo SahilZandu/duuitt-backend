@@ -486,4 +486,44 @@ export class FoodOrderController {
     };
   }
   // Payment Logs End
+
+  @Post('/cancel-food-order-by-customer')
+  async cancelFoodOrderByCustomer(@Body() body: any) {
+    const { order_id } = body;
+
+    if (!order_id) {
+      return {
+        statusCode: 400,
+        status: 'error',
+        message: 'Order ID is required',
+      };
+    }
+
+    try {
+      const result =
+        await this.foodOrderService.cancelFoodOrderByCustomer(order_id);
+
+      if (result) {
+        return {
+          statusCode: 200,
+          status: 'success',
+          message: 'Order cancelled successfully',
+          data: result,
+        };
+      } else {
+        return {
+          statusCode: 404,
+          status: 'error',
+          message: 'Order not found or cannot be cancelled',
+        };
+      }
+    } catch (err) {
+      console.error('Error cancelling food order:', err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal server error while cancelling order',
+      };
+    }
+  }
 }

@@ -13,33 +13,7 @@ export class DishItemsService {
     @InjectModel('MenuFoodItem')
     private readonly menuFoodItemModel: Model<MenuFoodItem>,
   ) {}
-  // async create(createDishItemDto: CreateDishItemDto) {
-  //   const session = await this.dishItemModel.db.startSession();
-  //   session.startTransaction();
-  //   try {
-  //     createDishItemDto.restaurant_id = getObjectId(
-  //       createDishItemDto.restaurant_id,
-  //     );
-  //     createDishItemDto.dish_category_id = getObjectId(
-  //       createDishItemDto.dish_category_id,
-  //     );
-  //     createDishItemDto.variants = JSON.parse(createDishItemDto.variants);
-  //     createDishItemDto.combinations = JSON.parse(
-  //       createDishItemDto.combinations,
-  //     );
-  //     createDishItemDto.addon = JSON.parse(createDishItemDto.addon);
-  //     createDishItemDto.title = '';
-  //     let data = new this.dishItemModel({ ...createDishItemDto });
-  //     data = await data.save();
-  //     session.commitTransaction();
-  //     session.endSession();
-  //     return data;
-  //   } catch (err) {
-  //     session.abortTransaction();
-  //     session.endSession();
-  //     throw Error();
-  //   }
-  // }
+
   async create(createDishItemDto: CreateDishItemDto) {
     const session = await this.dishItemModel.db.startSession();
     session.startTransaction();
