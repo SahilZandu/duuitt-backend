@@ -38,7 +38,7 @@ export class VendorController {
     private readonly vendorService: VendorService,
     private readonly teamService: TeamService,
     private readonly kycService: KycService,
-  ) {}
+  ) { }
   getDto(key) {
     switch (key) {
       case 'fssai_detail':
@@ -116,6 +116,26 @@ export class VendorController {
       return _500_error;
     }
   }
+
+  @Public()
+  @Get('verify-firebase')
+  async verifyFirebaseVendor() {
+    try {
+      const result = await this.vendorService.verifyFirebaseConnection();
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: result,
+      };
+    } catch (error) {
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: error.message || 'Failed to verify Firebase setup',
+      };
+    }
+  }
+
   @Public()
   @Post('sign-up')
   async registerVendor(@Body() VendorProfileDto: VendorProfileDto) {
