@@ -2088,6 +2088,31 @@ export class FoodOrderService {
       const customer = await this.customerModel.findById(order.customer_id);
       if (!customer?.fcm_token) return;
 
+      // 👇 Minimal data to avoid exceeding 4KB
+      const restaurant = orderData.restaurant ?? {};
+      const minimalOrderData = {
+        _id: orderData._id,
+        order_type: 'food',
+        status: orderData.status,
+        total_amount: orderData.total_amount,
+        sender_address: orderData.sender_address,
+        receiver_address: orderData.delivery_address || null,
+        restaurant: {
+          _id: restaurant?._id ?? null,
+          name: restaurant?.name ?? '',
+          phone: restaurant?.phone ?? '',
+          address: restaurant?.address ?? '',
+          geo_location: restaurant?.location?.coordinates ?? [],
+          logo: restaurant?.banner ?? '',
+        },
+        riderToRestaurantKm: orderData.riderToRestaurantKm,
+        restaurantToCustomerKm: orderData.restaurantToCustomerKm,
+        order_id: orderData.order_id,
+        distance: orderData.distance_from_customer,
+        createdAt: orderData.createdAt ?? null,
+        // cartItems: orderData.cart_items || [],
+      };
+
       message = {
         notification: { title, body },
         token: customer.fcm_token,
@@ -2095,7 +2120,7 @@ export class FoodOrderService {
           route: 'orderStatus',
           order_id: order._id.toString(),
           status: order.status,
-          notification_data: JSON.stringify(orderData), // ✅ full data
+          notification_data: JSON.stringify(minimalOrderData), // ✅ full data
         },
         android: {
           priority: 'high',
@@ -2122,7 +2147,7 @@ export class FoodOrderService {
 
     // 🔔 Send the notification
     try {
-      //  console.log('nofty message', message);
+      console.log('nofty message', message);
       await this.firebaseCustomer.messaging().send(message);
       console.log(`✅ Notification sent`);
     } catch (err) {
@@ -3423,6 +3448,63 @@ export class FoodOrderService {
     } catch (err) {
       console.error('❌ Error in cancelFoodOrderByCustomer:', err);
       throw new Error('Failed to cancel order');
+    }
+  }
+
+  async getOrderIDWiseDetails(order_id: string) {
+    try {
+      // 1. Find order using custom order_id
+      const order = await this.foodOrderModel
+        .findOne({ order_id }) // custom field
+        .populate('customer_id', 'name email phone profile_pic')
+        .populate('rider_id', 'name phone email profile_pic vehicle_info')
+        .populate('restaurant_id', 'name phone address location banner')
+        .lean();
+
+      if (!order) {
+        return null;
+      }
+
+      // 2. Extract food item IDs
+      const foodItemIds = [
+        ...new Set(
+          (order.cart_items || []).map((item) => item.food_item_id?.toString()),
+        ),
+      ];
+
+      // 3. Fetch food items
+      const foodItems = await this.dishItemModel
+        .find({ _id: { $in: foodItemIds.map((id) => getObjectId(id)) } })
+        .select('_id name image veg_nonveg')
+        .lean();
+
+      // 4. Map food items by ID
+      const foodItemsMap = {};
+      for (const food of foodItems) {
+        foodItemsMap[food._id.toString()] = food;
+      }
+
+      // 5. Enrich cart items
+      const enrichedCartItems = (order.cart_items || []).map((ci: any) => {
+        const foodItem = foodItemsMap[ci.food_item_id?.toString()] || {};
+        return {
+          ...ci,
+          food_item_name: foodItem.name || null,
+          food_item_image: foodItem.image || null,
+          veg_non_veg: foodItem.veg_nonveg || null,
+        };
+      });
+
+      // 6. Return without cart_items
+      const { cart_items, ...rest } = order;
+
+      return {
+        ...rest,
+        cartitems: enrichedCartItems,
+      };
+    } catch (err) {
+      console.error('❌ Error in getOrderIDWiseDetails:', err);
+      throw new Error('Failed to fetch order details');
     }
   }
 }

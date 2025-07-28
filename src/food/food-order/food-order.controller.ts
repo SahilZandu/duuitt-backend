@@ -123,26 +123,19 @@ export class FoodOrderController {
           message: 'restaurant_id is required',
         };
       }
-
       let user_id = null;
+      let teamId = null;
+      let getTeamVendorData = null;
 
       if (request.user.user_type === 'vendor') {
         user_id = request.user.id;
         console.log(`👤 Vendor user: using own id => ${user_id}`);
-      } else if (request.user.vendor_id) {
-        // ✅ Use vendor_id directly from JWT payload
-        user_id = request.user.vendor_id;
-        console.log(
-          `👥 Manager or team: resolved vendor_id from JWT => ${user_id}`,
-        );
       } else {
-        console.log(`❌ No vendor_id found in token or user type unsupported`);
-        return {
-          statusCode: 403,
-          status: 'failure',
-          message: 'Forbidden resource',
-          data: null,
-        };
+        teamId = request.user.id;
+        getTeamVendorData =
+          await this.foodOrderService.getTeamMemberById(teamId);
+        user_id = getTeamVendorData.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${user_id}`);
       }
 
       const orders =
@@ -440,8 +433,8 @@ export class FoodOrderController {
   }
 
   @Post('/get-vendor-order-report')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
+  // @Roles(Role.VENDOR)
+  // @UseGuards(RolesGuard)
   async getVendorOrderReport(@Body() body: GetVendorOrderReportDto) {
     try {
       const report = await this.foodOrderService.generateVendorOrderReport(
@@ -467,8 +460,8 @@ export class FoodOrderController {
 
   // Payment Logs Start
   @Post('/get-restaurant-payment-collection-logs')
-  @Roles(Role.VENDOR)
-  @UseGuards(RolesGuard)
+  // @Roles(Role.VENDOR)
+  // @UseGuards(RolesGuard)
   async getPaymentLogs(@Body() body: any) {
     const { restaurant_id, status = 'all', search = '' } = body;
 
@@ -487,8 +480,8 @@ export class FoodOrderController {
   }
   // Payment Logs End
 
-  @Post('/cancel-food-order-by-customer')
-  async cancelFoodOrderByCustomer(@Body() body: any) {
+  @Post('/get-order-id-wise-details')
+  async getOrderIDWiseDetails(@Body() body: any) {
     const { order_id } = body;
 
     if (!order_id) {
@@ -501,28 +494,29 @@ export class FoodOrderController {
 
     try {
       const result =
-        await this.foodOrderService.cancelFoodOrderByCustomer(order_id);
+        await this.foodOrderService.getOrderIDWiseDetails(order_id);
 
       if (result) {
         return {
           statusCode: 200,
           status: 'success',
-          message: 'Order cancelled successfully',
+          message: 'Order details fetched successfully',
           data: result,
         };
       } else {
         return {
           statusCode: 404,
           status: 'error',
-          message: 'Order not found or cannot be cancelled',
+          message: 'Order not found',
         };
       }
-    } catch (err) {
-      console.error('Error cancelling food order:', err);
+    } catch (error) {
+      console.error('❌ Error in getOrderIDWiseDetails:', error);
       return {
         statusCode: 500,
         status: 'error',
-        message: 'Internal server error while cancelling order',
+        message: 'Something went wrong',
+        error: error.message || error,
       };
     }
   }
