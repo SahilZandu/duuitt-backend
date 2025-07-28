@@ -21,11 +21,13 @@ import { DishItem } from '../dish-items/entities/dish-item.entity';
 import Razorpay from 'razorpay';
 import { Team } from '../vendor/entities/team.schema';
 import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
+import { Vendor } from '../vendor/entities/vendor.schema';
 @Injectable()
 export class FoodOrderService {
   constructor(
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
+    @Inject('FIREBASE_VENDOR') private readonly firebaseVendor,
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
     @InjectModel('Cart') private readonly cartModel: Model<Cart>,
     @InjectModel('Rider') private readonly riderModel: Model<Rider>,
@@ -39,6 +41,8 @@ export class FoodOrderService {
     private readonly teamModel: Model<Team>,
     @InjectModel(Wallet.name)
     private readonly walletModel: Model<WalletDocument>,
+    @InjectModel(Vendor.name)
+    private readonly vendorModel: Model<Vendor>,
   ) {}
 
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id: string) {
@@ -284,6 +288,17 @@ export class FoodOrderService {
         { session },
       );
 
+      // 🧑‍💼 Load customer info
+      const customer = await this.customerModel.findById(customer_id).lean();
+
+      // 🔔 Send notification to vendor
+      await this.sendVendorOrderNotification(
+        cartrestaurant.vendor_id?.toString(),
+        savedOrder,
+        cartrestaurant,
+        customer,
+      );
+
       await session.commitTransaction();
       session.endSession();
 
@@ -293,6 +308,51 @@ export class FoodOrderService {
       session.endSession();
       console.error('❌ Order Creation Failed:', err.message);
       throw new Error('Order Creation Failed');
+    }
+  }
+
+  private async sendVendorOrderNotification(
+    vendorId: string,
+    order: any,
+    restaurant: any,
+    customer: any,
+  ) {
+    // Step 1: Get vendor FCM token
+    const vendor = await this.vendorModel.findById(vendorId);
+    if (!vendor || !vendor.fcm_token) {
+      console.log(`⚠️ No FCM token found for vendor ID: ${vendorId}`);
+      return;
+    }
+
+    const token = vendor.fcm_token;
+
+    // Step 2: Compose payload
+    const message = {
+      token,
+      notification: {
+        title: '🍽️ New Food Order Received',
+        body: `Order #${order.order_id} has been placed by ${customer?.name || 'a customer'}. Please confirm promptly.`,
+      },
+
+      data: {
+        order_id: order.order_id?.toString() || '',
+        invoice_no: order.invoice_no?.toString() || '',
+        total_amount: order.total_amount?.toString() || '',
+        payment_status: order.payment_status?.toString() || '',
+        customer_name: customer?.name?.toString() || '',
+        customer_phone: customer?.phone?.toString() || '',
+        restaurant_name: restaurant?.name?.toString() || '',
+        restaurant_location: restaurant?.address?.toString() || '',
+        restaurant_id: restaurant?._id?.toString() || '',
+      },
+    };
+
+    try {
+      console.log('Fire message:', message);
+      const response = await this.firebaseVendor.messaging().send(message);
+      console.log('✅ Firebase notification sent to vendor:', response);
+    } catch (err) {
+      console.error('❌ Error sending vendor notification:', err.message);
     }
   }
 
@@ -1312,6 +1372,30 @@ export class FoodOrderService {
     const title = '🚚 Pickup Ready';
     const body = 'An order is ready for pickup from the restaurant.';
 
+    const restaurant = order.restaurant_id ?? {}; // assuming `order.restaurant_id` has full restaurant object
+
+    const minimalOrderData = {
+      _id: order._id,
+      order_type: 'food',
+      status: order.status,
+      total_amount: order.total_amount,
+      sender_address: order.sender_address ?? '',
+      receiver_address: order.delivery_address ?? null,
+      restaurant: {
+        _id: restaurant._id ?? null,
+        name: restaurant.name ?? '',
+        phone: restaurant.phone ?? '',
+        address: restaurant.address ?? '',
+        geo_location: restaurant.location?.coordinates ?? [],
+        logo: restaurant.banner ?? '',
+      },
+      riderToRestaurantKm: order.riderToRestaurantKm ?? null,
+      restaurantToCustomerKm: order.restaurantToCustomerKm ?? null,
+      order_id: order.order_id,
+      distance: order.distance_from_customer ?? null,
+      createdAt: order.createdAt ?? null,
+    };
+
     const message = {
       notification: { title, body },
       token: rider.fcm_token,
@@ -1319,7 +1403,7 @@ export class FoodOrderService {
         route: 'orderPickup',
         order_id: order._id.toString(),
         status: order.status,
-        notification_data: JSON.stringify(order),
+        notification_data: JSON.stringify(minimalOrderData),
       },
       android: {
         priority: 'high',
@@ -1586,8 +1670,63 @@ export class FoodOrderService {
 
     // ✅ Send full orderData in notification
     await this.sendOrderStatusNotification(order, response.data);
+    // send notification on vendor side
+    await this.sendVendorRiderAssignNotification(
+      restaurant.vendor_id?.toString(),
+      order,
+      rider,
+      restaurant,
+      customer,
+    );
 
     return response;
+  }
+
+  private async sendVendorRiderAssignNotification(
+    vendorId: string,
+    order: any,
+    rider: any,
+    restaurant: any,
+    customer: any,
+  ) {
+    // Step 1: Get vendor FCM token
+    const vendor = await this.vendorModel.findById(vendorId);
+    if (!vendor || !vendor.fcm_token) {
+      console.log(`⚠️ No FCM token found for vendor ID: ${vendorId}`);
+      return;
+    }
+
+    const token = vendor.fcm_token;
+
+    // Step 2: Compose the notification message
+    const message = {
+      token,
+      notification: {
+        title: '🚚 Rider Assigned to Order',
+        body: `Order #${order.order_id} is now assigned to rider ${rider?.name || 'N/A'}.`,
+      },
+      data: {
+        _id: order._id.toString() || '',
+        order_id: order.order_id?.toString() || '',
+        status: order.status?.toString() || '',
+        rider_name: rider?.name?.toString() || '',
+        rider_phone: rider?.phone?.toString() || '',
+        restaurant_name: restaurant?.name?.toString() || '',
+        restaurant_id: restaurant?._id?.toString() || '',
+        customer_name: customer?.name?.toString() || '',
+        order_type: 'food',
+      },
+    };
+
+    try {
+      const response = await this.firebaseVendor.messaging().send(message);
+      console.log('✅ Rider assign notification sent to vendor:', response);
+    } catch (err) {
+      console.error(
+        '❌ Error sending vendor rider assign notification:',
+        err.message,
+      );
+    }
   }
 
   async pickedOrderByRider(body: AcceptFoodOrderDto) {
@@ -1815,10 +1954,63 @@ export class FoodOrderService {
       },
     };
 
+    // ✅ Notify vendor
+    await this.sendVendorRiderPickedFoodOrderNotification(
+      restaurant.vendor_id?.toString(),
+      order,
+      rider,
+      restaurant,
+      customer,
+    );
     // ✅ Send full orderData in notification
     await this.sendOrderStatusNotification(order, response.data);
 
     return response;
+  }
+
+  private async sendVendorRiderPickedFoodOrderNotification(
+    vendorId: string,
+    order: any,
+    rider: any,
+    restaurant: any,
+    customer: any,
+  ) {
+    const vendor = await this.vendorModel.findById(vendorId);
+    if (!vendor || !vendor.fcm_token) {
+      console.log(`⚠️ No FCM token found for vendor ID: ${vendorId}`);
+      return;
+    }
+
+    const token = vendor.fcm_token;
+
+    const message = {
+      token,
+      notification: {
+        title: '🚴‍♂️ Order Picked Up by Rider',
+        body: `Order #${order.order_id} has been picked up by ${rider?.name || 'the rider'}.`,
+      },
+      data: {
+        _id: order._id.toString() || '',
+        order_id: order.order_id?.toString() || '',
+        status: order.status?.toString() || '',
+        rider_name: rider?.name?.toString() || '',
+        rider_phone: rider?.phone?.toString() || '',
+        restaurant_name: restaurant?.restaurant_name?.toString() || '',
+        restaurant_id: restaurant?._id?.toString() || '',
+        customer_name: customer?.name?.toString() || '',
+        order_type: 'food',
+      },
+    };
+
+    try {
+      const response = await this.firebaseVendor.messaging().send(message);
+      console.log('✅ Rider pickup notification sent to vendor:', response);
+    } catch (err) {
+      console.error(
+        '❌ Error sending vendor pickup notification:',
+        err.message,
+      );
+    }
   }
 
   async completeOrderByRider(body: AcceptFoodOrderDto) {

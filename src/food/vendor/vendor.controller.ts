@@ -38,7 +38,7 @@ export class VendorController {
     private readonly vendorService: VendorService,
     private readonly teamService: TeamService,
     private readonly kycService: KycService,
-  ) { }
+  ) {}
   getDto(key) {
     switch (key) {
       case 'fssai_detail':
@@ -117,15 +117,25 @@ export class VendorController {
     }
   }
 
-  @Public()
   @Get('verify-firebase')
-  async verifyFirebaseVendor() {
+  async verifyFirebaseVendor(@Req() req: any) {
     try {
-      const result = await this.vendorService.verifyFirebaseConnection();
+      const vendorId = req.user?.id;
+      if (!vendorId) {
+        return {
+          statusCode: 400,
+          status: 'error',
+          message: 'Vendor ID not found in request',
+        };
+      }
+
+      const result =
+        await this.vendorService.verifyFirebaseConnection(vendorId);
       return {
         statusCode: 200,
         status: 'success',
-        message: result,
+        message: result.message,
+        data: result.data,
       };
     } catch (error) {
       return {

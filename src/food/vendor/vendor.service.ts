@@ -44,20 +44,24 @@ export class VendorService {
     private readonly httpService: HttpService,
     @Inject('FIREBASE_VENDOR')
     private readonly firebaseVendorApp: App,
-  ) { }
+    @Inject('FIREBASE_VENDOR') private readonly firebaseVendor,
+  ) {}
 
-
-  async verifyFirebaseConnection(): Promise<{
+  async verifyFirebaseConnection(vendorId: string): Promise<{
     statusCode: number;
     status: string;
     message: string;
     data: any;
   }> {
     try {
+      const vendor = await this.vendorModel.findById(vendorId);
+      if (!vendor || !vendor.fcm_token) {
+        throw new Error('Not found for this vendor');
+      }
+
+      const token = vendor.fcm_token;
       const messaging = getMessaging(this.firebaseVendorApp);
       const appName = this.firebaseVendorApp.name;
-
-      const token = 'eTMoqW_ASj2sYa5G-ImzoS:APA91bEN78YsCi_bwKAM1V7J33_k3sxVjYxoMAaFXe_Saou9HC_rI5-tSJ3hEuSzrg3IX3DMtzPvVXSugWl5UEbnl8zJQmNBv0yyYvyDqefzsFmx6L4E628';
 
       const message = {
         token,
@@ -67,7 +71,8 @@ export class VendorService {
         },
       };
 
-      const response = await messaging.send(message); // this returns the message ID
+      // const response = await messaging.send(message);
+      const response = await this.firebaseVendor.messaging().send(message);
 
       return {
         statusCode: 200,
@@ -77,17 +82,16 @@ export class VendorService {
           appName,
           messageId: response,
           sentToToken: token,
-          notification: message.notification
-        }
+          notification: message.notification,
+        },
       };
     } catch (error) {
       console.error('❌ Firebase Vendor App error:', error);
-      throw new Error(`Firebase Vendor Messaging failed: ${error.message || 'Unknown error'}`);
+      throw new Error(
+        `Firebase Vendor Messaging failed: ${error.message || 'Unknown error'}`,
+      );
     }
   }
-
-
-
 
   // async create(createVendorDto: CreateVendorDto) {
   //   let existingVendor: Vendor | null;
