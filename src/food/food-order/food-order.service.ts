@@ -1035,6 +1035,19 @@ export class FoodOrderService {
           );
         }
 
+        // 🔽 START: Prevent cooking → packing_processing if no rider is assigned
+        if (
+          currentOrder.status === 'packing_processing' &&
+          !currentOrder.rider_id
+        ) {
+          await session.abortTransaction();
+          return {
+            success: false,
+            message: 'Cannot move to packing. Rider is not assigned.',
+          };
+        }
+        // 🔼 END: Prevent cooking → packing_processing if no rider is assigned
+
         updateFoodOrderDto.status_timing = existingTiming;
       }
 

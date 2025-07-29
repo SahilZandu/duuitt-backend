@@ -27,6 +27,10 @@ import { HttpService } from '@nestjs/axios';
 import { VendorProfileDto } from './dto/vendor-profile.dto';
 import { App } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
+import {
+  DeviceToken,
+  DeviceTokenDocument,
+} from './entities/device-token.schema';
 @Injectable()
 export class VendorService {
   constructor(
@@ -45,6 +49,8 @@ export class VendorService {
     @Inject('FIREBASE_VENDOR')
     private readonly firebaseVendorApp: App,
     @Inject('FIREBASE_VENDOR') private readonly firebaseVendor,
+    @InjectModel(DeviceToken.name)
+    private deviceTokenModel: Model<DeviceTokenDocument>,
   ) {}
 
   async verifyFirebaseConnection(vendorId: string): Promise<{
@@ -1261,15 +1267,6 @@ export class VendorService {
         };
       }
 
-      // Ensure the team member belongs to the vendor
-      // if (teamMember.vendor_id.toString() !== vendorObjectId.toString()) {
-      //   return {
-      //     success: false,
-      //     message: 'Team member does not belong to this vendor',
-      //     data: null,
-      //   };
-      // }
-
       // ✅ Update FCM token and device ID for team member
       await this.teamModel.updateOne(
         { _id: userteam },
@@ -1280,6 +1277,30 @@ export class VendorService {
           },
         },
       );
+
+      // ✅ Save device token for team member
+      // ------------------- NEW DEVICE TOKEN LOGIC START -------------------
+      const existingDevice = await this.deviceTokenModel.findOne({
+        vendorteam_id: userteam,
+        device_id,
+      });
+
+      if (!existingDevice) {
+        // 🔹 Create new if no entry exists
+        await this.deviceTokenModel.create({
+          vendorteam_id: userteam,
+          restaurant_id: teamMember.restaurant_id,
+          device_id,
+          fcm_token,
+        });
+      } else if (existingDevice.fcm_token !== fcm_token) {
+        // 🔹 Update only if token has changed
+        await this.deviceTokenModel.updateOne(
+          { _id: existingDevice._id },
+          { $set: { fcm_token } },
+        );
+      }
+      // ------------------- DEVICE TOKEN LOGIC END -------------------
 
       // ✅ Lookup restaurant using vendor_id
       const result = await this.vendorModel.aggregate([
@@ -1367,6 +1388,30 @@ export class VendorService {
         };
       }
 
+      // ✅ NEW: Save device token for vendor
+      // ------------------- NEW DEVICE TOKEN LOGIC START -------------------
+      const existingDevice = await this.deviceTokenModel.findOne({
+        vendorteam_id: vendorObjectId,
+        device_id,
+      });
+
+      if (!existingDevice) {
+        // 🔹 Create new
+        await this.deviceTokenModel.create({
+          vendorteam_id: vendorObjectId,
+          restaurant_id: vendorData.restaurant?._id ?? null,
+          device_id,
+          fcm_token,
+        });
+      } else if (existingDevice.fcm_token !== fcm_token) {
+        // 🔹 Update only if changed
+        await this.deviceTokenModel.updateOne(
+          { _id: existingDevice._id },
+          { $set: { fcm_token } },
+        );
+      }
+      // ------------------- NEW DEVICE TOKEN LOGIC END -------------------
+
       return {
         success: true,
         message: 'FCM token updated successfully for vendor',
@@ -1391,5 +1436,42 @@ export class VendorService {
         },
       };
     }
+  }
+
+  async saveDeviceToken(data: {
+    vendor_id: string;
+    restaurant_id: string;
+    device_id: string;
+    fcm_token: string;
+    device_type?: string;
+  }) {
+    const { vendor_id, restaurant_id, device_id, fcm_token, device_type } =
+      data;
+
+    // Check if entry exists
+    const existing = await this.deviceTokenModel.findOne({
+      vendor_id,
+      restaurant_id,
+      device_id,
+    });
+
+    if (existing) {
+      // Update FCM token if device already registered
+      existing.fcm_token = fcm_token;
+      existing.device_type = device_type ?? existing.device_type;
+      await existing.save();
+      return { updated: true };
+    }
+
+    // New entry
+    const created = new this.deviceTokenModel({
+      vendor_id,
+      restaurant_id,
+      device_id,
+      fcm_token,
+      device_type,
+    });
+    await created.save();
+    return { created: true };
   }
 }

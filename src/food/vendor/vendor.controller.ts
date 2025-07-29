@@ -1106,4 +1106,17 @@ export class VendorController {
       };
     }
   }
+  @Post('/register-device')
+  async registerDevice(
+    @Body()
+    body: {
+      vendor_id: string;
+      restaurant_id: string;
+      device_id: string;
+      fcm_token: string;
+      device_type?: string;
+    },
+  ) {
+    return await this.vendorService.saveDeviceToken(body);
+  }
 }

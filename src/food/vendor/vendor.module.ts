@@ -26,6 +26,7 @@ import {
 } from '../menu-group/entities/menu-group.entity';
 import { HttpModule } from '@nestjs/axios';
 import { FirebaseModule } from 'src/firebase/firebase-module.module';
+import { DeviceToken, DeviceTokenSchema } from './entities/device-token.schema';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { FirebaseModule } from 'src/firebase/firebase-module.module';
       { name: MenuGroup.name, schema: MenuGroupSchema },
       { name: Restaurant.name, schema: RestaurantSchema },
       { name: VendorRequest.name, schema: VendorRequestSchema },
+      { name: DeviceToken.name, schema: DeviceTokenSchema },
     ]),
     AuthModule,
     HttpModule,
