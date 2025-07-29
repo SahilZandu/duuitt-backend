@@ -1489,7 +1489,7 @@ export class FoodOrderService {
     if (!['packing_processing', 'ready_to_pickup'].includes(order.status)) {
       return {
         statusCode: 400,
-        message: 'Order is not ready for pickup',
+        message: 'Order is not ready for acceptance by rider. ',
         status: 'error',
       };
     }
@@ -1764,7 +1764,7 @@ export class FoodOrderService {
         },
         data: {
           notification_data: JSON.stringify(notificationData),
-          route: 'orderStatusUpdate',
+          route: 'foodOrderRiderAssign',
         },
       };
 
@@ -2072,7 +2072,7 @@ export class FoodOrderService {
         },
         data: {
           notification_data: JSON.stringify(notificationData),
-          route: 'orderStatusUpdate',
+          route: 'foodOrderPickedByRider',
         },
       };
 
@@ -2353,6 +2353,25 @@ export class FoodOrderService {
     return response;
   }
 
+  private getCustomerRouteByOrderStatus(status: string): string {
+    switch (status) {
+      case 'cooking':
+        return 'foodOrderCooking';
+      case 'packing_processing':
+        return 'foodOrderPacking';
+      case 'ready_to_pickup':
+        return 'foodOrderReadyToPickup';
+      case 'picked':
+        return 'foodOrderPicked';
+      case 'completed':
+        return 'foodOrderCompleted';
+      case 'declined':
+        return 'foodOrderDeclined';
+      default:
+        return 'foodOrderStatusUpdate';
+    }
+  }
+
   private async sendOrderStatusNotification(order: any, orderData: any) {
     const title = '📦 Order Update';
     const body = `Your order is now ${order.status.replace(/_/g, ' ')}`;
@@ -2388,11 +2407,13 @@ export class FoodOrderService {
         // cartItems: orderData.cart_items || [],
       };
 
+      const route = this.getCustomerRouteByOrderStatus(order.status || '');
+
       message = {
         notification: { title, body },
         token: customer.fcm_token,
         data: {
-          route: 'foodOrderComplete',
+          route: route,
           order_id: order._id.toString(),
           status: order.status,
           notification_data: JSON.stringify(minimalOrderData), // ✅ full data
