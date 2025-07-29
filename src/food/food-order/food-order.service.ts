@@ -1728,45 +1728,66 @@ export class FoodOrderService {
     restaurant: any,
     customer: any,
   ) {
-    // Step 1: Get vendor FCM token
-    const vendor = await this.vendorModel.findById(vendorId);
-    if (!vendor || !vendor.fcm_token) {
-      console.log(`⚠️ No FCM token found for vendor ID: ${vendorId}`);
+    // Step 1: Get all device tokens for the restaurant team
+    const tokens = await this.deviceTokenModel.find({
+      restaurant_id: restaurant?._id,
+      fcm_token: { $ne: null },
+    });
+
+    if (!tokens || tokens.length === 0) {
+      console.log(
+        `⚠️ No FCM tokens found for team members of vendor ${vendorId} and restaurant ${restaurant?._id}`,
+      );
       return;
     }
 
-    const token = vendor.fcm_token;
-
-    // Step 2: Compose the notification message
-    const message = {
-      token,
-      notification: {
-        title: '🚚 Rider Assigned to Order',
-        body: `Order #${order.order_id} is now assigned to rider ${rider?.name || 'N/A'}.`,
-      },
-      data: {
-        _id: order._id.toString() || '',
-        order_id: order.order_id?.toString() || '',
-        status: order.status?.toString() || '',
-        rider_name: rider?.name?.toString() || '',
-        rider_phone: rider?.phone?.toString() || '',
-        restaurant_name: restaurant?.name?.toString() || '',
-        restaurant_id: restaurant?._id?.toString() || '',
-        customer_name: customer?.name?.toString() || '',
-        order_type: 'food',
-        route: 'orderStatusUpdate',
-      },
+    // Step 2: Prepare notification data
+    const notificationData = {
+      _id: order._id?.toString() || '',
+      order_id: order.order_id?.toString() || '',
+      status: order.status?.toString() || '',
+      rider_name: rider?.name?.toString() || '',
+      rider_phone: rider?.phone?.toString() || '',
+      restaurant_name: restaurant?.name?.toString() || '',
+      restaurant_id: restaurant?._id?.toString() || '',
+      customer_name: customer?.name?.toString() || '',
+      order_type: 'food',
     };
 
-    try {
-      const response = await this.firebaseVendor.messaging().send(message);
-      console.log('✅ Rider assign notification sent to vendor:', response);
-    } catch (err) {
-      console.error(
-        '❌ Error sending vendor rider assign notification:',
-        err.message,
-      );
-    }
+    // Step 3: Send to all tokens in parallel
+    const sendPromises = tokens.map((tokenDoc) => {
+      const token = tokenDoc.fcm_token;
+
+      const message = {
+        token,
+        notification: {
+          title: '🚚 Rider Assigned to Order',
+          body: `Order #${order.order_id} is now assigned to rider ${rider?.name || 'N/A'}.`,
+        },
+        data: {
+          notification_data: JSON.stringify(notificationData),
+          route: 'orderStatusUpdate',
+        },
+      };
+
+      return this.firebaseVendor
+        .messaging()
+        .send(message)
+        .then((response) => {
+          console.log(
+            `✅ Rider assign notification sent to token: ${token}`,
+            response,
+          );
+        })
+        .catch((err) => {
+          console.error(
+            `❌ Error sending notification to token: ${token}`,
+            err.message,
+          );
+        });
+    });
+
+    await Promise.all(sendPromises);
   }
 
   async pickedOrderByRider(body: AcceptFoodOrderDto) {
@@ -2015,43 +2036,66 @@ export class FoodOrderService {
     restaurant: any,
     customer: any,
   ) {
-    const vendor = await this.vendorModel.findById(vendorId);
-    if (!vendor || !vendor.fcm_token) {
-      console.log(`⚠️ No FCM token found for vendor ID: ${vendorId}`);
+    // Step 1: Get all device tokens for the restaurant team
+    const tokens = await this.deviceTokenModel.find({
+      restaurant_id: restaurant?._id,
+      fcm_token: { $ne: null },
+    });
+
+    if (!tokens || tokens.length === 0) {
+      console.log(
+        `⚠️ No FCM tokens found for team members of vendor ${vendorId} and restaurant ${restaurant?._id}`,
+      );
       return;
     }
 
-    const token = vendor.fcm_token;
-
-    const message = {
-      token,
-      notification: {
-        title: '🚴‍♂️ Order Picked Up by Rider',
-        body: `Order #${order.order_id} has been picked up by ${rider?.name || 'the rider'}.`,
-      },
-      data: {
-        _id: order._id.toString() || '',
-        order_id: order.order_id?.toString() || '',
-        status: order.status?.toString() || '',
-        rider_name: rider?.name?.toString() || '',
-        rider_phone: rider?.phone?.toString() || '',
-        restaurant_name: restaurant?.restaurant_name?.toString() || '',
-        restaurant_id: restaurant?._id?.toString() || '',
-        customer_name: customer?.name?.toString() || '',
-        order_type: 'food',
-        route: 'orderStatusUpdate',
-      },
+    // Step 2: Prepare notification data
+    const notificationData = {
+      _id: order._id?.toString() || '',
+      order_id: order.order_id?.toString() || '',
+      status: order.status?.toString() || '',
+      rider_name: rider?.name?.toString() || '',
+      rider_phone: rider?.phone?.toString() || '',
+      restaurant_name: restaurant?.restaurant_name?.toString() || '',
+      restaurant_id: restaurant?._id?.toString() || '',
+      customer_name: customer?.name?.toString() || '',
+      order_type: 'food',
     };
 
-    try {
-      const response = await this.firebaseVendor.messaging().send(message);
-      console.log('✅ Rider pickup notification sent to vendor:', response);
-    } catch (err) {
-      console.error(
-        '❌ Error sending vendor pickup notification:',
-        err.message,
-      );
-    }
+    // Step 3: Send notifications to all tokens in parallel
+    const sendPromises = tokens.map((tokenDoc) => {
+      const token = tokenDoc.fcm_token;
+
+      const message = {
+        token,
+        notification: {
+          title: '🚴‍♂️ Order Picked Up by Rider',
+          body: `Order #${order.order_id} has been picked up by ${rider?.name || 'the rider'}.`,
+        },
+        data: {
+          notification_data: JSON.stringify(notificationData),
+          route: 'orderStatusUpdate',
+        },
+      };
+
+      return this.firebaseVendor
+        .messaging()
+        .send(message)
+        .then((response) => {
+          console.log(
+            `✅ Rider pickup notification sent to token: ${token}`,
+            response,
+          );
+        })
+        .catch((err) => {
+          console.error(
+            `❌ Error sending pickup notification to token: ${token}`,
+            err.message,
+          );
+        });
+    });
+
+    await Promise.all(sendPromises);
   }
 
   async completeOrderByRider(body: AcceptFoodOrderDto) {
@@ -3702,42 +3746,69 @@ export class FoodOrderService {
     restaurant: any,
     customer: any,
   ) {
-    if (!vendor || !vendor.fcm_token) {
-      console.log(`⚠️ No FCM token found for vendor`);
+    // Step 1: Get all device tokens for the restaurant team
+    const tokens = await this.deviceTokenModel.find({
+      restaurant_id: restaurant?._id,
+      fcm_token: { $ne: null },
+    });
+
+    if (!tokens || tokens.length === 0) {
+      console.log(
+        `⚠️ No FCM tokens found for team members of vendor ${vendor?._id} and restaurant ${restaurant?._id}`,
+      );
       return;
     }
 
-    const token = vendor.fcm_token;
-
-    const message = {
-      token,
-      notification: {
-        title: '❌ Order Cancelled',
-        body: `Order #${order.order_id} has been cancelled by ${customer?.name || 'the customer'}.`,
-      },
-      data: {
-        _id: order._id?.toString() || '',
-        order_id: order.order_id?.toString() || '',
-        invoice_no: order.invoice_no?.toString() || '',
-        total_amount: order.total_amount?.toString() || '',
-        payment_status: order.payment_status?.toString() || '',
-        customer_name: customer?.name?.toString() || '',
-        customer_phone: customer?.phone?.toString() || '',
-        restaurant_name: restaurant?.name?.toString() || '',
-        restaurant_location: restaurant?.address?.toString() || '',
-        restaurant_id: restaurant?._id?.toString() || '',
-        route: 'cancelCustomer',
-      },
+    // Step 2: Prepare notification data
+    const notificationData = {
+      _id: order._id?.toString() || '',
+      order_id: order.order_id?.toString() || '',
+      invoice_no: order.invoice_no?.toString() || '',
+      total_amount: order.total_amount?.toString() || '',
+      payment_status: order.payment_status?.toString() || '',
+      customer_name: customer?.name?.toString() || '',
+      customer_phone: customer?.phone?.toString() || '',
+      restaurant_name: restaurant?.name?.toString() || '',
+      restaurant_location: restaurant?.address?.toString() || '',
+      restaurant_id: restaurant?._id?.toString() || '',
     };
 
-    try {
-      console.log('🔥 Sending FCM message:', message);
-      const response = await this.firebaseVendor.messaging().send(message);
-      console.log('✅ Firebase notification sent to vendor:', response);
-    } catch (err) {
-      console.error('❌ Error sending vendor notification:', err.message);
-    }
+    // Step 3: Send notifications in parallel to all tokens
+    const sendPromises = tokens.map((tokenDoc) => {
+      const token = tokenDoc.fcm_token;
+
+      const message = {
+        token,
+        notification: {
+          title: '❌ Order Cancelled',
+          body: `Order #${order.order_id} has been cancelled by ${customer?.name || 'the customer'}.`,
+        },
+        data: {
+          notification_data: JSON.stringify(notificationData),
+          route: 'cancelCustomer',
+        },
+      };
+
+      return this.firebaseVendor
+        .messaging()
+        .send(message)
+        .then((response) => {
+          console.log(
+            `✅ Cancellation notification sent to token: ${token}`,
+            response,
+          );
+        })
+        .catch((err) => {
+          console.error(
+            `❌ Error sending cancellation notification to token: ${token}`,
+            err.message,
+          );
+        });
+    });
+
+    await Promise.all(sendPromises);
   }
+
   async getOrderIDWiseDetails(order_id: string) {
     try {
       // 1. Find order using custom order_id
