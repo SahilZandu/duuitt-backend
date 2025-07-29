@@ -332,7 +332,6 @@ export class FoodOrderService {
       notification: {
         title: '🍽️ New Food Order Received',
         body: `Order #${order.order_id} has been placed by ${customer?.name || 'a customer'}. Please confirm promptly.`,
-        route: 'newOrder',
       },
 
       data: {
@@ -346,6 +345,7 @@ export class FoodOrderService {
         restaurant_name: restaurant?.name?.toString() || '',
         restaurant_location: restaurant?.address?.toString() || '',
         restaurant_id: restaurant?._id?.toString() || '',
+        route: 'newOrder',
       },
     };
 
@@ -1719,7 +1719,6 @@ export class FoodOrderService {
       notification: {
         title: '🚚 Rider Assigned to Order',
         body: `Order #${order.order_id} is now assigned to rider ${rider?.name || 'N/A'}.`,
-        route: 'orderStatusUpdate',
       },
       data: {
         _id: order._id.toString() || '',
@@ -1731,6 +1730,7 @@ export class FoodOrderService {
         restaurant_id: restaurant?._id?.toString() || '',
         customer_name: customer?.name?.toString() || '',
         order_type: 'food',
+        route: 'orderStatusUpdate',
       },
     };
 
@@ -2004,7 +2004,6 @@ export class FoodOrderService {
       notification: {
         title: '🚴‍♂️ Order Picked Up by Rider',
         body: `Order #${order.order_id} has been picked up by ${rider?.name || 'the rider'}.`,
-        route: 'orderStatusUpdate',
       },
       data: {
         _id: order._id.toString() || '',
@@ -2016,6 +2015,7 @@ export class FoodOrderService {
         restaurant_id: restaurant?._id?.toString() || '',
         customer_name: customer?.name?.toString() || '',
         order_type: 'food',
+        route: 'orderStatusUpdate',
       },
     };
 
@@ -3690,7 +3690,6 @@ export class FoodOrderService {
       notification: {
         title: '❌ Order Cancelled',
         body: `Order #${order.order_id} has been cancelled by ${customer?.name || 'the customer'}.`,
-        route: 'cancelCustomer',
       },
       data: {
         _id: order._id?.toString() || '',
@@ -3703,6 +3702,7 @@ export class FoodOrderService {
         restaurant_name: restaurant?.name?.toString() || '',
         restaurant_location: restaurant?.address?.toString() || '',
         restaurant_id: restaurant?._id?.toString() || '',
+        route: 'cancelCustomer',
       },
     };
 
