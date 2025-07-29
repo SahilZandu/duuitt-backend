@@ -1066,10 +1066,7 @@ export class FoodOrderService {
           !currentOrder.rider_id
         ) {
           await session.abortTransaction();
-          return {
-            success: false,
-            message: 'Cannot move to packing. Rider is not assigned.',
-          };
+          return 'RIDER_NOT_ASSIGNED';
         }
         // 🔼 END: Prevent cooking → packing_processing if no rider is assigned
 
@@ -1515,6 +1512,7 @@ export class FoodOrderService {
 
     // Assign rider
     order.rider_id = rider_id;
+    order.status = 'ready_to_pickup';
 
     if (!order.status_timing) {
       order.status_timing = {
@@ -1529,9 +1527,9 @@ export class FoodOrderService {
       };
     }
 
-    if (!order.status_timing.picked) {
+    if (!order.status_timing.ready_to_pickup) {
       const istOffsetMs = 5.5 * 60 * 60 * 1000;
-      order.status_timing.picked = new Date(Date.now() + istOffsetMs);
+      order.status_timing.ready_to_pickup = new Date(Date.now() + istOffsetMs);
     }
 
     await order.save();

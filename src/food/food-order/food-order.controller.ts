@@ -181,6 +181,15 @@ export class FoodOrderController {
         };
       }
 
+      if (data === 'RIDER_NOT_ASSIGNED') {
+        return {
+          statusCode: 404,
+          status: 'error',
+          message:
+            'This order cannot proceed because no rider is assigned. Please search for and assign a rider to continue.',
+        };
+      }
+
       return {
         statusCode: 200,
         status: 'success',
