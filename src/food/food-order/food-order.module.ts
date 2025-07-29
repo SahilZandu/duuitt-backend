@@ -37,6 +37,10 @@ import {
   RestaurantSchema,
 } from '../restaurant/entities/restaurant.entity';
 import { WalletSchema } from 'src/wallet/entities/wallet.schema';
+import {
+  DeviceToken,
+  DeviceTokenSchema,
+} from '../vendor/entities/device-token.schema';
 
 @Module({
   imports: [
@@ -54,6 +58,7 @@ import { WalletSchema } from 'src/wallet/entities/wallet.schema';
       { name: Team.name, schema: TeamSchema }, // new added
       { name: Restaurant.name, schema: RestaurantSchema },
       { name: 'Wallet', schema: WalletSchema },
+      { name: DeviceToken.name, schema: DeviceTokenSchema },
     ]),
     FirebaseModule.forRoot(
       {

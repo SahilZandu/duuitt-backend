@@ -22,6 +22,10 @@ import Razorpay from 'razorpay';
 import { Team } from '../vendor/entities/team.schema';
 import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
 import { Vendor } from '../vendor/entities/vendor.schema';
+import {
+  DeviceToken,
+  DeviceTokenDocument,
+} from '../vendor/entities/device-token.schema';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -43,6 +47,8 @@ export class FoodOrderService {
     private readonly walletModel: Model<WalletDocument>,
     @InjectModel(Vendor.name)
     private readonly vendorModel: Model<Vendor>,
+    @InjectModel(DeviceToken.name)
+    private deviceTokenModel: Model<DeviceTokenDocument>,
   ) {}
 
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id: string) {
@@ -317,24 +323,23 @@ export class FoodOrderService {
     restaurant: any,
     customer: any,
   ) {
-    // Step 1: Get vendor FCM token
-    const vendor = await this.vendorModel.findById(vendorId);
-    if (!vendor || !vendor.fcm_token) {
-      console.log(`⚠️ No FCM token found for vendor ID: ${vendorId}`);
+    const tokens = await this.deviceTokenModel.find({
+      restaurant_id: restaurant?._id,
+      fcm_token: { $ne: null },
+    });
+
+    if (!tokens || tokens.length === 0) {
+      console.log(
+        `⚠️ No FCM tokens found for team members of vendor ${vendorId} and restaurant ${restaurant?._id}`,
+      );
       return;
     }
 
-    const token = vendor.fcm_token;
+    // Prepare all send promises
+    const sendPromises = tokens.map((tokenDoc) => {
+      const token = tokenDoc.fcm_token;
 
-    // Step 2: Compose payload
-    const message = {
-      token,
-      notification: {
-        title: '🍽️ New Food Order Received',
-        body: `Order #${order.order_id} has been placed by ${customer?.name || 'a customer'}. Please confirm promptly.`,
-      },
-
-      data: {
+      const notificationData = {
         _id: order._id?.toString() || '',
         order_id: order.order_id?.toString() || '',
         invoice_no: order.invoice_no?.toString() || '',
@@ -345,17 +350,36 @@ export class FoodOrderService {
         restaurant_name: restaurant?.name?.toString() || '',
         restaurant_location: restaurant?.address?.toString() || '',
         restaurant_id: restaurant?._id?.toString() || '',
-        route: 'newOrder',
-      },
-    };
+      };
 
-    try {
-      console.log('Fire message:', message);
-      const response = await this.firebaseVendor.messaging().send(message);
-      console.log('✅ Firebase notification sent to vendor:', response);
-    } catch (err) {
-      console.error('❌ Error sending vendor notification:', err.message);
-    }
+      const message = {
+        token,
+        notification: {
+          title: '🍽️ New Food Order Received',
+          body: `Order #${order.order_id} has been placed by ${customer?.name || 'a customer'}. Please confirm promptly.`,
+        },
+        data: {
+          notification_data: JSON.stringify(notificationData),
+          route: 'newOrder',
+        },
+      };
+
+      return this.firebaseVendor
+        .messaging()
+        .send(message)
+        .then((response) => {
+          console.log(`✅ Notification sent to token: ${token}`, response);
+        })
+        .catch((err) => {
+          console.error(
+            `❌ Error sending notification to token: ${token}`,
+            err.message,
+          );
+        });
+    });
+
+    // Run all sends in parallel
+    await Promise.all(sendPromises);
   }
 
   async findAll(restaurant_id, order_type) {
