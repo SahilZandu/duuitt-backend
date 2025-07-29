@@ -60,6 +60,9 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
   assets: string[];
 
   @IsOptional()
+  files?: any;
+
+  @IsOptional()
   extras: string[];
 
   @IsOptional()

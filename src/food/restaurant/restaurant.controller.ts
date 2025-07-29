@@ -25,13 +25,13 @@ import {
   FileFieldsInterceptor,
 } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import fs, { existsSync, mkdirSync } from 'fs';
+import fs, { existsSync, mkdirSync, unlinkSync } from 'fs';
 import { extname } from 'path';
 import { Prop } from '@nestjs/mongoose';
 import { Public } from 'src/common/decorators/public.decorator';
 @Controller('restaurant')
 export class RestaurantController {
-  constructor(private readonly restaurantService: RestaurantService) { }
+  constructor(private readonly restaurantService: RestaurantService) {}
 
   @Post()
   async create(
@@ -160,11 +160,11 @@ export class RestaurantController {
     }
   }
 
-  @Patch(':id')
-  update1(
-    @Param('id') id: string,
-    @Body() updateRestaurantDto: UpdateRestaurantDto,
-  ) { }
+  // @Patch(':id')
+  // update1(
+  //   @Param('id') id: string,
+  //   @Body() updateRestaurantDto: UpdateRestaurantDto,
+  // ) { }
 
   @Post('update')
   @UseInterceptors(
@@ -177,24 +177,26 @@ export class RestaurantController {
       {
         storage: diskStorage({
           destination: (req: any, file, callback) => {
-            const uploadPath = './public/uploads/restaurants/' + req.user.id + '/assets';
-
+            const userId = req.user?.id || req.body?.vendor_id;
+            const uploadPath = `./public/uploads/restaurants/${userId}/assets`;
             if (!existsSync(uploadPath)) {
               mkdirSync(uploadPath, { recursive: true });
             }
-
             callback(null, uploadPath);
           },
           filename: (req, file, callback) => {
-            const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+            const uniqueSuffix =
+              Date.now() + '-' + Math.round(Math.random() * 1e9);
             const ext = extname(file.originalname);
-            const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-            callback(null, filename);
+            callback(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
           },
         }),
         fileFilter: (req, file, callback) => {
           if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-            return callback(new BadRequestException('Only image files are allowed!'), false);
+            return callback(
+              new BadRequestException('Only image files are allowed!'),
+              false,
+            );
           }
           callback(null, true);
         },
@@ -203,58 +205,69 @@ export class RestaurantController {
     ),
   )
   async update(
-    @UploadedFiles() files,
-    @UploadedFile() banner: Express.Multer.File,
+    @UploadedFiles()
+    files: {
+      files?: Express.Multer.File[];
+      banner?: Express.Multer.File[];
+      add?: Express.Multer.File[];
+    },
     @Body() updateRestaurantDto: UpdateRestaurantDto,
-    @Req() req: any,
+    @Req() req: Request & { user?: { id: string; user_type: string } },
   ) {
     try {
       const restaurantId = updateRestaurantDto.restaurant_id;
+      let user_id: string;
+      let teamId: string;
+      let getTeamVendorData = null;
 
-      // ✅ Fetch existing restaurant's current assets
-      const existing = await this.restaurantService.getById(restaurantId); // ⬅️ Make sure this method exists
-      let currentAssets = Array.isArray(existing?.assets) ? existing.assets : [];
+      if (req.user?.user_type === 'vendor') {
+        user_id = req.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else {
+        teamId = req.user?.id;
+        getTeamVendorData =
+          await this.restaurantService.getTeamMemberById(teamId);
+        user_id = getTeamVendorData.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${user_id}`);
+      }
 
-      // ✅ Merge new uploads into existing assets
-      if (files?.files) {
+      const existing = await this.restaurantService.getById(restaurantId);
+      let currentAssets = Array.isArray(existing?.assets)
+        ? existing.assets
+        : [];
+
+      if (files?.files?.length) {
         files.files.forEach((file) => {
           currentAssets.push(file.path);
         });
       }
 
-      if (files?.add && files.add.length > 0) {
-        const addFile = files.add[0];
-        currentAssets.push(addFile.path);
+      if (files?.add?.length) {
+        currentAssets.push(files.add[0].path);
       }
 
       updateRestaurantDto.assets = currentAssets;
 
-      // ✅ Handle banner upload
-      if (files?.banner && files.banner.length > 0) {
+      if (files?.banner?.length) {
         updateRestaurantDto.banner = files.banner[0].path;
-      } else if (banner) {
-        updateRestaurantDto.banner = banner.path;
       }
 
-      // ✅ Determine user ID
-      let user_id = req.body.vendor_id || req.user.id;
+      const result = await this.restaurantService.update(
+        updateRestaurantDto,
+        user_id,
+      );
 
-      // ✅ Call service to update
-      const data = await this.restaurantService.update(updateRestaurantDto, user_id);
-
-      if (data === 'ALREADY_EXIST') {
-        // ✅ Clean up uploaded files
-        const cleanup = (path) => fs.existsSync(path) && fs.unlink(path, () => { });
-        files?.files?.forEach((file) => cleanup(file.path));
-        if (files?.add) cleanup(files.add[0].path);
-        if (files?.banner) cleanup(files.banner[0].path);
-        if (banner) cleanup(banner.path);
+      if (result === 'ALREADY_EXIST') {
+        [
+          ...(files?.files || []),
+          ...(files?.banner || []),
+          ...(files?.add || []),
+        ].forEach((f) => f?.path && existsSync(f.path) && unlinkSync(f.path));
 
         return {
           statusCode: 400,
-          data: data,
-          status: 'success',
-          message: 'Name/phone/email already exists',
+          status: 'fail',
+          message: 'Name, phone, or email already exists',
         };
       }
 
@@ -262,26 +275,18 @@ export class RestaurantController {
         statusCode: 200,
         status: 'success',
         message: 'Restaurant profile updated successfully',
-        data: data,
+        data: result,
       };
-    } catch (err) {
-      console.log(err);
-
-      // ✅ Cleanup on error
-      const cleanup = (path) => fs.existsSync(path) && fs.unlink(path, () => { });
-      files?.files?.forEach((file) => cleanup(file.path));
-      if (files?.add) cleanup(files.add[0].path);
-      if (banner) cleanup(banner.path);
-
+    } catch (error) {
+      console.error(error);
       return {
-        status: 'faliure',
-        data: err,
         statusCode: 500,
+        status: 'error',
         message: 'Something went wrong',
+        error: error.message || error,
       };
     }
   }
-
 
   //
   @Post('add-restaurant-timings')
@@ -486,7 +491,7 @@ export class RestaurantController {
     } catch (err) {
       if (files && files.files) {
         files.files.forEach((file) => {
-          fs.unlink(file.path, (err) => { });
+          fs.unlink(file.path, (err) => {});
         });
       }
       return _500_error;
@@ -663,6 +668,4 @@ export class RestaurantController {
       });
     }
   }
-
-
 }
