@@ -281,6 +281,7 @@ export class VendorRequestService {
         notification: {
           title,
           body: bodyMsg,
+          route: 'kycDetailsUpdate',
         },
         token: vendor.fcm_token,
       };

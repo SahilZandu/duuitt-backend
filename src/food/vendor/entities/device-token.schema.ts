@@ -8,7 +8,7 @@ export type DeviceTokenDocument = DeviceToken & Document;
 
 @Schema({ timestamps: true })
 export class DeviceToken {
-  @Prop({ required: true })
+  @Prop({ type: mongoose.Schema.Types.ObjectId })
   vendorteam_id: mongoose.Types.ObjectId;
 
   @Prop({

@@ -1254,6 +1254,7 @@ export class VendorService {
   ) {
     const { vendor_id, device_id, fcm_token } = updateVendorDto;
     const vendorObjectId = new Types.ObjectId(vendor_id);
+    const teammeberObjectId = new Types.ObjectId(userteam);
 
     if (userteam) {
       // 🎯 For team members
@@ -1281,14 +1282,14 @@ export class VendorService {
       // ✅ Save device token for team member
       // ------------------- NEW DEVICE TOKEN LOGIC START -------------------
       const existingDevice = await this.deviceTokenModel.findOne({
-        vendorteam_id: userteam,
+        vendorteam_id: teammeberObjectId,
         device_id,
       });
 
       if (!existingDevice) {
         // 🔹 Create new if no entry exists
         await this.deviceTokenModel.create({
-          vendorteam_id: userteam,
+          vendorteam_id: teammeberObjectId,
           restaurant_id: teamMember.restaurant_id,
           device_id,
           fcm_token,
