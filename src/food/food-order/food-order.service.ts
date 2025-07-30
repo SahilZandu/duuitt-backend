@@ -696,6 +696,8 @@ export class FoodOrderService {
           _id: order._id,
           order_type: 'food',
           status: order.status,
+          arrival_time: order.arrival_time,
+          eta_minutes: order.eta_minutes,
           total_amount: order.total_amount,
           payment_mode: order.payment_method_id,
           order_id: order.order_id,
@@ -1808,13 +1810,13 @@ export class FoodOrderService {
       };
     }
 
-    if (order.status !== 'ready_to_pickup') {
-      return {
-        statusCode: 400,
-        message: 'Order is not ready to be picked',
-        status: 'error',
-      };
-    }
+    // if (order.status !== 'ready_to_pickup') {
+    //   return {
+    //     statusCode: 400,
+    //     message: 'Order is not ready to be picked',
+    //     status: 'error',
+    //   };
+    // }
 
     order.status = 'picked';
 
@@ -2383,7 +2385,21 @@ export class FoodOrderService {
       if (!customer?.fcm_token) return;
 
       // 👇 Minimal data to avoid exceeding 4KB
-      const restaurant = orderData.restaurant ?? {};
+      const restaurant = await this.restaurantModel
+        .findById(order.restaurant_id)
+        .lean();
+
+      const restaurantCoords = Array.isArray(restaurant?.location?.coordinates)
+        ? restaurant.location.coordinates
+        : [];
+      const restLat =
+        restaurantCoords.length >= 2 && typeof restaurantCoords[1] === 'number'
+          ? restaurantCoords[1]
+          : null;
+      const restLng =
+        restaurantCoords.length >= 2 && typeof restaurantCoords[0] === 'number'
+          ? restaurantCoords[0]
+          : null;
 
       // 🔽  Get rider details if assigned
       let riderInfo: any = null;
@@ -2403,23 +2419,24 @@ export class FoodOrderService {
       }
       // 🔼  Rider details added
 
+      const getOrder = await this.foodOrderModel.findById(orderData._id);
+
       const minimalOrderData = {
-        _id: orderData._id,
+        _id: getOrder._id,
         order_type: 'food',
-        status: orderData.status,
-        total_amount: orderData.total_amount,
+        status: getOrder.status,
+        total_amount: getOrder.total_amount,
         sender_address: {
           note: 'Restaurant Details',
           name: restaurant?.name ?? '',
           phone: restaurant?.phone ?? '',
           address: restaurant?.address ?? '',
           geo_location: {
-            lat: restaurant?.location?.coordinates?.[1] ?? null, // latitude is index 1
-            lng: restaurant?.location?.coordinates?.[0] ?? null, // longitude is index 0
+            lat: restLat ?? null,
+            lng: restLng ?? null,
           },
         },
-
-        receiver_address: orderData.delivery_address || null,
+        receiver_address: getOrder.delivery_address || null,
         restaurant: {
           _id: restaurant?._id ?? null,
           name: restaurant?.name ?? '',
@@ -2428,15 +2445,22 @@ export class FoodOrderService {
           geo_location: restaurant?.location?.coordinates ?? [],
           logo: restaurant?.banner ?? '',
         },
-        riderToRestaurantKm: orderData.riderToRestaurantKm,
-        restaurantToCustomerKm: orderData.restaurantToCustomerKm,
-        order_id: orderData.order_id,
-        distance: orderData.distance_from_customer,
-        createdAt: orderData.createdAt ?? null,
+        riderToRestaurantKm: orderData.riderToRestaurantKm ?? null,
+        restaurantToCustomerKm: orderData.restaurantToCustomerKm ?? null,
+        order_id: getOrder.order_id,
+        createdAt: getOrder.createdAt ?? null,
+        distance: getOrder.distance_from_customer ?? null,
         rider: riderInfo,
-        // cartItems: orderData.cart_items || [],
-      };
 
+        // ✅ Added customer info
+        customer: {
+          _id: customer?._id ?? null,
+          name: customer?.name ?? '',
+          email: customer?.email ?? '',
+          phone: customer?.phone ?? '',
+          profile_pic: customer?.profile_pic ?? '',
+        },
+      };
       const route = this.getCustomerRouteByOrderStatus(order.status || '');
 
       message = {

@@ -263,6 +263,11 @@ export class FoodOrder extends Document {
 
   @Prop({ required: false })
   food_rating: number;
+
+  @Prop({ type: String, default: 0 })
+  arrival_time?: string;
+  @Prop({ type: String, default: 0 })
+  eta_minutes?: string;
 }
 
 export const FoodOrderSchema = SchemaFactory.createForClass(FoodOrder);

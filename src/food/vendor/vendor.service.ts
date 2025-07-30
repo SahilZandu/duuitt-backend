@@ -1439,40 +1439,26 @@ export class VendorService {
     }
   }
 
-  async saveDeviceToken(data: {
-    vendor_id: string;
-    restaurant_id: string;
-    device_id: string;
-    fcm_token: string;
-    device_type?: string;
-  }) {
-    const { vendor_id, restaurant_id, device_id, fcm_token, device_type } =
-      data;
+  async logout(vendorId: string | null, teamMemberId: string | null) {
+    const conditions: any = {};
 
-    // Check if entry exists
-    const existing = await this.deviceTokenModel.findOne({
-      vendor_id,
-      restaurant_id,
-      device_id,
-    });
-
-    if (existing) {
-      // Update FCM token if device already registered
-      existing.fcm_token = fcm_token;
-      existing.device_type = device_type ?? existing.device_type;
-      await existing.save();
-      return { updated: true };
+    if (vendorId) {
+      conditions.vendorteam_id = vendorId; // 🔁 Corrected field
     }
 
-    // New entry
-    const created = new this.deviceTokenModel({
-      vendor_id,
-      restaurant_id,
-      device_id,
-      fcm_token,
-      device_type,
-    });
-    await created.save();
-    return { created: true };
+    if (teamMemberId) {
+      conditions.vendorteam_id = teamMemberId; // 🔁 Still same field used for both
+    }
+
+    if (Object.keys(conditions).length > 0) {
+      const result = await this.deviceTokenModel.deleteMany(conditions);
+      console.log(
+        `🗑️ Device tokens removed for logout`,
+        conditions,
+        `Deleted count: ${result.deletedCount}`,
+      );
+    } else {
+      console.log(`⚠️ No conditions set for logout`);
+    }
   }
 }

@@ -1106,17 +1106,33 @@ export class VendorController {
       };
     }
   }
-  @Post('/register-device')
-  async registerDevice(
-    @Body()
-    body: {
-      vendor_id: string;
-      restaurant_id: string;
-      device_id: string;
-      fcm_token: string;
-      device_type?: string;
-    },
-  ) {
-    return await this.vendorService.saveDeviceToken(body);
+
+  @Get('logout')
+  async logout(@Req() request: any) {
+    try {
+      let vendorId = null;
+      let teamMemberId = null;
+
+      if (request.user.user_type === 'vendor') {
+        vendorId = request.user.id;
+      } else {
+        teamMemberId = request.user.id;
+      }
+
+      await this.vendorService.logout(vendorId, teamMemberId);
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Logged out successfully',
+      };
+    } catch (error) {
+      console.error('❌ Logout error:', error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Logout failed',
+      };
+    }
   }
 }
