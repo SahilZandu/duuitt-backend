@@ -2384,12 +2384,41 @@ export class FoodOrderService {
 
       // 👇 Minimal data to avoid exceeding 4KB
       const restaurant = orderData.restaurant ?? {};
+
+      // 🔽  Get rider details if assigned
+      let riderInfo: any = null;
+      if (order.rider_id) {
+        const rider = await this.riderModel.findById(order.rider_id).lean();
+        if (rider) {
+          riderInfo = {
+            _id: rider._id?.toString() ?? null,
+            name: rider.name ?? '',
+            phone: rider.phone ?? '',
+            current_location: {
+              lat: rider.current_location?.lat ?? null,
+              lng: rider.current_location?.lng ?? null,
+            },
+          };
+        }
+      }
+      // 🔼  Rider details added
+
       const minimalOrderData = {
         _id: orderData._id,
         order_type: 'food',
         status: orderData.status,
         total_amount: orderData.total_amount,
-        sender_address: orderData.sender_address,
+        sender_address: {
+          note: 'Restaurant Details',
+          name: restaurant?.name ?? '',
+          phone: restaurant?.phone ?? '',
+          address: restaurant?.address ?? '',
+          geo_location: {
+            lat: restaurant?.location?.coordinates?.[1] ?? null, // latitude is index 1
+            lng: restaurant?.location?.coordinates?.[0] ?? null, // longitude is index 0
+          },
+        },
+
         receiver_address: orderData.delivery_address || null,
         restaurant: {
           _id: restaurant?._id ?? null,
@@ -2404,6 +2433,7 @@ export class FoodOrderService {
         order_id: orderData.order_id,
         distance: orderData.distance_from_customer,
         createdAt: orderData.createdAt ?? null,
+        rider: riderInfo,
         // cartItems: orderData.cart_items || [],
       };
 
