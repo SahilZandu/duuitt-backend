@@ -226,7 +226,7 @@ export class VendorRequestService {
     reason?: string,
   ) {
     try {
-      const vendor = await this.vendorModel.findById(vendorId);
+      const vendor = await this.vendorModel.findById(vendorId).lean();
       if (!vendor) {
         console.log(`❌ Vendor not found with ID: ${vendorId}`);
         return;
@@ -243,27 +243,15 @@ export class VendorRequestService {
       switch (type) {
         case 'fssai_detail':
           bodyMsg = `FSSAI details have been ${status}`;
-          if (status === 'declined' && reason) {
-            bodyMsg += `. Reason: ${reason}`;
-          }
           break;
         case 'pan_detail':
           bodyMsg = `PAN details have been ${status}`;
-          if (status === 'declined' && reason) {
-            bodyMsg += `. Reason: ${reason}`;
-          }
           break;
         case 'gstn_detail':
           bodyMsg = `GSTN details have been ${status}`;
-          if (status === 'declined' && reason) {
-            bodyMsg += `. Reason: ${reason}`;
-          }
           break;
         case 'bank_detail':
           bodyMsg = `Bank details have been ${status}`;
-          if (status === 'declined' && reason) {
-            bodyMsg += `. Reason: ${reason}`;
-          }
           break;
         case 'profile_update':
         case 'menu_item_update':
@@ -272,26 +260,37 @@ export class VendorRequestService {
           break;
         default:
           bodyMsg = `Update on type: ${type} with status: ${status}`;
-          if (status === 'declined' && reason) {
-            bodyMsg += `. Reason: ${reason}`;
-          }
       }
+
+      if (status === 'declined' && reason) {
+        bodyMsg += `. Reason: ${reason}`;
+      }
+
+      // Optional: remove sensitive/large fields before sending
+      const { password, ...safeVendor } = vendor;
 
       const message = {
         notification: {
           title,
           body: bodyMsg,
+        },
+        data: {
           route: 'kycDetailsUpdate',
+          type,
+          status,
+          reason: reason || '',
+          notification_data: JSON.stringify(safeVendor),
         },
         token: vendor.fcm_token,
       };
+
+      console.log('📨 Sending message:', message);
 
       const response = await this.firebaseVendor.messaging().send(message);
 
       console.log(
         `✅ Notification sent successfully to vendor ID: ${vendorId}`,
       );
-      // console.log(`📨 Firebase response:`, response);
     } catch (error) {
       console.error(`❌ Error sending notification`, error);
     }
