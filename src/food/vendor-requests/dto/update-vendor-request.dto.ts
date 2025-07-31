@@ -1,30 +1,36 @@
-
-import { IsOptional,IsEnum,IsNotEmpty } from "class-validator";
+import { IsOptional, IsEnum, IsNotEmpty } from 'class-validator';
 export class UpdateVendorRequestDto {
+  // @IsNotEmpty()
+  // reference_id:any;
 
+  @IsNotEmpty()
+  vendor_id?: any;
 
-    // @IsNotEmpty()
-    // reference_id:any;
-  
+  @IsOptional()
+  restaurant_id: any;
 
-    @IsNotEmpty()
-    vendor_id?: any;
-  
+  @IsNotEmpty()
+  request_id: any;
 
-    @IsOptional()
-    restaurant_id:any;
+  @IsEnum(
+    [
+      'profile_update',
+      'bank_detail',
+      'gstn_detail',
+      'pan_detail',
+      'fssai_detail',
+    ],
+    {
+      message:
+        "Type should be profile_update', 'bank_detail', 'gstn_detail', 'pan_detail','fssai_detail'",
+    },
+  )
+  @IsNotEmpty()
+  type: string;
 
-    @IsNotEmpty()
-    request_id:any
-  
-    @IsEnum(['profile_update', 'bank_detail', 'gstn_detail', 'pan_detail','fssai_detail',],
-    {message:"Type should be profile_update', 'bank_detail', 'gstn_detail', 'pan_detail','fssai_detail'"})
-    @IsNotEmpty()
-    type: string;
-  
-    @IsEnum(['pending', 'approved', 'declined'],{message:"Status should be in 'pending', 'approved', 'declined'"})
-    @IsNotEmpty()
-    status: string;
-
-
+  @IsEnum(['pending', 'approved', 'declined'], {
+    message: "Status should be in 'pending', 'approved', 'declined'",
+  })
+  @IsNotEmpty()
+  status: string;
 }
