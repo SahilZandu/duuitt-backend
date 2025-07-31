@@ -190,110 +190,7 @@ export class CommonService {
 
     return R * c;
   }
-  // async pendingOrderOfRiderList(rider_id) {
-  //   try {
-  //     //console.log('Fetching rider with ID:', rider_id);
-  //     const rider = await this.riderModel.findById(rider_id).lean();
 
-  //     if (!rider.is_online) {
-  //       console.log('Rider is offline. No notifications will be shown.');
-  //       return []; // return empty array or handle as you prefer
-  //     }
-
-  //     if (!rider || !rider.current_location) {
-  //       console.log('Rider not found or missing location:', rider);
-  //       throw new Error('Rider location not found');
-  //     }
-
-  //     const riderLng = Number(rider.current_location.lng);
-  //     const riderLat = Number(rider.current_location.lat);
-  //     const radiusInMeters = 10000;
-
-  //     console.log('Rider location:', { riderLat, riderLng });
-
-  //     const orders = await this.Order.aggregate([
-  //       {
-  //         $match: {
-  //           status: { $in: ['find-rider'] },
-  //           rejected_by_riders: { $nin: [rider_id] },
-  //         },
-  //       },
-  //       {
-  //         $lookup: {
-  //           from: 'customers',
-  //           localField: 'customer_id',
-  //           foreignField: '_id',
-  //           as: 'customer',
-  //         },
-  //       },
-  //       {
-  //         $unwind: {
-  //           path: '$customer',
-  //           preserveNullAndEmptyArrays: true,
-  //         },
-  //       },
-  //       {
-  //         $sort: { createdAt: -1 },
-  //       },
-  //       {
-  //         $project: {
-  //           _id: 1,
-  //           weight: 1,
-  //           type: 1,
-  //           quanity: 1,
-  //           sender_address: 1,
-  //           receiver_address: 1,
-  //           billing_detail: 1,
-  //           total_amount: 1,
-  //           distance: 1,
-  //           status: 1,
-  //           payment_mode: 1,
-  //           order_type: 1,
-  //           createdAt: 1,
-  //           customer: {
-  //             _id: '$customer._id',
-  //             name: '$customer.name',
-  //             email: '$customer.email',
-  //             phone: '$customer.phone',
-  //             profile_pic: '$customer.profile_pic',
-  //           },
-  //         },
-  //       },
-  //     ]).exec();
-
-  //     console.log('Total orders fetched from DB:', orders.length);
-
-  //     const filteredOrders = orders.filter((order) => {
-  //       const geo = order?.sender_address?.geo_location;
-  //       console.log(`Order ${order._id} geo_location:`, geo);
-
-  //       if (geo && !isNaN(Number(geo.lat)) && !isNaN(Number(geo.lng))) {
-  //         const orderLat = Number(geo.lat);
-  //         const orderLng = Number(geo.lng);
-  //         const dist = this.haversine(riderLat, riderLng, orderLat, orderLng);
-
-  //         console.log(`Order ID: ${order._id}`);
-  //         console.log(`→ Rider Location: lat=${riderLat}, lng=${riderLng}`);
-  //         console.log(`→ Order Location: lat=${orderLat}, lng=${orderLng}`);
-  //         console.log(`→ Distance: ${dist.toFixed(2)} meters\n`);
-
-  //         order.distanceFromRider = dist;
-  //         return dist <= radiusInMeters;
-  //       }
-
-  //       console.log(
-  //         `Order ${order._id} skipped due to missing or invalid geo location`,
-  //       );
-  //       return false;
-  //     });
-
-  //     console.log('Orders after filtering by distance:', filteredOrders.length);
-  //     return filteredOrders;
-  //   } catch (error) {
-  //     console.error('Error in pendingOrderOfRiderList:', error);
-  //     throw new Error('Something went wrong while fetching orders');
-  //   }
-  // }
   async pendingOrderOfRiderList(rider_id: string) {
     try {
       const rider = await this.riderModel.findById(rider_id).lean();
@@ -452,7 +349,8 @@ export class CommonService {
                   type: 'food',
                   total_amount: order.total_amount,
                   status: order.status,
-                  // createdAt: order.createdAt,
+                  delivery_instructions: order.delivery_instructions,
+                  createdAt: order.createdAt,
                   order_type: 'food',
                   distanceFromRider: +(dist / 1000).toFixed(2),
                   // 🆕 START: Added distance in kilometers
@@ -970,6 +868,7 @@ export class CommonService {
         status: foodOrder.status,
         total_amount: foodOrder.total_amount,
         payment_mode: foodOrder.payment_method_id,
+        delivery_instructions: foodOrder.delivery_instructions,
         parcel_otp: null,
         secure: false,
         rider_id: user_id,
