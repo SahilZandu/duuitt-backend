@@ -4,6 +4,7 @@ import {
   IsEnum,
   ValidateNested,
   Validate,
+  IsOptional,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import { GlobalValidation } from 'src/common//validations/validations';
@@ -19,7 +20,10 @@ export class GstnNumberDetailDto {
   image: string;
 
   @IsEnum(['approved', 'pending', 'declined'])
-  status: { type: String, default: null }
+  status: { type: String; default: null };
+
+  @IsOptional()
+  reason?: string; // ✅ Added reason field
 }
 export class GstnDetailDto {
   @IsNotEmpty()

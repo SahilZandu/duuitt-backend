@@ -904,8 +904,12 @@ export class VendorService {
       },
     ]);
   }
+  // async findOne(vendor_id) {
+  //   return await vendorWithRestaurant(this.vendorModel, vendor_id);
+  // }
   async findOne(vendor_id) {
-    return await vendorWithRestaurant(this.vendorModel, vendor_id);
+    const data = await vendorWithRestaurant(this.vendorModel, vendor_id);
+    return Array.isArray(data) ? data[0] : data; // return first item if array
   }
 
   async remove(vendor_id) {

@@ -1,44 +1,57 @@
-import { GlobalValidation } from "src/common/validations/validations"
-import { Validate, IsOptional, Length, ValidateIf, IsEnum, IsNumberString, IsDateString } from "class-validator"
+import { GlobalValidation } from 'src/common/validations/validations';
+import {
+  Validate,
+  IsOptional,
+  Length,
+  ValidateIf,
+  IsEnum,
+  IsNumberString,
+  IsDateString,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 export class VendorProfileDto {
+  @IsOptional()
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: 'Vendor name is required',
+  })
+  name: string;
 
-    @IsOptional()
-    @Validate(GlobalValidation, ['IsEmpty'], { message: "Vendor name is required" })
-    name: string
+  @IsOptional()
+  @Validate(GlobalValidation, ['IsEmail'], {
+    message: 'Email format is incorrect',
+  })
+  email: string;
 
-    @IsOptional()
-    @Validate(GlobalValidation, ['IsEmail'], { "message": "Email format is incorrect" })
-    email: string
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @Validate(GlobalValidation, ['IsNumber'], {
+    message: 'Phone number should be in number',
+  })
+  phone: number;
 
-    @IsOptional()
-    @Transform(({ value }) => Number(value))
-    @Validate(GlobalValidation, ['IsNumber'], { "message": "Phone number should be in number" })
-    phone: number
+  @IsOptional()
+  @IsDateString({}, { message: 'Invalid date format' })
+  date_of_birth: string;
 
-    @IsOptional()
-    @IsDateString({}, { message: 'Invalid date format' })
-    date_of_birth: string;
+  @IsOptional()
+  @IsEnum(['male', 'female', 'others'], {
+    message: 'Gender should be in male, female or others',
+  })
+  gender: string;
 
-    @IsOptional()
-    @IsEnum(['male', 'female', 'others'], { message: "Gender should be in male, female or others" })
-    gender: string
+  @IsOptional()
+  profile_pic?: string;
 
-    @IsOptional()
-    profile_pic?: string
+  @IsOptional()
+  is_active: boolean;
 
-    @IsOptional()
-    is_active: boolean
+  @IsOptional()
+  restaurant_name: string;
 
-    @IsOptional()
-    restaurant_name: string
+  @IsOptional()
+  password: string;
 
-    @IsOptional()
-    password: string
-
-    @IsOptional()
-    @IsDateString({}, { message: 'Invalid founding date format' })
-    date_of_founding: string;
-
-
+  @IsOptional()
+  @IsDateString({}, { message: 'Invalid founding date format' })
+  date_of_founding: string;
 }

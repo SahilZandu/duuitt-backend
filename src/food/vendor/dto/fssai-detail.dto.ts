@@ -1,10 +1,16 @@
-import {IsNotEmpty,IsBoolean,IsEnum,ValidateNested,Validate} from 'class-validator';
-import{Transform,Type} from "class-transformer"
+import {
+  IsNotEmpty,
+  IsBoolean,
+  IsEnum,
+  ValidateNested,
+  Validate,
+  IsOptional,
+} from 'class-validator';
+import { Transform, Type } from 'class-transformer';
 import { GlobalValidation } from 'src/common/validations/validations';
 
- class FssaiDto{
+class FssaiDto {
   @IsNotEmpty()
-
   account_number: string;
 
   @IsNotEmpty()
@@ -13,13 +19,16 @@ import { GlobalValidation } from 'src/common/validations/validations';
   @IsNotEmpty()
   image: string;
 
-  @IsEnum(['approved','pending','declined'])
-  status: { type: String, default: null }
- }
+  @IsEnum(['approved', 'pending', 'declined'])
+  status: { type: String; default: null };
 
-export class FssaiDetailDto  {
-@IsNotEmpty()
-@ValidateNested()
-@Type(()=>FssaiDto)
-fssai_detail:FssaiDto
+  @IsOptional()
+  reason?: string; // ✅ Added reason field
+}
+
+export class FssaiDetailDto {
+  @IsNotEmpty()
+  @ValidateNested()
+  @Type(() => FssaiDto)
+  fssai_detail: FssaiDto;
 }
