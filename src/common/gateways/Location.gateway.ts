@@ -18,6 +18,10 @@ import { Test } from 'src/test/entities/test.entity';
 import { JwtService } from '@nestjs/jwt';
 import { decryptToken } from 'src/common/utilities/encrypting_&_decrypting_token';
 import { Order } from 'src/order/schema/order.schema';
+import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
+import axios from 'axios';
+import { Customer } from 'src/customer/schemas/customer.schema';
+import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
 @Injectable()
 @WebSocketGateway({ cors: true })
 export class LocationGateway
@@ -31,6 +35,10 @@ export class LocationGateway
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @InjectModel('Test') private readonly testModel: Model<Test>,
     @InjectModel('Order') private readonly Order: Model<Order>,
+    @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
+    @InjectModel('Customer') private readonly customerModel: Model<Customer>,
+    @InjectModel('Restaurant')
+    private readonly restaurantModel: Model<Restaurant>,
     private readonly jwtService: JwtService,
   ) {}
   private users = new Map();
@@ -739,5 +747,132 @@ export class LocationGateway
     const minutes = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${minutes}m ${secs}s`;
+  }
+
+  @SubscribeMessage('track-order')
+  async handleTrackOrder(
+    @MessageBody() data: { order_id: string },
+    @ConnectedSocket() client: Socket,
+  ) {
+    const { order_id } = data;
+
+    const order = await this.foodOrderModel.findById(order_id).lean();
+    if (!order) {
+      return client.emit('track-order-response', { error: 'Order not found' });
+    }
+
+    // Fetch rider, customer, restaurant
+    const getRider = await this.riderModel.findById(order.rider_id).lean();
+    const getCustomer = await this.customerModel
+      .findById(order.customer_id)
+      .lean();
+    const getRestaurant = await this.restaurantModel
+      .findById(order.restaurant_id)
+      .lean();
+
+    // Restaurant coordinates
+    const restaurantCoords = Array.isArray(getRestaurant?.location?.coordinates)
+      ? getRestaurant.location.coordinates
+      : [];
+
+    const restLat =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[1] === 'number'
+        ? restaurantCoords[1]
+        : null;
+    const restLng =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[0] === 'number'
+        ? restaurantCoords[0]
+        : null;
+
+    const restaurantLat = restLat;
+    const restaurantLng = restLng;
+    const customerLat = order.delivery_address?.geo_location?.lat;
+    const customerLng = order.delivery_address?.geo_location?.lng;
+    const riderLat = getRider?.current_location?.lat;
+    const riderLng = getRider?.current_location?.lng;
+
+    const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+
+    if (!restaurantLat || !restaurantLng || !customerLat || !customerLng) {
+      return client.emit('track-order-response', {
+        error: 'Missing geo location info',
+      });
+    }
+
+    let eta1Minutes = 0;
+    let eta2Minutes = 0;
+    let arrivalToRestaurant: string | null = null;
+    let arrivalToCustomer: string | null = null;
+
+    // 🔸 Step 1: Rider → Restaurant
+    if (!riderLat || !riderLng) {
+      return client.emit('track-order-response', {
+        error: 'Rider location missing',
+      });
+    }
+
+    const step1URL = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${riderLat},${riderLng}&destinations=${restaurantLat},${restaurantLng}&mode=driving&departure_time=now&units=metric&key=${apiKey}`;
+    const step1Res = await axios.get(step1URL);
+    const step1Element = step1Res?.data?.rows?.[0]?.elements?.[0];
+
+    if (step1Element?.status === 'OK') {
+      const duration1 = step1Element.duration.value;
+      eta1Minutes = Math.ceil(duration1 / 60);
+      arrivalToRestaurant = this.formatTimeIST(
+        new Date(Date.now() + duration1 * 1000),
+      );
+    }
+
+    // ❗ Rider is not  null
+    if (!order.rider_id) {
+      return client.emit('track-order-response', {
+        stage: 'waiting_for_restaurant',
+        eta_rider_to_restaurant: eta1Minutes,
+        arrival_to_restaurant: arrivalToRestaurant,
+        eta_total_minutes: eta1Minutes,
+      });
+    }
+
+    // 🔹 Step 2: Restaurant → Customer
+    const step2URL = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${restaurantLat},${restaurantLng}&destinations=${customerLat},${customerLng}&mode=driving&departure_time=now&units=metric&key=${apiKey}`;
+    const step2Res = await axios.get(step2URL);
+    const step2Element = step2Res?.data?.rows?.[0]?.elements?.[0];
+
+    if (step2Element?.status === 'OK') {
+      const duration2 = step2Element.duration.value;
+      eta2Minutes = Math.ceil(duration2 / 60);
+      const totalSeconds = eta1Minutes * 60 + duration2;
+      arrivalToCustomer = this.formatTimeIST(
+        new Date(Date.now() + totalSeconds * 1000),
+      );
+    }
+
+    const finalETA = eta1Minutes + eta2Minutes;
+
+    // ✅ Save arrival_time & eta_minutes to foodOrder
+    await this.foodOrderModel.findByIdAndUpdate(order_id, {
+      arrival_time: arrivalToCustomer ?? null,
+      eta_minutes: finalETA?.toString() ?? '0',
+    });
+
+    // ✅ Emit to client
+    client.emit('track-order-response', {
+      order_id,
+      eta_rider_to_restaurant: eta1Minutes,
+      eta_restaurant_to_customer: eta2Minutes,
+      eta_total_minutes: finalETA,
+      arrival_to_customer: arrivalToCustomer,
+      arrival_to_restaurant: arrivalToRestaurant,
+      status: order.status,
+    });
+  }
+
+  private formatTimeIST(date: Date): string {
+    return new Date(date).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour12: true,
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   }
 }
