@@ -2574,7 +2574,7 @@ export class FoodOrderService {
   }
 
   async cancelFoodOrderByRider(body: AcceptFoodOrderDto) {
-    const { food_order_id, rider_id } = body;
+    const { food_order_id, rider_id, cancel_reason_by_rider } = body;
 
     const order = await this.foodOrderModel.findById(food_order_id);
     if (!order) {
@@ -2614,7 +2614,7 @@ export class FoodOrderService {
     if (!order.rejected_by_riders.includes(rider_id)) {
       order.rejected_by_riders.push(rider_id);
     }
-
+    order.cancel_reason_by_rider = cancel_reason_by_rider || null;
     order.rider_id = null;
     order.status = 'packing_processing';
     await order.save();

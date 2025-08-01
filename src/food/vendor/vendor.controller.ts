@@ -812,9 +812,23 @@ export class VendorController {
   @Post('add-team-member')
   async addTeamMember(@Req() req: any, @Body() createTeamDto: CreateTeamDto) {
     try {
+      let user_id = null;
+      let teamId = null;
+      let getTeamVendorData = null;
+
+      // Determine the actual vendor ID
+      if (req.user.user_type === 'vendor') {
+        user_id = req.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else {
+        teamId = req.user.id;
+        getTeamVendorData = await this.teamService.findTeamMemberById(teamId);
+        user_id = getTeamVendorData?.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${user_id}`);
+      }
       const result = await this.teamService.addTeamMember(
         createTeamDto,
-        req.user.id,
+        user_id,
       );
 
       if (result === 'EMAIL_EXISTS') {
@@ -853,9 +867,23 @@ export class VendorController {
     @Req() req: any,
   ) {
     try {
+      let user_id = null;
+      let teamId = null;
+      let getTeamVendorData = null;
+
+      // Determine the actual vendor ID
+      if (req.user.user_type === 'vendor') {
+        user_id = req.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else {
+        teamId = req.user.id;
+        getTeamVendorData = await this.teamService.findTeamMemberById(teamId);
+        user_id = getTeamVendorData?.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${user_id}`);
+      }
       const data = await this.teamService.updateTeamMember(
         updateTeamDto,
-        req.user.id,
+        user_id,
       );
       if (data === 'EMAIL_EXISTS') {
         return {
@@ -901,7 +929,22 @@ export class VendorController {
     @Req() req: any,
   ) {
     try {
-      const data = await this.teamService.getTeamMember(body, req.user.id);
+      let user_id = null;
+      let teamId = null;
+      let getTeamVendorData = null;
+
+      // Determine the actual vendor ID
+      if (req.user.user_type === 'vendor') {
+        user_id = req.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else {
+        teamId = req.user.id;
+        getTeamVendorData = await this.teamService.findTeamMemberById(teamId);
+        user_id = getTeamVendorData?.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${user_id}`);
+      }
+
+      const data = await this.teamService.getTeamMember(body, user_id);
       return {
         statusCode: 200,
         data: data,
@@ -918,7 +961,22 @@ export class VendorController {
     @Body() body: { team_member_id: any; restaurant_id: any },
   ) {
     try {
-      const data = await this.teamService.deleteTeamMember(body, req.user.id);
+      let user_id = null;
+      let teamId = null;
+      let getTeamVendorData = null;
+
+      // Determine the actual vendor ID
+      if (req.user.user_type === 'vendor') {
+        user_id = req.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else {
+        teamId = req.user.id;
+        getTeamVendorData = await this.teamService.findTeamMemberById(teamId);
+        user_id = getTeamVendorData?.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${user_id}`);
+      }
+
+      const data = await this.teamService.deleteTeamMember(body, user_id);
       return {
         statusCode: 200,
         data: data,
@@ -933,9 +991,25 @@ export class VendorController {
   @Post('all-team-member')
   async allTeamMember(@Req() req: any, @Body() body: { restaurant_id: any }) {
     try {
+      let user_id = null;
+      let teamId = null;
+      let getTeamVendorData = null;
+
+      // Determine the actual vendor ID
+      if (req.user.user_type === 'vendor') {
+        user_id = req.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else {
+        teamId = req.user.id;
+        getTeamVendorData = await this.teamService.findTeamMemberById(teamId);
+        user_id = getTeamVendorData?.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${user_id}`);
+      }
+
       const data = await this.teamService.allTeamMember(
         body.restaurant_id,
-        req.user.id,
+        user_id,
+        teamId,
       );
       return {
         statusCode: 200,
@@ -970,11 +1044,25 @@ export class VendorController {
     @Body() body: { is_active: boolean; team_member_id: any },
     @Req() req: any,
   ) {
+    let user_id = null;
+    let teamId = null;
+    let getTeamVendorData = null;
+
+    // Determine the actual vendor ID
+    if (req.user.user_type === 'vendor') {
+      user_id = req.user.id;
+      console.log(`👤 Vendor user: using own id => ${user_id}`);
+    } else {
+      teamId = req.user.id;
+      getTeamVendorData = await this.teamService.findTeamMemberById(teamId);
+      user_id = getTeamVendorData?.vendor_id;
+      console.log(`👥 Team member: vendor_id => ${user_id}`);
+    }
     try {
       let data = await this.teamService.activeInactiveTeamMember(
         body.team_member_id,
         body.is_active,
-        req.user.id,
+        user_id,
       );
       return {
         statusCode: 200,

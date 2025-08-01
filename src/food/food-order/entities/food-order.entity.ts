@@ -268,6 +268,9 @@ export class FoodOrder extends Document {
   arrival_time?: string;
   @Prop({ type: String, default: 0 })
   eta_minutes?: string;
+
+  @Prop({ type: String, default: null })
+  cancel_reason_by_rider?: string;
 }
 
 export const FoodOrderSchema = SchemaFactory.createForClass(FoodOrder);

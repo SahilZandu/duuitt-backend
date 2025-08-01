@@ -14,25 +14,6 @@ export class TeamService {
     @InjectModel(Vendor.name)
     private readonly vendorModel: Model<Vendor>,
   ) {}
-  // async addTeamMember(createTeamDto, user_id) {
-  //   //  console.log(createTeamDto)
-  //   //  console.log(new mongoose.Types.ObjectId(createTeamDto.restaurant_id))
-  //   createTeamDto.restaurant_id = new mongoose.Types.ObjectId(
-  //     createTeamDto.restaurant_id,
-  //   );
-  //   createTeamDto.vendor_id = new mongoose.Types.ObjectId(user_id);
-  //   const existed = await this.teamModel
-  //     .findOne({
-  //       $or: [{ email: createTeamDto.email }, { phone: createTeamDto.phone }],
-  //     })
-  //     .exec();
-  //   if (existed) {
-  //     return 'ALREADY_EXIST';
-  //   } else {
-  //     const data = new this.teamModel({ ...createTeamDto });
-  //     return await data.save();
-  //   }
-  // }
   async addTeamMember(createTeamDto, user_id) {
     createTeamDto.restaurant_id = new mongoose.Types.ObjectId(
       createTeamDto.restaurant_id,
@@ -184,15 +165,16 @@ export class TeamService {
       .findOne({
         _id: new mongoose.Types.ObjectId(body.team_member_id),
         restaurant_id: new mongoose.Types.ObjectId(body.restaurant_id),
-        vendor_id: new mongoose.Types.ObjectId(user_id),
+        // vendor_id: new mongoose.Types.ObjectId(user_id),
       })
       .exec();
   }
 
-  async allTeamMember(restaurant_id, user_id) {
+  async allTeamMember(restaurant_id, user_id, teamId) {
     return await this.teamModel
       .find({
         restaurant_id: new mongoose.Types.ObjectId(restaurant_id),
+        _id: { $ne: new mongoose.Types.ObjectId(teamId) }, // Exclude current user
         //         "vendor_id":new mongoose.Types.ObjectId(user_id)
       })
       .sort({ createdAt: -1 })
@@ -204,7 +186,7 @@ export class TeamService {
       .deleteOne({
         _id: new mongoose.Types.ObjectId(body.team_member_id),
         restaurant_id: new mongoose.Types.ObjectId(body.restaurant_id),
-        vendor_id: new mongoose.Types.ObjectId(user_id),
+        // vendor_id: new mongoose.Types.ObjectId(user_id),
       })
       .exec();
   }
@@ -224,5 +206,14 @@ export class TeamService {
         new: true,
       },
     );
+  }
+
+  async findTeamMemberById(teamId) {
+    const teamMember = await this.teamModel
+      .findOne({ _id: getObjectId(teamId) })
+      .populate('vendor_id', 'name email phone')
+      .exec();
+
+    return teamMember;
   }
 }

@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsMongoId } from 'class-validator';
+import { IsNotEmpty, IsMongoId, IsOptional, IsString } from 'class-validator';
 
 export class AcceptFoodOrderDto {
   @IsNotEmpty()
@@ -8,4 +8,8 @@ export class AcceptFoodOrderDto {
   @IsNotEmpty()
   @IsMongoId()
   rider_id: string;
+
+  @IsOptional()
+  @IsString()
+  cancel_reason_by_rider?: string; // ✅ Now allowed
 }
