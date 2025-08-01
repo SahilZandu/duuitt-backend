@@ -1264,13 +1264,13 @@ export class VendorService {
       // 🎯 For team members
       const teamMember = await this.teamModel.findById(userteam);
 
-      if (!teamMember) {
-        return {
-          success: false,
-          message: 'Team member not found',
-          data: null,
-        };
-      }
+      // if (!teamMember) {
+      //   return {
+      //     success: false,
+      //     message: 'Team member not found',
+      //     data: null,
+      //   };
+      // }
 
       // ✅ Update FCM token and device ID for team member
       await this.teamModel.updateOne(
@@ -1385,13 +1385,13 @@ export class VendorService {
 
       const vendorData = result[0];
 
-      if (!vendorData) {
-        return {
-          success: false,
-          message: 'Vendor not found after update',
-          data: null,
-        };
-      }
+      // if (!vendorData) {
+      //   return {
+      //     success: false,
+      //     message: 'Vendor not found after update',
+      //     data: null,
+      //   };
+      // }
 
       // ✅ NEW: Save device token for vendor
       // ------------------- NEW DEVICE TOKEN LOGIC START -------------------

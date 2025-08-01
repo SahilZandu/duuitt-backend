@@ -1186,12 +1186,12 @@ export class VendorController {
       };
     } catch (error) {
       console.error('Error saving FCM token:', error);
-      return {
-        statusCode: 500,
-        data: null,
-        status: 'failure',
-        message: 'Internal server error',
-      };
+      // return {
+      //   statusCode: 500,
+      //   data: null,
+      //   status: 'failure',
+      //   message: 'Internal server error',
+      // };
     }
   }
 

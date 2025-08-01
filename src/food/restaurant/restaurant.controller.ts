@@ -354,7 +354,21 @@ export class RestaurantController {
   ) {
     try {
       // Assume vendorId from req.user.id (or pass it in body if needed)
-      const vendorId = req.user.id;
+      let vendorId = null;
+      let teamId = null;
+      let getTeamVendorData = null;
+
+      if (req.user.user_type === 'vendor') {
+        vendorId = req.user.id;
+        console.log(`👤 Vendor user: using own id => ${vendorId}`);
+      } else {
+        teamId = req.user.id;
+        getTeamVendorData =
+          await this.restaurantService.getTeamMemberById(teamId);
+        vendorId = getTeamVendorData.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${vendorId}`);
+      }
+      //  const vendorId = req.user.id;
 
       const data = await this.restaurantService.updateTiming(
         body.restaurant_id,
@@ -396,9 +410,24 @@ export class RestaurantController {
     @Req() req: any,
   ) {
     try {
+      // Assume vendorId from req.user.id (or pass it in body if needed)
+      let user_id = null;
+      let teamId = null;
+      let getTeamVendorData = null;
+
+      if (req.user.user_type === 'vendor') {
+        user_id = req.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else {
+        teamId = req.user.id;
+        getTeamVendorData =
+          await this.restaurantService.getTeamMemberById(teamId);
+        user_id = getTeamVendorData.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${user_id}`);
+      }
       let data = await this.restaurantService.updateOnlineStatusOfSpecifiedDay(
         body,
-        req.user.id,
+        user_id,
       );
       return {
         statusCode: 200,
@@ -414,9 +443,24 @@ export class RestaurantController {
   @Post('/delete-restaurant-timings')
   async deleteRestaurantTimings(@Body() body: any, @Req() req: any) {
     try {
+      // Assume vendorId from req.user.id (or pass it in body if needed)
+      let user_id = null;
+      let teamId = null;
+      let getTeamVendorData = null;
+
+      if (req.user.user_type === 'vendor') {
+        user_id = req.user.id;
+        console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else {
+        teamId = req.user.id;
+        getTeamVendorData =
+          await this.restaurantService.getTeamMemberById(teamId);
+        user_id = getTeamVendorData.vendor_id;
+        console.log(`👥 Team member: vendor_id => ${user_id}`);
+      }
       const data = await this.restaurantService.deleteRestaurantTimings(
         body,
-        req.user.id,
+        user_id,
       );
       return {
         statusCode: 200,
