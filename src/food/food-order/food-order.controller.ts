@@ -257,6 +257,10 @@ export class FoodOrderController {
   async declineOrderByRider(@Body() body: AcceptFoodOrderDto) {
     return this.foodOrderService.cancelOrderByRider(body);
   }
+  @Post('rider/cancel-food-order')
+  async cancelFoodOrderByRider(@Body() body: AcceptFoodOrderDto) {
+    return this.foodOrderService.cancelFoodOrderByRider(body);
+  }
 
   @Post('/get-order-by-status')
   async getOrderByStatus(@Body() body: any): Promise<any> {

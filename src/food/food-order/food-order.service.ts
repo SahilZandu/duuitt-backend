@@ -1067,6 +1067,17 @@ export class FoodOrderService {
           currentOrder.status === 'packing_processing' &&
           !currentOrder.rider_id
         ) {
+          updatedOrder = await this.foodOrderModel
+            .findOneAndUpdate(
+              { _id: getObjectId(updateFoodOrderDto.food_order_id) },
+              { $set: { ...updateFoodOrderDto } },
+              { new: true },
+            )
+            .populate({
+              path: 'restaurant_id',
+              model: 'Restaurant',
+            });
+          await this.findRiderForFoodOrder(updatedOrder);
           await session.abortTransaction();
           return 'RIDER_NOT_ASSIGNED';
         }
@@ -2562,6 +2573,208 @@ export class FoodOrderService {
     };
   }
 
+  async cancelFoodOrderByRider(body: AcceptFoodOrderDto) {
+    const { food_order_id, rider_id } = body;
+
+    const order = await this.foodOrderModel.findById(food_order_id);
+    if (!order) {
+      return {
+        statusCode: 404,
+        status: 'error',
+        message: 'Order not found',
+      };
+    }
+
+    if (order.rider_id?.toString() !== rider_id) {
+      return {
+        statusCode: 400,
+        status: 'error',
+        message: 'You are not the rider assigned to this order.',
+      };
+    }
+
+    const cancellableStatuses = ['packing_processing', 'ready_to_pickup'];
+    if (!cancellableStatuses.includes(order.status)) {
+      return {
+        statusCode: 400,
+        status: 'error',
+        message: 'This order cannot be cancelled at the current stage.',
+      };
+    }
+
+    this.location.server.emit('remove-tracking-id', {
+      user_id: rider_id,
+      order_id: order._id,
+    });
+
+    if (!Array.isArray(order.rejected_by_riders)) {
+      order.rejected_by_riders = [];
+    }
+
+    if (!order.rejected_by_riders.includes(rider_id)) {
+      order.rejected_by_riders.push(rider_id);
+    }
+
+    order.rider_id = null;
+    order.status = 'packing_processing';
+    await order.save();
+
+    const updatedOrder = await this.foodOrderModel
+      .findById(food_order_id)
+      .populate('restaurant_id')
+      .populate('customer_id');
+
+    const restaurant = await this.restaurantModel.findById(
+      updatedOrder.restaurant_id,
+    );
+    const customer = await this.customerModel.findById(
+      updatedOrder.customer_id,
+    );
+
+    const restaurantCoords = Array.isArray(restaurant?.location?.coordinates)
+      ? restaurant.location.coordinates
+      : [];
+    const restLat =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[1] === 'number'
+        ? restaurantCoords[1]
+        : null;
+    const restLng =
+      restaurantCoords.length >= 2 && typeof restaurantCoords[0] === 'number'
+        ? restaurantCoords[0]
+        : null;
+
+    const minimalOrderData = {
+      _id: updatedOrder._id,
+      order_type: 'food',
+      status: updatedOrder.status,
+      total_amount: updatedOrder.total_amount,
+      sender_address: {
+        note: 'Restaurant Details',
+        name: restaurant?.name ?? '',
+        phone: restaurant?.phone ?? '',
+        address: restaurant?.address ?? '',
+        geo_location: {
+          lat: restLat,
+          lng: restLng,
+        },
+      },
+      receiver_address: updatedOrder.delivery_address || null,
+      restaurant: {
+        _id: restaurant?._id ?? null,
+        name: restaurant?.name ?? '',
+        phone: restaurant?.phone ?? '',
+        address: restaurant?.address ?? '',
+        geo_location: restaurant?.location?.coordinates ?? [],
+        logo: restaurant?.banner ?? '',
+      },
+      order_id: updatedOrder.order_id,
+      createdAt: updatedOrder.createdAt ?? null,
+      distance: updatedOrder.distance_from_customer ?? null,
+      rider: null,
+      customer: {
+        _id: customer?._id ?? null,
+        name: customer?.name ?? '',
+        email: customer?.email ?? '',
+        phone: customer?.phone ?? '',
+        profile_pic: customer?.profile_pic ?? '',
+      },
+    };
+
+    // 🔔 Notify customer
+    if (customer?.fcm_token) {
+      const messagePayload = {
+        notification: {
+          title: '🚨 Rider Reassignment in Progress',
+          body: 'The assigned rider couldn’t complete your delivery. We’re quickly assigning a new one.',
+        },
+        token: customer.fcm_token,
+        data: {
+          route: 'OrderDetails',
+          order_id: updatedOrder._id.toString(),
+          status: updatedOrder.status,
+          notification_data: JSON.stringify(minimalOrderData),
+        },
+      };
+
+      //  console.log('📦 Sending customer notification payload:', messagePayload);
+
+      try {
+        const response = await this.firebaseCustomer
+          .messaging()
+          .send(messagePayload);
+        console.log(`✅ Customer notification sent`, response);
+      } catch (err) {
+        console.error(
+          `❌ Error sending customer notification:`,
+          err?.message || err,
+        );
+      }
+    }
+
+    // 🔔 Notify vendor devices
+    const tokens = await this.deviceTokenModel.find({
+      restaurant_id: restaurant?._id,
+      fcm_token: { $ne: null },
+    });
+
+    const notificationData = {
+      _id: updatedOrder._id?.toString() || '',
+      order_id: updatedOrder.order_id?.toString() || '',
+      invoice_no: updatedOrder.invoice_no?.toString() || '',
+      total_amount: updatedOrder.total_amount?.toString() || '',
+      payment_status: updatedOrder.payment_status?.toString() || '',
+      customer_name: customer?.name?.toString() || '',
+      customer_phone: customer?.phone?.toString() || '',
+      restaurant_name: restaurant?.name?.toString() || '',
+      restaurant_location: restaurant?.address?.toString() || '',
+      restaurant_id: restaurant?._id?.toString() || '',
+    };
+
+    const sendPromises = tokens.map(async (tokenDoc) => {
+      const token = tokenDoc.fcm_token;
+
+      const message = {
+        token,
+        notification: {
+          title: '❌ Rider Cancelled the Delivery',
+          body: `Order #${updatedOrder.order_id} will be reassigned to another rider.`,
+        },
+        data: {
+          route: 'cancelCustomerFoodOrder',
+          notification_data: JSON.stringify(notificationData),
+        },
+      };
+
+      try {
+        const response = await this.firebaseVendor.messaging().send(message);
+        console.log(`✅ Vendor notified: ${token}`, response);
+      } catch (err) {
+        console.error(`❌ Vendor FCM error: ${token}`, err);
+
+        const errorCode = err?.errorInfo?.code;
+
+        if (
+          errorCode === 'messaging/invalid-argument' ||
+          errorCode === 'messaging/registration-token-not-registered'
+        ) {
+          await this.deviceTokenModel.deleteOne({ fcm_token: token });
+          console.log(`🗑️ Removed expired/invalid vendor token: ${token}`);
+        }
+      }
+    });
+
+    await Promise.all(sendPromises);
+
+    // ✅ Reassign rider
+    await this.findRiderForFoodOrder(updatedOrder);
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Order cancelled by rider and notifications sent successfully.',
+    };
+  }
+
   async getOrdersByRestaurantStatus(
     restaurant_id: string,
     status: string,
@@ -3719,17 +3932,20 @@ export class FoodOrderService {
       // ✅ Find the order by its ID
       const order = await this.foodOrderModel.findById(order_id);
 
-      if (!order) return { success: false, message: 'Order not found' };
-
-      // ✅ Only allow cancellation if it's not already processed
-      if (order.status !== 'waiting_for_confirmation') {
-        return {
-          success: false,
-          message: 'Order cannot be cancelled at this stage',
-        };
+      if (!order) {
+        return { success: false, message: 'Order not found' };
       }
 
+      // ✅ Only allow cancellation if it's not already processed
+      // if (order.status !== 'waiting_for_confirmation') {
+      //   return {
+      //     success: false,
+      //     message: 'Order cannot be cancelled at this stage',
+      //   };
+      // }
+
       const istNow = new Date();
+      const originalStatus = order.status;
 
       // ✅ Initialize status_timing if not present
       if (!order.status_timing) {
@@ -3747,20 +3963,28 @@ export class FoodOrderService {
         };
       }
 
-      // ✅ Update order status
+      // ✅ Update order status and cancellation reason
       order.status = 'cancelled';
       order.status_timing.cancelled = istNow;
       order.reason_of_cancellation =
         'Customer-initiated cancellation before order confirmation.';
 
       // ✅ Handle refund details
-      const refundAmount = order.org_pay_amt || 0;
-      order.refund_amt = order.total_amount;
+      let refundAmount = 0;
+      if (originalStatus === 'waiting_for_confirmation') {
+        refundAmount = order.org_pay_amt || 0;
+        order.refund_amt = order.total_amount;
+      } else {
+        refundAmount = 0;
+        order.refund_amt = 0;
+      }
       order.refund_status = 'initiated';
       order.status_timing.refund_initiated = istNow;
-      // Tell Mongoose that nested field has changed
+
+      // Tell Mongoose that nested object has changed
       order.markModified('status_timing');
-      // ✅ Prepare refund log
+
+      // ✅ Prepare refund log only if refundAmount > 0
       const refundLog = {
         amount: refundAmount,
         status: 'refund',
@@ -3772,19 +3996,21 @@ export class FoodOrderService {
         payment_method: order.payment_method_id || '',
       };
 
-      // ✅ Push refund log to restaurant model
-      await this.restaurantModel.updateOne(
-        { _id: order.restaurant_id },
-        {
-          $push: { payment_logs: refundLog },
-          $inc: { total_org_amt: -refundAmount },
-        },
-      );
+      // ✅ Update restaurant only if refundAmount > 0
+      if (refundAmount > 0) {
+        await this.restaurantModel.updateOne(
+          { _id: order.restaurant_id },
+          {
+            $push: { payment_logs: refundLog },
+            $inc: { total_org_amt: -refundAmount },
+          },
+        );
+      }
 
       // ✅ Save order changes
       await order.save();
 
-      // ✅ Get the restaurant details
+      // ✅ Get restaurant, vendor, and customer details
       const restaurant = await this.restaurantModel.findById(
         order.restaurant_id,
       );
@@ -3793,7 +4019,7 @@ export class FoodOrderService {
         .findById(order.customer_id)
         .lean();
 
-      // Send notification to vendor
+      // ✅ Send cancellation notification to vendor
       await this.sendCustomerOrderCancelNotification(
         vendor,
         order,
