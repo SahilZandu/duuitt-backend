@@ -336,62 +336,6 @@ export class RestaurantService {
   remove(id: number) {
     return `This action removes a #${id} restaurant`;
   }
-  // async addRestaurantTimings(
-  //   restaurantId: string,
-  //   newTimings: any,
-  //   vendor_id: any,
-  // ) {
-  //   // Fetch the existing restaurant timings
-  //   let restaurant = await this.restaurantModel
-  //     .findById(getObjectId(restaurantId))
-  //     .exec();
-
-  //   if (!restaurant) {
-  //     throw new Error('Restaurant not found');
-  //   }
-  //   if (newTimings.is_all_day) {
-  //     if (
-  //       this.doTimeSlotsOverlap(
-  //         restaurant.timings.all_days.timings,
-  //         newTimings.all_days.timings,
-  //       )
-  //     ) {
-  //       return 'OVERLAP_FOUND';
-  //     }
-  //   } else {
-  //     for (const day of Object.keys(newTimings.specified)) {
-  //       //  console.log("before ----",restaurant.timings?.specified[day])
-  //       const newSlots = newTimings.specified[day]?.timings;
-  //       const existingSlots = restaurant.timings?.specified[day]?.timings || [];
-
-  //       if (this.doTimeSlotsOverlap(existingSlots, newSlots)) {
-  //         return 'OVERLAP_FOUND';
-  //       }
-  //     }
-  //   }
-  //   restaurant.timings = newTimings;
-  //   restaurant = transformSpecifiedTimings(restaurant);
-
-  //   await restaurant.save();
-  //   const data = await this.vendorModel.aggregate([
-  //     {
-  //       $match: { _id: getObjectId(vendor_id) }, // Match by order _id
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'restaurants',
-  //         localField: '_id',
-  //         foreignField: 'vendor_id',
-  //         as: 'restaurant',
-  //       },
-  //     },
-  //     {
-  //       $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Flatten the restaurant array
-  //     },
-  //   ]);
-
-  //   return data ? data[0] : {};
-  // }
 
   // Parse "HH:mm" to minutes number for easier comparison
   private parseTime(timeStr: string): number {
@@ -533,232 +477,6 @@ export class RestaurantService {
 
     return data.length ? data[0] : {};
   }
-  // async addRestaurantTimings(
-  //   restaurantId: string,
-  //   newTimings: any,
-  //   vendor_id: string,
-  // ) {
-  //   console.log('⏱️ addRestaurantTimings called with:');
-  //   console.log('restaurantId:', restaurantId);
-  //   console.log('vendor_id:', vendor_id);
-  //   console.log('newTimings:', JSON.stringify(newTimings, null, 2));
-
-  //   // Utility: Add _id if missing, and ensure is_edit_delete = true unless explicitly false
-  //   const ensureIsEditDeleteTrue = (timings: any[]) =>
-  //     timings.map((timing) => {
-  //       const id = timing._id ? timing._id : new Types.ObjectId();
-  //       if (!timing._id) {
-  //         console.log(`🆕 Adding new _id to timing: ${id.toString()}`);
-  //       }
-
-  //       return {
-  //         _id: id,
-  //         ...timing,
-  //         is_edit_delete: true,
-  //       };
-  //     });
-
-  //   const restaurant = await this.restaurantModel
-  //     .findById(new Types.ObjectId(restaurantId))
-  //     .exec();
-
-  //   if (!restaurant) {
-  //     throw new Error('Restaurant not found');
-  //   }
-
-  //   console.log('✅ Restaurant found:', restaurant.name);
-
-  //   // ====================
-  //   // ✅ Handle ALL DAY
-  //   // ====================
-  //   if (newTimings.is_all_day) {
-  //     console.log('🟢 Handling all_days timings');
-
-  //     const allDayTimings = ensureIsEditDeleteTrue(
-  //       newTimings.all_days.timings || [],
-  //     );
-  //     const hasAllDayTimings = allDayTimings.length > 0;
-
-  //     restaurant.timings = {
-  //       is_all_day: true,
-  //       all_days: {
-  //         outlet_status: hasAllDayTimings,
-  //         timings: allDayTimings,
-  //       },
-  //       specified: [
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //         { outlet_status: false, timings: [] },
-  //       ],
-  //     };
-
-  //     restaurant.markModified('timings');
-  //     await restaurant.save();
-  //     console.log('✅ Restaurant timings saved for all_days');
-  //   }
-  //   // ========================
-  //   // ✅ Handle SPECIFIED DAYS
-  //   // ========================
-  //   else {
-  //     console.log('🟢 Handling specified day-wise timings');
-
-  //     if (!Array.isArray(newTimings.specified)) {
-  //       throw new Error(
-  //         'Specified timings should be an array when is_all_day is false',
-  //       );
-  //     }
-
-  //     // Get current timings if any, else initialize
-  //     const currentTimings =
-  //       restaurant.timings?.specified ||
-  //       Array(7).fill({ outlet_status: false, timings: [] });
-
-  //     // Prepare updated specified timings (0 - 6 days)
-  //     const updatedSpecified: {
-  //       outlet_status: boolean;
-  //       timings: {
-  //         days_of_week: number;
-  //         is_edit_delete: boolean;
-  //         open_times: string;
-  //         close_time: string;
-  //       }[];
-  //     }[] = Array.from({ length: 7 }, (_, dayIndex) => {
-  //       const incomingDay = newTimings.specified?.[dayIndex];
-  //       const existingDay = restaurant.timings?.specified?.[dayIndex] || {
-  //         outlet_status: false,
-  //         timings: [],
-  //       };
-
-  //       if (incomingDay) {
-  //         const newTimingsList = ensureIsEditDeleteTrue(
-  //           incomingDay.timings || [],
-  //         );
-  //         const hasNewTimings = newTimingsList.length > 0;
-
-  //         let outlet_status = existingDay.outlet_status;
-
-  //         // Only update outlet_status if any of the new timings are not marked as edit/delete = true
-  //         if (newTimingsList.some((t) => t.is_edit_delete === false)) {
-  //           outlet_status = hasNewTimings;
-  //         }
-  //         console.log(
-  //           `Day ${dayIndex} — timings count: ${newTimingsList.length}, setting outlet_status = ${hasNewTimings}`,
-  //         );
-
-  //         return {
-  //           outlet_status,
-  //           timings: newTimingsList,
-  //         };
-  //       } else {
-  //         // No update for this day — keep old data
-  //         return existingDay;
-  //       }
-  //     });
-
-  //     restaurant.timings = {
-  //       is_all_day: false,
-  //       all_days: {
-  //         outlet_status: false,
-  //         timings: [],
-  //       },
-  //       specified: updatedSpecified as [
-  //         {
-  //           outlet_status: boolean;
-  //           timings: {
-  //             days_of_week: number;
-  //             is_edit_delete: boolean;
-  //             open_times: string;
-  //             close_time: string;
-  //           }[];
-  //         },
-  //         {
-  //           outlet_status: boolean;
-  //           timings: {
-  //             days_of_week: number;
-  //             is_edit_delete: boolean;
-  //             open_times: string;
-  //             close_time: string;
-  //           }[];
-  //         },
-  //         {
-  //           outlet_status: boolean;
-  //           timings: {
-  //             days_of_week: number;
-  //             is_edit_delete: boolean;
-  //             open_times: string;
-  //             close_time: string;
-  //           }[];
-  //         },
-  //         {
-  //           outlet_status: boolean;
-  //           timings: {
-  //             days_of_week: number;
-  //             is_edit_delete: boolean;
-  //             open_times: string;
-  //             close_time: string;
-  //           }[];
-  //         },
-  //         {
-  //           outlet_status: boolean;
-  //           timings: {
-  //             days_of_week: number;
-  //             is_edit_delete: boolean;
-  //             open_times: string;
-  //             close_time: string;
-  //           }[];
-  //         },
-  //         {
-  //           outlet_status: boolean;
-  //           timings: {
-  //             days_of_week: number;
-  //             is_edit_delete: boolean;
-  //             open_times: string;
-  //             close_time: string;
-  //           }[];
-  //         },
-  //         {
-  //           outlet_status: boolean;
-  //           timings: {
-  //             days_of_week: number;
-  //             is_edit_delete: boolean;
-  //             open_times: string;
-  //             close_time: string;
-  //           }[];
-  //         },
-  //       ],
-  //     };
-
-  //     restaurant.markModified('timings');
-  //     await restaurant.save();
-  //     console.log('✅ Restaurant timings saved for specified days');
-  //   }
-
-  //   // ========================
-  //   // ✅ Return updated vendor
-  //   // ========================
-  //   const data = await this.vendorModel.aggregate([
-  //     { $match: { _id: new Types.ObjectId(vendor_id) } },
-  //     {
-  //       $lookup: {
-  //         from: 'restaurants',
-  //         localField: '_id',
-  //         foreignField: 'vendor_id',
-  //         as: 'restaurant',
-  //       },
-  //     },
-  //     {
-  //       $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
-  //     },
-  //   ]);
-
-  //   console.log('✅ Aggregation result:', JSON.stringify(data[0], null, 2));
-
-  //   return data.length ? data[0] : {};
-  // }
 
   async findById(id: string) {
     return this.restaurantModel.findById(id).exec(); // Assuming you're using Mongoose
@@ -1445,4 +1163,216 @@ export class RestaurantService {
       throw new Error('Failed to fetch banners');
     }
   }
+
+  // 📊 START: Dashboard Logic
+  async getDashboardStats(restaurantId?: string, range: string = 'all') {
+    try {
+      const restaurantFilter = restaurantId
+        ? { restaurant_id: new mongoose.Types.ObjectId(restaurantId) }
+        : {};
+
+      const orderStatuses = [
+        'waiting_for_confirmation',
+        'cooking',
+        'packing_processing',
+        'ready_to_pickup',
+        'picked',
+        'declined',
+        'completed',
+      ];
+
+      const now = new Date();
+      let startDate: Date | null = null;
+
+      switch (range) {
+        case 'week':
+          startDate = new Date();
+          startDate.setDate(now.getDate() - 7);
+          break;
+        case 'year':
+          startDate = new Date(now.getFullYear(), 0, 1);
+          break;
+        case 'day':
+          startDate = new Date();
+          startDate.setHours(0, 0, 0, 0);
+          break;
+        case 'all':
+        default:
+          startDate = null;
+          break;
+      }
+
+      const orderStatusMatch: any = { ...restaurantFilter };
+      if (startDate) {
+        orderStatusMatch.createdAt = { $gte: startDate };
+      }
+
+      const statusCounts = await this.foodOrderModel.aggregate([
+        { $match: orderStatusMatch },
+        {
+          $group: {
+            _id: '$status',
+            count: { $sum: 1 },
+          },
+        },
+      ]);
+
+      const statusCountMap = orderStatuses.reduce(
+        (acc, status) => {
+          const found = statusCounts.find((s) => s._id === status);
+          acc[status] = found ? found.count : 0;
+          return acc;
+        },
+        {} as Record<string, number>,
+      );
+
+      const totalTeamMember = await this.teamModel.countDocuments({});
+      const totalDishes =
+        await this.dishItemModel.countDocuments(restaurantFilter);
+
+      const matchConditions: any = {
+        ...restaurantFilter,
+        status: { $in: ['completed', 'declined', 'canceled'] },
+      };
+
+      if (startDate) {
+        matchConditions.createdAt = { $gte: startDate };
+      }
+
+      const aggregation = await this.foodOrderModel.aggregate([
+        { $match: matchConditions },
+        {
+          $lookup: {
+            from: 'restaurants',
+            localField: 'restaurant_id',
+            foreignField: '_id',
+            as: 'restaurant_info',
+          },
+        },
+        {
+          $unwind: {
+            path: '$restaurant_info',
+            preserveNullAndEmptyArrays: true,
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            total_orders: { $sum: 1 },
+            total_revenue: { $sum: '$total_amount' },
+            gst_collection: { $sum: '$tax_amount' },
+            restaurant_charge: { $sum: '$restaurant_charge_amount' },
+            coupon_discount: { $sum: '$coupon_amount' },
+            admin_share: { $sum: '$admin_pay_amt' },
+            delivery_fee: { $sum: '$delivery_fee' },
+            packing_fee: { $sum: '$packing_fee' },
+            tds_collection: { $sum: '$tds_amount' },
+            refundTotal: { $sum: '$refund_amt' },
+            offer_applied_count: {
+              $sum: { $cond: [{ $eq: ['$is_offer_applied', true] }, 1, 0] },
+            },
+            restaurant: { $first: '$restaurant_info' },
+          },
+        },
+      ]);
+
+      const stats = aggregation[0] || {
+        total_orders: 0,
+        total_revenue: 0,
+        gst_collection: 0,
+        restaurant_charge: 0,
+        coupon_discount: 0,
+        admin_share: 0,
+        delivery_fee: 0,
+        packing_fee: 0,
+        offer_applied_count: 0,
+        tds_collection: 0,
+        refundTotal: 0,
+        restaurant: {},
+      };
+
+      // Fetch order details
+      const orderDetails = await this.foodOrderModel
+        .find(matchConditions)
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean();
+
+      // Collect all food_item_ids
+      const allFoodItemIds = new Set<string>();
+      orderDetails.forEach((order) => {
+        const cartItems = order.cart_items || [];
+        cartItems.forEach((ci: any) => {
+          if (ci.food_item_id) {
+            allFoodItemIds.add(ci.food_item_id.toString());
+          }
+        });
+      });
+
+      // Fetch food item details
+      const foodItems = await this.dishItemModel
+        .find({ _id: { $in: Array.from(allFoodItemIds) } })
+        .select('_id name image veg_nonveg')
+        .lean();
+
+      const foodItemMap = new Map<string, any>();
+      foodItems.forEach((item) => {
+        foodItemMap.set(item._id.toString(), item);
+      });
+
+      // Enrich each order's cart_items
+      const enrichedOrders = orderDetails.map((obj) => {
+        const enrichedCartItems = (obj.cart_items || []).map((ci: any) => {
+          const foodItem = foodItemMap.get(ci.food_item_id?.toString()) || {};
+          return {
+            ...ci,
+            food_item_name: foodItem.name || null,
+            food_item_image: foodItem.image || null,
+            veg_nonveg: foodItem.veg_nonveg || null,
+          };
+        });
+        return {
+          ...obj,
+          cart_items: enrichedCartItems,
+        };
+      });
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Dashboard data fetched successfully',
+        data: {
+          orders: {
+            total: Object.values(statusCountMap).reduce((a, b) => a + b, 0),
+            ...statusCountMap,
+          },
+          teamMembers: totalTeamMember,
+          dishes: totalDishes,
+          revenue: {
+            total_orders: stats.total_orders,
+            total_revenue: stats.total_revenue,
+            gst_collection: stats.gst_collection,
+            restaurant_charge_total: stats.restaurant_charge,
+            coupon_discount_total: stats.coupon_discount,
+            refundTotal: stats.refundTotal,
+            tds_collection: stats.tds_collection,
+            offer_applied_count: stats.offer_applied_count,
+            restaurant_total_collection: stats.restaurant?.total_org_amt || 0,
+          },
+          orderDetails: enrichedOrders,
+          total_impression: 0,
+          total_visits: 0,
+        },
+      };
+    } catch (error) {
+      console.error('❌ Dashboard error:', error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Dashboard fetch failed',
+      };
+    }
+  }
+
+  // 📊 END: Dashboard Logic
 }

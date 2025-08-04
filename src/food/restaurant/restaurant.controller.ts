@@ -712,4 +712,9 @@ export class RestaurantController {
       });
     }
   }
+
+  @Post('dashboard')
+  async getDashboardData(@Body() body: { restaurant_id?: string }) {
+    return this.restaurantService.getDashboardStats(body.restaurant_id);
+  }
 }
