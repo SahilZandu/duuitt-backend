@@ -295,6 +295,10 @@ export class RestaurantService {
     // ✅ Log update fields for debugging
     console.log('Updating restaurant with fields:', updateFields);
 
+    // ✅ START: Force is_online to true when updating any restaurant data
+    updateFields.is_online = true;
+    // ✅ END: Force is_online to true when updating any restaurant data
+
     // ✅ Perform DB update
     const updatedRestaurant = await this.restaurantModel.findOneAndUpdate(
       {
@@ -1441,6 +1445,4 @@ export class RestaurantService {
       throw new Error('Failed to fetch banners');
     }
   }
-
-
 }

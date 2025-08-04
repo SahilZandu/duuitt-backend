@@ -1465,4 +1465,43 @@ export class VendorService {
       console.log(`⚠️ No conditions set for logout`);
     }
   }
+
+  async deleteVendor(vendorId: string) {
+    // ✅ START: Fetch and soft-delete vendor record
+    const vendor = await this.vendorModel.findById({ _id: vendorId });
+
+    if (!vendor) {
+      throw new Error(`Vendor with ID ${vendorId} not found`);
+    }
+
+    vendor.is_deleted = true;
+    vendor.is_active = false;
+    vendor.is_kyc_completed = false;
+    vendor.fcm_token = null;
+    vendor.device_id = null;
+
+    if (vendor.phone) {
+      vendor.phone = Number(String(vendor.phone) + '000');
+    }
+
+    await vendor.save();
+    // ✅ END
+
+    // ✅ START: Set restaurant offline
+    const restaurant = await this.restaurantModel.findOne({
+      vendor_id: vendorId,
+    });
+
+    if (restaurant) {
+      restaurant.is_online = false;
+      await restaurant.save();
+
+      // ✅ START: Remove all device tokens associated with this restaurant
+      await this.deviceTokenModel.deleteMany({
+        restaurant_id: restaurant._id,
+      });
+      // ✅ END
+    }
+    // ✅ END
+  }
 }

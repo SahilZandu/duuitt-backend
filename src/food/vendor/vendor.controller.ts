@@ -1223,4 +1223,32 @@ export class VendorController {
       };
     }
   }
+
+  @Delete('delete-vendor-record')
+  async deleteVendor(@Req() request: any) {
+    try {
+      let vendorId = null;
+
+      // ✅ START: Only allow vendor users to delete their own records
+      if (request.user.user_type === 'vendor') {
+        vendorId = request.user.id;
+        console.log(`👤 Vendor user: using own id => ${vendorId}`);
+      }
+      // ✅ END
+
+      await this.vendorService.deleteVendor(vendorId); // Await added
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Vendor deleted successfully',
+      };
+    } catch (error) {
+      console.error('❌ Delete vendor error:', error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Delete vendor failed',
+      };
+    }
+  }
 }
