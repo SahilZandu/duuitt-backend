@@ -944,6 +944,18 @@ export class FoodOrderService {
         await session.abortTransaction();
         return 'ORDER_NOT_FOUND';
       }
+
+      // ✅ START: Restrict status change to only allowed values for restaurant
+      const allowedStatuses = ['cooking', 'packing_processing', 'declined'];
+      if (
+        updateFoodOrderDto.status &&
+        !allowedStatuses.includes(updateFoodOrderDto.status)
+      ) {
+        await session.abortTransaction();
+        return 'STATUS_CHANGE_NOT_ALLOWED';
+      }
+      // ✅ END: Restrict status change to only allowed values for restaurant
+
       const istOffsetMs = 5.5 * 60 * 60 * 1000;
       const nowUTC = new Date();
       const istNow = new Date(nowUTC.getTime() + istOffsetMs);
