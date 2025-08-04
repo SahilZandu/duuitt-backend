@@ -88,4 +88,20 @@ export class CreateRiderDto {
   @IsOptional()
   @IsIn(['male', 'female', 'others'])
   gender?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  is_blocked?: boolean;
+
+  @IsOptional()
+  @IsString()
+  blocked_reason?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_suspended?: boolean;
+
+  @IsOptional()
+  @IsDateString()
+  suspended_until?: string;
 }

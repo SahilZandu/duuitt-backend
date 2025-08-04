@@ -36,7 +36,12 @@ export class Rider extends Document {
   @Prop({ type: Date, required: false, default: null })
   date_of_birth?: Date;
 
-  @Prop({ type: String, enum: ['male', 'female', 'others'], required: false, default: null })
+  @Prop({
+    type: String,
+    enum: ['male', 'female', 'others'],
+    required: false,
+    default: null,
+  })
   gender?: string;
 
   @Prop({ type: Date, required: false })
@@ -150,7 +155,12 @@ export class Rider extends Document {
   @Prop({ type: String, required: false, default: null })
   profile_pic?: string;
 
-  @Prop({ type: String, default: null, enum: ['bike', 'scooty'], required: false })
+  @Prop({
+    type: String,
+    default: null,
+    enum: ['bike', 'scooty'],
+    required: false,
+  })
   vehicle_type?: string;
 
   @Prop({ type: String, required: false, default: null })
@@ -167,7 +177,12 @@ export class Rider extends Document {
       reason: { type: String },
     },
     required: false,
-    default: { vehicle_type: null, vehicle_number: null, status: '', reason: null },
+    default: {
+      vehicle_type: null,
+      vehicle_number: null,
+      status: '',
+      reason: null,
+    },
   })
   vehicle_info: any;
 
@@ -181,7 +196,14 @@ export class Rider extends Document {
       reason: { type: String },
     },
     required: false,
-    default: { license_number: null, expiry_date: null, front: null, back: null, status: '', reason: null },
+    default: {
+      license_number: null,
+      expiry_date: null,
+      front: null,
+      back: null,
+      status: '',
+      reason: null,
+    },
   })
   vehicle_license: any;
 
@@ -194,7 +216,13 @@ export class Rider extends Document {
       reason: { type: String },
     },
     required: false,
-    default: { expiry_date: null, front: null, back: null, status: '', reason: null },
+    default: {
+      expiry_date: null,
+      front: null,
+      back: null,
+      status: '',
+      reason: null,
+    },
   })
   rc?: any;
 
@@ -207,7 +235,13 @@ export class Rider extends Document {
       reason: { type: String },
     },
     required: false,
-    default: { aadhar_number: null, front: null, back: null, status: '', reason: null },
+    default: {
+      aadhar_number: null,
+      front: null,
+      back: null,
+      status: '',
+      reason: null,
+    },
   })
   aadhar: any;
 
@@ -220,7 +254,13 @@ export class Rider extends Document {
       reason: { type: String },
     },
     required: false,
-    default: { pan_number: null, front: null, back: null, status: '', reason: null },
+    default: {
+      pan_number: null,
+      front: null,
+      back: null,
+      status: '',
+      reason: null,
+    },
   })
   pan: any;
 
@@ -257,7 +297,13 @@ export class Rider extends Document {
       reason: { type: String },
     },
     required: false,
-    default: { bank_name: null, account_number: null, ifsc_scode: null, status: '', reason: null },
+    default: {
+      bank_name: null,
+      account_number: null,
+      ifsc_scode: null,
+      status: '',
+      reason: null,
+    },
   })
   bank_detail: any;
 
@@ -278,6 +324,18 @@ export class Rider extends Document {
 
   @Prop({ type: Number, default: 0 })
   average_rating: number;
+
+  @Prop({ default: false })
+  is_blocked: boolean;
+
+  @Prop({ default: null })
+  blocked_reason: string;
+
+  @Prop({ default: false })
+  is_suspended: boolean;
+
+  @Prop({ type: Date, default: null })
+  suspended_until: Date;
 }
 
 export const RiderSchema = SchemaFactory.createForClass(Rider);

@@ -24,6 +24,7 @@ import { RiderRequest } from './entities/rider-request';
 import { TempOtp } from 'src/customer/schemas/temp-otp.schema';
 import { lastValueFrom } from 'rxjs';
 import { HttpService } from '@nestjs/axios';
+import { UpdateRiderStatusDto } from './dto/update-rider-status.dto';
 @Injectable()
 export class RidersService {
   constructor(
@@ -69,6 +70,13 @@ export class RidersService {
         return 'ACCOUNT_DEACTIVATED';
       }
 
+      if (existingRider?.is_blocked) {
+        return 'ACCOUNT_BLOCKED';
+      }
+      if (existingRider?.is_suspended) {
+        return 'ACCOUNT_SUSPENDED';
+      }
+
       const otpResult = await this.sendOtp(phone, email);
 
       if (!otpResult) {
@@ -107,6 +115,13 @@ export class RidersService {
 
       if (existingRider?.is_deleted) {
         return 'ACCOUNT_DEACTIVATED';
+      }
+
+      if (existingRider?.is_blocked) {
+        return 'ACCOUNT_BLOCKED';
+      }
+      if (existingRider?.is_suspended) {
+        return 'ACCOUNT_SUSPENDED';
       }
 
       if (!existingRider) {
@@ -1770,4 +1785,57 @@ export class RidersService {
     }
   }
   // 👉 [FINAL FIXED LOGOUT FUNCTION END]
+
+  async changeRiderStatus(statusDto: UpdateRiderStatusDto) {
+    const {
+      rider_id,
+      is_blocked,
+      blocked_reason,
+      is_suspended,
+      suspended_until,
+    } = statusDto;
+
+    const rider = await this.riderModel.findById(rider_id);
+    if (!rider) {
+      return {
+        statusCode: 404,
+        status: 'failure',
+        message: 'Rider not found',
+        data: null,
+      };
+    }
+
+    if (is_blocked !== undefined) {
+      rider.is_blocked = is_blocked;
+
+      // Require a reason when blocking
+      if (is_blocked && !blocked_reason) {
+        return {
+          statusCode: 400,
+          status: 'failure',
+          message: 'Blocked reason is required when blocking a rider',
+          data: null,
+        };
+      }
+
+      rider.blocked_reason = blocked_reason || null;
+    }
+
+    if (is_suspended !== undefined) {
+      rider.is_suspended = is_suspended;
+    }
+
+    if (suspended_until !== undefined) {
+      rider.suspended_until = new Date(suspended_until);
+    }
+
+    await rider.save();
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Rider status updated successfully',
+      data: rider,
+    };
+  }
 }
