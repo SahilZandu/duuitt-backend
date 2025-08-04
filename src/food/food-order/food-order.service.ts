@@ -1007,10 +1007,10 @@ export class FoodOrderService {
       const statusList = [
         'cooking',
         'packing_processing',
-        'ready_to_pickup',
-        'picked',
+        // 'ready_to_pickup',
+        // 'picked',
         'declined',
-        'completed',
+        // 'completed',
       ];
 
       if (
@@ -2689,7 +2689,7 @@ export class FoodOrderService {
         },
         token: customer.fcm_token,
         data: {
-          route: 'OrderDetails',
+          route: 'riderCancelFoodOrder',
           order_id: updatedOrder._id.toString(),
           status: updatedOrder.status,
           notification_data: JSON.stringify(minimalOrderData),
@@ -2740,7 +2740,7 @@ export class FoodOrderService {
           body: `Order #${updatedOrder.order_id} will be reassigned to another rider.`,
         },
         data: {
-          route: 'cancelCustomerFoodOrder',
+          route: 'riderCancelFoodOrder',
           notification_data: JSON.stringify(notificationData),
         },
       };

@@ -821,6 +821,8 @@ export class RidersService {
       throw new NotFoundException(`Customer with ID ${_id} not found`);
     }
     rider.is_deleted = true;
+    rider.is_online = false;
+    rider.is_profile_completed = false;
 
     if (rider.phone) {
       rider.phone = Number(String(rider.phone) + '000');
