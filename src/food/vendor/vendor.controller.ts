@@ -1251,4 +1251,9 @@ export class VendorController {
       };
     }
   }
+
+  @Post('change-vendor-status')
+  async changeVendorStatus(@Req() request: any, @Body() body: any) {
+    return this.vendorService.changeVendorStatus(body);
+  }
 }

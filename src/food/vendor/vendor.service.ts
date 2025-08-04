@@ -99,44 +99,6 @@ export class VendorService {
     }
   }
 
-  // async create(createVendorDto: CreateVendorDto) {
-  //   let existingVendor: Vendor | null;
-
-  //   if (createVendorDto.phone) {
-  //     existingVendor = await this.vendorModel
-  //       .findOne({ phone: createVendorDto.phone, is_active: true })
-  //       .exec();
-  //   } else if (createVendorDto.email) {
-  //     if (!createVendorDto.password) {
-  //       return 'NO_PASSWORD';
-  //     }
-  //     existingVendor = await this.vendorModel
-  //       .findOne({ email: createVendorDto.email, is_active: true })
-  //       .exec();
-  //   }
-
-  //   // if (!existingVendor) {
-  //   //   return 'NOT_FOUND';
-  //   // } else {
-  //   //   const { email, phone } = createVendorDto;
-  //   //   const otp = await this.sendOtp(phone, email);
-  //   //   return otp;
-  //   // }
-
-  //   if (!existingVendor) {
-  //     return 'NOT_FOUND';
-  //   }
-
-  //   // ✅ Check if vendor is marked as deleted
-  //   if (existingVendor.is_deleted === true) {
-  //     return 'DELETED_VENDOR';
-  //   }
-
-  //   const { email, phone } = createVendorDto;
-  //   const otp = await this.sendOtp(phone, email);
-  //   return otp;
-  // }
-
   async create(createVendorDto: CreateVendorDto) {
     let existingVendor: Vendor | null = null;
     let existingTeamMember: any = null;
@@ -1503,5 +1465,50 @@ export class VendorService {
       // ✅ END
     }
     // ✅ END
+  }
+
+  async changeVendorStatus(body: any) {
+    const {
+      vendor_id,
+      is_blocked,
+      blocked_reason,
+      is_suspended,
+      suspended_reason,
+      suspended_until,
+    } = body;
+
+    const vendor = await this.vendorModel.findById(vendor_id);
+    if (!vendor) {
+      return {
+        statusCode: 404,
+        status: 'failure',
+        message: 'Vendor not found',
+      };
+    }
+
+    if (is_blocked !== undefined) {
+      vendor.is_blocked = is_blocked;
+      vendor.blocked_reason = is_blocked ? blocked_reason || '' : '';
+    }
+
+    if (is_suspended !== undefined) {
+      vendor.is_suspended = is_suspended;
+      vendor.suspended_reason = is_suspended ? suspended_reason || '' : '';
+      vendor.suspended_until = is_suspended ? suspended_until : null;
+    }
+
+    await vendor.save();
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Vendor status updated successfully',
+      data: {
+        is_blocked: vendor.is_blocked,
+        blocked_reason: vendor.blocked_reason,
+        is_suspended: vendor.is_suspended,
+        suspended_until: vendor.suspended_until,
+      },
+    };
   }
 }

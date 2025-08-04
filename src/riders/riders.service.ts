@@ -1792,6 +1792,7 @@ export class RidersService {
       is_blocked,
       blocked_reason,
       is_suspended,
+      suspended_reason,
       suspended_until,
     } = statusDto;
 
@@ -1823,6 +1824,15 @@ export class RidersService {
 
     if (is_suspended !== undefined) {
       rider.is_suspended = is_suspended;
+    }
+
+    if (is_suspended && !suspended_reason) {
+      return {
+        statusCode: 400,
+        status: 'failure',
+        message: 'Suspended reason is required when suspended a rider',
+        data: null,
+      };
     }
 
     if (suspended_until !== undefined) {

@@ -6,6 +6,8 @@ import {
   IsNumber,
   Length,
   IsArray,
+  IsBoolean,
+  IsDateString,
 } from 'class-validator';
 export class CreateVendorDto {
   @IsNumber()
@@ -52,4 +54,24 @@ export class CreateVendorDto {
 
   @IsOptional()
   role: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_blocked?: boolean;
+
+  @IsOptional()
+  @IsString()
+  blocked_reason?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  is_suspended?: boolean;
+
+  @IsOptional()
+  @IsDateString()
+  suspended_until?: string;
+
+  @IsOptional()
+  @IsString()
+  suspended_reason?: string;
 }

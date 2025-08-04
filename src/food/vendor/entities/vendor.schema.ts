@@ -191,6 +191,21 @@ export class Vendor extends Document {
 
   createdAt?: Date;
   updatedAt?: Date;
+
+  @Prop({ default: false })
+  is_blocked: boolean;
+
+  @Prop({ default: '' })
+  blocked_reason: string;
+
+  @Prop({ default: false })
+  is_suspended: boolean;
+
+  @Prop({ default: null })
+  suspended_until: Date;
+
+  @Prop({ default: '' })
+  suspended_reason: string;
 }
 
 export const VendorSchema = SchemaFactory.createForClass(Vendor);

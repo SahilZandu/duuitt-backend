@@ -27,4 +27,8 @@ export class UpdateRiderStatusDto {
   @IsOptional()
   @IsDateString()
   suspended_until?: string;
+
+  @IsOptional()
+  @IsString()
+  suspended_reason?: string;
 }

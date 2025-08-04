@@ -104,4 +104,8 @@ export class CreateRiderDto {
   @IsOptional()
   @IsDateString()
   suspended_until?: string;
+
+  @IsOptional()
+  @IsString()
+  suspended_reason?: string;
 }

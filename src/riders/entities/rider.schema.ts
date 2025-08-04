@@ -336,6 +336,9 @@ export class Rider extends Document {
 
   @Prop({ type: Date, default: null })
   suspended_until: Date;
+
+  @Prop({ default: null })
+  suspended_reason: string;
 }
 
 export const RiderSchema = SchemaFactory.createForClass(Rider);
