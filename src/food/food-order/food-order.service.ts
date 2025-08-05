@@ -1259,6 +1259,8 @@ export class FoodOrderService {
       is_online: true,
       availability_status: 'available',
       is_deleted: false,
+      is_blocked: false,
+      is_suspended: false,
       fcm_token: { $ne: null },
       'current_location.lat': { $ne: null },
       'current_location.lng': { $ne: null },

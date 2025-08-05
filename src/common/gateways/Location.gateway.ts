@@ -761,7 +761,6 @@ export class LocationGateway
       return client.emit('track-order-response', { error: 'Order not found' });
     }
 
-    // Fetch rider, customer, restaurant
     const getRider = await this.riderModel.findById(order.rider_id).lean();
     const getCustomer = await this.customerModel
       .findById(order.customer_id)
@@ -770,22 +769,12 @@ export class LocationGateway
       .findById(order.restaurant_id)
       .lean();
 
-    // Restaurant coordinates
     const restaurantCoords = Array.isArray(getRestaurant?.location?.coordinates)
       ? getRestaurant.location.coordinates
       : [];
 
-    const restLat =
-      restaurantCoords.length >= 2 && typeof restaurantCoords[1] === 'number'
-        ? restaurantCoords[1]
-        : null;
-    const restLng =
-      restaurantCoords.length >= 2 && typeof restaurantCoords[0] === 'number'
-        ? restaurantCoords[0]
-        : null;
-
-    const restaurantLat = restLat;
-    const restaurantLng = restLng;
+    const restaurantLat = restaurantCoords[1] ?? null;
+    const restaurantLng = restaurantCoords[0] ?? null;
     const customerLat = order.delivery_address?.geo_location?.lat;
     const customerLng = order.delivery_address?.geo_location?.lng;
     const riderLat = getRider?.current_location?.lat;
@@ -803,14 +792,17 @@ export class LocationGateway
     let eta2Minutes = 0;
     let arrivalToRestaurant: string | null = null;
     let arrivalToCustomer: string | null = null;
+    let remaining_distance = 0;
+    let lat2 = null;
+    let lng2 = null;
 
-    // 🔸 Step 1: Rider → Restaurant
     if (!riderLat || !riderLng) {
       return client.emit('track-order-response', {
         error: 'Rider location missing',
       });
     }
 
+    // 🔸 Step 1: Rider → Restaurant
     const step1URL = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${riderLat},${riderLng}&destinations=${restaurantLat},${restaurantLng}&mode=driving&departure_time=now&units=metric&key=${apiKey}`;
     const step1Res = await axios.get(step1URL);
     const step1Element = step1Res?.data?.rows?.[0]?.elements?.[0];
@@ -823,7 +815,7 @@ export class LocationGateway
       );
     }
 
-    // ❗ Rider is not  null
+    // ❗ Rider is not assigned yet
     if (!order.rider_id) {
       return client.emit('track-order-response', {
         stage: 'waiting_for_restaurant',
@@ -855,7 +847,17 @@ export class LocationGateway
       eta_minutes: finalETA?.toString() ?? '0',
     });
 
-    // ✅ Emit to client
+    // Optional: Calculate remaining distance from rider to customer
+    const distanceURL = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${riderLat},${riderLng}&destinations=${customerLat},${customerLng}&mode=driving&units=metric&key=${apiKey}`;
+    const distRes = await axios.get(distanceURL);
+    const distElement = distRes?.data?.rows?.[0]?.elements?.[0];
+    if (distElement?.status === 'OK') {
+      remaining_distance = distElement.distance?.value || 0; // in meters
+      lat2 = riderLat;
+      lng2 = riderLng;
+    }
+
+    // ✅ Emit to requesting socket
     client.emit('track-order-response', {
       order_id,
       eta_rider_to_restaurant: eta1Minutes,
@@ -865,6 +867,22 @@ export class LocationGateway
       arrival_to_restaurant: arrivalToRestaurant,
       status: order.status,
     });
+
+    // ✅ Emit to customer's socket with live info
+    const customerClient = this.users.get(order.customer_id);
+    if (customerClient?.client_id) {
+      this.server.to(customerClient.client_id).emit('trackOrderProgress', {
+        order_id,
+        eta_rider_to_restaurant: eta1Minutes,
+        eta_restaurant_to_customer: eta2Minutes,
+        eta_total_minutes: finalETA,
+        arrival_to_customer: arrivalToCustomer,
+        arrival_to_restaurant: arrivalToRestaurant,
+        remaining_distance: remaining_distance / 1000, // km
+        location: { lat: lat2, lng: lng2 },
+        status: order.status,
+      });
+    }
   }
 
   private formatTimeIST(date: Date): string {

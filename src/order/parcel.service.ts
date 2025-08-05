@@ -1642,6 +1642,8 @@ export class ParcelService {
           is_online: true,
           availability_status: 'available',
           is_deleted: false,
+          is_blocked: false,
+          is_suspended: false,
           fcm_token: { $ne: null },
           'current_location.lat': { $ne: null },
           'current_location.lng': { $ne: null },
@@ -1825,6 +1827,8 @@ export class ParcelService {
           is_online: true,
           availability_status: 'available',
           is_deleted: false,
+          is_blocked: false,
+          is_suspended: false,
           fcm_token: { $ne: null },
           'current_location.lat': { $ne: null },
           'current_location.lng': { $ne: null },
@@ -1836,6 +1840,8 @@ export class ParcelService {
           is_online: true,
           availability_status: 'available',
           is_deleted: false,
+          is_blocked: false,
+          is_suspended: false,
           fcm_token: { $ne: null },
           'current_location.lat': { $ne: null },
           'current_location.lng': { $ne: null },
@@ -1956,6 +1962,8 @@ export class ParcelService {
             is_online: true, // Only online riders
             availability_status: 'available', // Only available riders
             is_deleted: false, // Exclude deleted riders
+            is_blocked: false,
+            is_suspended: false,
             fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
             'current_location.lat': { $ne: null }, // Ensure the rider has a valid latitude
             'current_location.lng': { $ne: null }, // Ensure the rider has a valid longitude
@@ -1970,6 +1978,8 @@ export class ParcelService {
             is_online: true, // Only online riders
             availability_status: 'available', // Only available riders
             is_deleted: false, // Exclude deleted riders
+            is_blocked: false,
+            is_suspended: false,
             fcm_token: { $ne: null }, // Ensure the rider has a valid FCM token
             'current_location.lat': { $ne: null }, // Ensure the rider has a valid latitude
             'current_location.lng': { $ne: null }, // Ensure the rider has a valid longitude
@@ -2558,6 +2568,8 @@ export class ParcelService {
       is_online: true,
       availability_status: 'available',
       is_deleted: false,
+      is_blocked: false,
+      is_suspended: false,
       fcm_token: { $ne: null },
       'current_location.lat': { $ne: null },
       'current_location.lng': { $ne: null },
