@@ -154,6 +154,8 @@ export class VendorService {
     // Vendor case
     if (existingVendor) {
       if (existingVendor.is_deleted) return 'DELETED_VENDOR';
+      if (existingVendor.is_blocked) return 'BLOCKED_VENDOR';
+      if (existingVendor.is_suspended) return 'SUSPENDED_VENDOR';
 
       const otpResponse = await this.sendOtp(phone, email);
       return {
@@ -168,6 +170,15 @@ export class VendorService {
     // console.log('Existing team member:', existingTeamMember['roles']['name']);
     // Team member case
     if (existingTeamMember) {
+      const linkedVendor = await this.vendorModel.findById(
+        existingTeamMember.vendor_id,
+      );
+
+      if (!linkedVendor) return 'VENDOR_NOT_FOUND';
+      if (linkedVendor.is_deleted) return 'DELETED_VENDOR';
+      if (linkedVendor.is_blocked) return 'BLOCKED_VENDOR';
+      if (linkedVendor.is_suspended) return 'SUSPENDED_VENDOR';
+
       const otpResponse = await this.sendOtp(phone, email);
       return {
         role: existingTeamMember['roles']['name'],
@@ -258,41 +269,6 @@ export class VendorService {
     };
   }
 
-  // async sendOtp(phone?: number, email?: string) {
-  //   let vendor: Vendor | null;
-  //   let otp: number;
-  //   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
-  //   if (phone) {
-  //     vendor = await this.findOneByPhone(phone);
-  //   } else if (email) {
-  //     vendor = await this.findOneByEmail(email);
-  //   }
-  //   if (vendor) {
-  //     // otp = generateNumericOtp(4);
-  //     otp = 1234;
-  //     if (phone) {
-  //       vendor.otp = otp;
-  //       vendor.otp_expires_at = expiresAt;
-  //       await vendor.save();
-  //       return { otp };
-  //     } else if (email) {
-  //       vendor.otp = otp;
-  //       vendor.otp_expires_at = expiresAt;
-  //       await vendor.save();
-  //       await this.emailService.sendEmail(
-  //         email,
-  //         'Your OTP Code',
-  //         `Your OTP code is ${otp}. It is valid for 15 minutes.`,
-  //       );
-  //       vendor.otp = otp;
-  //       vendor.otp_expires_at = expiresAt;
-  //       await vendor.save();
-  //       return otp;
-  //     }
-  //   } else {
-  //     return false;
-  //   }
-  // }
   async sendOtp(phone?: number, email?: string) {
     let vendor: Vendor | null = null;
     let teamMember: any = null;
@@ -863,6 +839,9 @@ export class VendorService {
           foreignField: 'vendor_id',
           as: 'restaurant',
         },
+      },
+      {
+        $sort: { created_at: -1 }, // Change to 'createdAt' if your field name is different
       },
     ]);
   }
@@ -1486,18 +1465,154 @@ export class VendorService {
       };
     }
 
-    if (is_blocked !== undefined) {
+    let emailSubject = '';
+    let emailHtmlMessage = '';
+
+    // ✅ Handle Block
+    if (typeof is_blocked === 'boolean') {
       vendor.is_blocked = is_blocked;
-      vendor.blocked_reason = is_blocked ? blocked_reason || '' : '';
+
+      if (is_blocked) {
+        if (!blocked_reason) {
+          return {
+            statusCode: 400,
+            status: 'failure',
+            message: 'Blocked reason is required when blocking a vendor',
+          };
+        }
+
+        vendor.blocked_reason = blocked_reason;
+
+        // ✅ START: Set restaurant offline
+        const restaurant = await this.restaurantModel.findOne({
+          vendor_id: vendor_id,
+        });
+
+        if (restaurant) {
+          restaurant.is_online = false;
+          await restaurant.save();
+        }
+
+        emailSubject = 'Your account has been blocked';
+        emailHtmlMessage = `
+        <div style="font-family: Arial, sans-serif; color: #333;">
+          <p>Dear <strong>${vendor.name}</strong>,</p>
+          <p>Your vendor account has been <span style="color: red;"><strong>blocked</strong></span> for the following reason:</p>
+          <blockquote style="border-left: 4px solid #e74c3c; padding-left: 15px; margin: 15px 0;">
+            ${blocked_reason}
+          </blockquote>
+          <p>Please contact our support team if you need more information.</p>
+          <p>Regards,<br/>Support Team</p>
+        </div>`;
+      } else {
+        vendor.blocked_reason = '';
+
+        // ✅ START: Set restaurant offline
+        const restaurant = await this.restaurantModel.findOne({
+          vendor_id: vendor_id,
+        });
+
+        if (restaurant) {
+          restaurant.is_online = true;
+          await restaurant.save();
+        }
+
+        emailSubject = 'Your account has been unblocked';
+        emailHtmlMessage = `
+        <div style="font-family: Arial, sans-serif; color: #333;">
+          <p>Dear <strong>${vendor.name}</strong>,</p>
+          <p>Your vendor account has been <span style="color: green;"><strong>unblocked</strong></span>.</p>
+          <p>You may now continue using our platform as usual.</p>
+          <p>Regards,<br/>Support Team</p>
+        </div>`;
+      }
     }
 
-    if (is_suspended !== undefined) {
+    // ✅ Handle Suspend
+    if (typeof is_suspended === 'boolean') {
       vendor.is_suspended = is_suspended;
-      vendor.suspended_reason = is_suspended ? suspended_reason || '' : '';
-      vendor.suspended_until = is_suspended ? suspended_until : null;
+
+      if (is_suspended) {
+        if (!suspended_reason) {
+          return {
+            statusCode: 400,
+            status: 'failure',
+            message: 'Suspended reason is required when suspending a vendor',
+          };
+        }
+
+        vendor.suspended_reason = suspended_reason;
+        vendor.suspended_until = suspended_until
+          ? new Date(suspended_until)
+          : null;
+
+        // ✅ START: Set restaurant offline
+        const restaurant = await this.restaurantModel.findOne({
+          vendor_id: vendor_id,
+        });
+
+        if (restaurant) {
+          restaurant.is_online = false;
+          await restaurant.save();
+        }
+
+        // Only override email if block email was not set
+        if (!emailSubject) {
+          emailSubject = 'Your account has been suspended';
+          emailHtmlMessage = `
+          <div style="font-family: Arial, sans-serif; color: #333;">
+            <p>Dear <strong>${vendor.name}</strong>,</p>
+            <p>Your vendor account has been <span style="color: orange;"><strong>suspended</strong></span> until <strong>${vendor.suspended_until?.toDateString()}</strong> for the following reason:</p>
+            <blockquote style="border-left: 4px solid #f39c12; padding-left: 15px; margin: 15px 0;">
+              ${suspended_reason}
+            </blockquote>
+            <p>Please contact our support team for assistance or clarification.</p>
+            <p>Regards,<br/>Support Team</p>
+          </div>`;
+        }
+      } else {
+        vendor.suspended_reason = '';
+        vendor.suspended_until = null;
+
+        // ✅ START: Set restaurant offline
+        const restaurant = await this.restaurantModel.findOne({
+          vendor_id: vendor_id,
+        });
+
+        if (restaurant) {
+          restaurant.is_online = true;
+          await restaurant.save();
+        }
+
+        // Only override email if block email was not set
+        if (!emailSubject) {
+          emailSubject = 'Your account has been unsuspended';
+          emailHtmlMessage = `
+          <div style="font-family: Arial, sans-serif; color: #333;">
+            <p>Dear <strong>${vendor.name}</strong>,</p>
+            <p>Your vendor account has been <span style="color: green;"><strong>unsuspended</strong></span> and is now active again.</p>
+            <p>You may resume your operations on our platform.</p>
+            <p>Regards,<br/>Support Team</p>
+          </div>`;
+        }
+      }
     }
 
     await vendor.save();
+
+    // ✅ Send Email if needed
+    if (emailSubject && vendor.email) {
+      try {
+        await this.emailService.sendMailAccountBlockSuspended({
+          to: vendor.email,
+          subject: emailSubject,
+          body: emailHtmlMessage,
+          isHtml: true,
+        });
+      } catch (err) {
+        console.error('Failed to send vendor status email:', err);
+      }
+    }
 
     return {
       statusCode: 200,

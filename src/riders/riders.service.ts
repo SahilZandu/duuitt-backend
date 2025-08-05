@@ -1806,40 +1806,117 @@ export class RidersService {
       };
     }
 
-    if (is_blocked !== undefined) {
+    // Email defaults
+    let emailSubject = '';
+    let emailHtmlMessage = '';
+
+    // ✅ Handle Block
+    if (typeof is_blocked === 'boolean') {
       rider.is_blocked = is_blocked;
 
-      // Require a reason when blocking
-      if (is_blocked && !blocked_reason) {
-        return {
-          statusCode: 400,
-          status: 'failure',
-          message: 'Blocked reason is required when blocking a rider',
-          data: null,
-        };
+      if (is_blocked) {
+        if (!blocked_reason) {
+          return {
+            statusCode: 400,
+            status: 'failure',
+            message: 'Blocked reason is required when blocking a rider',
+            data: null,
+          };
+        }
+
+        rider.blocked_reason = blocked_reason;
+
+        emailSubject = 'Your account has been blocked';
+        emailHtmlMessage = `
+        <div style="font-family: Arial, sans-serif; color: #333;">
+          <p>Dear <strong>${rider.name}</strong>,</p>
+          <p>Your rider account has been <span style="color: red;"><strong>blocked</strong></span> for the following reason:</p>
+          <blockquote style="border-left: 4px solid #e74c3c; padding-left: 15px; margin: 15px 0;">
+            ${blocked_reason}
+          </blockquote>
+          <p>Please contact our support team if you need more information.</p>
+          <p>Regards,<br/>Support Team</p>
+        </div>`;
+      } else {
+        rider.blocked_reason = null;
+
+        emailSubject = 'Your account has been unblocked';
+        emailHtmlMessage = `
+        <div style="font-family: Arial, sans-serif; color: #333;">
+          <p>Dear <strong>${rider.name}</strong>,</p>
+          <p>Your rider account has been <span style="color: green;"><strong>unblocked</strong></span> and is now active again.</p>
+          <p>You may now continue using our platform.</p>
+          <p>Regards,<br/>Support Team</p>
+        </div>`;
       }
-
-      rider.blocked_reason = blocked_reason || null;
     }
 
-    if (is_suspended !== undefined) {
+    // ✅ Handle Suspend
+    if (typeof is_suspended === 'boolean') {
       rider.is_suspended = is_suspended;
-    }
 
-    if (is_suspended && !suspended_reason) {
-      return {
-        statusCode: 400,
-        status: 'failure',
-        message: 'Suspended reason is required when suspended a rider',
-        data: null,
-      };
-    }
+      if (is_suspended) {
+        if (!suspended_reason) {
+          return {
+            statusCode: 400,
+            status: 'failure',
+            message: 'Suspended reason is required when suspending a rider',
+            data: null,
+          };
+        }
 
-    if (suspended_until !== undefined) {
-      rider.suspended_until = new Date(suspended_until);
+        rider.suspended_reason = suspended_reason;
+        rider.suspended_until = suspended_until
+          ? new Date(suspended_until)
+          : null;
+
+        // Only overwrite email if not already set by block
+        if (!emailSubject) {
+          emailSubject = 'Your account has been suspended';
+          emailHtmlMessage = `
+          <div style="font-family: Arial, sans-serif; color: #333;">
+            <p>Dear <strong>${rider.name}</strong>,</p>
+            <p>Your rider account has been <span style="color: orange;"><strong>suspended</strong></span> until <strong>${rider.suspended_until?.toDateString()}</strong> for the following reason:</p>
+            <blockquote style="border-left: 4px solid #f39c12; padding-left: 15px; margin: 15px 0;">
+              ${suspended_reason}
+            </blockquote>
+            <p>Please contact our support team if you have any questions.</p>
+            <p>Regards,<br/>Support Team</p>
+          </div>`;
+        }
+      } else {
+        rider.suspended_reason = null;
+        rider.suspended_until = null;
+
+        // Only overwrite email if not already set by block
+        if (!emailSubject) {
+          emailSubject = 'Your account has been unsuspended';
+          emailHtmlMessage = `
+          <div style="font-family: Arial, sans-serif; color: #333;">
+            <p>Dear <strong>${rider.name}</strong>,</p>
+            <p>Your rider account has been <span style="color: green;"><strong>unsuspended</strong></span> and is now active again.</p>
+            <p>You may resume your delivery operations.</p>
+            <p>Regards,<br/>Support Team</p>
+          </div>`;
+        }
+      }
     }
 
     await rider.save();
+
+    // ✅ Send Email
+    if (emailSubject && emailHtmlMessage && rider.email) {
+      try {
+        await this.emailService.sendMailAccountBlockSuspended({
+          to: rider.email,
+          subject: emailSubject,
+          body: emailHtmlMessage,
+          isHtml: true,
+        });
+      } catch (error) {
+        console.error('Email send failed:', error);
+      }
+    }
 
     return {
       statusCode: 200,

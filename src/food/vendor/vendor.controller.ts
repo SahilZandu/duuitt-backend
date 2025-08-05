@@ -95,6 +95,25 @@ export class VendorController {
           message: 'Vendor account is deleted',
         };
       }
+
+      if (data === 'SUSPENDED_VENDOR') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'error',
+          message: 'Vendor account is suspended',
+        };
+      }
+
+      if (data === 'BLOCKED_VENDOR') {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'error',
+          message: 'Vendor account is blocked',
+        };
+      }
+
       if (data === 'VENDOR_INVALID') {
         return {
           statusCode: 404,
