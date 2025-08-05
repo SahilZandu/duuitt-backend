@@ -867,22 +867,6 @@ export class LocationGateway
       arrival_to_restaurant: arrivalToRestaurant,
       status: order.status,
     });
-
-    // ✅ Emit to customer's socket with live info
-    const customerClient = this.users.get(order.customer_id);
-    if (customerClient?.client_id) {
-      this.server.to(customerClient.client_id).emit('trackOrderProgress', {
-        order_id,
-        eta_rider_to_restaurant: eta1Minutes,
-        eta_restaurant_to_customer: eta2Minutes,
-        eta_total_minutes: finalETA,
-        arrival_to_customer: arrivalToCustomer,
-        arrival_to_restaurant: arrivalToRestaurant,
-        remaining_distance: remaining_distance / 1000, // km
-        location: { lat: lat2, lng: lng2 },
-        status: order.status,
-      });
-    }
   }
 
   private formatTimeIST(date: Date): string {
