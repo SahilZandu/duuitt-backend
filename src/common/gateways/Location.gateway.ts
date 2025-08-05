@@ -833,7 +833,7 @@ export class LocationGateway
         : null;
 
     // ✅ Estimate time
-    const avgSpeedKmph = 30;
+    const avgSpeedKmph = 40;
     const eta1Minutes = distRiderToRestaurant
       ? Math.ceil((distRiderToRestaurant / avgSpeedKmph) * 60)
       : 0;

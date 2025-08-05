@@ -6,11 +6,16 @@ import { ChatMessageModel, ChatMessageSchema } from './schemas/chat.schema'; // 
 import { OrderModule } from 'src/order/order.module';
 import { ChatGateway } from './chat.gateway'; // Add the ChatGateway here
 import { FirebaseModule } from 'src/firebase/firebase-module.module';
+import {
+  FoodOrder,
+  FoodOrderSchema,
+} from 'src/food/food-order/entities/food-order.entity';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: 'ChatMessage', schema: ChatMessageSchema },
+      { name: FoodOrder.name, schema: FoodOrderSchema },
     ]),
     forwardRef(() => OrderModule), // Use forwardRef if there's circular dependency with OrderModule
 

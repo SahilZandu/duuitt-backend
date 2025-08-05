@@ -7,6 +7,7 @@ import { ChatGateway } from './chat.gateway'; // Import the gateway
 import { Inject, forwardRef } from '@nestjs/common';
 import { Customer } from 'src/customer/schemas/customer.schema';
 import { Rider } from 'src/riders/entities/rider.schema';
+import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
 
 @Injectable()
 export class ChatService {
@@ -18,6 +19,7 @@ export class ChatService {
     @InjectModel('Order') private readonly Order: Model<Order>,
     @InjectModel('Customer') private readonly customerModel: Model<Customer>,
     @InjectModel('Rider') private readonly riderModel: Model<Rider>,
+    @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
     @Inject(forwardRef(() => ChatGateway))
     private readonly chatGateway: ChatGateway, // Use forwardRef here
   ) {}
@@ -43,11 +45,28 @@ export class ChatService {
       }
 
       // Check if the order exists
-      const existingOrder = await this.Order.findOne({
+      // const existingOrder = await this.Order.findOne({
+      //   _id: new Types.ObjectId(orderId),
+      //   rider_id: new Types.ObjectId(riderId),
+      //   customer_id: new Types.ObjectId(customerId),
+      // });
+      // 🔧 START: initialize as `let` to allow assignment from both models
+      let existingOrder: any = await this.Order.findOne({
         _id: new Types.ObjectId(orderId),
         rider_id: new Types.ObjectId(riderId),
         customer_id: new Types.ObjectId(customerId),
       });
+      // 🔧 END
+
+      // 🔧 START: fallback to foodOrderModel if Order is not found
+      if (!existingOrder) {
+        existingOrder = await this.foodOrderModel.findOne({
+          _id: new Types.ObjectId(orderId),
+          rider_id: new Types.ObjectId(riderId),
+          customer_id: new Types.ObjectId(customerId),
+        });
+      }
+      // 🔧 END
 
       if (!existingOrder) {
         return {
@@ -78,6 +97,8 @@ export class ChatService {
         'arrive_to_pick',
         'picked',
         'arrived_to_destination',
+        'ready_to_pickup',
+        'picked',
       ];
 
       if (!allowedStatuses.includes(existingOrder.status)) {
@@ -141,17 +162,12 @@ export class ChatService {
         const rider = await this.riderModel.findOne({
           _id: new Types.ObjectId(riderId),
         });
-        // Sort all messages so the latest is first
-        // const sortedMessages = updatedChat?.messages?.sort(
-        //   (a, b) =>
-        //     new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-        // );
-
-        // Prepare the entire sorted message list for sending in notifications
-        //  const fullOrderDetails = existingOrder.toObject();
-
         const parcelId = new Types.ObjectId(orderId);
-        const [notificationData] = await this.Order.aggregate([
+        const orderModelToUse =
+          existingOrder?.weight !== undefined
+            ? this.Order
+            : this.foodOrderModel;
+        const [notificationData] = await orderModelToUse.aggregate([
           { $match: { _id: parcelId } },
           {
             $lookup: {
@@ -300,14 +316,13 @@ export class ChatService {
         });
 
         // Prepare the entire sorted message list for sending in notifications
-        // const messagePayload = {
-        //   orderId,
-        //   senderRole,
-        //   messages: sortedMessages,
-        // };
-        // const fullOrderDetails = existingOrder.toObject();
+
         const parcelId = new Types.ObjectId(orderId);
-        const [notificationData] = await this.Order.aggregate([
+        const orderModelToUse =
+          existingOrder?.weight !== undefined
+            ? this.Order
+            : this.foodOrderModel;
+        const [notificationData] = await orderModelToUse.aggregate([
           { $match: { _id: parcelId } },
           {
             $lookup: {
