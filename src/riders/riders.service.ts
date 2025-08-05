@@ -1825,6 +1825,8 @@ export class RidersService {
         }
 
         rider.blocked_reason = blocked_reason;
+        rider.device_id = null;
+        rider.fcm_token = null;
 
         emailSubject = 'Your account has been blocked';
         emailHtmlMessage = `
@@ -1870,6 +1872,9 @@ export class RidersService {
           ? new Date(suspended_until)
           : null;
 
+        rider.device_id = null;
+        rider.fcm_token = null;
+
         // Only overwrite email if not already set by block
         if (!emailSubject) {
           emailSubject = 'Your account has been suspended';
@@ -1887,6 +1892,9 @@ export class RidersService {
       } else {
         rider.suspended_reason = null;
         rider.suspended_until = null;
+
+        rider.device_id = null;
+        rider.fcm_token = null;
 
         // Only overwrite email if not already set by block
         if (!emailSubject) {

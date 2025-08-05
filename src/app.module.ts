@@ -55,6 +55,7 @@ import { TopupModule } from './topup/topup.module';
 import { ChatModule } from './chat/chat.module';
 import { ContactModule } from './contact/contact.module';
 import { AboutModule } from './about/about.module';
+import { DistanceRateModule } from './distance-rate/distance-rate.module';
 
 @Module({
   imports: [
@@ -133,6 +134,7 @@ import { AboutModule } from './about/about.module';
     ChatModule,
     ContactModule,
     AboutModule,
+    DistanceRateModule,
   ],
   providers: [
     {

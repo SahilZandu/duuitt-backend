@@ -10,6 +10,7 @@ import { Restaurant } from '../restaurant/entities/restaurant.entity';
 import { Offer, UsageConditions } from 'src/offers/schemas/offer.schema';
 import { Order } from 'src/order/schema/order.schema';
 import { FoodOrder } from '../food-order/entities/food-order.entity';
+import { DistanceRate } from 'src/distance-rate/schemas/distance-rate.schema';
 @Injectable()
 export class CartService {
   constructor(
@@ -18,101 +19,12 @@ export class CartService {
     @InjectModel('Offer') private readonly offermodal: Model<Offer>,
     @InjectModel('FoodOrder') private readonly FoodOrdermodal: Model<FoodOrder>,
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
+    @InjectModel(DistanceRate.name)
+    private readonly distanceRateModel: Model<DistanceRate>,
 
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
   ) {}
-
-  // async create(createCartDto: CreateCartDto, user_id) {
-  //   createCartDto.restaurant_id = getObjectId(createCartDto.restaurant_id);
-  //   createCartDto.user_id = getObjectId(user_id);
-  //   createCartDto.offer_id = getObjectId(createCartDto.offer_id);
-  //   const cart = await this.cartModel
-  //     .findOne({
-  //       user_id: createCartDto.user_id,
-  //       restaurant_id: createCartDto.restaurant_id,
-  //     })
-  //     .exec();
-  //   if (cart) {
-  //     return { key: 'CART_ALREADY_EXISTS' };
-  //   }
-  //   if (!createCartDto.cart_items || createCartDto.cart_items.length === 0) {
-  //     return { key: 'EMPTY_CART' };
-  //   }
-  //   let itemTotal = 0;
-  //   // createCartDto.cart_items.forEach((item, index) => {
-  //   //   itemTotal =
-  //   //     (itemTotal +
-  //   //       (Number(item.food_item_price) +
-  //   //         (item.varient_price ? Number(item.varient_price) : 0) +
-  //   //         (item.add_on_amount ? Number(item.add_on_amount) : 0))) *
-  //   //     Number(item.quantity);
-  //   //   itemTotal = Number(itemTotal);
-  //   //   createCartDto.cart_items[index].food_item_id = getObjectId(
-  //   //     createCartDto.cart_items[index].food_item_id,
-  //   //   );
-  //   // });
-  //   // 🔽 NEW CODE START: Assign _id to each cart item
-  //   createCartDto.cart_items = createCartDto.cart_items.map((item, index) => {
-  //     const food_item_id = getObjectId(item.food_item_id);
-
-  //     itemTotal =
-  //       (itemTotal +
-  //         (Number(item.food_item_price) +
-  //           (item.varient_price ? Number(item.varient_price) : 0) +
-  //           (item.add_on_amount ? Number(item.add_on_amount) : 0))) *
-  //       Number(item.quantity);
-
-  //     return {
-  //       ...item,
-  //       _id: new Types.ObjectId(), // Auto assign _id to cart item
-  //       food_item_id,
-  //     };
-  //   });
-  //   // 🔼 NEW CODE END
-
-  //   let totalAddOnPrice = 0;
-  //   createCartDto.cart_items.forEach((item: any) => {
-  //     item?.selected_add_on?.forEach((addOn) => {
-  //       totalAddOnPrice += Number(addOn.addon_price);
-  //     });
-  //   });
-  //   itemTotal += totalAddOnPrice;
-
-  //   const expired = [];
-  //   createCartDto.cart_items.forEach(async (item, index) => {
-  //     const data = await this.dishItemModel.findOne({
-  //       _id: createCartDto.cart_items[index].food_item_id,
-  //       in_strock: true,
-  //       status: true,
-  //     });
-  //     if (!data) {
-  //       expired.push(createCartDto.cart_items[index].food_item_id);
-  //     }
-  //   });
-  //   if (expired && expired.length > 0) {
-  //     return {
-  //       key: 'EXPIRED_ITEMS',
-  //       expired_items: expired,
-  //     };
-  //   }
-  //   createCartDto.sub_total = itemTotal;
-  //   createCartDto.grand_total = itemTotal;
-  //   // const data = new this.cartModel({ ...createCartDto });
-  //   // return await data.save();
-  //   const newCart = new this.cartModel({ ...createCartDto });
-  //   const savedCart = await newCart.save();
-
-  //   const restaurant = await this.restaurantModel
-  //     .findById(createCartDto.restaurant_id)
-  //     .select(
-  //       '_id vendor_id name about address phone email veg_non_veg minimum_order_value is_online timings gst_percentage restaurant_charge minimum_order_preparation_time',
-  //     )
-  //     .lean();
-  //   const finalCart = { ...savedCart.toObject(), restaurant };
-
-  //   return finalCart;
-  // }
 
   async create(createCartDto: CreateCartDto, user_id) {
     // Convert incoming IDs to ObjectId
@@ -1053,103 +965,6 @@ export class CartService {
     return await this.create(createCartDto as any, user_id);
   }
 
-  // async calculateDeliveryFee(body: any) {
-  //   const { cart_id, customer_location, rest_location } = body;
-
-  //   // Step 1: Fetch the cart
-  //   const cart = await this.cartModel.findById(cart_id);
-  //   if (!cart) throw new Error('CART_NOT_FOUND');
-
-  //   // Step 2: Calculate distance using Haversine formula
-  //   function haversineDistance(coord1: any, coord2: any): number {
-  //     const toRad = (value: number) => (value * Math.PI) / 180;
-  //     const R = 6371; // Earth radius in KM
-
-  //     const dLat = toRad(coord2.lat - coord1.lat);
-  //     const dLng = toRad(coord2.lng - coord1.lng);
-
-  //     const a =
-  //       Math.sin(dLat / 2) ** 2 +
-  //       Math.cos(toRad(coord1.lat)) *
-  //         Math.cos(toRad(coord2.lat)) *
-  //         Math.sin(dLng / 2) ** 2;
-
-  //     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  //     return R * c;
-  //   }
-
-  //   const distance = haversineDistance(customer_location, rest_location);
-
-  //   // Step 3: Define delivery rate slabs
-  //   function calculateRate(
-  //     distance: number,
-  //     slabs: { max: number; rate: number }[],
-  //   ) {
-  //     for (const slab of slabs) {
-  //       if (distance <= slab.max) return slab.rate;
-  //     }
-  //     return slabs[slabs.length - 1].rate;
-  //   }
-
-  //   const rate = calculateRate(distance, [
-  //     { max: 4, rate: 2 },
-  //     { max: 6, rate: 2 },
-  //     { max: 100, rate: 4 },
-  //   ]);
-
-  //   const deliveryFee = rate * distance;
-
-  //   // Step 4: Fetch restaurant for fee calculations
-  //   const restaurant = await this.restaurantModel
-  //     .findById(cart.restaurant_id)
-  //     .select(
-  //       '_id vendor_id name about address phone email veg_non_veg minimum_order_value is_online timings gst_percentage restaurant_charge minimum_order_preparation_time location',
-  //     )
-  //     .lean();
-
-  //   const platformFee = cart.platform_fee || 0;
-  //   const itemTotal = cart.sub_total || 0;
-
-  //   const tax_amount = cart.tax_amount || 0;
-  //   const restaurant_charge_amount = cart.restaurant_charge_amount || 0;
-  //   const discount_amount = cart.discount_amount || 0;
-
-  //   const grandTotal = Number(
-  //     (
-  //       itemTotal +
-  //       tax_amount +
-  //       restaurant_charge_amount +
-  //       platformFee +
-  //       deliveryFee -
-  //       discount_amount
-  //     ).toFixed(2),
-  //   );
-
-  //   // Step 5: Update and return cart
-  //   const updatedCart = await this.cartModel.findOneAndUpdate(
-  //     {
-  //       _id: cart_id,
-  //     },
-  //     {
-  //       $set: {
-  //         delivery_fee: deliveryFee,
-  //         distance_km: distance,
-  //         grand_total: grandTotal,
-  //         total_pay: grandTotal,
-  //       },
-  //     },
-  //     { new: true },
-  //   );
-
-  //   return {
-  //     message: 'Cart updated with delivery fee and distance',
-  //     data: {
-  //       ...updatedCart.toObject(),
-  //       restaurant: restaurant || null,
-  //     },
-  //   };
-  // }
-
   async calculateDeliveryFee(body: any) {
     const { cart_id, customer_location, rest_location } = body;
 
@@ -1175,23 +990,38 @@ export class CartService {
     const distance = haversineDistance(customer_location, rest_location);
 
     // Step 3: Rate calculation
+    // function calculateRate(
+    //   distance: number,
+    //   slabs: { max: number; rate: number }[],
+    // ) {
+    //   for (const slab of slabs) {
+    //     if (distance <= slab.max) return slab.rate;
+    //   }
+    //   return slabs[slabs.length - 1].rate;
+    // }
+
+    // const rate = calculateRate(distance, [
+    //   { max: 4, rate: 8 },
+    //   { max: 6, rate: 10 },
+    //   { max: 100, rate: 12 },
+    // ]);
+
+    // const deliveryFee = rate * distance;
+    // Get distance slabs from DB
+    const slabs = await this.distanceRateModel.find().sort({ max_distance: 1 });
+
     function calculateRate(
       distance: number,
-      slabs: { max: number; rate: number }[],
+      slabs: { max_distance: number; rate_per_km: number }[],
     ) {
       for (const slab of slabs) {
-        if (distance <= slab.max) return slab.rate;
+        if (distance <= slab.max_distance) return slab.rate_per_km;
       }
-      return slabs[slabs.length - 1].rate;
+      return slabs[slabs.length - 1]?.rate_per_km || 0;
     }
 
-    const rate = calculateRate(distance, [
-      { max: 4, rate: 2 },
-      { max: 6, rate: 2 },
-      { max: 100, rate: 4 },
-    ]);
-
-    const deliveryFee = rate * distance;
+    const rate = calculateRate(distance, slabs);
+    const deliveryFee = Number((rate * distance).toFixed(2));
 
     // Step 4: Grand total calculation
     const platformFee = cart.platform_fee || 0;
