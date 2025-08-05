@@ -761,120 +761,154 @@ export class LocationGateway
       return client.emit('track-order-response', { error: 'Order not found' });
     }
 
-    const getRider = await this.riderModel.findById(order.rider_id).lean();
-    const getCustomer = await this.customerModel
-      .findById(order.customer_id)
-      .lean();
-    const getRestaurant = await this.restaurantModel
-      .findById(order.restaurant_id)
-      .lean();
+    const [getRider, getCustomer, getRestaurant] = await Promise.all([
+      order.rider_id ? this.riderModel.findById(order.rider_id).lean() : null,
+      this.customerModel.findById(order.customer_id).lean(),
+      this.restaurantModel.findById(order.restaurant_id).lean(),
+    ]);
 
     const restaurantCoords = Array.isArray(getRestaurant?.location?.coordinates)
       ? getRestaurant.location.coordinates
       : [];
 
-    const restaurantLat = restaurantCoords[1] ?? null;
-    const restaurantLng = restaurantCoords[0] ?? null;
-    const customerLat = order.delivery_address?.geo_location?.lat;
-    const customerLng = order.delivery_address?.geo_location?.lng;
-    const riderLat = getRider?.current_location?.lat;
-    const riderLng = getRider?.current_location?.lng;
+    const restaurantLat = restaurantCoords[1]
+      ? parseFloat(restaurantCoords[1])
+      : null;
+    const restaurantLng = restaurantCoords[0]
+      ? parseFloat(restaurantCoords[0])
+      : null;
 
-    const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+    const customerLat = order.delivery_address?.geo_location?.lat
+      ? parseFloat(order.delivery_address.geo_location.lat)
+      : null;
+    const customerLng = order.delivery_address?.geo_location?.lng
+      ? parseFloat(order.delivery_address.geo_location.lng)
+      : null;
 
-    if (!restaurantLat || !restaurantLng || !customerLat || !customerLng) {
+    if (
+      restaurantLat == null ||
+      restaurantLng == null ||
+      customerLat == null ||
+      customerLng == null
+    ) {
       return client.emit('track-order-response', {
         error: 'Missing geo location info',
       });
     }
 
-    let eta1Minutes = 0;
-    let eta2Minutes = 0;
-    let arrivalToRestaurant: string | null = null;
-    let arrivalToCustomer: string | null = null;
-    let remaining_distance = 0;
-    let lat2 = null;
-    let lng2 = null;
+    let riderLat: number | null = null;
+    let riderLng: number | null = null;
 
-    if (!riderLat || !riderLng) {
+    if (getRider?.current_location) {
+      riderLat = getRider.current_location.lat
+        ? parseFloat(getRider.current_location.lat)
+        : null;
+      riderLng = getRider.current_location.lng
+        ? parseFloat(getRider.current_location.lng)
+        : null;
+    }
+
+    if (getRider && (riderLat == null || riderLng == null)) {
       return client.emit('track-order-response', {
-        error: 'Rider location missing',
+        error: 'Rider location not available',
       });
     }
 
-    // 🔸 Step 1: Rider → Restaurant
-    const step1URL = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${riderLat},${riderLng}&destinations=${restaurantLat},${restaurantLng}&mode=driving&departure_time=now&units=metric&key=${apiKey}`;
-    const step1Res = await axios.get(step1URL);
-    const step1Element = step1Res?.data?.rows?.[0]?.elements?.[0];
+    // ✅ Calculate distances using Haversine formula
+    const distRiderToRestaurant =
+      riderLat !== null && riderLng !== null
+        ? this.getDistanceKm(riderLat, riderLng, restaurantLat, restaurantLng)
+        : null;
 
-    if (step1Element?.status === 'OK') {
-      const duration1 = step1Element.duration.value;
-      eta1Minutes = Math.ceil(duration1 / 60);
-      arrivalToRestaurant = this.formatTimeIST(
-        new Date(Date.now() + duration1 * 1000),
-      );
-    }
+    const distRestaurantToCustomer = this.getDistanceKm(
+      restaurantLat,
+      restaurantLng,
+      customerLat,
+      customerLng,
+    );
 
-    // ❗ Rider is not assigned yet
-    if (!order.rider_id) {
-      return client.emit('track-order-response', {
-        stage: 'waiting_for_restaurant',
-        eta_rider_to_restaurant: eta1Minutes,
-        arrival_to_restaurant: arrivalToRestaurant,
-        eta_total_minutes: eta1Minutes,
-      });
-    }
+    const distRiderToCustomer =
+      riderLat !== null && riderLng !== null
+        ? this.getDistanceKm(riderLat, riderLng, customerLat, customerLng)
+        : null;
 
-    // 🔹 Step 2: Restaurant → Customer
-    const step2URL = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${restaurantLat},${restaurantLng}&destinations=${customerLat},${customerLng}&mode=driving&departure_time=now&units=metric&key=${apiKey}`;
-    const step2Res = await axios.get(step2URL);
-    const step2Element = step2Res?.data?.rows?.[0]?.elements?.[0];
+    // ✅ Estimate time
+    const avgSpeedKmph = 30;
+    const eta1Minutes = distRiderToRestaurant
+      ? Math.ceil((distRiderToRestaurant / avgSpeedKmph) * 60)
+      : 0;
 
-    if (step2Element?.status === 'OK') {
-      const duration2 = step2Element.duration.value;
-      eta2Minutes = Math.ceil(duration2 / 60);
-      const totalSeconds = eta1Minutes * 60 + duration2;
-      arrivalToCustomer = this.formatTimeIST(
-        new Date(Date.now() + totalSeconds * 1000),
-      );
-    }
+    const eta2Minutes = Math.ceil(
+      (distRestaurantToCustomer / avgSpeedKmph) * 60,
+    );
 
     const finalETA = eta1Minutes + eta2Minutes;
 
-    // ✅ Save arrival_time & eta_minutes to foodOrder
+    const arrivalToRestaurant = this.formatTimeIST(
+      new Date(Date.now() + eta1Minutes * 60 * 1000),
+    );
+
+    const arrivalToCustomer = this.formatTimeIST(
+      new Date(Date.now() + finalETA * 60 * 1000),
+    );
+
+    // ✅ Save ETA info to DB
     await this.foodOrderModel.findByIdAndUpdate(order_id, {
-      arrival_time: arrivalToCustomer ?? null,
-      eta_minutes: finalETA?.toString() ?? '0',
+      arrival_time: arrivalToCustomer,
+      eta_minutes: finalETA,
     });
 
-    // Optional: Calculate remaining distance from rider to customer
-    const distanceURL = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${riderLat},${riderLng}&destinations=${customerLat},${customerLng}&mode=driving&units=metric&key=${apiKey}`;
-    const distRes = await axios.get(distanceURL);
-    const distElement = distRes?.data?.rows?.[0]?.elements?.[0];
-    if (distElement?.status === 'OK') {
-      remaining_distance = distElement.distance?.value || 0; // in meters
-      lat2 = riderLat;
-      lng2 = riderLng;
-    }
-
-    // ✅ Emit to requesting socket
+    // ✅ Emit structured data
     client.emit('track-order-response', {
       order_id,
-      eta_rider_to_restaurant: eta1Minutes,
+      eta_rider_to_restaurant: distRiderToRestaurant ? eta1Minutes : null,
       eta_restaurant_to_customer: eta2Minutes,
       eta_total_minutes: finalETA,
       arrival_to_customer: arrivalToCustomer,
       arrival_to_restaurant: arrivalToRestaurant,
+      remaining_distance_meters: distRiderToCustomer
+        ? distRiderToCustomer * 1000
+        : null,
       status: order.status,
+      locations: {
+        rider:
+          riderLat !== null && riderLng !== null
+            ? { lat: riderLat, lng: riderLng }
+            : null,
+        restaurant: { lat: restaurantLat, lng: restaurantLng },
+        customer: { lat: customerLat, lng: customerLng },
+      },
+      eta_type: getRider ? 'in_transit' : 'awaiting_rider',
     });
   }
 
-  private formatTimeIST(date: Date): string {
-    return new Date(date).toLocaleString('en-IN', {
+  // ✅ Haversine formula to calculate distance in km
+  getDistanceKm(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number,
+  ): number {
+    const toRad = (x: number) => (x * Math.PI) / 180;
+    const R = 6371; // Radius of Earth in km
+
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  // ✅ Format time in IST (India)
+  formatTimeIST(date: Date): string {
+    return date.toLocaleString('en-IN', {
       timeZone: 'Asia/Kolkata',
-      hour12: true,
       hour: '2-digit',
       minute: '2-digit',
+      hour12: true,
     });
   }
 }
