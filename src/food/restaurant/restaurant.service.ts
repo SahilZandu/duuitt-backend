@@ -104,8 +104,16 @@ export class RestaurantService {
   async findAll(body, customer_id, type) {
     // console.log(type, 'this is the nodu');
     if (type === 'admin') {
-      //return await this.restaurantModel.find(); // Return all restaurants for admin without any pipeline
-      return await this.restaurantModel.find().sort({ created_at: -1 }); // Use 'createdAt' if that's your field name
+      //return await this.restaurantModel.find().sort({ created_at: -1 }); // Use 'createdAt' if that's your field name
+
+      return await this.restaurantModel
+        .find()
+        .sort({ createdAt: -1 })
+        .populate({
+          path: 'vendor_id',
+          select: 'name email phone is_kyc_completed is_active is_deleted',
+          model: 'Vendor',
+        });
     }
     let geonear = {
       $geoNear: {
