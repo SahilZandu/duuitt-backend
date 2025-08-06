@@ -8,6 +8,7 @@ import { Vendor } from '../vendor/entities/vendor.schema';
 import { VendorProfileDto } from '../vendor/dto/vendor-profile.dto';
 import { plainToInstance } from 'class-transformer';
 import { getObjectId } from 'src/common/utilities/500';
+import { Restaurant } from '../restaurant/entities/restaurant.entity';
 
 @Injectable()
 export class VendorRequestService {
@@ -17,6 +18,8 @@ export class VendorRequestService {
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     @Inject('FIREBASE_VENDOR') private readonly firebaseVendor,
+    @InjectModel('Restaurant')
+    private readonly restaurantModel: Model<Restaurant>,
 
     @InjectModel(Vendor.name) private readonly vendorModel: Model<Vendor>,
   ) {}
@@ -107,6 +110,7 @@ export class VendorRequestService {
       'pan_detail',
       'gstn_detail',
       'bank_detail',
+      'restaurant_profile',
     ];
 
     const disallowedTypes = [
@@ -155,6 +159,40 @@ export class VendorRequestService {
         updateQuery,
         { new: true },
       );
+
+      if (body.type === 'restaurant_profile') {
+        const vendorRequest = await this.vendorRequestModel.findById(
+          body.request_id,
+        );
+        const restaurant = await this.restaurantModel.findOneAndUpdate(
+          { _id: body.restaurant_id },
+          {
+            $set: {
+              name: vendorRequest.request.name,
+              description: vendorRequest.request.about,
+              address: vendorRequest.request.address,
+              phone: vendorRequest.request.phone,
+              email: vendorRequest.request.email,
+              date_of_founding: vendorRequest.request.date_of_founding,
+              veg_non_veg: vendorRequest.request.veg_non_veg,
+              minimum_order_value: vendorRequest.request.minimum_order_value,
+              minimum_order_preparation_time:
+                vendorRequest.request.minimum_order_preparation_time,
+              gst_percentage: vendorRequest.request.gst_percentage,
+              restaurant_charge: vendorRequest.request.restaurant_charge,
+              admin_commission: vendorRequest.request.admin_commission,
+              banner: vendorRequest.request.banner,
+              assets: vendorRequest.request.assets,
+              landmark: vendorRequest.request.landmark,
+              location: {
+                type: 'Point',
+                coordinates: vendorRequest.request.location.coordinates,
+              },
+            },
+          },
+          { new: true },
+        );
+      }
     }
 
     // Prepare request model update
@@ -194,6 +232,7 @@ export class VendorRequestService {
       freshVendor?.pan_detail?.status === 'approved' &&
       freshVendor?.gstn_detail?.status === 'approved' &&
       freshVendor?.bank_detail?.status === 'approved';
+    // freshVendor?.restaurant_profile?.status === 'approved';
 
     await this.vendorModel.updateOne(
       { _id: vendorId },
@@ -252,6 +291,9 @@ export class VendorRequestService {
           break;
         case 'bank_detail':
           bodyMsg = `Bank details have been ${status}`;
+          break;
+        case 'restaurant_profile':
+          bodyMsg = `Restaurant profile has been ${status}`;
           break;
         case 'profile_update':
         case 'menu_item_update':

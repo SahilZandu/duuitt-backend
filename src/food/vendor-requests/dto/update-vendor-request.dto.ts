@@ -19,10 +19,11 @@ export class UpdateVendorRequestDto {
       'gstn_detail',
       'pan_detail',
       'fssai_detail',
+      'restaurant_profile',
     ],
     {
       message:
-        "Type should be profile_update', 'bank_detail', 'gstn_detail', 'pan_detail','fssai_detail'",
+        "Type should be profile_update', 'bank_detail', 'gstn_detail', 'pan_detail','fssai_detail','restaurant_profile'",
     },
   )
   @IsNotEmpty()

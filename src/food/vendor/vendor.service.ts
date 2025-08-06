@@ -238,6 +238,15 @@ export class VendorService {
       restaurantData.date_of_founding = date_of_founding;
     }
 
+    // ✅ Start: Add address and location
+    restaurantData.address = vendorProfileDto.address;
+
+    restaurantData.location = {
+      type: 'Point',
+      coordinates: vendorProfileDto.location?.coordinates, // [lng, lat]
+    };
+    // ✅ End: Add address and location
+
     // ✅ Save restaurant
     let newRestaurant = new this.restaurantModel(restaurantData);
     newRestaurant = await newRestaurant.save();

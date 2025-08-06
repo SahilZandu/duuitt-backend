@@ -37,6 +37,10 @@ import {
 } from '../food-order/entities/food-order.entity';
 import { Team, TeamSchema } from '../vendor/entities/team.schema';
 import { Banner, BannerSchema } from 'src/food/vendor/entities/banner.schema'; // ✅ use 'Banner' not 'BannerModel'
+import {
+  VendorRequest,
+  VendorRequestSchema,
+} from '../vendor-requests/entities/vendorrequest.entity';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -54,6 +58,7 @@ import { Banner, BannerSchema } from 'src/food/vendor/entities/banner.schema'; /
       { name: MenuFoodItem.name, schema: MenuFoodItemSchema },
       { name: FoodOrder.name, schema: FoodOrderSchema },
       { name: Banner.name, schema: BannerSchema },
+      { name: VendorRequest.name, schema: VendorRequestSchema },
     ]),
   ],
   controllers: [RestaurantController],

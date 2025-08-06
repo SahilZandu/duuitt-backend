@@ -8,11 +8,16 @@ import {
 } from './entities/vendorrequest.entity';
 import { Vendor, VendorSchema } from '../vendor/entities/vendor.schema';
 import { FirebaseModule } from '../../firebase/firebase-module.module';
+import {
+  Restaurant,
+  RestaurantSchema,
+} from '../restaurant/entities/restaurant.entity';
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: VendorRequest.name, schema: VendorRequestSchema },
       { name: Vendor.name, schema: VendorSchema },
+      { name: Restaurant.name, schema: RestaurantSchema },
     ]),
     FirebaseModule.forRoot(
       {
@@ -28,11 +33,11 @@ import { FirebaseModule } from '../../firebase/firebase-module.module';
       {
         project_id: process.env.FIREBASE_VENDOR_PROJECT_ID,
         client_email: process.env.FIREBASE_VENDOR_CLIENT_EMAIL,
-        private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY
-      }
+        private_key: process.env.FIREBASE_VENDOR_PRIVATE_KEY,
+      },
     ),
   ],
   controllers: [RequestsController],
   providers: [VendorRequestService],
 })
-export class VendorRequestsModule { }
+export class VendorRequestsModule {}

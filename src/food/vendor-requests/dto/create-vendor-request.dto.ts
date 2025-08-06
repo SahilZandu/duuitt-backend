@@ -15,6 +15,7 @@ export class CreateVendorRequestDto {
     'bank_detail',
     'gstn_detail',
     'pan_detail',
+    'restaurant_profile',
   ])
   @IsNotEmpty()
   type: string;

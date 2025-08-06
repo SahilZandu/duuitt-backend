@@ -31,6 +31,10 @@ export class RequestsController {
         return CreateVendorRequestDto;
       case 'profile_update':
         return VendorProfileDto;
+      case 'restaurant_profile':
+        return VendorProfileDto;
+      case 'restaurant_location':
+        return VendorProfileDto;
         return null;
     }
   }

@@ -7,8 +7,11 @@ import {
   IsEnum,
   IsNumberString,
   IsDateString,
+  ValidateNested,
+  IsString,
 } from 'class-validator';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { LocationDto } from './location.dto';
 export class VendorProfileDto {
   @IsOptional()
   @Validate(GlobalValidation, ['IsEmpty'], {
@@ -54,4 +57,13 @@ export class VendorProfileDto {
   @IsOptional()
   @IsDateString({}, { message: 'Invalid founding date format' })
   date_of_founding: string;
+
+  @IsOptional()
+  @IsString()
+  address?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LocationDto)
+  location?: LocationDto;
 }

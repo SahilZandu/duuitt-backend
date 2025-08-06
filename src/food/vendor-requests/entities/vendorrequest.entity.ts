@@ -21,10 +21,20 @@ export class VendorRequest extends Document {
       'fssai_detail',
       'menu_item_update',
       'food_item_update',
+      'restaurant_profile',
     ],
   })
   type: string;
   @Prop({ type: String, enum: ['pending', 'approved', 'declined'] })
   status: string;
+
+  restaurant_profile: {
+    status: string;
+    reason?: string;
+  };
+
+  // ✅ NEW: This allows storing flexible restaurant update data
+  @Prop({ type: mongoose.Schema.Types.Mixed })
+  request: Record<string, any>;
 }
 export const VendorRequestSchema = SchemaFactory.createForClass(VendorRequest);
