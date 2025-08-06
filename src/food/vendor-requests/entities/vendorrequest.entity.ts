@@ -36,5 +36,8 @@ export class VendorRequest extends Document {
   // ✅ NEW: This allows storing flexible restaurant update data
   @Prop({ type: mongoose.Schema.Types.Mixed })
   request: Record<string, any>;
+
+  @Prop({ type: String, default: null })
+  reason?: string;
 }
 export const VendorRequestSchema = SchemaFactory.createForClass(VendorRequest);

@@ -1,4 +1,4 @@
-import { IsOptional, IsNotEmpty, IsEnum } from 'class-validator';
+import { IsOptional, IsNotEmpty, IsEnum, IsString } from 'class-validator';
 export class CreateVendorRequestDto {
   // @IsNotEmpty()
   // reference_id: any;
@@ -25,4 +25,8 @@ export class CreateVendorRequestDto {
   })
   @IsNotEmpty()
   status: string;
+
+  @IsOptional()
+  @IsString()
+  reason: string;
 }

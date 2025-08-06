@@ -176,7 +176,7 @@ export class VendorRequestService {
       const updateUnset: any = {};
 
       // Set or unset reason field
-      if (body.status === 'declined' && body.reason) {
+      if (body.reason) {
         updateSet[`${body.type}.reason`] = body.reason;
       } else {
         updateUnset[`${body.type}.reason`] = '';
@@ -235,10 +235,11 @@ export class VendorRequestService {
     // Prepare request model update
     const requestSet: any = {
       status: body.status,
+      reason: body.reason ?? null,
     };
     const requestUnset: any = {};
 
-    if (body.status === 'declined' && body.reason) {
+    if (body.reason) {
       requestSet.reason = body.reason;
     } else {
       requestUnset.reason = '';
