@@ -270,6 +270,15 @@ export class RestaurantController {
           message: 'Name, phone, or email already exists',
         };
       }
+      if (result?.statusFlag === 'REQUEST_CREATED_FOR_APPROVAL') {
+        return {
+          statusCode: 200,
+          status: 'success',
+          message: 'Restaurant profile updated successfully',
+          statusFlag: result.statusFlag,
+          data: result.data, // ✅ This is the full restaurant/vendor object
+        };
+      }
 
       return {
         statusCode: 200,

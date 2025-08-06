@@ -420,7 +420,26 @@ export class RestaurantService {
         { $set: { approval_request: 'pending' } },
       );
 
-      return 'REQUEST_CREATED_FOR_APPROVAL';
+      const freshData = await this.vendorModel.aggregate([
+        { $match: { _id: getObjectId(user_id) } },
+        {
+          $lookup: {
+            from: 'restaurants',
+            localField: '_id',
+            foreignField: 'vendor_id',
+            as: 'restaurant',
+          },
+        },
+        {
+          $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
+        },
+        { $limit: 1 },
+      ]);
+
+      return {
+        statusFlag: 'REQUEST_CREATED_FOR_APPROVAL',
+        data: freshData[0], // 🔁 Renamed to "data" instead of "restaurant"
+      };
     }
 
     // ✅ Direct update (if no approval needed)
