@@ -35,39 +35,75 @@ export class VendorRequestService {
     });
   }
 
-  async findAll(vendor_id) {
-    let match: any = {};
+  // async findAll(vendor_id) {
+  //   let match: any = {};
+  //   if (vendor_id) {
+  //     match._id = getObjectId(vendor_id);
+  //   }
+  //   return await this.vendorRequestModel.aggregate([
+  //     {
+  //       $match: match,
+  //     },
+  //     {
+  //       $lookup: {
+  //         from: 'restaurants', // Name of the target collection (restaurants)
+  //         localField: 'restaurant_id', // The field in the current collection (vendor_requests)
+  //         foreignField: '_id', // The field in the 'restaurants' collection that matches
+  //         as: 'restaurant', // The alias name for the joined documents
+  //       },
+  //     },
+  //     {
+  //       $lookup: {
+  //         from: 'vendors', // Name of the target collection (vendors)
+  //         localField: 'vendor_id', // The field in the current collection (vendor_requests)
+  //         foreignField: '_id', // The field in the 'vendors' collection that matches
+  //         as: 'vendor', // The alias name for the joined documents
+  //       },
+  //     },
+  //     {
+  //       $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Optional, if you want to flatten the result
+  //     },
+  //     {
+  //       $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true }, // Optional, if you want to flatten the result
+  //     },
+  //     {
+  //       $sort: { createdAt: -1 }, // Replace 'createdAt' with the field you want to sort by
+  //     },
+  //   ]);
+  // }
+
+  async findAll(vendor_id: string | null) {
+    const match: any = {};
     if (vendor_id) {
-      match._id = getObjectId(vendor_id);
+      match.vendor_id = getObjectId(vendor_id); // Filter only for vendor
     }
+
     return await this.vendorRequestModel.aggregate([
-      {
-        $match: match,
-      },
+      { $match: match },
       {
         $lookup: {
-          from: 'restaurants', // Name of the target collection (restaurants)
-          localField: 'restaurant_id', // The field in the current collection (vendor_requests)
-          foreignField: '_id', // The field in the 'restaurants' collection that matches
-          as: 'restaurant', // The alias name for the joined documents
+          from: 'restaurants',
+          localField: 'restaurant_id',
+          foreignField: '_id',
+          as: 'restaurant',
         },
       },
       {
         $lookup: {
-          from: 'vendors', // Name of the target collection (vendors)
-          localField: 'vendor_id', // The field in the current collection (vendor_requests)
-          foreignField: '_id', // The field in the 'vendors' collection that matches
-          as: 'vendor', // The alias name for the joined documents
+          from: 'vendors',
+          localField: 'vendor_id',
+          foreignField: '_id',
+          as: 'vendor',
         },
       },
       {
-        $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Optional, if you want to flatten the result
+        $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
       },
       {
-        $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true }, // Optional, if you want to flatten the result
+        $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true },
       },
       {
-        $sort: { createdAt: -1 }, // Replace 'createdAt' with the field you want to sort by
+        $sort: { createdAt: -1 },
       },
     ]);
   }

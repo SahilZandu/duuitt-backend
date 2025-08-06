@@ -53,15 +53,38 @@ export class RequestsController {
     }
   }
 
+  // @Get('/all')
+  // async findAll(@Body() body: { vendor_id: any }, @Req() request: any) {
+  //   try {
+  //     let data;
+  //     if (body.vendor_id) {
+  //       data = await this.vendorrequestService.findAll(request.user.id);
+  //     } else {
+  //       data = await this.vendorrequestService.findAll(null);
+  //     }
+  //     return {
+  //       statusCode: 200,
+  //       data: data,
+  //       status: 'success',
+  //       message: 'Records fetched successfully',
+  //     };
+  //   } catch (err) {
+  //     return _500_error;
+  //   }
+  // }
   @Get('/all')
-  async findAll(@Body() body: { vendor_id: any }, @Req() request: any) {
+  async findAll(@Req() request: any) {
     try {
-      let data;
-      if (body.vendor_id) {
-        data = await this.vendorrequestService.findAll(request.user.id);
-      } else {
-        data = await this.vendorrequestService.findAll(null);
+      const user = request.user;
+      let vendorId = null;
+
+      if (user.user_type === 'vendor') {
+        vendorId = user.id; // For vendors, filter by their ID
       }
+
+      // Admin will get all records (vendorId = null)
+      const data = await this.vendorrequestService.findAll(vendorId);
+
       return {
         statusCode: 200,
         data: data,
@@ -69,7 +92,11 @@ export class RequestsController {
         message: 'Records fetched successfully',
       };
     } catch (err) {
-      return _500_error;
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal Server Error',
+      };
     }
   }
 
