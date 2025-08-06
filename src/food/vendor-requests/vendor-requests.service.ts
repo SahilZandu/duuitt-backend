@@ -168,6 +168,7 @@ export class VendorRequestService {
           { _id: body.restaurant_id },
           {
             $set: {
+              approval_request: body.status,
               name: vendorRequest.request.name,
               description: vendorRequest.request.about,
               address: vendorRequest.request.address,
