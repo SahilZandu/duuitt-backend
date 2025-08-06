@@ -414,6 +414,12 @@ export class RestaurantService {
         },
       });
 
+      // 🔄 Update approval_request field on restaurant
+      await this.restaurantModel.updateOne(
+        { _id: restaurant_id },
+        { $set: { approval_request: 'pending' } },
+      );
+
       return 'REQUEST_CREATED_FOR_APPROVAL';
     }
 

@@ -215,6 +215,13 @@ export class Restaurant extends Document {
     default: [],
   })
   payment_logs?: any[];
+
+  @Prop({
+    type: String,
+    enum: ['pending', 'approved', 'declined'],
+    default: 'pending',
+  })
+  approval_request: 'pending' | 'approved' | 'declined';
 }
 export const RestaurantSchema = SchemaFactory.createForClass(Restaurant);
 RestaurantSchema.index({ location: '2dsphere' });
