@@ -623,6 +623,7 @@ export class RestaurantService {
               $set: {
                 [`timings.specified.${dayIndex}.timings`]:
                   restaurant.timings.specified[dayIndex].timings,
+                [`timings.specified.${dayIndex}.outlet_status`]: false,
               },
             });
             console.log(
