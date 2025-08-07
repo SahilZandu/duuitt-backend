@@ -352,6 +352,7 @@ export class RestaurantService {
     );
 
     // 🔁 Duplicate check (name, phone, email)
+    // ✅ Duplicate check (name, phone, email) — only block if another vendor has same data
     const duplicate = await this.restaurantModel.findOne({
       $and: [
         {
@@ -362,6 +363,7 @@ export class RestaurantService {
           ],
         },
         { _id: { $ne: updateRestaurantDto.restaurant_id } },
+        { vendor_id: { $ne: updateRestaurantDto.vendor_id } }, // ✅ Only check other vendors
       ],
     });
 

@@ -210,6 +210,7 @@ export class Restaurant extends Document {
         transaction_id: { type: String },
         transaction_type: { type: String },
         payment_method: { type: String },
+        refund_id: { type: String },
       },
     ],
     default: [],

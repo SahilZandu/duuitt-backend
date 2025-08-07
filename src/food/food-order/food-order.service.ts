@@ -843,10 +843,11 @@ export class FoodOrderService {
         });
 
         const refund_amount = Math.round(refundAmount * 100); // in paise
+        const refundTotalAmt = Math.round(order.total_amount * 100); // in paise
 
         try {
           const refund = await razorpay.payments.refund(order.transaction_id, {
-            amount: refund_amount,
+            amount: refundTotalAmt,
           });
           console.log(`✅ Refund success for order ${order._id}:`, refund.id);
           order.refund_status = 'initiated';
@@ -959,68 +960,396 @@ export class FoodOrderService {
     return enrichedOrders;
   }
 
+  // async update(updateFoodOrderDto: UpdateFoodOrderDto) {
+  //   const session = await this.foodOrderModel.db.startSession();
+  //   session.startTransaction();
+
+  //   let updatedOrder: any; // <-- needed outside try block
+
+  //   try {
+  //     const currentOrder: any = await this.foodOrderModel.findOne({
+  //       _id: getObjectId(updateFoodOrderDto.food_order_id),
+  //     });
+
+  //     if (!currentOrder) {
+  //       await session.abortTransaction();
+  //       return 'ORDER_NOT_FOUND';
+  //     }
+
+  //     // ✅ START: Restrict status change to only allowed values for restaurant
+  //     const allowedStatuses = ['cooking', 'packing_processing', 'declined'];
+  //     if (
+  //       updateFoodOrderDto.status &&
+  //       !allowedStatuses.includes(updateFoodOrderDto.status)
+  //     ) {
+  //       await session.abortTransaction();
+  //       return 'STATUS_CHANGE_NOT_ALLOWED';
+  //     }
+  //     // ✅ END: Restrict status change to only allowed values for restaurant
+
+  //     const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  //     const nowUTC = new Date();
+  //     const istNow = new Date(nowUTC.getTime() + istOffsetMs);
+
+  //     // Order acceptance timeout validation
+  //     if (
+  //       currentOrder.status === 'waiting_for_confirmation' &&
+  //       updateFoodOrderDto.status === 'cooking'
+  //     ) {
+  //       const creationTime = currentOrder.createdAt;
+  //       const currentTime = new Date();
+  //       const timeElapsedMinutes =
+  //         (currentTime.getTime() - creationTime.getTime()) / (1000 * 60);
+
+  //       if (timeElapsedMinutes > 5) {
+  //         const refundAmount = currentOrder.org_pay_amt || 0;
+
+  //         // Update status_timing
+  //         const existingTiming = currentOrder.status_timing || {};
+  //         existingTiming['declined'] = istNow;
+  //         existingTiming['refund_initiated'] = istNow;
+
+  //         // Update order to declined and initiate refund
+  //         await this.foodOrderModel.updateOne(
+  //           { _id: currentOrder._id },
+  //           {
+  //             $set: {
+  //               status: 'declined',
+  //               refund_amt: refundAmount,
+  //               refund_status: 'initiated',
+  //               status_timing: existingTiming,
+  //             },
+  //           },
+  //           { session },
+  //         );
+  //         // 🆕 START: Razorpay Refund Logic
+  //         let refund = null;
+  //         if (currentOrder.transaction_id) {
+  //           const Razorpay = require('razorpay');
+  //           const razorpay = new Razorpay({
+  //             key_id: process.env.RAZORPAY_KEY_ID,
+  //             key_secret: process.env.RAZORPAY_KEY_SECRET,
+  //           });
+
+  //           const refund_amount = Math.round(refundAmount * 100);
+  //           const refundTotalAmt = Math.round(currentOrder.total_amount * 100);
+  //           try {
+  //             refund = await razorpay.payments.refund(
+  //               currentOrder.transaction_id,
+  //               {
+  //                 amount: refundTotalAmt,
+  //               },
+  //             );
+  //             console.log(
+  //               `✅ Refund success for order ${currentOrder._id}:`,
+  //               refund.id,
+  //             );
+  //             currentOrder.refund_status = 'initiated';
+  //             currentOrder.razorpay_refund_id = refund.id;
+  //             currentOrder.status_timing.refund_completed = istNow;
+  //           } catch (refundErr) {
+  //             console.error(
+  //               `❌ Razorpay refund failed for order ${currentOrder._id}:`,
+  //               refundErr?.error?.description || refundErr.message,
+  //             );
+  //             currentOrder.refund_status = 'failed';
+  //           }
+
+  //           await currentOrder.save({ session });
+  //         }
+
+  //         const refundLog = {
+  //           amount: refundAmount,
+  //           status: 'refund',
+  //           date: istNow,
+  //           order_id: currentOrder.order_id,
+  //           invoice_no: currentOrder.invoice_no,
+  //           transaction_id: currentOrder.transaction_id,
+  //           transaction_type: 'Debit',
+  //           payment_method: currentOrder.payment_method_id || '',
+  //           refund_id: refund?.id || null,
+  //         };
+  //         // 🆕 END: Razorpay Refund Logic
+
+  //         await this.restaurantModel.updateOne(
+  //           { _id: currentOrder.restaurant_id },
+  //           {
+  //             $push: { payment_logs: refundLog },
+  //             $inc: { total_org_amt: -refundAmount },
+  //           },
+  //           { session },
+  //         );
+  //         await session.abortTransaction();
+  //         return 'ORDER_ACCEPTANCE_TIMEOUT';
+  //       }
+  //     }
+
+  //     const statusList = [
+  //       'cooking',
+  //       'packing_processing',
+  //       // 'ready_to_pickup',
+  //       // 'picked',
+  //       'declined',
+  //       // 'completed',
+  //     ];
+
+  //     if (
+  //       updateFoodOrderDto.status &&
+  //       updateFoodOrderDto.status !== currentOrder.status &&
+  //       statusList.includes(updateFoodOrderDto.status)
+  //     ) {
+  //       const existingTiming = currentOrder.status_timing || {
+  //         waiting_for_confirmation: null,
+  //         cooking: null,
+  //         packing_processing: null,
+  //         ready_to_pickup: null,
+  //         picked: null,
+  //         declined: null,
+  //         completed: null,
+  //         cancelled: null,
+  //       };
+
+  //       if (!existingTiming[updateFoodOrderDto.status]) {
+  //         existingTiming[updateFoodOrderDto.status] = istNow;
+  //       }
+
+  //       // ✅ REFUND LOGIC — ONLY IF DECLINED
+  //       if (updateFoodOrderDto.status === 'declined') {
+  //         const refundAmount = currentOrder.org_pay_amt || 0;
+
+  //         updateFoodOrderDto.refund_amt = currentOrder.total_amount || 0;
+  //         updateFoodOrderDto.refund_status = 'initiated';
+  //         existingTiming['refund_initiated'] = istNow;
+
+  //         let refund = null;
+  //         if (currentOrder.transaction_id) {
+  //           const Razorpay = require('razorpay');
+  //           const razorpay = new Razorpay({
+  //             key_id: process.env.RAZORPAY_KEY_ID,
+  //             key_secret: process.env.RAZORPAY_KEY_SECRET,
+  //           });
+
+  //           const refund_amount = Math.round(refundAmount * 100);
+
+  //           const refundTotalAmt = Math.round(currentOrder.total_amount * 100);
+  //           try {
+  //             refund = await razorpay.payments.refund(
+  //               currentOrder.transaction_id,
+  //               {
+  //                 amount: refundTotalAmt,
+  //               },
+  //             );
+  //             console.log(
+  //               `✅ Refund success for order ${currentOrder._id}:`,
+  //               refund.id,
+  //             );
+  //             currentOrder.refund_status = 'initiated';
+  //             currentOrder.razorpay_refund_id = refund.id;
+  //             currentOrder.status_timing.refund_completed = istNow;
+  //           } catch (refundErr) {
+  //             console.error(
+  //               `❌ Razorpay refund failed for order ${currentOrder._id}:`,
+  //               refundErr?.error?.description || refundErr.message,
+  //             );
+  //             currentOrder.refund_status = 'failed';
+  //           }
+
+  //           await currentOrder.save({ session });
+  //         }
+
+  //         const refundLog = {
+  //           amount: refundAmount,
+  //           status: 'refund',
+  //           date: istNow,
+  //           order_id: currentOrder.order_id,
+  //           invoice_no: currentOrder.invoice_no,
+  //           transaction_id: currentOrder.transaction_id,
+  //           transaction_type: 'Debit',
+  //           payment_method: currentOrder.payment_method_id || '',
+  //           refund_id: refund?.id || null,
+  //         };
+
+  //         await this.restaurantModel.updateOne(
+  //           { _id: currentOrder.restaurant_id },
+  //           {
+  //             $push: { payment_logs: refundLog },
+  //             $inc: { total_org_amt: -refundAmount },
+  //           },
+  //           { session },
+  //         );
+  //       }
+
+  //       // 🔽 START: Prevent cooking → packing_processing if no rider is assigned
+  //       if (
+  //         currentOrder.status === 'packing_processing' &&
+  //         !currentOrder.rider_id
+  //       ) {
+  //         updatedOrder = await this.foodOrderModel
+  //           .findOneAndUpdate(
+  //             { _id: getObjectId(updateFoodOrderDto.food_order_id) },
+  //             { $set: { ...updateFoodOrderDto } },
+  //             { new: true },
+  //           )
+  //           .populate({
+  //             path: 'restaurant_id',
+  //             model: 'Restaurant',
+  //           });
+  //         await this.findRiderForFoodOrder(updatedOrder);
+  //         await session.abortTransaction();
+  //         return 'RIDER_NOT_ASSIGNED';
+  //       }
+  //       // 🔼 END: Prevent cooking → packing_processing if no rider is assigned
+
+  //       updateFoodOrderDto.status_timing = existingTiming;
+  //     }
+
+  //     if (updateFoodOrderDto.status !== 'cooking') {
+  //       delete updateFoodOrderDto.cooking_time;
+  //     }
+
+  //     updatedOrder = await this.foodOrderModel
+  //       .findOneAndUpdate(
+  //         { _id: getObjectId(updateFoodOrderDto.food_order_id) },
+  //         { $set: { ...updateFoodOrderDto } },
+  //         { new: true },
+  //       )
+  //       .populate({
+  //         path: 'restaurant_id',
+  //         model: 'Restaurant',
+  //       });
+
+  //     await session.commitTransaction(); // ✅ COMMIT TRANSACTION FIRST
+  //   } catch (err) {
+  //     await session.abortTransaction(); // ✅ ONLY IF NOT COMMITTED
+  //     session.endSession(); // ✅ Ensure cleanup here for errors
+  //     console.error('Update transaction error:', err);
+  //     throw new Error('Failed to update order status');
+  //   } finally {
+  //     session.endSession(); // ✅ ALWAYS CLOSE SESSION
+  //   }
+
+  //   // 🔽 START: ADDITION FOR ENRICHING RESPONSE WITH FOOD ITEM DETAILS 🔽
+  //   const obj = updatedOrder.toObject() as any;
+  //   obj.restaurant = obj.restaurant_id;
+  //   delete obj.restaurant_id;
+
+  //   // Add food item details to cart_items
+  //   const allFoodItemIds = new Set<string>();
+  //   const cartItems = obj.cart_items || [];
+
+  //   cartItems.forEach((ci: any) => {
+  //     if (ci.food_item_id) {
+  //       allFoodItemIds.add(ci.food_item_id.toString());
+  //     }
+  //   });
+
+  //   const foodItems = await this.dishItemModel
+  //     .find({ _id: { $in: Array.from(allFoodItemIds) } })
+  //     .select('_id name image veg_nonveg')
+  //     .lean();
+
+  //   const foodItemMap = new Map<string, any>();
+  //   foodItems.forEach((item) => {
+  //     foodItemMap.set(item._id.toString(), item);
+  //   });
+
+  //   obj.cart_items = cartItems.map((ci: any) => {
+  //     const foodItem = foodItemMap.get(ci.food_item_id?.toString()) || {};
+  //     return {
+  //       ...ci,
+  //       food_item_name: foodItem.name || null,
+  //       food_item_image: foodItem.image || null,
+  //       veg_nonveg: foodItem.veg_nonveg || null,
+  //     };
+  //   });
+  //   // 🔼 END: ADDITION FOR ENRICHING RESPONSE WITH FOOD ITEM DETAILS 🔼
+
+  //   //  🚀 Trigger rider logic only if status is `packing_processing`
+  //   if (obj.rider_id == null) {
+  //     if (
+  //       ['packing_processing', 'ready_to_pickup'].includes(
+  //         updateFoodOrderDto.status,
+  //       )
+  //     ) {
+  //       await this.findRiderForFoodOrder(updatedOrder);
+  //     }
+  //   }
+
+  //   if (updateFoodOrderDto.status === 'ready_to_pickup') {
+  //     await this.sendOrderPickupNotificationRider(updatedOrder); // or whatever is required
+  //   }
+
+  //   // ✅ Send customer notification (after session is safely committed)
+  //   if (updateFoodOrderDto.status !== 'ready_to_pickup') {
+  //     await this.sendOrderStatusNotification(updatedOrder, obj);
+  //   }
+
+  //   return obj;
+  // }
+
   async update(updateFoodOrderDto: UpdateFoodOrderDto) {
     const session = await this.foodOrderModel.db.startSession();
-    session.startTransaction();
 
-    let updatedOrder: any; // <-- needed outside try block
+    let updatedOrder: any;
 
-    try {
-      const currentOrder: any = await this.foodOrderModel.findOne({
+    const transactionResults = await session.withTransaction(async () => {
+      const currentOrder = await this.foodOrderModel.findOne({
         _id: getObjectId(updateFoodOrderDto.food_order_id),
       });
 
-      if (!currentOrder) {
-        await session.abortTransaction();
-        return 'ORDER_NOT_FOUND';
-      }
+      if (!currentOrder) return 'ORDER_NOT_FOUND';
 
-      // ✅ START: Restrict status change to only allowed values for restaurant
       const allowedStatuses = ['cooking', 'packing_processing', 'declined'];
       if (
         updateFoodOrderDto.status &&
         !allowedStatuses.includes(updateFoodOrderDto.status)
       ) {
-        await session.abortTransaction();
         return 'STATUS_CHANGE_NOT_ALLOWED';
       }
-      // ✅ END: Restrict status change to only allowed values for restaurant
 
       const istOffsetMs = 5.5 * 60 * 60 * 1000;
       const nowUTC = new Date();
       const istNow = new Date(nowUTC.getTime() + istOffsetMs);
 
-      // Order acceptance timeout validation
       if (
         currentOrder.status === 'waiting_for_confirmation' &&
         updateFoodOrderDto.status === 'cooking'
       ) {
-        const creationTime = currentOrder.createdAt;
-        const currentTime = new Date();
         const timeElapsedMinutes =
-          (currentTime.getTime() - creationTime.getTime()) / (1000 * 60);
+          (new Date().getTime() - currentOrder.createdAt.getTime()) /
+          (1000 * 60);
 
         if (timeElapsedMinutes > 5) {
           const refundAmount = currentOrder.org_pay_amt || 0;
-
-          // Update status_timing
           const existingTiming = currentOrder.status_timing || {};
           existingTiming['declined'] = istNow;
           existingTiming['refund_initiated'] = istNow;
 
-          // Update order to declined and initiate refund
-          await this.foodOrderModel.updateOne(
-            { _id: currentOrder._id },
-            {
-              $set: {
-                status: 'declined',
-                refund_amt: refundAmount,
-                refund_status: 'initiated',
-                status_timing: existingTiming,
-              },
-            },
-            { session },
-          );
+          let refund = null;
+          if (currentOrder.transaction_id) {
+            const Razorpay = require('razorpay');
+            const razorpay = new Razorpay({
+              key_id: process.env.RAZORPAY_KEY_ID,
+              key_secret: process.env.RAZORPAY_KEY_SECRET,
+            });
+
+            const refundTotalAmt = Math.round(currentOrder.total_amount * 100);
+            try {
+              refund = await razorpay.payments.refund(
+                currentOrder.transaction_id,
+                { amount: refundTotalAmt },
+              );
+              console.log(
+                `✅ Refund success for order ${currentOrder._id}:`,
+                refund.id,
+              );
+            } catch (refundErr) {
+              console.error(
+                `❌ Razorpay refund failed for order ${currentOrder._id}:`,
+                refundErr?.error?.description || refundErr.message,
+              );
+            }
+          }
 
           const refundLog = {
             amount: refundAmount,
@@ -1031,6 +1360,7 @@ export class FoodOrderService {
             transaction_id: currentOrder.transaction_id,
             transaction_type: 'Debit',
             payment_method: currentOrder.payment_method_id || '',
+            refund_id: refund?.id || null,
           };
 
           await this.restaurantModel.updateOne(
@@ -1041,19 +1371,26 @@ export class FoodOrderService {
             },
             { session },
           );
-          await session.abortTransaction();
+
+          await this.foodOrderModel.updateOne(
+            { _id: currentOrder._id },
+            {
+              $set: {
+                status: 'declined',
+                refund_amt: refundAmount,
+                refund_status: 'initiated',
+                status_timing: existingTiming,
+                razorpay_refund_id: refund?.id,
+              },
+            },
+            { session },
+          );
+
           return 'ORDER_ACCEPTANCE_TIMEOUT';
         }
       }
 
-      const statusList = [
-        'cooking',
-        'packing_processing',
-        // 'ready_to_pickup',
-        // 'picked',
-        'declined',
-        // 'completed',
-      ];
+      const statusList = ['cooking', 'packing_processing', 'declined'];
 
       if (
         updateFoodOrderDto.status &&
@@ -1075,13 +1412,57 @@ export class FoodOrderService {
           existingTiming[updateFoodOrderDto.status] = istNow;
         }
 
-        // ✅ REFUND LOGIC — ONLY IF DECLINED
         if (updateFoodOrderDto.status === 'declined') {
           const refundAmount = currentOrder.org_pay_amt || 0;
-
           updateFoodOrderDto.refund_amt = currentOrder.total_amount || 0;
           updateFoodOrderDto.refund_status = 'initiated';
           existingTiming['refund_initiated'] = istNow;
+
+          let refund = null;
+          let refund_status = 'initiated';
+          let razorpay_refund_id = null;
+
+          if (currentOrder.transaction_id) {
+            const Razorpay = require('razorpay');
+            const razorpay = new Razorpay({
+              key_id: process.env.RAZORPAY_KEY_ID,
+              key_secret: process.env.RAZORPAY_KEY_SECRET,
+            });
+
+            const refundTotalAmt = Math.round(currentOrder.total_amount * 100);
+            try {
+              refund = await razorpay.payments.refund(
+                currentOrder.transaction_id,
+                { amount: refundTotalAmt },
+              );
+              console.log(
+                `✅ Refund success for order ${currentOrder._id}:`,
+                refund.id,
+              );
+
+              refund_status = 'initiated';
+              razorpay_refund_id = refund.id;
+              existingTiming['refund_completed'] = istNow;
+            } catch (refundErr) {
+              console.error(
+                `❌ Razorpay refund failed for order ${currentOrder._id}:`,
+                refundErr?.error?.description || refundErr.message,
+              );
+              refund_status = 'failed';
+            }
+
+            await this.foodOrderModel.updateOne(
+              { _id: currentOrder._id },
+              {
+                $set: {
+                  refund_status: refund_status,
+                  razorpay_refund_id: razorpay_refund_id,
+                  status_timing: existingTiming,
+                },
+              },
+              { session },
+            );
+          }
 
           const refundLog = {
             amount: refundAmount,
@@ -1092,6 +1473,7 @@ export class FoodOrderService {
             transaction_id: currentOrder.transaction_id,
             transaction_type: 'Debit',
             payment_method: currentOrder.payment_method_id || '',
+            refund_id: refund?.id || null,
           };
 
           await this.restaurantModel.updateOne(
@@ -1104,7 +1486,6 @@ export class FoodOrderService {
           );
         }
 
-        // 🔽 START: Prevent cooking → packing_processing if no rider is assigned
         if (
           currentOrder.status === 'packing_processing' &&
           !currentOrder.rider_id
@@ -1113,17 +1494,13 @@ export class FoodOrderService {
             .findOneAndUpdate(
               { _id: getObjectId(updateFoodOrderDto.food_order_id) },
               { $set: { ...updateFoodOrderDto } },
-              { new: true },
+              { new: true, session },
             )
-            .populate({
-              path: 'restaurant_id',
-              model: 'Restaurant',
-            });
+            .populate({ path: 'restaurant_id', model: 'Restaurant' });
+
           await this.findRiderForFoodOrder(updatedOrder);
-          await session.abortTransaction();
           return 'RIDER_NOT_ASSIGNED';
         }
-        // 🔼 END: Prevent cooking → packing_processing if no rider is assigned
 
         updateFoodOrderDto.status_timing = existingTiming;
       }
@@ -1136,50 +1513,50 @@ export class FoodOrderService {
         .findOneAndUpdate(
           { _id: getObjectId(updateFoodOrderDto.food_order_id) },
           { $set: { ...updateFoodOrderDto } },
-          { new: true },
+          { new: true, session },
         )
-        .populate({
-          path: 'restaurant_id',
-          model: 'Restaurant',
-        });
+        .populate({ path: 'restaurant_id', model: 'Restaurant' });
 
-      await session.commitTransaction(); // ✅ COMMIT TRANSACTION FIRST
-    } catch (err) {
-      await session.abortTransaction(); // ✅ ONLY IF NOT COMMITTED
-      session.endSession(); // ✅ Ensure cleanup here for errors
-      console.error('Update transaction error:', err);
-      throw new Error('Failed to update order status');
-    } finally {
-      session.endSession(); // ✅ ALWAYS CLOSE SESSION
+      return 'OK';
+    });
+
+    session.endSession();
+
+    if (
+      [
+        'ORDER_NOT_FOUND',
+        'STATUS_CHANGE_NOT_ALLOWED',
+        'ORDER_ACCEPTANCE_TIMEOUT',
+        'RIDER_NOT_ASSIGNED',
+      ].includes(transactionResults)
+    ) {
+      return transactionResults;
     }
 
-    // 🔽 START: ADDITION FOR ENRICHING RESPONSE WITH FOOD ITEM DETAILS 🔽
-    const obj = updatedOrder.toObject() as any;
+    if (!updatedOrder) return null;
+
+    const obj = updatedOrder.toObject();
     obj.restaurant = obj.restaurant_id;
     delete obj.restaurant_id;
 
-    // Add food item details to cart_items
-    const allFoodItemIds = new Set<string>();
     const cartItems = obj.cart_items || [];
-
-    cartItems.forEach((ci: any) => {
-      if (ci.food_item_id) {
-        allFoodItemIds.add(ci.food_item_id.toString());
-      }
-    });
+    const uniqueIds = new Set<string>();
+    for (const item of cartItems) {
+      if (item.food_item_id) uniqueIds.add(item.food_item_id.toString());
+    }
 
     const foodItems = await this.dishItemModel
-      .find({ _id: { $in: Array.from(allFoodItemIds) } })
+      .find({ _id: { $in: Array.from(uniqueIds) } })
       .select('_id name image veg_nonveg')
       .lean();
 
-    const foodItemMap = new Map<string, any>();
+    const itemMap = new Map<string, any>();
     foodItems.forEach((item) => {
-      foodItemMap.set(item._id.toString(), item);
+      itemMap.set(item._id.toString(), item);
     });
 
     obj.cart_items = cartItems.map((ci: any) => {
-      const foodItem = foodItemMap.get(ci.food_item_id?.toString()) || {};
+      const foodItem = itemMap.get(ci.food_item_id?.toString()) || {};
       return {
         ...ci,
         food_item_name: foodItem.name || null,
@@ -1187,30 +1564,339 @@ export class FoodOrderService {
         veg_nonveg: foodItem.veg_nonveg || null,
       };
     });
-    // 🔼 END: ADDITION FOR ENRICHING RESPONSE WITH FOOD ITEM DETAILS 🔼
 
-    //  🚀 Trigger rider logic only if status is `packing_processing`
-    if (obj.rider_id == null) {
-      if (
-        ['packing_processing', 'ready_to_pickup'].includes(
-          updateFoodOrderDto.status,
-        )
-      ) {
-        await this.findRiderForFoodOrder(updatedOrder);
-      }
+    if (
+      !obj.rider_id &&
+      ['packing_processing', 'ready_to_pickup'].includes(
+        updateFoodOrderDto.status,
+      )
+    ) {
+      await this.findRiderForFoodOrder(updatedOrder);
     }
 
     if (updateFoodOrderDto.status === 'ready_to_pickup') {
-      await this.sendOrderPickupNotificationRider(updatedOrder); // or whatever is required
+      await this.sendOrderPickupNotificationRider(updatedOrder);
     }
 
-    // ✅ Send customer notification (after session is safely committed)
     if (updateFoodOrderDto.status !== 'ready_to_pickup') {
       await this.sendOrderStatusNotification(updatedOrder, obj);
     }
 
     return obj;
   }
+
+  // async update(updateFoodOrderDto: UpdateFoodOrderDto) {
+  //   const session = await this.foodOrderModel.db.startSession();
+  //   let transactionCompleted = false;
+  //   await session.startTransaction();
+
+  //   let updatedOrder: any;
+  //   let currentOrder: any;
+
+  //   try {
+  //     currentOrder = await this.foodOrderModel.findOne({
+  //       _id: getObjectId(updateFoodOrderDto.food_order_id),
+  //     });
+
+  //     if (!currentOrder) {
+  //       await session.abortTransaction();
+  //       transactionCompleted = true;
+  //       return 'ORDER_NOT_FOUND';
+  //     }
+
+  //     const allowedStatuses = ['cooking', 'packing_processing', 'declined'];
+  //     if (
+  //       updateFoodOrderDto.status &&
+  //       !allowedStatuses.includes(updateFoodOrderDto.status)
+  //     ) {
+  //       await session.abortTransaction();
+  //       transactionCompleted = true;
+  //       return 'STATUS_CHANGE_NOT_ALLOWED';
+  //     }
+
+  //     const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  //     const nowUTC = new Date();
+  //     const istNow = new Date(nowUTC.getTime() + istOffsetMs);
+
+  //     if (
+  //       currentOrder.status === 'waiting_for_confirmation' &&
+  //       updateFoodOrderDto.status === 'cooking'
+  //     ) {
+  //       const creationTime = currentOrder.createdAt;
+  //       const currentTime = new Date();
+  //       const timeElapsedMinutes =
+  //         (currentTime.getTime() - creationTime.getTime()) / (1000 * 60);
+
+  //       if (timeElapsedMinutes > 5) {
+  //         const refundAmount = currentOrder.org_pay_amt || 0;
+  //         const existingTiming = currentOrder.status_timing || {};
+  //         existingTiming['declined'] = istNow;
+  //         existingTiming['refund_initiated'] = istNow;
+
+  //         let refund = null;
+  //         if (currentOrder.transaction_id) {
+  //           const Razorpay = require('razorpay');
+  //           const razorpay = new Razorpay({
+  //             key_id: process.env.RAZORPAY_KEY_ID,
+  //             key_secret: process.env.RAZORPAY_KEY_SECRET,
+  //           });
+
+  //           const refundTotalAmt = Math.round(currentOrder.total_amount * 100);
+  //           try {
+  //             refund = await razorpay.payments.refund(
+  //               currentOrder.transaction_id,
+  //               { amount: refundTotalAmt },
+  //             );
+  //             console.log(
+  //               `✅ Refund success for order ${currentOrder._id}:`,
+  //               refund.id,
+  //             );
+  //           } catch (refundErr) {
+  //             console.error(
+  //               `❌ Razorpay refund failed for order ${currentOrder._id}:`,
+  //               refundErr?.error?.description || refundErr.message,
+  //             );
+  //           }
+  //         }
+
+  //         const refundLog = {
+  //           amount: refundAmount,
+  //           status: 'refund',
+  //           date: istNow,
+  //           order_id: currentOrder.order_id,
+  //           invoice_no: currentOrder.invoice_no,
+  //           transaction_id: currentOrder.transaction_id,
+  //           transaction_type: 'Debit',
+  //           payment_method: currentOrder.payment_method_id || '',
+  //           refund_id: refund?.id || null,
+  //         };
+
+  //         await this.restaurantModel.updateOne(
+  //           { _id: currentOrder.restaurant_id },
+  //           {
+  //             $push: { payment_logs: refundLog },
+  //             $inc: { total_org_amt: -refundAmount },
+  //           },
+  //           { session },
+  //         );
+
+  //         await this.foodOrderModel.updateOne(
+  //           { _id: currentOrder._id },
+  //           {
+  //             $set: {
+  //               status: 'declined',
+  //               refund_amt: refundAmount,
+  //               refund_status: 'initiated',
+  //               status_timing: existingTiming,
+  //               razorpay_refund_id: refund?.id,
+  //             },
+  //           },
+  //           { session },
+  //         );
+
+  //         await session.commitTransaction();
+  //         transactionCompleted = true;
+  //         return 'ORDER_ACCEPTANCE_TIMEOUT';
+  //       }
+  //     }
+
+  //     const statusList = ['cooking', 'packing_processing', 'declined'];
+
+  //     if (
+  //       updateFoodOrderDto.status &&
+  //       updateFoodOrderDto.status !== currentOrder.status &&
+  //       statusList.includes(updateFoodOrderDto.status)
+  //     ) {
+  //       const existingTiming = currentOrder.status_timing || {
+  //         waiting_for_confirmation: null,
+  //         cooking: null,
+  //         packing_processing: null,
+  //         ready_to_pickup: null,
+  //         picked: null,
+  //         declined: null,
+  //         completed: null,
+  //         cancelled: null,
+  //       };
+
+  //       if (!existingTiming[updateFoodOrderDto.status]) {
+  //         existingTiming[updateFoodOrderDto.status] = istNow;
+  //       }
+
+  //       if (updateFoodOrderDto.status === 'declined') {
+  //         const refundAmount = currentOrder.org_pay_amt || 0;
+  //         updateFoodOrderDto.refund_amt = currentOrder.total_amount || 0;
+  //         updateFoodOrderDto.refund_status = 'initiated';
+  //         existingTiming['refund_initiated'] = istNow;
+
+  //         let refund = null;
+  //         let refund_status = 'initiated';
+  //         let razorpay_refund_id = null;
+
+  //         if (currentOrder.transaction_id) {
+  //           const Razorpay = require('razorpay');
+  //           const razorpay = new Razorpay({
+  //             key_id: process.env.RAZORPAY_KEY_ID,
+  //             key_secret: process.env.RAZORPAY_KEY_SECRET,
+  //           });
+
+  //           const refundTotalAmt = Math.round(currentOrder.total_amount * 100);
+  //           try {
+  //             refund = await razorpay.payments.refund(
+  //               currentOrder.transaction_id,
+  //               { amount: refundTotalAmt },
+  //             );
+  //             console.log(
+  //               `✅ Refund success for order ${currentOrder._id}:`,
+  //               refund.id,
+  //             );
+
+  //             refund_status = 'initiated';
+  //             razorpay_refund_id = refund.id;
+  //             existingTiming['refund_completed'] = istNow;
+  //           } catch (refundErr) {
+  //             console.error(
+  //               `❌ Razorpay refund failed for order ${currentOrder._id}:`,
+  //               refundErr?.error?.description || refundErr.message,
+  //             );
+  //             refund_status = 'failed';
+  //           }
+
+  //           await this.foodOrderModel.updateOne(
+  //             { _id: currentOrder._id },
+  //             {
+  //               $set: {
+  //                 refund_status: refund_status,
+  //                 razorpay_refund_id: razorpay_refund_id,
+  //                 status_timing: existingTiming,
+  //               },
+  //             },
+  //             { session },
+  //           );
+  //         }
+
+  //         const refundLog = {
+  //           amount: refundAmount,
+  //           status: 'refund',
+  //           date: istNow,
+  //           order_id: currentOrder.order_id,
+  //           invoice_no: currentOrder.invoice_no,
+  //           transaction_id: currentOrder.transaction_id,
+  //           transaction_type: 'Debit',
+  //           payment_method: currentOrder.payment_method_id || '',
+  //           refund_id: refund?.id || null,
+  //         };
+
+  //         await this.restaurantModel.updateOne(
+  //           { _id: currentOrder.restaurant_id },
+  //           {
+  //             $push: { payment_logs: refundLog },
+  //             $inc: { total_org_amt: -refundAmount },
+  //           },
+  //           { session },
+  //         );
+  //       }
+
+  //       if (
+  //         currentOrder.status === 'packing_processing' &&
+  //         !currentOrder.rider_id
+  //       ) {
+  //         updatedOrder = await this.foodOrderModel
+  //           .findOneAndUpdate(
+  //             { _id: getObjectId(updateFoodOrderDto.food_order_id) },
+  //             { $set: { ...updateFoodOrderDto } },
+  //             { new: true },
+  //           )
+  //           .populate({ path: 'restaurant_id', model: 'Restaurant' });
+
+  //         await this.findRiderForFoodOrder(updatedOrder);
+  //         await session.commitTransaction();
+  //         transactionCompleted = true;
+  //         return 'RIDER_NOT_ASSIGNED';
+  //       }
+
+  //       updateFoodOrderDto.status_timing = existingTiming;
+  //     }
+
+  //     if (updateFoodOrderDto.status !== 'cooking') {
+  //       delete updateFoodOrderDto.cooking_time;
+  //     }
+
+  //     updatedOrder = await this.foodOrderModel
+  //       .findOneAndUpdate(
+  //         { _id: getObjectId(updateFoodOrderDto.food_order_id) },
+  //         { $set: { ...updateFoodOrderDto } },
+  //         { new: true },
+  //       )
+  //       .populate({ path: 'restaurant_id', model: 'Restaurant' });
+
+  //     await session.commitTransaction();
+  //     transactionCompleted = true;
+  //   } catch (err) {
+  //     if (!transactionCompleted) {
+  //       try {
+  //         await session.abortTransaction();
+  //         transactionCompleted = true;
+  //       } catch (abortErr) {
+  //         console.warn('Abort failed or already committed:', abortErr.message);
+  //       }
+  //     }
+  //     console.error('Update transaction error:', err);
+  //     throw new Error('Failed to update order status');
+  //   } finally {
+  //     session.endSession();
+  //   }
+
+  //   if (!updatedOrder) return null;
+
+  //   const obj = updatedOrder.toObject();
+  //   obj.restaurant = obj.restaurant_id;
+  //   delete obj.restaurant_id;
+
+  //   const cartItems = obj.cart_items || [];
+  //   const uniqueIds = new Set<string>();
+  //   for (const item of cartItems) {
+  //     if (item.food_item_id) uniqueIds.add(item.food_item_id.toString());
+  //   }
+
+  //   const foodItems = await this.dishItemModel
+  //     .find({ _id: { $in: Array.from(uniqueIds) } })
+  //     .select('_id name image veg_nonveg')
+  //     .lean();
+
+  //   const itemMap = new Map<string, any>();
+  //   foodItems.forEach((item) => {
+  //     itemMap.set(item._id.toString(), item);
+  //   });
+
+  //   obj.cart_items = cartItems.map((ci: any) => {
+  //     const foodItem = itemMap.get(ci.food_item_id?.toString()) || {};
+  //     return {
+  //       ...ci,
+  //       food_item_name: foodItem.name || null,
+  //       food_item_image: foodItem.image || null,
+  //       veg_nonveg: foodItem.veg_nonveg || null,
+  //     };
+  //   });
+
+  //   if (
+  //     !obj.rider_id &&
+  //     ['packing_processing', 'ready_to_pickup'].includes(
+  //       updateFoodOrderDto.status,
+  //     )
+  //   ) {
+  //     await this.findRiderForFoodOrder(updatedOrder);
+  //   }
+
+  //   if (updateFoodOrderDto.status === 'ready_to_pickup') {
+  //     await this.sendOrderPickupNotificationRider(updatedOrder);
+  //   }
+
+  //   if (updateFoodOrderDto.status !== 'ready_to_pickup') {
+  //     await this.sendOrderStatusNotification(updatedOrder, obj);
+  //   }
+
+  //   return obj;
+  // }
 
   async findRiderForFoodOrder(order: any) {
     // 1. Fetch the food order with full details
@@ -4159,6 +4845,8 @@ export class FoodOrderService {
         refundAmount = order.org_pay_amt || 0;
         const refundAmountPaise = Math.floor(refundAmount * 100); // ✅ Floor to avoid exceeding captured amount
 
+        const refundTotalAmount = Math.floor(order.total_amount * 100); // ✅ Floor to avoid exceeding captured amount
+
         console.log('➡️ Initiating Razorpay refund...');
         console.log('Refund Amount (in paise, floored):', refundAmountPaise);
 
@@ -4167,14 +4855,14 @@ export class FoodOrderService {
           const refund = await this.razorpay.payments.refund(
             order.transaction_id,
             {
-              amount: refundAmountPaise,
+              amount: refundTotalAmount,
               speed: 'normal',
             },
           );
 
           console.log('✅ Razorpay Refund Response:', refund);
 
-          order.refund_amt = refundAmountPaise / 100; // Store exact refunded amount
+          order.refund_amt = order.total_amount; // Store exact refunded amount
           order.refund_status = 'initiated';
           order.status_timing.refund_initiated = istNow;
           razorpayRefundId = refund.id;
