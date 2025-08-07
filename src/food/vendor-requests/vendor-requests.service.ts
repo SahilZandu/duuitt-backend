@@ -357,30 +357,46 @@ export class VendorRequestService {
         const vendorRequest = await this.vendorRequestModel.findById(
           body.request_id,
         );
+        const restData = await this.restaurantModel.findById({
+          _id: body.restaurant_id,
+        });
         await this.restaurantModel.findOneAndUpdate(
           { _id: body.restaurant_id },
           {
             $set: {
               approval_request: body.status,
-              name: vendorRequest.request.name,
-              description: vendorRequest.request.about,
-              address: vendorRequest.request.address,
-              phone: vendorRequest.request.phone,
-              email: vendorRequest.request.email,
-              date_of_founding: vendorRequest.request.date_of_founding,
-              veg_non_veg: vendorRequest.request.veg_non_veg,
-              minimum_order_value: vendorRequest.request.minimum_order_value,
+              name: vendorRequest.request.name || restData?.name,
+              about: vendorRequest.request.about || restData?.about,
+              address: vendorRequest.request.address || restData?.address,
+              phone: vendorRequest.request.phone || restData?.phone,
+              email: vendorRequest.request.email || restData?.email,
+              date_of_founding:
+                vendorRequest.request.date_of_founding ||
+                restData?.date_of_founding,
+              veg_non_veg:
+                vendorRequest.request.veg_non_veg || restData?.veg_non_veg,
+              minimum_order_value:
+                vendorRequest.request.minimum_order_value ||
+                restData?.minimum_order_value,
               minimum_order_preparation_time:
-                vendorRequest.request.minimum_order_preparation_time,
-              gst_percentage: vendorRequest.request.gst_percentage,
-              restaurant_charge: vendorRequest.request.restaurant_charge,
-              admin_commission: vendorRequest.request.admin_commission,
-              banner: vendorRequest.request.banner,
-              assets: vendorRequest.request.assets,
-              landmark: vendorRequest.request.landmark,
+                vendorRequest.request.minimum_order_preparation_time ||
+                restData?.minimum_order_preparation_time,
+              gst_percentage:
+                vendorRequest.request.gst_percentage ||
+                restData?.gst_percentage,
+              restaurant_charge:
+                vendorRequest.request.restaurant_charge ||
+                restData?.restaurant_charge,
+              admin_commission:
+                vendorRequest.request.admin_commission ||
+                restData?.admin_commission,
+              banner: vendorRequest.request.banner || restData?.banner,
+              assets: vendorRequest.request.assets || restData?.assets,
+              landmark: vendorRequest.request.landmark || restData?.landmark,
               location: {
                 type: 'Point',
-                coordinates: vendorRequest.request.location.coordinates,
+                coordinates: vendorRequest.request.location?.coordinates ||
+                  restData?.location?.coordinates || [0, 0],
               },
             },
           },
