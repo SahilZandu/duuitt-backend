@@ -138,7 +138,7 @@ export class RidersController {
         // 🔒 Blocked account check
         if (existingRider?.is_blocked === true) {
           return {
-            statusCode: 401,
+            statusCode: 400,
             status: 'failure',
             data: null,
             message: 'Your account has been blocked',
@@ -148,7 +148,7 @@ export class RidersController {
         // ⏸️ Suspended account check
         if (existingRider?.is_suspended === true) {
           return {
-            statusCode: 401,
+            statusCode: 400,
             status: 'failure',
             data: null,
             message: `Your account is suspended until ${existingRider?.suspended_until}`,

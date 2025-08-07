@@ -98,7 +98,7 @@ export class VendorController {
 
       if (data === 'SUSPENDED_VENDOR') {
         return {
-          statusCode: 401,
+          statusCode: 400,
           data: null,
           status: 'error',
           message: 'Vendor account is suspended',
@@ -107,7 +107,7 @@ export class VendorController {
 
       if (data === 'BLOCKED_VENDOR') {
         return {
-          statusCode: 401,
+          statusCode: 400,
           data: null,
           status: 'error',
           message: 'Vendor account is blocked',
