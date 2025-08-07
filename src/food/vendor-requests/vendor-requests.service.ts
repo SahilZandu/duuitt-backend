@@ -140,6 +140,162 @@ export class VendorRequestService {
     ]);
   }
 
+  // async update(body) {
+  //   const allowedTypes = [
+  //     'fssai_detail',
+  //     'pan_detail',
+  //     'gstn_detail',
+  //     'bank_detail',
+  //     'restaurant_profile',
+  //   ];
+
+  //   const disallowedTypes = [
+  //     'profile_update',
+  //     'menu_item_update',
+  //     'food_item_update',
+  //   ];
+
+  //   const vendorId = new mongoose.Types.ObjectId(body.vendor_id);
+
+  //   if (disallowedTypes.includes(body.type)) {
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'No changes can be applied, currently not setup',
+  //       data: null,
+  //     };
+  //   }
+
+  //   let updatedVendor: any = null;
+
+  //   // Only update vendor model if allowed type
+  //   if (allowedTypes.includes(body.type)) {
+  //     const updateSet: any = {
+  //       [`${body.type}.status`]: body.status,
+  //     };
+  //     const updateUnset: any = {};
+
+  //     // Set or unset reason field
+  //     if (body.reason) {
+  //       updateSet[`${body.type}.reason`] = body.reason;
+  //     } else {
+  //       updateUnset[`${body.type}.reason`] = '';
+  //     }
+
+  //     const updateQuery: any = {
+  //       $set: updateSet,
+  //     };
+
+  //     if (Object.keys(updateUnset).length > 0) {
+  //       updateQuery.$unset = updateUnset;
+  //     }
+
+  //     updatedVendor = await this.vendorModel.findOneAndUpdate(
+  //       { _id: vendorId },
+  //       updateQuery,
+  //       { new: true },
+  //     );
+
+  //     if (body.type === 'restaurant_profile') {
+  //       const vendorRequest = await this.vendorRequestModel.findById(
+  //         body.request_id,
+  //       );
+  //       const restaurant = await this.restaurantModel.findOneAndUpdate(
+  //         { _id: body.restaurant_id },
+  //         {
+  //           $set: {
+  //             approval_request: body.status,
+  //             name: vendorRequest.request.name,
+  //             description: vendorRequest.request.about,
+  //             address: vendorRequest.request.address,
+  //             phone: vendorRequest.request.phone,
+  //             email: vendorRequest.request.email,
+  //             date_of_founding: vendorRequest.request.date_of_founding,
+  //             veg_non_veg: vendorRequest.request.veg_non_veg,
+  //             minimum_order_value: vendorRequest.request.minimum_order_value,
+  //             minimum_order_preparation_time:
+  //               vendorRequest.request.minimum_order_preparation_time,
+  //             gst_percentage: vendorRequest.request.gst_percentage,
+  //             restaurant_charge: vendorRequest.request.restaurant_charge,
+  //             admin_commission: vendorRequest.request.admin_commission,
+  //             banner: vendorRequest.request.banner,
+  //             assets: vendorRequest.request.assets,
+  //             landmark: vendorRequest.request.landmark,
+  //             location: {
+  //               type: 'Point',
+  //               coordinates: vendorRequest.request.location.coordinates,
+  //             },
+  //           },
+  //         },
+  //         { new: true },
+  //       );
+  //     }
+  //   }
+
+  //   // Prepare request model update
+  //   const requestSet: any = {
+  //     status: body.status,
+  //     reason: body.reason ?? null,
+  //   };
+  //   const requestUnset: any = {};
+
+  //   if (body.reason) {
+  //     requestSet.reason = body.reason;
+  //   } else {
+  //     requestUnset.reason = '';
+  //   }
+
+  //   const requestQuery: any = {
+  //     $set: requestSet,
+  //   };
+
+  //   if (Object.keys(requestUnset).length > 0) {
+  //     requestQuery.$unset = requestUnset;
+  //   }
+
+  //   const updatedRequest = await this.vendorRequestModel.findOneAndUpdate(
+  //     {
+  //       _id: new mongoose.Types.ObjectId(body.request_id),
+  //       vendor_id: vendorId,
+  //     },
+  //     requestQuery,
+  //     { new: true },
+  //   );
+
+  //   // Re-check all KYC status
+  //   const freshVendor = await this.vendorModel.findOne({ _id: vendorId });
+
+  //   const allKycApproved =
+  //     freshVendor?.fssai_detail?.status === 'approved' &&
+  //     freshVendor?.pan_detail?.status === 'approved' &&
+  //     freshVendor?.gstn_detail?.status === 'approved' &&
+  //     freshVendor?.bank_detail?.status === 'approved';
+  //   // freshVendor?.restaurant_profile?.status === 'approved';
+
+  //   await this.vendorModel.updateOne(
+  //     { _id: vendorId },
+  //     {
+  //       $set: {
+  //         is_kyc_completed: allKycApproved,
+  //       },
+  //     },
+  //   );
+
+  //   await this.sendVendorNotification(
+  //     body.vendor_id,
+  //     body.type,
+  //     body.status,
+  //     body.reason,
+  //   );
+
+  //   return {
+  //     statusCode: 200,
+  //     status: 'success',
+  //     message: 'Request status updated successfully',
+  //     data: updatedRequest,
+  //   };
+  // }
+
   async update(body) {
     const allowedTypes = [
       'fssai_detail',
@@ -168,26 +324,26 @@ export class VendorRequestService {
 
     let updatedVendor: any = null;
 
-    // Only update vendor model if allowed type
     if (allowedTypes.includes(body.type)) {
       const updateSet: any = {
         [`${body.type}.status`]: body.status,
       };
-      const updateUnset: any = {};
-
-      // Set or unset reason field
-      if (body.reason) {
-        updateSet[`${body.type}.reason`] = body.reason;
-      } else {
-        updateUnset[`${body.type}.reason`] = '';
-      }
 
       const updateQuery: any = {
         $set: updateSet,
       };
 
-      if (Object.keys(updateUnset).length > 0) {
-        updateQuery.$unset = updateUnset;
+      // Handle reason conditionally to avoid conflict
+      if (
+        body.reason !== undefined &&
+        body.reason !== null &&
+        body.reason !== ''
+      ) {
+        updateSet[`${body.type}.reason`] = body.reason;
+      } else {
+        updateQuery.$unset = {
+          [`${body.type}.reason`]: '',
+        };
       }
 
       updatedVendor = await this.vendorModel.findOneAndUpdate(
@@ -196,11 +352,12 @@ export class VendorRequestService {
         { new: true },
       );
 
+      // If updating restaurant_profile, update restaurant model from vendor request
       if (body.type === 'restaurant_profile') {
         const vendorRequest = await this.vendorRequestModel.findById(
           body.request_id,
         );
-        const restaurant = await this.restaurantModel.findOneAndUpdate(
+        await this.restaurantModel.findOneAndUpdate(
           { _id: body.restaurant_id },
           {
             $set: {
@@ -232,25 +389,23 @@ export class VendorRequestService {
       }
     }
 
-    // Prepare request model update
-    const requestSet: any = {
-      status: body.status,
-      reason: body.reason ?? null,
-    };
-    const requestUnset: any = {};
-
-    if (body.reason) {
-      requestSet.reason = body.reason;
-    } else {
-      requestUnset.reason = '';
-    }
-
+    // Update vendorRequestModel
     const requestQuery: any = {
-      $set: requestSet,
+      $set: {
+        status: body.status,
+      },
     };
 
-    if (Object.keys(requestUnset).length > 0) {
-      requestQuery.$unset = requestUnset;
+    if (
+      body.reason !== undefined &&
+      body.reason !== null &&
+      body.reason !== ''
+    ) {
+      requestQuery.$set.reason = body.reason;
+    } else {
+      requestQuery.$unset = {
+        reason: '',
+      };
     }
 
     const updatedRequest = await this.vendorRequestModel.findOneAndUpdate(
@@ -270,7 +425,7 @@ export class VendorRequestService {
       freshVendor?.pan_detail?.status === 'approved' &&
       freshVendor?.gstn_detail?.status === 'approved' &&
       freshVendor?.bank_detail?.status === 'approved';
-    // freshVendor?.restaurant_profile?.status === 'approved';
+    // restaurant_profile is not included in KYC completion check
 
     await this.vendorModel.updateOne(
       { _id: vendorId },
