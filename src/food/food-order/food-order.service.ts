@@ -833,6 +833,35 @@ export class FoodOrderService {
       order.refund_amt = order.total_amount || 0;
       order.refund_status = 'initiated';
 
+      // 👉 Start Razorpay Refund Logic
+      let refund = null; // 🆕 <-- Declare here so it's accessible outside try bloc
+      if (order.transaction_id) {
+        const Razorpay = require('razorpay');
+        const razorpay = new Razorpay({
+          key_id: process.env.RAZORPAY_KEY_ID,
+          key_secret: process.env.RAZORPAY_KEY_SECRET,
+        });
+
+        const refund_amount = Math.round(refundAmount * 100); // in paise
+
+        try {
+          const refund = await razorpay.payments.refund(order.transaction_id, {
+            amount: refund_amount,
+          });
+          console.log(`✅ Refund success for order ${order._id}:`, refund.id);
+          order.refund_status = 'initiated';
+          order.razorpay_refund_id = refund.id;
+          order.status_timing.refund_completed = istNow;
+        } catch (refundErr) {
+          console.error(
+            `❌ Razorpay refund failed for order ${order._id}:`,
+            refundErr?.error?.description || refundErr.message,
+          );
+          order.refund_status = 'failed';
+        }
+      }
+      // 👉 End Razorpay Refund Logic
+
       await order.save();
 
       const refundLog = {
@@ -844,6 +873,7 @@ export class FoodOrderService {
         transaction_id: order.transaction_id,
         transaction_type: 'Debit',
         payment_method: order.payment_method_id || '',
+        refund_id: refund?.id || null, // 🆕 safer access using optional chaining
       };
 
       await this.restaurantModel.updateOne(
@@ -3941,6 +3971,12 @@ export class FoodOrderService {
 
   // 🔼 PAYMENT ENDS HERE
 
+  // ✅ Initialize Razorpay client once at top level
+  razorpay = new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+  });
+
   // async cancelFoodOrderByCustomer(order_id: string) {
   //   try {
   //     // ✅ Find the order by its ID
@@ -3949,14 +3985,6 @@ export class FoodOrderService {
   //     if (!order) {
   //       return { success: false, message: 'Order not found' };
   //     }
-
-  //     // ✅ Only allow cancellation if it's not already processed
-  //     // if (order.status !== 'waiting_for_confirmation') {
-  //     //   return {
-  //     //     success: false,
-  //     //     message: 'Order cannot be cancelled at this stage',
-  //     //   };
-  //     // }
 
   //     const istNow = new Date();
   //     const originalStatus = order.status;
@@ -3983,35 +4011,60 @@ export class FoodOrderService {
   //     order.reason_of_cancellation =
   //       'Customer-initiated cancellation before order confirmation.';
 
-  //     // ✅ Handle refund details
   //     let refundAmount = 0;
+  //     order.refund_status = 'not_applicable';
+
+  //     let razorpayRefundId = null;
+
+  //     // ✅ Handle refund via Razorpay if eligible
   //     if (originalStatus === 'waiting_for_confirmation') {
   //       refundAmount = order.org_pay_amt || 0;
-  //       order.refund_amt = order.total_amount;
+  //       order.refund_amt = refundAmount;
+
+  //       try {
+  //         // ✅ Initiate normal refund with Razorpay
+  //         const refund = await this.razorpay.payments.refund(
+  //           order.transaction_id,
+  //           {
+  //             amount: Math.round(refundAmount * 100), // Amount in paise
+  //             speed: 'normal',
+  //           },
+  //         );
+
+  //         order.refund_status = 'initiated';
+  //         order.status_timing.refund_initiated = istNow;
+  //         razorpayRefundId = refund.id;
+  //         order.razorpay_refund_id = razorpayRefundId;
+  //       } catch (refundErr) {
+  //         console.error('❌ Razorpay refund failed:', refundErr);
+  //         return {
+  //           success: false,
+  //           message: 'Razorpay refund failed',
+  //         };
+  //       }
   //     } else {
+  //       // Not eligible for refund
   //       refundAmount = 0;
   //       order.refund_amt = 0;
   //     }
-  //     order.refund_status = 'initiated';
-  //     order.status_timing.refund_initiated = istNow;
 
-  //     // Tell Mongoose that nested object has changed
   //     order.markModified('status_timing');
 
-  //     // ✅ Prepare refund log only if refundAmount > 0
-  //     const refundLog = {
-  //       amount: refundAmount,
-  //       status: 'refund',
-  //       date: istNow,
-  //       order_id: order.order_id,
-  //       invoice_no: order.invoice_no,
-  //       transaction_id: order.transaction_id,
-  //       transaction_type: 'Debit',
-  //       payment_method: order.payment_method_id || '',
-  //     };
-
-  //     // ✅ Update restaurant only if refundAmount > 0
+  //     // ✅ Prepare and save refund log (only if refund issued)
   //     if (refundAmount > 0) {
+  //       const refundLog = {
+  //         amount: refundAmount,
+  //         status: 'refund',
+  //         date: istNow,
+  //         order_id: order.order_id,
+  //         invoice_no: order.invoice_no,
+  //         transaction_id: order.transaction_id,
+  //         transaction_type: 'Debit',
+  //         payment_method: order.payment_method_id || '',
+  //         refund_id: razorpayRefundId,
+  //       };
+
+  //       // ✅ Update restaurant financials
   //       await this.restaurantModel.updateOne(
   //         { _id: order.restaurant_id },
   //         {
@@ -4021,10 +4074,10 @@ export class FoodOrderService {
   //       );
   //     }
 
-  //     // ✅ Save order changes
+  //     // ✅ Save updated order
   //     await order.save();
 
-  //     // ✅ Get restaurant, vendor, and customer details
+  //     // ✅ Fetch related models
   //     const restaurant = await this.restaurantModel.findById(
   //       order.restaurant_id,
   //     );
@@ -4033,7 +4086,7 @@ export class FoodOrderService {
   //       .findById(order.customer_id)
   //       .lean();
 
-  //     // ✅ Send cancellation notification to vendor
+  //     // ✅ Send notification
   //     await this.sendCustomerOrderCancelNotification(
   //       vendor,
   //       order,
@@ -4054,24 +4107,23 @@ export class FoodOrderService {
   //     throw new Error('Failed to cancel order');
   //   }
   // }
-
-  // ✅ Initialize Razorpay client once at top level
-  razorpay = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET,
-  });
-
   async cancelFoodOrderByCustomer(order_id: string) {
     try {
       // ✅ Find the order by its ID
       const order = await this.foodOrderModel.findById(order_id);
 
       if (!order) {
+        console.log('❌ Order not found');
         return { success: false, message: 'Order not found' };
       }
 
       const istNow = new Date();
       const originalStatus = order.status;
+
+      // ✅ Debug Logs
+      console.log('🔍 Original Order Status:', originalStatus);
+      console.log('🔍 Transaction ID:', order.transaction_id);
+      console.log('🔍 Payment Amount (org_pay_amt):', order.org_pay_amt);
 
       // ✅ Initialize status_timing if not present
       if (!order.status_timing) {
@@ -4100,44 +4152,57 @@ export class FoodOrderService {
 
       let razorpayRefundId = null;
 
-      // ✅ Handle refund via Razorpay if eligible
+      // ✅ Check refund eligibility
       if (originalStatus === 'waiting_for_confirmation') {
+        console.log('✅ Order eligible for refund');
+
         refundAmount = order.org_pay_amt || 0;
-        order.refund_amt = refundAmount;
+        const refundAmountPaise = Math.floor(refundAmount * 100); // ✅ Floor to avoid exceeding captured amount
+
+        console.log('➡️ Initiating Razorpay refund...');
+        console.log('Refund Amount (in paise, floored):', refundAmountPaise);
 
         try {
-          // ✅ Initiate normal refund with Razorpay
+          // ✅ Razorpay refund API call
           const refund = await this.razorpay.payments.refund(
             order.transaction_id,
             {
-              amount: Math.round(refundAmount * 100), // Amount in paise
+              amount: refundAmountPaise,
               speed: 'normal',
             },
           );
 
+          console.log('✅ Razorpay Refund Response:', refund);
+
+          order.refund_amt = refundAmountPaise / 100; // Store exact refunded amount
           order.refund_status = 'initiated';
           order.status_timing.refund_initiated = istNow;
           razorpayRefundId = refund.id;
           order.razorpay_refund_id = razorpayRefundId;
+
+          console.log('✅ Razorpay Refund ID:', razorpayRefundId);
         } catch (refundErr) {
-          console.error('❌ Razorpay refund failed:', refundErr);
+          console.error(
+            '❌ Razorpay refund failed:',
+            refundErr?.error?.description || refundErr,
+          );
           return {
             success: false,
             message: 'Razorpay refund failed',
           };
         }
       } else {
-        // Not eligible for refund
+        console.log('⛔ Refund not applicable. Order status:', originalStatus);
         refundAmount = 0;
         order.refund_amt = 0;
       }
 
       order.markModified('status_timing');
 
-      // ✅ Prepare and save refund log (only if refund issued)
-      if (refundAmount > 0) {
+      // ✅ Prepare and save refund log (if applicable)
+      if (order.refund_amt > 0) {
         const refundLog = {
-          amount: refundAmount,
+          amount: order.refund_amt,
           status: 'refund',
           date: istNow,
           order_id: order.order_id,
@@ -4153,12 +4218,12 @@ export class FoodOrderService {
           { _id: order.restaurant_id },
           {
             $push: { payment_logs: refundLog },
-            $inc: { total_org_amt: -refundAmount },
+            $inc: { total_org_amt: -order.refund_amt },
           },
         );
       }
 
-      // ✅ Save updated order
+      // ✅ Save order changes
       await order.save();
 
       // ✅ Fetch related models
@@ -4170,13 +4235,15 @@ export class FoodOrderService {
         .findById(order.customer_id)
         .lean();
 
-      // ✅ Send notification
+      // ✅ Send cancellation notification
       await this.sendCustomerOrderCancelNotification(
         vendor,
         order,
         restaurant,
         customer,
       );
+
+      console.log('✅ Order cancelled successfully');
 
       return {
         success: true,

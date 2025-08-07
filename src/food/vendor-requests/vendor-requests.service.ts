@@ -496,23 +496,28 @@ export class VendorRequestService {
         return;
       }
 
-      let title = 'Vendor KYC Update';
+      let titleMsg = 'Vendor KYC Update';
       let bodyMsg = '';
 
       switch (type) {
         case 'fssai_detail':
+          titleMsg = 'Vendor KYC Update';
           bodyMsg = `FSSAI details have been ${status}`;
           break;
         case 'pan_detail':
+          titleMsg = 'Vendor KYC Update';
           bodyMsg = `PAN details have been ${status}`;
           break;
         case 'gstn_detail':
+          titleMsg = 'Vendor KYC Update';
           bodyMsg = `GSTN details have been ${status}`;
           break;
         case 'bank_detail':
+          titleMsg = 'Vendor KYC Update';
           bodyMsg = `Bank details have been ${status}`;
           break;
         case 'restaurant_profile':
+          titleMsg = 'Restaurant profile';
           bodyMsg = `Restaurant profile has been ${status}`;
           break;
         case 'profile_update':
@@ -533,7 +538,7 @@ export class VendorRequestService {
 
       const message = {
         notification: {
-          title,
+          body: titleMsg,
           body: bodyMsg,
         },
         data: {
