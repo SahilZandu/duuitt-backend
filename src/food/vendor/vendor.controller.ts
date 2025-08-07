@@ -98,7 +98,7 @@ export class VendorController {
 
       if (data === 'SUSPENDED_VENDOR') {
         return {
-          statusCode: 400,
+          statusCode: 401,
           data: null,
           status: 'error',
           message: 'Vendor account is suspended',
@@ -107,7 +107,7 @@ export class VendorController {
 
       if (data === 'BLOCKED_VENDOR') {
         return {
-          statusCode: 400,
+          statusCode: 401,
           data: null,
           status: 'error',
           message: 'Vendor account is blocked',
@@ -591,6 +591,24 @@ export class VendorController {
   async findOne(@Body() body: { vendor_id: any }) {
     try {
       let data = await this.vendorService.findOne(body.vendor_id);
+
+      if (data?.is_blocked === true) {
+        return {
+          statusCode: 401,
+          data: null,
+          status: 'error',
+          message: 'Vendor account is blocked',
+        };
+      }
+
+      if (data?.is_suspended === true) {
+        return {
+          statusCode: 401,
+          data: null,
+          status: 'error',
+          message: 'Vendor account is suspended',
+        };
+      }
       return {
         statusCode: 200,
         status: 'success',

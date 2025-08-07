@@ -521,7 +521,10 @@ export class VendorRequestService {
           body: bodyMsg,
         },
         data: {
-          route: 'kycDetailsUpdate',
+          route:
+            type === 'restaurant_profile'
+              ? 'restProfileUpdate'
+              : 'kycDetailsUpdate',
           type,
           status,
           reason: reason || '',

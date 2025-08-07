@@ -1513,6 +1513,13 @@ export class VendorService {
           <p>Please contact our support team if you need more information.</p>
           <p>Regards,<br/>Support Team</p>
         </div>`;
+
+        await this.sendVendorBlockSuspendNotification(
+          vendor,
+          restaurant,
+          'blocked',
+          blocked_reason,
+        );
       } else {
         vendor.blocked_reason = '';
 
@@ -1534,6 +1541,11 @@ export class VendorService {
           <p>You may now continue using our platform as usual.</p>
           <p>Regards,<br/>Support Team</p>
         </div>`;
+        await this.sendVendorBlockSuspendNotification(
+          vendor,
+          restaurant,
+          'unblocked',
+        );
       }
     }
 
@@ -1579,6 +1591,14 @@ export class VendorService {
             <p>Regards,<br/>Support Team</p>
           </div>`;
         }
+
+        await this.sendVendorBlockSuspendNotification(
+          vendor,
+          restaurant,
+          'suspended',
+          suspended_reason,
+          vendor.suspended_until,
+        );
       } else {
         vendor.suspended_reason = '';
         vendor.suspended_until = null;
@@ -1604,6 +1624,11 @@ export class VendorService {
             <p>Regards,<br/>Support Team</p>
           </div>`;
         }
+        await this.sendVendorBlockSuspendNotification(
+          vendor,
+          restaurant,
+          'unsuspended',
+        );
       }
     }
 
@@ -1634,5 +1659,91 @@ export class VendorService {
         suspended_until: vendor.suspended_until,
       },
     };
+  }
+
+  private async sendVendorBlockSuspendNotification(
+    vendor: any,
+    restaurant: any,
+    type: 'blocked' | 'unblocked' | 'suspended' | 'unsuspended',
+    reason?: string,
+    suspended_until?: Date,
+  ) {
+    const tokens = await this.deviceTokenModel.find({
+      vendorteam_id: vendor._id,
+      fcm_token: { $ne: null },
+    });
+
+    if (!tokens || tokens.length === 0) {
+      console.log(`⚠️ No FCM tokens found for vendor ${vendor?._id}`);
+      return;
+    }
+
+    // Convert Mongoose docs to plain JS objects
+    const vendorData = vendor.toObject?.() || vendor;
+    const restaurantData = restaurant?.toObject?.() || restaurant;
+
+    let title = '';
+    let body = '';
+
+    switch (type) {
+      case 'blocked':
+        title = '🚫 Account Blocked';
+        body = `Your account has been blocked. Reason: ${reason}`;
+        break;
+      case 'unblocked':
+        title = '✅ Account Unblocked';
+        body = `Your account has been unblocked and is now active.`;
+        break;
+      case 'suspended':
+        title = '⏸️ Account Suspended';
+        body = `Your account has been suspended until ${suspended_until?.toDateString()}. Reason: ${reason}`;
+        break;
+      case 'unsuspended':
+        title = '✅ Account Unsuspended';
+        body = `Your account has been unsuspended and is now active.`;
+        break;
+    }
+
+    const notificationData = {
+      type,
+      reason: reason || '',
+      suspended_until: suspended_until?.toISOString() || '',
+      vendor: vendorData,
+      _id: restaurantData.name,
+      address: restaurantData.address,
+      is_online: restaurantData.is_online,
+    };
+
+    const sendPromises = tokens.map((tokenDoc) => {
+      const message = {
+        token: tokenDoc.fcm_token,
+        notification: {
+          title,
+          body,
+        },
+        data: {
+          route: 'vendorBlockSuspend',
+          notification_data: JSON.stringify(notificationData),
+        },
+      };
+
+      return this.firebaseVendor
+        .messaging()
+        .send(message)
+        .then((res) =>
+          console.log(
+            `✅ Vendor status notification sent to ${tokenDoc.fcm_token}`,
+            res,
+          ),
+        )
+        .catch((err) =>
+          console.error(
+            `❌ Error sending vendor status notification:`,
+            err.message,
+          ),
+        );
+    });
+
+    await Promise.all(sendPromises);
   }
 }

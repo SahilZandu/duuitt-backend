@@ -1785,7 +1785,6 @@ export class RidersService {
     }
   }
   // 👉 [FINAL FIXED LOGOUT FUNCTION END]
-
   async changeRiderStatus(statusDto: UpdateRiderStatusDto) {
     const {
       rider_id,
@@ -1806,9 +1805,16 @@ export class RidersService {
       };
     }
 
-    // Email defaults
     let emailSubject = '';
     let emailHtmlMessage = '';
+    let notificationType:
+      | 'blocked'
+      | 'unblocked'
+      | 'suspended'
+      | 'unsuspended'
+      | null = null;
+    let notificationReason: string | undefined;
+    let notificationUntil: Date | undefined;
 
     // ✅ Handle Block
     if (typeof is_blocked === 'boolean') {
@@ -1828,6 +1834,9 @@ export class RidersService {
         rider.device_id = null;
         rider.fcm_token = null;
 
+        notificationType = 'blocked';
+        notificationReason = blocked_reason;
+
         emailSubject = 'Your account has been blocked';
         emailHtmlMessage = `
         <div style="font-family: Arial, sans-serif; color: #333;">
@@ -1841,6 +1850,8 @@ export class RidersService {
         </div>`;
       } else {
         rider.blocked_reason = null;
+
+        notificationType = 'unblocked';
 
         emailSubject = 'Your account has been unblocked';
         emailHtmlMessage = `
@@ -1875,7 +1886,12 @@ export class RidersService {
         rider.device_id = null;
         rider.fcm_token = null;
 
-        // Only overwrite email if not already set by block
+        if (!notificationType) {
+          notificationType = 'suspended';
+          notificationReason = suspended_reason;
+          notificationUntil = rider.suspended_until;
+        }
+
         if (!emailSubject) {
           emailSubject = 'Your account has been suspended';
           emailHtmlMessage = `
@@ -1896,7 +1912,8 @@ export class RidersService {
         rider.device_id = null;
         rider.fcm_token = null;
 
-        // Only overwrite email if not already set by block
+        if (!notificationType) notificationType = 'unsuspended';
+
         if (!emailSubject) {
           emailSubject = 'Your account has been unsuspended';
           emailHtmlMessage = `
@@ -1923,6 +1940,40 @@ export class RidersService {
         });
       } catch (error) {
         console.error('Email send failed:', error);
+      }
+    }
+
+    // ✅ Send Notification if FCM token exists
+    if (rider.fcm_token && notificationType) {
+      const riderData = rider.toObject?.() || rider;
+
+      const notificationPayload = {
+        token: rider.fcm_token,
+        notification: {
+          title: `🚨 Account ${notificationType.charAt(0).toUpperCase() + notificationType.slice(1)}`,
+          body: notificationReason
+            ? `Your rider account has been ${notificationType}.\nReason: ${notificationReason}`
+            : `Your rider account has been ${notificationType}.`,
+        },
+        data: {
+          route: 'riderBlockSuspend',
+          notification_data: JSON.stringify({
+            type: notificationType,
+            reason: notificationReason || '',
+            suspended_until: notificationUntil?.toISOString() || '',
+            rider: riderData,
+          }),
+        },
+      };
+
+      try {
+        await this.firebaseRider.messaging().send(notificationPayload);
+        console.log(`✅ Rider ${notificationType} notification sent`);
+      } catch (err) {
+        console.error(
+          '❌ Failed to send rider status notification:',
+          err.message,
+        );
       }
     }
 
