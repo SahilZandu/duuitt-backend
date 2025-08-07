@@ -141,7 +141,7 @@ export class RidersController {
             statusCode: 400,
             status: 'failure',
             data: null,
-            message: 'Your account has been blocked',
+            message: 'Your account is blocked.',
           };
         }
 
@@ -151,7 +151,7 @@ export class RidersController {
             statusCode: 400,
             status: 'failure',
             data: null,
-            message: `Your account is suspended until ${existingRider?.suspended_until}`,
+            message: `Your account is suspended.`,
           };
         }
 
