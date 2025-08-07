@@ -436,6 +436,17 @@ export class VendorRequestService {
       },
     );
 
+    if (body.type === 'restaurant_profile') {
+      await this.restaurantModel.updateOne(
+        { vendor_id: vendorId },
+        {
+          $set: {
+            approval_request: body.status,
+          },
+        },
+      );
+    }
+
     await this.sendVendorNotification(
       body.vendor_id,
       body.type,

@@ -246,9 +246,9 @@ export class VendorController {
         };
       } else {
         return {
-          statusCode: 401,
+          statusCode: 403,
           data: null,
-          status: 'failure',
+          status: 'error',
           message: 'Permission mismatch',
         };
       }

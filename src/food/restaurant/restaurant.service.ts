@@ -1441,9 +1441,21 @@ export class RestaurantService {
         restaurant: {},
       };
 
+      const matchConditioncheck: any = {
+        ...restaurantFilter,
+        status: {
+          $in: [
+            'waiting_for_confirmation',
+            'cooking',
+            'packing_processing',
+            'ready_to_pickup',
+          ],
+        },
+      };
+
       // Fetch order details
       const orderDetails = await this.foodOrderModel
-        .find(matchConditions)
+        .find(matchConditioncheck)
         .sort({ createdAt: -1 })
         .limit(10)
         .lean();
