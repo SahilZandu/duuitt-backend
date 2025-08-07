@@ -727,7 +727,6 @@ export class RestaurantService {
             await this.restaurantModel.updateOne(query, {
               $set: {
                 'timings.all_days': {
-                  outlet_status: false,
                   timings: [],
                 },
               },
@@ -773,7 +772,6 @@ export class RestaurantService {
               $set: {
                 [`timings.specified.${dayIndex}.timings`]:
                   restaurant.timings.specified[dayIndex].timings,
-                [`timings.specified.${dayIndex}.outlet_status`]: false,
               },
             });
             console.log(
