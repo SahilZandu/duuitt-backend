@@ -9,6 +9,7 @@ import { VendorProfileDto } from '../vendor/dto/vendor-profile.dto';
 import { plainToInstance } from 'class-transformer';
 import { getObjectId } from 'src/common/utilities/500';
 import { Restaurant } from '../restaurant/entities/restaurant.entity';
+import { title } from 'process';
 
 @Injectable()
 export class VendorRequestService {
@@ -496,7 +497,7 @@ export class VendorRequestService {
         return;
       }
 
-      let titleMsg = 'Vendor KYC Update';
+      let titleMsg = '';
       let bodyMsg = '';
 
       switch (type) {
@@ -538,7 +539,7 @@ export class VendorRequestService {
 
       const message = {
         notification: {
-          body: titleMsg,
+          title: titleMsg,
           body: bodyMsg,
         },
         data: {
