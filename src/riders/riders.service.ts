@@ -1831,8 +1831,8 @@ export class RidersService {
         }
 
         rider.blocked_reason = blocked_reason;
-        rider.device_id = null;
-        rider.fcm_token = null;
+        // rider.device_id = null;
+        // rider.fcm_token = null;
 
         notificationType = 'blocked';
         notificationReason = blocked_reason;
@@ -1883,8 +1883,8 @@ export class RidersService {
           ? new Date(suspended_until)
           : null;
 
-        rider.device_id = null;
-        rider.fcm_token = null;
+        // rider.device_id = null;
+        // rider.fcm_token = null;
 
         if (!notificationType) {
           notificationType = 'suspended';
@@ -1909,8 +1909,8 @@ export class RidersService {
         rider.suspended_reason = null;
         rider.suspended_until = null;
 
-        rider.device_id = null;
-        rider.fcm_token = null;
+        // rider.device_id = null;
+        // rider.fcm_token = null;
 
         if (!notificationType) notificationType = 'unsuspended';
 
