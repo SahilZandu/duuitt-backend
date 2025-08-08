@@ -145,7 +145,7 @@ export class FoodOrder extends Document {
   @Prop({ type: String })
   dilevery_time: string;
 
-  @Prop({ type: String })
+  @Prop({ type: String, default: '20 min' })
   cooking_time: string;
 
   @Prop({ type: String })
