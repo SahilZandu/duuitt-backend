@@ -2,11 +2,13 @@
 import { Controller, Get, Put, Body, Post, HttpStatus } from '@nestjs/common';
 import { ContactService } from './contact.service';
 import { UpdateContactDto } from './dto/update-contact.dto';
+import { Public } from 'src/common/decorators/public.decorator';
 
 @Controller('contact')
 export class ContactController {
   constructor(private readonly service: ContactService) {}
 
+  @Public()
   @Get()
   async getContact() {
     try {
