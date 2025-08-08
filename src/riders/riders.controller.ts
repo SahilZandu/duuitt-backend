@@ -241,11 +241,41 @@ export class RidersController {
     };
   }
 
+  // @Get('/detail')
+  // async riderInfo(@Req() req: any) {
+  //   return {
+  //     statusCode: 200,
+  //     data: await this.ridersService.getLoggedInRiderInfo(req.user.id),
+  //     status: 'success',
+  //     message: 'success',
+  //   };
+  // }
+
   @Get('/detail')
   async riderInfo(@Req() req: any) {
+    const data = await this.ridersService.getLoggedInRiderInfo(req.user.id);
+
+    if (data?.is_blocked === true) {
+      return {
+        statusCode: 401,
+        data: null,
+        status: 'error',
+        message: 'Vendor account is blocked',
+      };
+    }
+
+    if (data?.is_suspended === true) {
+      return {
+        statusCode: 401,
+        data: null,
+        status: 'error',
+        message: 'Vendor account is suspended',
+      };
+    }
+
     return {
       statusCode: 200,
-      data: await this.ridersService.getLoggedInRiderInfo(req.user.id),
+      data,
       status: 'success',
       message: 'success',
     };
