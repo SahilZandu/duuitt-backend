@@ -898,41 +898,6 @@ export class RidersService {
       return false;
     }
   }
-  // async sendOtp(phone?: number, email?: string) {
-  //   let customer: Rider | null;
-  //   let otp: number;
-  //   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
-
-  //   if (phone) {
-  //     customer = await this.findOneByPhone(phone);
-  //   } else if (email) {
-  //     customer = await this.findOneByEmail(email);
-  //   }
-  //   if (customer) {
-  //     // otp = generateNumericOtp(4);
-  //     otp = 1234;
-
-  //     if (phone) {
-  //       customer.otp = otp;
-  //       customer.otpExpiresAt = expiresAt;
-  //       await customer.save();
-  //       return { otp };
-  //     } else if (email) {
-  //       await this.emailService.sendEmail(
-  //         email,
-  //         'Your OTP Code',
-  //         `Your OTP code is ${otp}. It is valid for 15 minutes.`,
-  //       );
-  //       customer.otp = otp;
-  //       customer.otpExpiresAt = expiresAt;
-  //       await customer.save();
-
-  //       return otp;
-  //     }
-  //   } else {
-  //     return false;
-  //   }
-  // }
 
   async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
     const otp = 1234; // Or use a random generator

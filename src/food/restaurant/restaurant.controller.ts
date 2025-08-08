@@ -220,10 +220,26 @@ export class RestaurantController {
       let teamId: string;
       let getTeamVendorData = null;
 
+      // if (req.user?.user_type === 'vendor') {
+      //   user_id = req.user.id;
+      //   console.log(`👤 Vendor user: using own id => ${user_id}`);
+      // } else {
+      //   teamId = req.user?.id;
+      //   getTeamVendorData =
+      //     await this.restaurantService.getTeamMemberById(teamId);
+      //   user_id = getTeamVendorData.vendor_id;
+      //   console.log(`👥 Team member: vendor_id => ${user_id}`);
+      // }
       if (req.user?.user_type === 'vendor') {
+        // ✅ Vendor case
         user_id = req.user.id;
         console.log(`👤 Vendor user: using own id => ${user_id}`);
+      } else if (req.user?.user_type === 'admin') {
+        // ✅ Admin case - take everything from JWT payload
+        user_id = req.user.id;
+        console.log(`👑 Admin user: using payload id => ${user_id}`);
       } else {
+        // ✅ Team member case
         teamId = req.user?.id;
         getTeamVendorData =
           await this.restaurantService.getTeamMemberById(teamId);
@@ -255,6 +271,7 @@ export class RestaurantController {
       const result = await this.restaurantService.update(
         updateRestaurantDto,
         user_id,
+        req.user?.user_type,
       );
 
       if (result === 'ALREADY_EXIST') {
