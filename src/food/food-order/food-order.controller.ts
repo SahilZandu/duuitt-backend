@@ -573,4 +573,43 @@ export class FoodOrderController {
       };
     }
   }
+
+  @Post('/vendor/get-restaurant-paid-payment-details')
+  async getRestaurantPaymentDetails(@Body() body: any) {
+    const { restaurant_id } = body;
+    if (!restaurant_id) {
+      return {
+        statusCode: 400,
+        status: 'error',
+        message: 'Restaurant ID is required',
+      };
+    }
+    try {
+      const paymentDetails =
+        await this.foodOrderService.getRestaurantPaidPaymentDetails(
+          restaurant_id,
+        );
+      if (!paymentDetails) {
+        return {
+          statusCode: 404,
+          status: 'error',
+          message: 'No payment details found for this restaurant.',
+        };
+      }
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Payment details fetched successfully',
+        data: paymentDetails,
+      };
+    } catch (error) {
+      console.error('❌ Error in getRestaurantPaidPaymentDetails:', error);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Something went wrong',
+        error: error.message || error,
+      };
+    }
+  }
 }

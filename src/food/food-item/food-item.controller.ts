@@ -76,15 +76,16 @@ export class FoodItemController {
       //     message:"Food item image is required"
       //    }
       // }
-      let data = await this.foodItemService.create(updateDishItemDto);
-      if (data == 'ALREADY_EXIST') {
+      const data = await this.foodItemService.create(updateDishItemDto);
+      if (data?.status === 'ALREADY_EXIST') {
         return {
-          statusCode: 404,
+          statusCode: 409, // ✅ HTTP Conflict
           status: 'error',
-          data: null,
-          message: 'Product already existed',
+          data: { name: data.item.name },
+          message: `Product "${data.item.name}" already exists. Please update the existing item instead of creating a new one.`,
         };
       }
+
       return {
         statusCode: 200,
         status: 'success',

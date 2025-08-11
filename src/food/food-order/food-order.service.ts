@@ -26,6 +26,7 @@ import {
   DeviceToken,
   DeviceTokenDocument,
 } from '../vendor/entities/device-token.schema';
+import { RestaurantPayment } from './entities/restaurant-payment.entity';
 @Injectable()
 export class FoodOrderService {
   constructor(
@@ -49,7 +50,42 @@ export class FoodOrderService {
     private readonly vendorModel: Model<Vendor>,
     @InjectModel(DeviceToken.name)
     private deviceTokenModel: Model<DeviceTokenDocument>,
+    @InjectModel('RestaurantPayment')
+    private readonly restaurantPaymentModel: Model<RestaurantPayment>,
   ) {}
+
+  // Private helper methods
+  private getWeeklyCycle(date: Date): string {
+    const start = new Date(date);
+    start.setDate(start.getDate() - start.getDay() + 1); // Monday
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6); // Sunday
+
+    const format = (d: Date) =>
+      d.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+
+    return `${format(start)} - ${format(end)}`;
+  }
+
+  private getNextWednesdayFromCycle(date: Date): Date {
+    // Get Monday (start of cycle)
+    const start = new Date(date);
+    start.setDate(start.getDate() - start.getDay() + 1); // Monday
+
+    // Get Sunday (end of cycle)
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6); // Monday + 6 days = Sunday
+
+    // Get Wednesday after end of cycle
+    const payoutDate = new Date(end);
+    payoutDate.setDate(end.getDate() + 3); // Sunday + 3 days = Wednesday
+
+    return payoutDate;
+  }
 
   async create(createFoodOrderDto: CreateFoodOrderDto, customer_id: string) {
     const session = await this.foodOrderModel.db.startSession();
@@ -293,6 +329,66 @@ export class FoodOrderService {
         { _id: createFoodOrderDto.cart_id },
         { session },
       );
+
+      // 🏦 RESTAURANT PAYMENT LOGIC
+      const payoutCycle = this.getWeeklyCycle(new Date());
+      const payoutDate = this.getNextWednesdayFromCycle(new Date());
+
+      let paymentRecord = await this.restaurantPaymentModel
+        .findOne({
+          vendor_id: cartrestaurant.vendor_id,
+          restaurant_id: cartrestaurant._id,
+          payout_cycle: payoutCycle,
+        })
+        .session(session);
+
+      if (!paymentRecord) {
+        await this.restaurantPaymentModel.create(
+          [
+            {
+              vendor_id: cartrestaurant.vendor_id,
+              restaurant_id: cartrestaurant._id,
+              payout_cycle: payoutCycle,
+              total_week_order: 1,
+              payout_date: payoutDate,
+              payout_amt: savedOrder.org_pay_amt,
+              status: 'pending',
+              order_log: [
+                {
+                  order_id: orderId,
+                  order_status: savedOrder.payment_status,
+                  order_date: nowDate,
+                  invoice_id: invoiceNo,
+                  payment_id: createFoodOrderDto.transaction_id || '',
+                  refund_id: '',
+                },
+              ],
+            },
+          ],
+          { session },
+        );
+      } else {
+        await this.restaurantPaymentModel.updateOne(
+          { _id: paymentRecord._id },
+          {
+            $inc: {
+              total_week_order: 1,
+              payout_amt: savedOrder.org_pay_amt,
+            },
+            $push: {
+              order_log: {
+                order_id: orderId,
+                order_status: savedOrder.payment_status,
+                order_date: nowDate,
+                invoice_id: invoiceNo,
+                payment_id: createFoodOrderDto.transaction_id || '',
+                refund_id: '',
+              },
+            },
+          },
+          { session },
+        );
+      }
 
       // 🧑‍💼 Load customer info
       const customer = await this.customerModel.findById(customer_id).lean();
@@ -4942,6 +5038,119 @@ export class FoodOrderService {
     } catch (err) {
       console.error('❌ Error in getOrderIDWiseDetails:', err);
       throw new Error('Failed to fetch order details');
+    }
+  }
+
+  async getRestaurantPaidPaymentDetails(restaurantId: string) {
+    try {
+      // 1️⃣ Get all pending payments for the restaurant
+      const paymentDetailsList = await this.restaurantPaymentModel
+        .find({
+          restaurant_id: getObjectId(restaurantId),
+          status: 'paid',
+        })
+        .populate('vendor_id', 'name email phone')
+        .populate('restaurant_id', 'name address location')
+        .lean();
+
+      if (!paymentDetailsList.length) {
+        return null;
+      }
+
+      // 2️⃣ Get all order IDs from all payments
+      const allOrderIds = paymentDetailsList.flatMap((payment) =>
+        payment.order_log.map((o) => o.order_id),
+      );
+
+      // 3️⃣ Fetch all matching food orders
+      const foodOrders = await this.foodOrderModel
+        .find({ order_id: { $in: allOrderIds } })
+        .select(
+          `
+        order_id total_amount status createdAt cart_items
+        delivery_fee coupon_amount distance_from_customer tax_amount
+        packing_fee item_sub_total_amount after_discount_sub_amt
+        coupon_code restaurant_charge_amount payment_method_id
+        transaction_id payment_status invoice_no delivery_address refund_amt refund_status reason_of_cancellation razorpay_refund_id
+
+      `,
+        )
+        .lean();
+
+      // 4️⃣ Collect all unique food_item_ids from cart_items
+      const foodItemIds = [
+        ...new Set(
+          foodOrders.flatMap((order) =>
+            (order.cart_items || []).map((item) =>
+              item.food_item_id?.toString(),
+            ),
+          ),
+        ),
+      ].filter(Boolean);
+
+      // 5️⃣ Fetch dish details from dishItemModel
+      const foodItems = await this.dishItemModel
+        .find({ _id: { $in: foodItemIds.map((id) => getObjectId(id)) } })
+        .select('_id name image')
+        .lean();
+
+      const foodItemsMap = {};
+      for (const food of foodItems) {
+        foodItemsMap[food._id.toString()] = food;
+      }
+
+      // 6️⃣ Enrich each order's cart_items with name & image and add billing_detail
+      const foodOrderMap = {};
+      for (const order of foodOrders) {
+        const enrichedCartItems = (order.cart_items || []).map((item) => {
+          const food = foodItemsMap[item.food_item_id?.toString()];
+          return {
+            ...item,
+            food_item_name: food?.name || '',
+            food_item_image: food?.image || '',
+          };
+        });
+
+        foodOrderMap[order.order_id] = {
+          ...order,
+          cart_items: enrichedCartItems,
+          // billing_detail: {
+          //   delivery_fee: order.delivery_fee ?? 0,
+          //   discount: order.coupon_amount ?? 0,
+          //   distance_fee: order.distance_from_customer ?? 0,
+          //   gst_fee: order.tax_amount ?? 0,
+          //   platform_fee: order.packing_fee ?? 0,
+          //   item_sub_total_amount: order.item_sub_total_amount ?? 0,
+          //   after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+          //   total_amount: order.total_amount ?? 0,
+          //   coupon_code: order.coupon_code ?? '',
+          //   coupon_amount: order.coupon_amount ?? 0,
+          //   restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
+          //   payment_method_id: order.payment_method_id ?? '',
+          //   transaction_id: order.transaction_id ?? '',
+          //   payment_status: order.payment_status ?? '',
+          //   invoice_no: order.invoice_no ?? '',
+          //   tax_amount: order.tax_amount ?? '',
+          // },
+        };
+      }
+
+      // 7️⃣ Merge enriched order details into each payment log
+      const updatedPaymentDetails = paymentDetailsList.map((payment) => ({
+        ...payment,
+        order_log: payment.order_log.map((log) => ({
+          ...log,
+          food_order_details: foodOrderMap[log.order_id] || null,
+        })),
+      }));
+
+      return updatedPaymentDetails;
+    } catch (error) {
+      console.error(
+        '❌ Error fetching restaurant paid payment details:',
+        error,
+      );
+      throw error;
     }
   }
 }

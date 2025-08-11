@@ -17,40 +17,7 @@ export class FoodItemService {
     @InjectModel(MenuGroup.name) private readonly menuGroup: Model<MenuGroup>,
     @InjectModel(DishItem.name) private readonly dishItemModel: Model<DishItem>,
   ) {}
-  // async create(updateDishItemDto: CreateDishItemDto) {
-  //   updateDishItemDto.restaurant_id = getObjectId(
-  //     updateDishItemDto.restaurant_id,
-  //   );
-  //   updateDishItemDto.dish_category_id = getObjectId(
-  //     updateDishItemDto.dish_category_id,
-  //   );
-  //   const existingFoodItem = await this.dishItemModel.findOne({
-  //     $expr: {
-  //       $and: [
-  //         {
-  //           $eq: [
-  //             { $replaceAll: { input: '$name', find: ' ', replacement: '' } },
-  //             updateDishItemDto.name.replace(/\s+/g, ''),
-  //           ],
-  //         },
-  //         { $eq: ['$restaurant_id', updateDishItemDto.restaurant_id] },
-  //         { $eq: ['$veg_nonveg', updateDishItemDto.veg_nonveg] },
-  //         { $eq: ['$dish_category_id', updateDishItemDto.dish_category_id] },
-  //       ],
-  //     },
-  //   });
-  //   if (existingFoodItem) {
-  //     return 'ALREDY_EXIST';
-  //   } else {
-  //     updateDishItemDto.variants = JSON.parse(updateDishItemDto.variants);
-  //     updateDishItemDto.combinations = JSON.parse(
-  //       updateDishItemDto.combinations,
-  //     );
-  //     updateDishItemDto.addon = JSON.parse(updateDishItemDto.addon);
-  //     let data = new this.dishItemModel({ ...updateDishItemDto });
-  //     return await data.save();
-  //   }
-  // }
+
   async create(updateDishItemDto: CreateDishItemDto) {
     updateDishItemDto.restaurant_id = getObjectId(
       updateDishItemDto.restaurant_id,
@@ -77,7 +44,8 @@ export class FoodItemService {
     });
 
     if (existingFoodItem) {
-      return 'ALREADY_EXIST';
+      //    return 'ALREADY_EXIST';
+      return { status: 'ALREADY_EXIST', item: existingFoodItem }; // ✅ return object with item
     }
 
     // Safely parse JSON fields

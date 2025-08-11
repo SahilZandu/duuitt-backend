@@ -27,7 +27,7 @@ export class DishItem {
   @Prop({ type: String })
   image?: string;
 
-  @Prop({ type: String })
+  @Prop({ type: String, default: null })
   description: string;
 
   @Prop({ type: String })

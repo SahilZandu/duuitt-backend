@@ -259,6 +259,89 @@ export class VendorService {
     });
     await defaultMenuGroup.save();
 
+    // ✅ Send Email for New Account Creation
+    try {
+      const emailSubject =
+        'Your Vendor Account has been Created Successfully - Duuit';
+      const emailHtmlMessage = `
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                  <meta charset="UTF-8" />
+                  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+                  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                  <title>Vendor Account Created - Duuit</title>
+                </head>
+                <body style="margin: 0; padding: 0; background-color: #f8f9fa; font-family: Arial, sans-serif;">
+
+                  <div style="max-width: 600px; margin: auto; padding: 20px;">
+                    
+                    <!-- Header -->
+                    // <div style="text-align: center; padding: 20px 0;">
+                    //   <!-- Replace with your actual logo URL -->
+                    //   <img src="https://duuitt-admin.hsdevbox.com/assets/logo-CTirNmKS.png" alt="Duuit Logo" style="max-width: 150px;" />
+                    // </div>
+
+                    <!-- Card -->
+                    <div style="background-color: #ffffff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+                      
+                      <h2 style="color: #28a745; text-align: center; margin-bottom: 20px;">
+                        Welcome to Duuit!
+                      </h2>
+                      
+                      <p style="font-size: 16px; color: #333;">
+                        Hi <strong>${newVendor.name}</strong>,
+                      </p>
+                      
+                      <p style="font-size: 15px; color: #555;">
+                        We’re excited to let you know that your vendor account has been 
+                        <strong style="color: #28a745;">successfully created</strong> on Duuit.
+                      </p>
+                      
+                      <p style="font-size: 15px; color: #555;">
+                        You can now manage your restaurant, track orders, and grow your business with us.
+                      </p>
+
+                      <!-- Button -->
+                      <div style="text-align: center; margin: 30px 0;">
+                        <a href="https://duuitt-vendor-frontend.vercel.app/" 
+                          style="background-color: #28a745; color: white; padding: 14px 28px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 16px; display: inline-block;">
+                          Login to Vendor Portal
+                        </a>
+                      </div>
+
+                      <p style="font-size: 14px; color: #777;">
+                        If you did not request this account, please contact our support team immediately.
+                      </p>
+                      
+                      <p style="margin-top: 25px; font-size: 15px; color: #555;">
+                        Best regards,<br/>
+                        <strong>The Duuit Team</strong>
+                      </p>
+
+                    </div>
+
+                    <!-- Footer -->
+                    <div style="text-align: center; font-size: 12px; color: #888; margin-top: 20px;">
+                      © ${new Date().getFullYear()} Duuit. All rights reserved.
+                    </div>
+
+                  </div>
+
+                </body>
+                </html>
+                `;
+
+      await this.emailService.sendMailToUser({
+        to: newVendor.email,
+        subject: emailSubject,
+        body: emailHtmlMessage,
+        isHtml: true,
+      });
+    } catch (err) {
+      console.error('Failed to send account creation email:', err);
+    }
+
     // ✅ Send OTP
     const otpResponse = await this.sendOtp(phone, email);
 
@@ -964,6 +1047,90 @@ export class VendorService {
         status: true,
       });
       await mg.save();
+
+      // ✅ Send Email for New Account Creation
+      try {
+        const emailSubject =
+          'Your Vendor Account has been Created Successfully - Duuit';
+        const emailHtmlMessage = `
+                                  <!DOCTYPE html>
+                                  <html lang="en">
+                                  <head>
+                                    <meta charset="UTF-8" />
+                                    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+                                    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                                    <title>Vendor Account Created - Duuit</title>
+                                  </head>
+                                  <body style="margin: 0; padding: 0; background-color: #f8f9fa; font-family: Arial, sans-serif;">
+
+                                    <div style="max-width: 600px; margin: auto; padding: 20px;">
+                                      
+                                      <!-- Header -->
+                                      // <div style="text-align: center; padding: 20px 0;">
+                                      //   <!-- Replace with your actual logo URL -->
+                                      //   <img src="https://duuitt-admin.hsdevbox.com/assets/logo-CTirNmKS.png" alt="Duuit Logo" style="max-width: 150px;" />
+                                      // </div>
+
+                                      <!-- Card -->
+                                      <div style="background-color: #ffffff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+                                        
+                                        <h2 style="color: #28a745; text-align: center; margin-bottom: 20px;">
+                                          Welcome to Duuit!
+                                        </h2>
+                                        
+                                        <p style="font-size: 16px; color: #333;">
+                                          Hi <strong>${data1.name}</strong>,
+                                        </p>
+                                        
+                                        <p style="font-size: 15px; color: #555;">
+                                          We’re excited to let you know that your vendor account has been 
+                                          <strong style="color: #28a745;">successfully created</strong> on Duuit.
+                                        </p>
+                                        
+                                        <p style="font-size: 15px; color: #555;">
+                                          You can now manage your restaurant, track orders, and grow your business with us.
+                                        </p>
+
+                                        <!-- Button -->
+                                        <div style="text-align: center; margin: 30px 0;">
+                                          <a href="https://duuitt-vendor-frontend.vercel.app/" 
+                                            style="background-color: #28a745; color: white; padding: 14px 28px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 16px; display: inline-block;">
+                                            Login to Vendor Portal
+                                          </a>
+                                        </div>
+
+                                        <p style="font-size: 14px; color: #777;">
+                                          If you did not request this account, please contact our support team immediately.
+                                        </p>
+                                        
+                                        <p style="margin-top: 25px; font-size: 15px; color: #555;">
+                                          Best regards,<br/>
+                                          <strong>The Duuit Team</strong>
+                                        </p>
+
+                                      </div>
+
+                                      <!-- Footer -->
+                                      <div style="text-align: center; font-size: 12px; color: #888; margin-top: 20px;">
+                                        © ${new Date().getFullYear()} Duuit. All rights reserved.
+                                      </div>
+
+                                    </div>
+
+                                  </body>
+                                  </html>
+                                  `;
+
+        await this.emailService.sendMailToUser({
+          to: data1.email,
+          subject: emailSubject,
+          body: emailHtmlMessage,
+          isHtml: true,
+        });
+      } catch (err) {
+        console.error('Failed to send account creation email:', err);
+      }
+
       return data1;
     }
   }

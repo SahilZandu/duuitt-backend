@@ -1,4 +1,10 @@
-import { IsNotEmpty, IsOptional, IsEnum, IsBoolean, IsArray } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsEnum,
+  IsBoolean,
+  IsArray,
+} from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class CreateDishItemDto {
@@ -23,7 +29,7 @@ export class CreateDishItemDto {
   @IsOptional()
   veg_nonveg: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   description: string;
 
   @IsNotEmpty()

@@ -75,4 +75,30 @@ export class EmailService {
       throw new Error('Email sending failed');
     }
   }
+
+  async sendMailToUser({
+    to,
+    subject,
+    body,
+    isHtml = false,
+  }: {
+    to: string;
+    subject: string;
+    body: string;
+    isHtml?: boolean;
+  }): Promise<any> {
+    const mailOptions = {
+      from: this.configService.get<string>('EMAIL_USER'),
+      to,
+      subject,
+      [isHtml ? 'html' : 'text']: body,
+    };
+
+    try {
+      return await this.transporter.sendMail(mailOptions);
+    } catch (error) {
+      console.error('Failed to send rider email:', error);
+      throw new Error('Email sending failed');
+    }
+  }
 }
