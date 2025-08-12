@@ -12,6 +12,10 @@ import { Customer, CustomerSchema } from 'src/customer/schemas/customer.schema';
 import { Order, OrderSchema } from 'src/order/schema/order.schema';
 import { Payment, PaymentSchema } from 'src/payment/schemas/payment.schema';
 import { Banner, BannerSchema } from 'src/food/vendor/entities/banner.schema'; // ✅ use 'Banner' not 'BannerModel'
+import {
+  FoodOrder,
+  FoodOrderSchema,
+} from 'src/food/food-order/entities/food-order.entity';
 
 @Module({
   imports: [
@@ -22,6 +26,7 @@ import { Banner, BannerSchema } from 'src/food/vendor/entities/banner.schema'; /
       { name: Order.name, schema: OrderSchema },
       { name: Payment.name, schema: PaymentSchema },
       { name: Banner.name, schema: BannerSchema }, // ✅ schema registration
+      { name: FoodOrder.name, schema: FoodOrderSchema },
     ]),
     AuthModule,
   ],

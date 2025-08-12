@@ -30,7 +30,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly adminService: AdminService,) { }
+  constructor(private readonly adminService: AdminService) {}
 
   @Public()
   @Post()
@@ -61,7 +61,11 @@ export class AdminController {
     @Req() req: any,
   ) {
     try {
-      const data = await this.adminService.login(body.email, body.password, req);
+      const data = await this.adminService.login(
+        body.email,
+        body.password,
+        req,
+      );
 
       if (data === 'NOT_FOUND') {
         throw new NotFoundException('Admin not found');
@@ -142,47 +146,45 @@ export class AdminController {
     }
   }
 
-
-@Post('banner')
-@UseInterceptors(
-  FilesInterceptor('banner_images', 10, {
-    storage: diskStorage({
-      destination: './public/uploads/banners',
-      filename: (req, file, cb) => {
-        const ext = path.extname(file.originalname);
-        cb(null, `${uuidv4()}${ext}`);
-      },
+  @Post('banner')
+  @UseInterceptors(
+    FilesInterceptor('banner_images', 10, {
+      storage: diskStorage({
+        destination: './public/uploads/banners',
+        filename: (req, file, cb) => {
+          const ext = path.extname(file.originalname);
+          cb(null, `${uuidv4()}${ext}`);
+        },
+      }),
     }),
-  }),
-)
-async createBanner(
-  @UploadedFiles() files: Express.Multer.File[],
-  @Body() body: any, // Don't validate here
-) {
-  const image_urls = files.map(
-    (file) => `/public/uploads/banners/${file.filename}`,
-  );
+  )
+  async createBanner(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body() body: any, // Don't validate here
+  ) {
+    const image_urls = files.map(
+      (file) => `/public/uploads/banners/${file.filename}`,
+    );
 
-  // Construct full DTO manually
-  const bannerDto = plainToInstance(BannerDto, {
-    ...body,
-    image_urls,
-  });
+    // Construct full DTO manually
+    const bannerDto = plainToInstance(BannerDto, {
+      ...body,
+      image_urls,
+    });
 
-  // ✅ Validate manually
-  const errors = await validate(bannerDto);
-  if (errors.length > 0) {
-    return {
-      statusCode: 400,
-      status: 'failure',
-      message: Object.values(errors[0].constraints)[0],
-      data: null,
-    };
+    // ✅ Validate manually
+    const errors = await validate(bannerDto);
+    if (errors.length > 0) {
+      return {
+        statusCode: 400,
+        status: 'failure',
+        message: Object.values(errors[0].constraints)[0],
+        data: null,
+      };
+    }
+
+    return this.adminService.createBanner(bannerDto);
   }
-
-  return this.adminService.createBanner(bannerDto);
-}
-
 
   @Public()
   @Get('banners')
@@ -236,6 +238,4 @@ async createBanner(
       });
     }
   }
-
-
 }

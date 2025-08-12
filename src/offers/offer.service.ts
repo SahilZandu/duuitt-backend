@@ -9,8 +9,10 @@ import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
 
 @Injectable()
 export class OfferService {
-  constructor(@InjectModel(Offer.name) private offerModel: Model<Offer>,
-    @InjectModel(Restaurant.name) private restaurantModel: Model<Restaurant>) { }
+  constructor(
+    @InjectModel(Offer.name) private offerModel: Model<Offer>,
+    @InjectModel(Restaurant.name) private restaurantModel: Model<Restaurant>,
+  ) {}
 
   async create(createOfferDto: CreateOfferDto) {
     const session = await this.offerModel.startSession();
@@ -25,8 +27,13 @@ export class OfferService {
 
       // ✅ Handle optional restaurant_id
       if (createOfferDto.restaurant_id) {
-        console.log('[CREATE OFFER] Converting restaurant_id to ObjectId:', createOfferDto.restaurant_id);
-        createOfferDto.restaurant_id = getObjectId(createOfferDto.restaurant_id);
+        console.log(
+          '[CREATE OFFER] Converting restaurant_id to ObjectId:',
+          createOfferDto.restaurant_id,
+        );
+        createOfferDto.restaurant_id = getObjectId(
+          createOfferDto.restaurant_id,
+        );
       } else {
         console.log('[CREATE OFFER] No restaurant_id provided, deleting...');
         delete createOfferDto.restaurant_id;
@@ -59,7 +66,6 @@ export class OfferService {
     }
   }
 
-
   async findAll(restaurant_id?: string, user_type?: string) {
     const session = await this.offerModel.startSession();
     session.startTransaction();
@@ -83,13 +89,29 @@ export class OfferService {
           { restaurant_id: getObjectId(restaurant_id) },
           { vendor_id: getObjectId(vendorId) },
         ];
+
+        // ===== START: Vendor-specific expiry filter =====
+        const now = new Date();
+        matchStage.status = true; // Only active offers
+        matchStage.$and = [
+          {
+            $or: [
+              { 'usage_conditions.valid_from': { $exists: false } },
+              { 'usage_conditions.valid_from': { $lte: now } },
+            ],
+          },
+          {
+            $or: [
+              { 'usage_conditions.valid_until': { $exists: false } },
+              { 'usage_conditions.valid_until': { $gte: now } },
+            ],
+          },
+        ];
+        // ===== END: Vendor-specific expiry filter =====
       }
 
       const offers = await this.offerModel
-        .aggregate([
-          { $match: matchStage },
-          { $sort: { createdAt: -1 } },
-        ])
+        .aggregate([{ $match: matchStage }, { $sort: { createdAt: -1 } }])
         .session(session)
         .exec();
 
@@ -102,8 +124,6 @@ export class OfferService {
       await session.endSession();
     }
   }
-
-
 
   async recomendedOffer(restaurant_id) {
     const session = this.offerModel.startSession();
@@ -178,7 +198,7 @@ export class OfferService {
       const updatedOffer = await this.offerModel.findOneAndUpdate(
         { _id: offerId },
         { $set: updatePayload },
-        { new: true, session }
+        { new: true, session },
       );
 
       console.log('[UPDATE OFFER] Offer updated:', updatedOffer);
@@ -196,8 +216,6 @@ export class OfferService {
       console.log('[UPDATE OFFER] Session ended');
     }
   }
-
-
 
   async delete(id: string) {
     const deletedOffer = await this.offerModel.findByIdAndDelete(id).exec();
@@ -222,25 +240,25 @@ export class OfferService {
             { description: { $regex: body.search, $options: 'i' } },
             ...(isNumberSearch
               ? [
-                {
-                  $expr: {
-                    $regexMatch: {
-                      input: { $toString: '$discount_price' },
-                      regex: `${searchNumber}`,
-                      options: 'i',
+                  {
+                    $expr: {
+                      $regexMatch: {
+                        input: { $toString: '$discount_price' },
+                        regex: `${searchNumber}`,
+                        options: 'i',
+                      },
                     },
                   },
-                },
-                {
-                  $expr: {
-                    $regexMatch: {
-                      input: { $toString: '$discount_percentage' },
-                      regex: `${searchNumber}`,
-                      options: 'i',
+                  {
+                    $expr: {
+                      $regexMatch: {
+                        input: { $toString: '$discount_percentage' },
+                        regex: `${searchNumber}`,
+                        options: 'i',
+                      },
                     },
                   },
-                },
-              ]
+                ]
               : []),
           ],
           recomended: body.recomended,
@@ -256,25 +274,25 @@ export class OfferService {
             { description: { $regex: body.search, $options: 'i' } },
             ...(isNumberSearch
               ? [
-                {
-                  $expr: {
-                    $regexMatch: {
-                      input: { $toString: '$discount_price' },
-                      regex: `${searchNumber}`,
-                      options: 'i',
+                  {
+                    $expr: {
+                      $regexMatch: {
+                        input: { $toString: '$discount_price' },
+                        regex: `${searchNumber}`,
+                        options: 'i',
+                      },
                     },
                   },
-                },
-                {
-                  $expr: {
-                    $regexMatch: {
-                      input: { $toString: '$discount_percentage' },
-                      regex: `${searchNumber}`,
-                      options: 'i',
+                  {
+                    $expr: {
+                      $regexMatch: {
+                        input: { $toString: '$discount_percentage' },
+                        regex: `${searchNumber}`,
+                        options: 'i',
+                      },
                     },
                   },
-                },
-              ]
+                ]
               : []),
           ],
           restaurant_id: getObjectId(body.restaurant_id),
@@ -293,7 +311,10 @@ export class OfferService {
     }
   }
 
-  async updateVendorOfferStatus(body: { offer_id: string; is_vendor_accepted: boolean }) {
+  async updateVendorOfferStatus(body: {
+    offer_id: string;
+    is_vendor_accepted: boolean;
+  }) {
     const { offer_id, is_vendor_accepted } = body;
 
     if (!offer_id) throw new Error('offer_id is required');
@@ -303,7 +324,7 @@ export class OfferService {
       {
         $set: { is_vendor_accepted },
       },
-      { new: true }
+      { new: true },
     );
 
     if (!updatedOffer) {
@@ -312,5 +333,4 @@ export class OfferService {
 
     return updatedOffer;
   }
-
 }
