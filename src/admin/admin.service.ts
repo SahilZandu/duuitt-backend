@@ -212,7 +212,7 @@ export class AdminService {
         // Total Customers
         this.CustomerModel.countDocuments(dateFilter),
 
-        // Total Riders
+        // Total Riders fix
         this.RiderModel.countDocuments({ is_profile_completed: true }),
 
         // Recent Orders from OrderModel
