@@ -16,7 +16,7 @@ import { _500_error } from 'src/common/utilities/500';
 
 @Controller('offers')
 export class OfferController {
-  constructor(private readonly offerService: OfferService) { }
+  constructor(private readonly offerService: OfferService) {}
 
   @Post()
   async create(@Body() createOfferDto: CreateOfferDto) {
@@ -41,29 +41,7 @@ export class OfferController {
   }
 
   @Post('/all')
-  // async findAll(@Body() body: any) {
-  //   try {
-  //     if (!body.restaurant_id) {
-  //       return {
-  //         statusCode: 400,
-  //         status: 'success',
-  //         data: null,
-  //         message: 'Restaurant id is required',
-  //       };
-  //     }
-  //     const data = await this.offerService.findAll(body.restaurant_id);
-  //     return {
-  //       statusCode: 200,
-  //       data: data,
-  //       message: 'Offers retrieved successfully',
-  //       status: 'success',
-  //     };
-  //   } catch (error) {
-  //     return _500_error;
-  //   }
-  // }
   async findAll(@Body() body: any, @Req() req: any) {
-
     try {
       if (req.user.user_type !== 'admin' && !body.restaurant_id) {
         return {
@@ -74,7 +52,10 @@ export class OfferController {
         };
       }
 
-      const data = await this.offerService.findAll(body.restaurant_id, req.user.user_type);
+      const data = await this.offerService.findAll(
+        body.restaurant_id,
+        req.user.user_type,
+      );
 
       return {
         statusCode: 200,
@@ -150,7 +131,7 @@ export class OfferController {
         status: 'success',
       };
     } catch (error) {
-      _500_error.data = error
+      _500_error.data = error;
       return _500_error;
     }
   }
@@ -173,20 +154,21 @@ export class OfferController {
   @Post('/search')
   async search(@Body() body: any) {
     try {
-      let data = await this.offerService.search(body)
+      let data = await this.offerService.search(body);
       return {
         statusCode: 200,
-        status: "success",
+        status: 'success',
         data: data,
-        message: "Offers fetched successfully"
-      }
-    }
-    catch (err) {
-      return _500_error
+        message: 'Offers fetched successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
   }
   @Post('/vendor-offer-status')
-  async updateOfferAcceptanceStatus(@Body() body: { offer_id: string; is_vendor_accepted: boolean }) {
+  async updateOfferAcceptanceStatus(
+    @Body() body: { offer_id: string; is_vendor_accepted: boolean },
+  ) {
     try {
       const data = await this.offerService.updateVendorOfferStatus(body);
       return {
@@ -204,7 +186,4 @@ export class OfferController {
       };
     }
   }
-
-
-
 }

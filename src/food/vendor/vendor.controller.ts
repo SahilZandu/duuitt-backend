@@ -1081,25 +1081,25 @@ export class VendorController {
     @Body() body: { is_active: boolean; team_member_id: any },
     @Req() req: any,
   ) {
-    let user_id = null;
+    let vendor_id = null;
     let teamId = null;
     let getTeamVendorData = null;
 
     // Determine the actual vendor ID
     if (req.user.user_type === 'vendor') {
-      user_id = req.user.id;
-      console.log(`👤 Vendor user: using own id => ${user_id}`);
+      vendor_id = req.user.id;
+      console.log(`👤 Vendor user: using own id => ${vendor_id}`);
     } else {
       teamId = req.user.id;
       getTeamVendorData = await this.teamService.findTeamMemberById(teamId);
-      user_id = getTeamVendorData?.vendor_id;
-      console.log(`👥 Team member: vendor_id => ${user_id}`);
+      vendor_id = getTeamVendorData?.vendor_id;
+      console.log(`👥 Team member: vendor_id => ${vendor_id}`);
     }
     try {
       let data = await this.teamService.activeInactiveTeamMember(
         body.team_member_id,
         body.is_active,
-        user_id,
+        vendor_id,
       );
       return {
         statusCode: 200,
@@ -1108,6 +1108,7 @@ export class VendorController {
         message: 'Update team member status',
       };
     } catch (err) {
+      console.log('Error in activeInactiveTeamMember:', err);
       return _500_error;
     }
   }
