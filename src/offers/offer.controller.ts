@@ -178,7 +178,7 @@ export class OfferController {
     @Body() body: { offer_id: string; is_vendor_accepted: boolean },
     @Req() req: any, // assuming you have user info in req.user
   ) {
-    const vendorId = req.user?.sub; // Vendor ID from JWT
+    const vendorId = req.user?.sub; // Vendor ID from JWT from
     if (!vendorId || req.user.user_type !== 'vendor') {
       return {
         statusCode: 401,
