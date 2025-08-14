@@ -52,6 +52,20 @@ class UsageConditionsDto {
   @Type(() => Date)
   @IsDate()
   valid_until?: Date;
+
+  @IsOptional()
+  @IsArray()
+  @IsMongoId({ each: true })
+  specific_user_ids?: string[];
+}
+
+export class VendorStatusDto {
+  @IsNotEmpty()
+  @IsMongoId()
+  vendor_id: string;
+
+  @IsEnum(['pending', 'active', 'deactivate'])
+  status: 'pending' | 'active' | 'deactivate';
 }
 
 export class UpdateOfferDto {
@@ -99,11 +113,15 @@ export class UpdateOfferDto {
   @IsBoolean()
   is_vendor_specific?: boolean;
 
+  // @IsOptional()
+  // @IsArray()
+  // @IsMongoId({ each: true }) // ✅ validate each element as an ObjectId
+  // vendor_id?: string[];
   @IsOptional()
-  @IsMongoId({ message: 'vendor_id must be a valid MongoDB ObjectId' })
-  @Transform(({ value }) => value === '' ? undefined : value)
-  vendor_id?: string;
-
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => VendorStatusDto)
+  vendor_list?: VendorStatusDto[];
 
   @IsOptional()
   @ValidateNested()
@@ -115,7 +133,6 @@ export class UpdateOfferDto {
   @IsNumber()
   @Min(0)
   max_usage_limit?: number;
-
 
   @IsOptional()
   @IsEnum(['admin', 'restaurant'])

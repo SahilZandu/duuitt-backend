@@ -17,7 +17,8 @@ export class DistanceRateController {
       return {
         statusCode: 409,
         data: null,
-        message: 'Distance rate with the same max_distance already exists',
+        message:
+          'A distance rate for this maximum distance already exists. Please choose a different value.',
         status: 'error',
       };
     }
@@ -61,7 +62,8 @@ export class DistanceRateController {
         statusCode: 409,
         data: null,
         message:
-          'Another distance rate with the same max_distance already exists or ID not found',
+          'A distance rate with this maximum distance already exists, or the provided ID is invalid.',
+
         status: 'error',
       };
     }

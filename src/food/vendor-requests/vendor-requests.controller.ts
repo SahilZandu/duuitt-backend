@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   Req,
+  Query,
 } from '@nestjs/common';
 import { VendorRequestService } from './vendor-requests.service';
 import { CreateVendorRequestDto } from './dto/create-vendor-request.dto';
@@ -53,25 +54,6 @@ export class RequestsController {
     }
   }
 
-  // @Get('/all')
-  // async findAll(@Body() body: { vendor_id: any }, @Req() request: any) {
-  //   try {
-  //     let data;
-  //     if (body.vendor_id) {
-  //       data = await this.vendorrequestService.findAll(request.user.id);
-  //     } else {
-  //       data = await this.vendorrequestService.findAll(null);
-  //     }
-  //     return {
-  //       statusCode: 200,
-  //       data: data,
-  //       status: 'success',
-  //       message: 'Records fetched successfully',
-  //     };
-  //   } catch (err) {
-  //     return _500_error;
-  //   }
-  // }
   @Get('/all')
   async findAll(@Req() request: any) {
     try {
@@ -196,6 +178,27 @@ export class RequestsController {
       };
     } catch (err) {
       return _500_error;
+    }
+  }
+  // controller
+  @Get('vendor-wise-requests')
+  async vendorWiseRequests(@Query('vendorId') vendorId: string) {
+    try {
+      const data = await this.vendorrequestService.vendorWiseRequests(vendorId);
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        data,
+        message: 'Vendor requests fetched successfully',
+      };
+    } catch (err) {
+      console.error(err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Internal Server Error',
+      };
     }
   }
 }

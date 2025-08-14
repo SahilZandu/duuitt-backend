@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import mongoose, { Model } from 'mongoose';
 import { CreateOfferDto } from './dto/create-offer.dto';
 import { UpdateOfferDto } from './dto/update-offer.dto';
 import { Offer } from './schemas/offer.schema';
 import { getObjectId } from 'src/common/utilities/500';
 import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
+import { UpdateVendorOfferStatusDto } from './dto/update-vendor-offer-status.dto';
+import { Types } from 'mongoose';
 
 @Injectable()
 export class OfferService {
@@ -74,6 +76,7 @@ export class OfferService {
       const matchStage: any = {};
 
       if (user_type !== 'admin' && restaurant_id) {
+        // Fetch restaurant to get vendor_id
         const restaurant = await this.restaurantModel
           .findById(restaurant_id)
           .select('vendor_id')
@@ -85,12 +88,13 @@ export class OfferService {
 
         const vendorId = restaurant.vendor_id;
 
+        // Match offers for the restaurant OR for the vendor in vendor_list
         matchStage.$or = [
           { restaurant_id: getObjectId(restaurant_id) },
-          { vendor_id: getObjectId(vendorId) },
+          { vendor_list: { $elemMatch: { vendor_id: getObjectId(vendorId) } } },
         ];
 
-        // ===== START: Vendor-specific expiry filter =====
+        // ===== Vendor-specific expiry filter =====
         const now = new Date();
         matchStage.status = true; // Only active offers
         matchStage.$and = [
@@ -107,11 +111,16 @@ export class OfferService {
             ],
           },
         ];
-        // ===== END: Vendor-specific expiry filter =====
+        // ===== End expiry filter =====
       }
 
+      // Aggregate offers
       const offers = await this.offerModel
-        .aggregate([{ $match: matchStage }, { $sort: { createdAt: -1 } }])
+        .aggregate([
+          { $match: matchStage },
+          { $sort: { createdAt: -1 } },
+          // Optional: add projected fields or populate vendor details here
+        ])
         .session(session)
         .exec();
 
@@ -189,8 +198,32 @@ export class OfferService {
       }
 
       // Sanitize vendor_id if it's an empty string
-      if (updatePayload.vendor_id === '') {
-        delete updatePayload.vendor_id;
+
+      // Always remove existing vendor_id, then set new one if provided
+      if (
+        Array.isArray(updatePayload.vendor_list) &&
+        updatePayload.vendor_list.length > 0
+      ) {
+        // Clear old vendor_list
+        await this.offerModel.updateOne(
+          { _id: offerId },
+          { $set: { vendor_list: [] } },
+          { session },
+        );
+
+        // Insert new vendor_list
+        await this.offerModel.updateOne(
+          { _id: offerId },
+          { $set: { vendor_list: updatePayload.vendor_list } },
+          { session },
+        );
+      } else {
+        // If no vendor_list provided, clear it entirely
+        await this.offerModel.updateOne(
+          { _id: offerId },
+          { $set: { vendor_list: [] } },
+          { session },
+        );
       }
 
       console.log('[UPDATE OFFER] Final update payload:', updatePayload);
@@ -311,18 +344,44 @@ export class OfferService {
     }
   }
 
+  // async updateVendorOfferStatus(body: {
+  //   offer_id: string;
+  //   is_vendor_accepted: boolean;
+  // }) {
+  //   const { offer_id, is_vendor_accepted } = body;
+
+  //   if (!offer_id) throw new Error('offer_id is required');
+
+  //   const updatedOffer = await this.offerModel.findByIdAndUpdate(
+  //     offer_id,
+  //     {
+  //       $set: { is_vendor_accepted },
+  //     },
+  //     { new: true },
+  //   );
+
+  //   if (!updatedOffer) {
+  //     throw new Error('Offer not found or update failed');
+  //   }
+
+  //   return updatedOffer;
+  // }
   async updateVendorOfferStatus(body: {
     offer_id: string;
+    vendor_id: string;
     is_vendor_accepted: boolean;
   }) {
-    const { offer_id, is_vendor_accepted } = body;
+    const { offer_id, vendor_id, is_vendor_accepted } = body;
 
     if (!offer_id) throw new Error('offer_id is required');
+    // if (!vendor_id) throw new Error('vendor_id is required');
 
-    const updatedOffer = await this.offerModel.findByIdAndUpdate(
-      offer_id,
+    const updatedOffer = await this.offerModel.findOneAndUpdate(
+      { _id: offer_id, 'vendor_list.vendor_id': vendor_id },
       {
-        $set: { is_vendor_accepted },
+        $set: {
+          'vendor_list.$.status': is_vendor_accepted ? 'active' : 'deactivate',
+        },
       },
       { new: true },
     );
@@ -332,5 +391,106 @@ export class OfferService {
     }
 
     return updatedOffer;
+  }
+
+  async getVendorOffers(offerId: string): Promise<any> {
+    const offers = await this.offerModel.aggregate([
+      // Match the offer by ID
+      { $match: { _id: new Types.ObjectId(offerId) } },
+
+      // Unwind vendor_list array
+      { $unwind: { path: '$vendor_list', preserveNullAndEmptyArrays: true } },
+
+      // Lookup vendor details
+      {
+        $lookup: {
+          from: 'vendors',
+          localField: 'vendor_list.vendor_id',
+          foreignField: '_id',
+          as: 'vendor',
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                email: 1,
+                phone: 1,
+              },
+            },
+          ],
+        },
+      },
+      { $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true } },
+
+      // Lookup restaurant by vendor_id
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: 'vendor._id', // vendor's _id
+          foreignField: 'vendor_id', // match restaurants.vendor_id
+          as: 'vendor_restaurant',
+          pipeline: [{ $project: { _id: 1, name: 1 } }],
+        },
+      },
+      {
+        $unwind: {
+          path: '$vendor_restaurant',
+          preserveNullAndEmptyArrays: true,
+        },
+      },
+
+      // Group back to original offer with enriched vendor_list
+      {
+        $group: {
+          _id: '$_id',
+          title: { $first: '$title' },
+          description: { $first: '$description' },
+          discount_type: { $first: '$discount_type' },
+          discount_price: { $first: '$discount_price' },
+          referral_code: { $first: '$referral_code' },
+          type: { $first: '$type' },
+          status: { $first: '$status' },
+          vendor_list: {
+            $push: {
+              _id: '$vendor_list._id',
+              status: '$vendor_list.status',
+              vendor_id: '$vendor._id',
+              vendor_name: '$vendor.name',
+              email: '$vendor.email',
+              phone: '$vendor.phone',
+              restaurant_name: '$vendor_restaurant.name', // restaurant name by vendor_id
+            },
+          },
+        },
+      },
+    ]);
+
+    return offers;
+  }
+
+  async updateVendorStatus(
+    offerId: string,
+    dto: UpdateVendorOfferStatusDto,
+  ): Promise<{ message: string; offer?: Offer }> {
+    const offer = await this.offerModel.findById(offerId);
+
+    if (!offer) {
+      return { message: 'Offer not found' };
+    }
+
+    const vendor = offer.vendor_list.find(
+      (v) => v.vendor_id.toString() === dto.vendor_id,
+    );
+
+    if (!vendor) {
+      return { message: 'Vendor not found in this offer' };
+    }
+
+    // Assign directly from DTO
+    vendor.status = dto.status;
+
+    await offer.save();
+
+    return { message: 'Vendor status updated', offer };
   }
 }

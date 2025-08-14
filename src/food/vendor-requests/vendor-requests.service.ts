@@ -36,43 +36,6 @@ export class VendorRequestService {
     });
   }
 
-  // async findAll(vendor_id) {
-  //   let match: any = {};
-  //   if (vendor_id) {
-  //     match._id = getObjectId(vendor_id);
-  //   }
-  //   return await this.vendorRequestModel.aggregate([
-  //     {
-  //       $match: match,
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'restaurants', // Name of the target collection (restaurants)
-  //         localField: 'restaurant_id', // The field in the current collection (vendor_requests)
-  //         foreignField: '_id', // The field in the 'restaurants' collection that matches
-  //         as: 'restaurant', // The alias name for the joined documents
-  //       },
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'vendors', // Name of the target collection (vendors)
-  //         localField: 'vendor_id', // The field in the current collection (vendor_requests)
-  //         foreignField: '_id', // The field in the 'vendors' collection that matches
-  //         as: 'vendor', // The alias name for the joined documents
-  //       },
-  //     },
-  //     {
-  //       $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true }, // Optional, if you want to flatten the result
-  //     },
-  //     {
-  //       $unwind: { path: '$vendor', preserveNullAndEmptyArrays: true }, // Optional, if you want to flatten the result
-  //     },
-  //     {
-  //       $sort: { createdAt: -1 }, // Replace 'createdAt' with the field you want to sort by
-  //     },
-  //   ]);
-  // }
-
   async findAll(vendor_id: string | null) {
     const match: any = {};
     if (vendor_id) {
@@ -576,5 +539,65 @@ export class VendorRequestService {
         new: true,
       },
     );
+  }
+
+  // service
+  async vendorWiseRequests(vendor_id: string) {
+    const vendorRequests = await this.vendorRequestModel.aggregate([
+      {
+        // Match both ObjectId and string stored vendor_id
+        $match: {
+          $or: [
+            { vendor_id: getObjectId(vendor_id) },
+            { vendor_id: vendor_id }, // in case stored as string
+          ],
+        },
+      },
+      {
+        $sort: { createdAt: -1 },
+      },
+      {
+        $lookup: {
+          from: 'vendors',
+          localField: 'vendor_id',
+          foreignField: '_id',
+          as: 'vendor',
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                email: 1,
+                phone: 1,
+                bank_detail: 1,
+                fssai_detail: 1,
+                pan_detail: 1,
+                gstn_detail: 1,
+              },
+            },
+          ],
+        },
+      },
+      {
+        $lookup: {
+          from: 'restaurants',
+          localField: 'restaurant_id',
+          foreignField: '_id',
+          as: 'restaurant',
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                address: 1,
+                phone: 1,
+              },
+            },
+          ],
+        },
+      },
+    ]);
+
+    return vendorRequests;
   }
 }

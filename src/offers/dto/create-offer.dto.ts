@@ -56,6 +56,15 @@ export class UsageConditionsDto {
   specific_user_ids?: string[];
 }
 
+export class VendorStatusDto {
+  @IsNotEmpty()
+  @IsMongoId()
+  vendor_id: string;
+
+  @IsEnum(['pending', 'active', 'deactivate'])
+  status: 'pending' | 'active' | 'deactivate';
+}
+
 export class CreateOfferDto {
   @IsString()
   title: string;
@@ -72,9 +81,16 @@ export class CreateOfferDto {
   @IsNumber()
   discount_price?: number;
 
+  // @IsOptional()
+  // @IsArray()
+  // @IsMongoId({ each: true }) // ✅ validate each element as an ObjectId
+  // vendor_id?: string[];
+
   @IsOptional()
-  @IsMongoId()
-  vendor_id?: string | null | '';
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => VendorStatusDto)
+  vendor_list?: VendorStatusDto[];
 
   @IsOptional()
   discount_percentage?: number;
@@ -93,7 +109,6 @@ export class CreateOfferDto {
   @IsOptional()
   @IsEnum(['admin', 'restaurant'])
   type?: 'admin' | 'restaurant';
-
 
   @IsOptional()
   @IsString()
@@ -118,6 +133,4 @@ export class CreateOfferDto {
   @IsOptional()
   @IsBoolean()
   is_vendor_accepted?: boolean;
-
-
 }

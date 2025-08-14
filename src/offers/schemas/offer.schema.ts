@@ -59,11 +59,36 @@ export class Offer extends Document {
   @Prop({ default: false })
   status: boolean;
 
-  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Restaurant', required: false })
+  @Prop({
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Restaurant',
+    required: false,
+  })
   restaurant_id: mongoose.Schema.Types.ObjectId;
 
-  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Vendor' })
-  vendor_id: mongoose.Schema.Types.ObjectId;
+  // @Prop({ type: [mongoose.Schema.Types.ObjectId], ref: 'Vendor', default: [] })
+  // vendor_id: mongoose.Schema.Types.ObjectId[];
+  @Prop({
+    type: [
+      {
+        vendor_id: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'Vendor',
+          required: true,
+        },
+        status: {
+          type: String,
+          enum: ['pending', 'active', 'deactivate'],
+          default: 'pending',
+        },
+      },
+    ],
+    default: [],
+  })
+  vendor_list: {
+    vendor_id: mongoose.Schema.Types.ObjectId;
+    status: 'pending' | 'active' | 'deactivate';
+  }[];
 
   @Prop({ default: false })
   is_vendor_specific: boolean;
@@ -73,7 +98,6 @@ export class Offer extends Document {
 
   @Prop({ type: UsageConditionsSchema })
   usage_conditions: UsageConditions;
-
 
   @Prop({ default: 0 })
   max_usage_limit: number;

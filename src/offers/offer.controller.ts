@@ -13,6 +13,7 @@ import { OfferService } from './offer.service';
 import { CreateOfferDto } from './dto/create-offer.dto';
 import { UpdateOfferDto } from './dto/update-offer.dto';
 import { _500_error } from 'src/common/utilities/500';
+import { UpdateVendorOfferStatusDto } from './dto/update-vendor-offer-status.dto';
 
 @Controller('offers')
 export class OfferController {
@@ -97,21 +98,6 @@ export class OfferController {
     }
   }
 
-  // @Get(':id')
-  // async findOne(@Param('id') id: string) {
-  //   try {
-  //     const data = await this.offerService.findOne(id);
-  //     return {
-  //       statusCode: 200,
-  //       data: data,
-  //       message: 'Offer retrieved successfully',
-  //       status: 'success',
-  //     };
-  //   } catch (error) {
-  //     return _500_error;
-  //   }
-  // }
-
   @Post('/update')
   async update(@Body() updateOfferDto: UpdateOfferDto) {
     try {
@@ -165,17 +151,55 @@ export class OfferController {
       return _500_error;
     }
   }
+  // @Post('/vendor-offer-status')
+  // async updateOfferAcceptanceStatus(
+  //   @Body() body: { offer_id: string; is_vendor_accepted: boolean },
+  // ) {
+  //   try {
+  //     const data = await this.offerService.updateVendorOfferStatus(body);
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       data,
+  //       message: `Offer has been ${body.is_vendor_accepted ? 'accepted' : 'rejected'} successfully.`,
+  //     };
+  //   } catch (err) {
+  //     console.error('❌ Error updating offer status:', err);
+  //     return {
+  //       statusCode: 500,
+  //       status: 'error',
+  //       message: 'Failed to update offer status',
+  //     };
+  //   }
+  // }
+
   @Post('/vendor-offer-status')
   async updateOfferAcceptanceStatus(
     @Body() body: { offer_id: string; is_vendor_accepted: boolean },
+    @Req() req: any, // assuming you have user info in req.user
   ) {
+    const vendorId = req.user?.sub; // Vendor ID from JWT
+    if (!vendorId || req.user.user_type !== 'vendor') {
+      return {
+        statusCode: 401,
+        status: 'error',
+        message: 'Unauthorized: Vendor authentication required',
+      };
+    }
     try {
-      const data = await this.offerService.updateVendorOfferStatus(body);
+      console.log('[UPDATE OFFER STATUS] Vendor ID:', vendorId);
+      const data = await this.offerService.updateVendorOfferStatus({
+        ...body,
+        vendor_id: vendorId,
+      });
+
       return {
         statusCode: 200,
         status: 'success',
         data,
-        message: `Offer has been ${body.is_vendor_accepted ? 'accepted' : 'rejected'} successfully.`,
+        message: `Offer has been ${
+          body.is_vendor_accepted ? 'accepted' : 'rejected'
+        } successfully.`,
       };
     } catch (err) {
       console.error('❌ Error updating offer status:', err);
@@ -185,5 +209,22 @@ export class OfferController {
         message: 'Failed to update offer status',
       };
     }
+  }
+
+  // List vendor offers
+  @Get('vendor/:offerId')
+  async getVendorOffers(@Param('offerId') offerId: string) {
+    const offers = await this.offerService.getVendorOffers(offerId);
+    return { status: 'success', data: offers };
+  }
+
+  // Change offer status
+  @Post(':offerId/vendor-status')
+  async updateVendorStatus(
+    @Param('offerId') offerId: string,
+    @Body() dto: UpdateVendorOfferStatusDto,
+  ) {
+    const result = await this.offerService.updateVendorStatus(offerId, dto);
+    return { status: 'success', data: result };
   }
 }

@@ -17,6 +17,14 @@ export class Contact {
 
   @Prop()
   whatsapp_number?: string;
+
+  // Add GST percentage (string or number)
+  @Prop({ required: false, default: 0 })
+  gst_percentage?: number;
+
+  // Add platform free (string or number)
+  @Prop({ required: false, default: 0 })
+  platform_free?: number;
 }
 
 export const ContactSchema = SchemaFactory.createForClass(Contact);
