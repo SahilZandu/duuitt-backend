@@ -574,7 +574,7 @@ export class FoodOrderController {
     }
   }
 
-  @Post('/vendor/get-restaurant-paid-payment-details')
+  @Post('/vendor/get-restaurant-pending-payment-details')
   async getRestaurantPaymentDetails(@Body() body: any) {
     const { restaurant_id } = body;
     if (!restaurant_id) {
@@ -586,7 +586,7 @@ export class FoodOrderController {
     }
     try {
       const paymentDetails =
-        await this.foodOrderService.getRestaurantPaidPaymentDetails(
+        await this.foodOrderService.getRestaurantPendingPaymentDetails(
           restaurant_id,
         );
       if (!paymentDetails) {

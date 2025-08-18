@@ -5041,13 +5041,13 @@ export class FoodOrderService {
     }
   }
 
-  async getRestaurantPaidPaymentDetails(restaurantId: string) {
+  async getRestaurantPendingPaymentDetails(restaurantId: string) {
     try {
       // 1️⃣ Get all pending payments for the restaurant
       const paymentDetailsList = await this.restaurantPaymentModel
         .find({
           restaurant_id: getObjectId(restaurantId),
-          status: 'paid',
+          status: 'pending',
         })
         .populate('vendor_id', 'name email phone')
         .populate('restaurant_id', 'name address location')

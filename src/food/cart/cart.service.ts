@@ -906,7 +906,30 @@ export class CartService {
   async findCustomerOffers(user_id: string) {
     const now = new Date();
 
+    // Get User Cart Wise Restaurant details
+    const userCart = await this.cartModel
+      .findOne({ user_id: getObjectId(user_id) })
+      .select('restaurant_id')
+      .lean();
+    console.log('User Cart:', userCart);
+    // Get Restaurant ID  Wise Vendor Id details
+    const restaurantId = userCart.restaurant_id;
+    const restaurant = await this.restaurantModel
+      .findById(restaurantId)
+      .select('vendor_id')
+      .lean();
+    const vendorId = restaurant.vendor_id;
+
+    console.log('Vendor ID:', vendorId);
+    // Get Offers for the Vendor
+
     const validOffers = await this.offermodal.find({
+      vendor_list: {
+        $elemMatch: {
+          vendor_id: vendorId,
+          status: 'active',
+        },
+      },
       status: true,
       $and: [
         {
