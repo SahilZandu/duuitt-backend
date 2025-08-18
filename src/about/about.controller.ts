@@ -1,11 +1,13 @@
 import { Controller, Get, Body, HttpStatus, Post, Query } from '@nestjs/common';
 import { AboutService } from './about.service';
 import { UpdateAboutDto } from './dto/update-about.dto';
+import { Public } from 'src/common/decorators/public.decorator';
 
 @Controller('about')
 export class AboutController {
   constructor(private readonly service: AboutService) {}
 
+  @Public()
   @Get()
   async getAbout(@Query('type') type: string) {
     try {
