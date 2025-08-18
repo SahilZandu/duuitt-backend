@@ -1,17 +1,35 @@
 // src/contact/dto/setup-platform-free-gst.dto.ts
-import { IsOptional, IsMongoId, IsNumber, Min, Max } from 'class-validator';
+import {
+  IsOptional,
+  IsMongoId,
+  IsNumber,
+  ValidateNested,
+  ArrayMinSize,
+  IsString,
+  IsIn,
+} from 'class-validator';
 import { Type } from 'class-transformer';
+
+class PlatformFeeDto {
+  @IsString()
+  @IsIn(['rider_parcel', 'food']) // restrict allowed types
+  type: string;
+
+  @Type(() => Number)
+  @IsNumber()
+  fee: number;
+  @Type(() => Number)
+  @IsNumber()
+  gst: number;
+}
 
 export class SetupPlatformFreeGstDto {
   @IsOptional()
   @IsMongoId()
   contact_id?: string;
 
-  @Type(() => Number)
-  @IsNumber()
-  gst_percentage: number;
-
-  @Type(() => Number)
-  @IsNumber()
-  platform_free: number;
+  @ValidateNested({ each: true })
+  @Type(() => PlatformFeeDto)
+  @ArrayMinSize(1)
+  platform_fees: PlatformFeeDto[];
 }

@@ -27,22 +27,47 @@ export class ContactService {
   }
 
   async setupPlatformFreeGst(dto: SetupPlatformFreeGstDto) {
-    const { contact_id, ...updateFields } = dto;
+    const { contact_id, platform_fees } = dto;
 
-    if (contact_id) {
-      const contact = await this.contactModel.findById(contact_id);
-      if (!contact) {
-        throw new Error('Contact not found with provided ID');
-      }
-
-      return this.contactModel.findByIdAndUpdate(
-        contact_id,
-        { $set: updateFields },
-        { new: true },
-      );
-    } else {
-      const newContact = new this.contactModel(updateFields);
+    if (!contact_id) {
+      const newContact = new this.contactModel(dto);
       return newContact.save();
     }
+
+    const contact = await this.contactModel.findById(contact_id);
+    if (!contact) {
+      throw new Error('Contact not found with provided ID');
+    }
+
+    // Loop through each platform_fee and update fee + gst
+    for (const fee of platform_fees) {
+      const result = await this.contactModel.updateOne(
+        { _id: contact_id, 'platform_fees.type': fee.type },
+        {
+          $set: {
+            'platform_fees.$.fee': fee.fee,
+            'platform_fees.$.gst': fee.gst, // 👈 update gst too
+          },
+        },
+      );
+
+      // If platform fee type does not exist yet → push it
+      if (result.modifiedCount === 0) {
+        await this.contactModel.updateOne(
+          { _id: contact_id },
+          {
+            $push: {
+              platform_fees: {
+                type: fee.type,
+                fee: fee.fee,
+                gst: fee.gst,
+              },
+            },
+          },
+        );
+      }
+    }
+
+    return this.contactModel.findById(contact_id);
   }
 }
