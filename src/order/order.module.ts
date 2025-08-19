@@ -33,6 +33,7 @@ import {
   DishItemSchema,
 } from 'src/food/dish-items/entities/dish-item.entity';
 import { Contact, ContactSchema } from 'src/contact/entities/contact.entity';
+import { EmailService } from 'src/common/utilities/send_emails';
 
 @Module({
   controllers: [OrderController],
@@ -43,6 +44,7 @@ import { Contact, ContactSchema } from 'src/contact/entities/contact.entity';
     RideService,
     CommonService,
     LocationGateway,
+    EmailService,
   ],
   imports: [
     // WalletModule,

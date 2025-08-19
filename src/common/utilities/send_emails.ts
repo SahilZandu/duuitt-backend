@@ -101,4 +101,38 @@ export class EmailService {
       throw new Error('Email sending failed');
     }
   }
+
+  // ===========================
+  // Send email with PDF attachment
+  // ===========================
+  async sendRdierEmailWithAttachment({
+    to,
+    subject,
+    body,
+    attachment,
+    filename,
+    isHtml = false,
+  }: {
+    to: string;
+    subject: string;
+    body: string;
+    attachment: Buffer;
+    filename: string;
+    isHtml?: boolean;
+  }) {
+    const mailOptions = {
+      from: this.configService.get<string>('EMAIL_USER'),
+      to,
+      subject,
+      [isHtml ? 'html' : 'text']: body,
+      attachments: [
+        {
+          filename,
+          content: attachment,
+        },
+      ],
+    };
+
+    return this.transporter.sendMail(mailOptions);
+  }
 }

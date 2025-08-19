@@ -13,7 +13,7 @@ import { Order } from './schema/order.schema';
 import { Customer } from 'src/customer/schemas/customer.schema';
 import { Rider } from 'src/riders/entities/rider.schema';
 import { InjectModel } from '@nestjs/mongoose';
-import mongoose, { Model } from 'mongoose';
+import mongoose, { Model, Types } from 'mongoose';
 import { getDistance } from 'src/common/utilities/locationService';
 import { _500_error } from 'src/common/utilities/500';
 import { RidersService } from 'src/riders/riders.service';
@@ -42,6 +42,9 @@ import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
 import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
 import { DishItem } from 'src/food/dish-items/entities/dish-item.entity';
 import { Contact, ContactDocument } from 'src/contact/entities/contact.entity';
+import { EmailService } from 'src/common/utilities/send_emails';
+import PDFDocument from 'pdfkit';
+import * as path from 'path';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -71,6 +74,7 @@ export class ParcelService {
 
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
     @InjectModel(Contact.name) private contactModel: Model<ContactDocument>,
+    private readonly emailService: EmailService,
   ) {}
 
   ///  Created order
@@ -3229,5 +3233,391 @@ export class ParcelService {
       hour12: true,
       timeZone: 'Asia/Kolkata',
     }).format(date);
+  }
+
+  async getWeekWiseEarningInvoice(week: string) {
+    try {
+      const currentYear = new Date().getFullYear();
+
+      // ✅ Get start and end dates of the week
+      const firstDayOfWeek = this.getStartDateOfWeek(+week, currentYear);
+      const lastDayOfWeek = this.getEndDateOfWeek(+week, currentYear);
+
+      // ✅ Fetch all completed orders in the week grouped by rider
+      const orders = await this.Order.aggregate([
+        {
+          $match: {
+            status: 'completed',
+            createdAt: { $gte: firstDayOfWeek, $lte: lastDayOfWeek },
+          },
+        },
+        {
+          $group: {
+            _id: '$rider_id',
+            totalEarnings: { $sum: '$total_amount' },
+            totalOrders: { $sum: 1 },
+            orders: { $push: '$$ROOT' },
+          },
+        },
+      ]);
+
+      // ✅ Fetch wallet earnings/debits for all riders
+      const wallets = await this.walletModel.aggregate([
+        {
+          $match: { user_type: 'rider' },
+        },
+        {
+          $project: {
+            created_by: 1,
+            weeklyCreditEarning: {
+              $filter: {
+                input: { $ifNull: ['$earning_transaction_history', []] },
+                as: 'txn',
+                cond: {
+                  $and: [
+                    { $eq: ['$$txn.type', 'credit-earning'] },
+                    { $gte: ['$$txn.created_at', firstDayOfWeek] },
+                    { $lte: ['$$txn.created_at', lastDayOfWeek] },
+                  ],
+                },
+              },
+            },
+            weeklyDebitEarning: {
+              $filter: {
+                input: { $ifNull: ['$transaction_history', []] },
+                as: 'txn',
+                cond: {
+                  $and: [
+                    { $eq: ['$$txn.type', 'debit'] },
+                    { $gte: ['$$txn.timestamp', firstDayOfWeek] },
+                    { $lte: ['$$txn.timestamp', lastDayOfWeek] },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ]);
+
+      // ✅ Convert wallet array into a Map for quick lookup
+      const walletMap = new Map();
+      for (const w of wallets) {
+        const weeklyCredit = w.weeklyCreditEarning || [];
+        const weeklyDebit = w.weeklyDebitEarning || [];
+
+        const totalRiderEarnings = weeklyCredit.reduce(
+          (sum, txn) => sum + Number(txn.amount || 0),
+          0,
+        );
+
+        const totalRiderDebit = weeklyDebit.reduce(
+          (sum, txn) => sum + Number(txn.amount || 0),
+          0,
+        );
+
+        walletMap.set(String(w.created_by), {
+          weeklyCreditEarning: weeklyCredit,
+          weeklyDebitEarning: weeklyDebit,
+          totalRiderEarnings,
+          totalRiderDebit,
+        });
+      }
+
+      // ✅ Fetch riders once
+      const riders = await this.riderModel.find(
+        {},
+        '_id name email phone profile_pic',
+      );
+
+      // ✅ Merge orders and wallet info
+      const reports = orders.map((o) => {
+        const rider = riders.find((r) => String(r._id) === String(o._id));
+        const wallet = walletMap.get(String(o._id)) || {
+          weeklyCreditEarning: [],
+          weeklyDebitEarning: [],
+          totalRiderEarnings: 0,
+          totalRiderDebit: 0,
+        };
+
+        return {
+          rider_id: o._id,
+          rider_name: rider?.name || 'Unknown',
+          week,
+          totalEarnings: o.totalEarnings,
+          totalRiderEarnings: wallet.totalRiderEarnings,
+          totalRiderDebit: wallet.totalRiderDebit,
+          totalOrders: o.totalOrders,
+          orders: o.orders,
+          weeklyCreditEarning: wallet.weeklyCreditEarning,
+          weeklyDebitEarning: wallet.weeklyDebitEarning,
+          period: { from: firstDayOfWeek, to: lastDayOfWeek },
+        };
+      });
+
+      return reports;
+    } catch (error) {
+      console.error('Error in getWeekWiseEarningInvoice service:', error);
+      throw error;
+    }
+  }
+
+  // ===========================
+  // Main function to fetch, generate PDFs & send emails
+  // ===========================
+  async SendMailRiderWeekWiseEarningInvoice(
+    week: string,
+    rider_ids?: string[],
+  ) {
+    try {
+      const currentYear = new Date().getFullYear();
+      const firstDayOfWeek = this.getStartDateOfWeek(+week, currentYear);
+      const lastDayOfWeek = this.getEndDateOfWeek(+week, currentYear);
+
+      // Fetch orders
+      const matchCondition: any = {
+        status: 'completed',
+        createdAt: { $gte: firstDayOfWeek, $lte: lastDayOfWeek },
+      };
+      if (rider_ids?.length) {
+        matchCondition.rider_id = {
+          $in: rider_ids.map((id) => new Types.ObjectId(id)),
+        };
+      }
+
+      const orders = await this.Order.aggregate([
+        { $match: matchCondition },
+        {
+          $group: {
+            _id: '$rider_id',
+            totalEarnings: { $sum: '$total_amount' },
+            totalOrders: { $sum: 1 },
+            orders: { $push: '$$ROOT' },
+          },
+        },
+      ]);
+
+      // Fetch wallets & map them
+      const wallets = await this.walletModel.aggregate([
+        { $match: { user_type: 'rider' } },
+        {
+          $project: {
+            created_by: 1,
+            weeklyCreditEarning: {
+              $filter: {
+                input: { $ifNull: ['$earning_transaction_history', []] },
+                as: 'txn',
+                cond: {
+                  $and: [
+                    { $eq: ['$$txn.type', 'credit-earning'] },
+                    { $gte: ['$$txn.created_at', firstDayOfWeek] },
+                    { $lte: ['$$txn.created_at', lastDayOfWeek] },
+                  ],
+                },
+              },
+            },
+            weeklyDebitEarning: {
+              $filter: {
+                input: { $ifNull: ['$transaction_history', []] },
+                as: 'txn',
+                cond: {
+                  $and: [
+                    { $eq: ['$$txn.type', 'debit'] },
+                    { $gte: ['$$txn.timestamp', firstDayOfWeek] },
+                    { $lte: ['$$txn.timestamp', lastDayOfWeek] },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ]);
+
+      const walletMap = new Map();
+      for (const w of wallets) {
+        const totalRiderEarnings = (w.weeklyCreditEarning || []).reduce(
+          (sum, txn) => sum + Number(txn.amount || 0),
+          0,
+        );
+        const totalRiderDebit = (w.weeklyDebitEarning || []).reduce(
+          (sum, txn) => sum + Number(txn.amount || 0),
+          0,
+        );
+
+        walletMap.set(String(w.created_by), {
+          weeklyCreditEarning: w.weeklyCreditEarning || [],
+          weeklyDebitEarning: w.weeklyDebitEarning || [],
+          totalRiderEarnings,
+          totalRiderDebit,
+        });
+      }
+
+      const riders = await this.riderModel.find(
+        {},
+        '_id name email phone profile_pic',
+      );
+
+      const reports = [];
+
+      for (const o of orders) {
+        const rider = riders.find((r) => String(r._id) === String(o._id));
+        const wallet = walletMap.get(String(o._id)) || {
+          weeklyCreditEarning: [],
+          weeklyDebitEarning: [],
+          totalRiderEarnings: 0,
+          totalRiderDebit: 0,
+        };
+
+        const riderReport = {
+          rider_id: o._id,
+          rider_name: rider?.name || 'Unknown',
+          rider_email: rider?.email || '',
+          week,
+          totalEarnings: o.totalEarnings,
+          totalRiderEarnings: wallet.totalRiderEarnings,
+          totalRiderDebit: wallet.totalRiderDebit,
+          totalOrders: o.totalOrders,
+          orders: o.orders,
+          weeklyCreditEarning: wallet.weeklyCreditEarning,
+          weeklyDebitEarning: wallet.weeklyDebitEarning,
+          period: { from: firstDayOfWeek, to: lastDayOfWeek },
+        };
+
+        // Generate PDF
+        const pdfBuffer = await this.generateRiderInvoicePDF(riderReport);
+
+        // Send email using your existing method
+        if (rider?.email) {
+          const subject = `Week ${week} Earnings Invoice`;
+          const message = `<p>Hello ${rider.name},</p>
+          <p>Please find attached your earnings invoice for week ${week}.</p>`;
+
+          try {
+            await this.emailService.sendRdierEmailWithAttachment({
+              to: rider.email,
+              subject,
+              body: message,
+              attachment: pdfBuffer,
+              filename: `Week-${week}-Invoice.pdf`,
+              isHtml: true,
+            });
+            console.log(`Email sent successfully to ${rider.email}`);
+          } catch (err) {
+            console.error(
+              `Failed to send email to ${rider.email}:`,
+              err.message || err,
+            );
+          }
+        }
+
+        reports.push(riderReport);
+      }
+
+      return reports;
+    } catch (error) {
+      console.error('Error in SendMailRiderWeekWiseEarningInvoice:', error);
+      throw error;
+    }
+  }
+
+  // ===========================
+  // PDF Generation
+  // ===========================
+  async generateRiderInvoicePDF(riderReport: any): Promise<Buffer> {
+    const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    const buffers: Buffer[] = [];
+    doc.on('data', buffers.push.bind(buffers));
+    doc.on('end', () => {});
+
+    // ---------------------------
+    // Header with DUUITT Logo
+    // ---------------------------
+    const logoPath = path.join(
+      process.cwd(),
+      'public',
+      'duuitt',
+      'app_icon.png',
+    );
+
+    doc
+      .image(logoPath, 40, 20, { width: 80 })
+      .fontSize(20)
+      .text('DUUITT', 130, 25)
+      .fontSize(12)
+      .text(`Week ${riderReport.week} Earnings Invoice`, { align: 'right' })
+      .moveDown(0.5);
+    // Period
+    doc
+      .fontSize(12)
+      .text(
+        `Period: ${new Date(riderReport.period.from).toLocaleDateString()} - ${new Date(
+          riderReport.period.to,
+        ).toLocaleDateString()}`,
+        { align: 'right' },
+      )
+      .moveDown(1);
+
+    // Rider Info
+    doc
+      .fontSize(12)
+      .text(`Rider: ${riderReport.rider_name}`)
+      .text(`Total Rider Earnings: ${riderReport.totalRiderEarnings}`)
+      .text(`Total Rider Debit: ${riderReport.totalRiderDebit}`)
+      .text(`Total Orders: ${riderReport.totalOrders}`)
+      .moveDown(1);
+
+    // Orders Table
+    const tableTop = doc.y;
+    const itemX = 50;
+    const amountX = 400;
+
+    doc.font('Helvetica-Bold');
+    doc.text('S.No', itemX, tableTop);
+    doc.text('Order ID', itemX + 50, tableTop);
+    doc.text('Amount', amountX, tableTop);
+    doc.moveDown(0.5);
+    doc.font('Helvetica');
+
+    riderReport.orders.forEach((order, i) => {
+      const y = tableTop + 25 + i * 20;
+      doc.text(i + 1, itemX, y);
+      doc.text(String(order._id).slice(-6), itemX + 50, y); // last 6 chars
+      doc.text(order.total_amount.toFixed(2), amountX, y);
+    });
+
+    // Footer
+    const bottom = doc.page.height - 50;
+    doc
+      .fontSize(10)
+      .text('Thank you for your service!', 50, bottom, { align: 'center' })
+      .text('DUUITT - www.duuitt.com', 50, bottom + 12, { align: 'center' });
+
+    doc.end();
+
+    return new Promise((resolve) => {
+      doc.on('end', () => resolve(Buffer.concat(buffers)));
+    });
+  }
+
+  // ===========================
+  // Helpers: start & end of week
+  // ===========================
+
+  // Monday (start of ISO week)
+  private getStartDateOfWeek(week: number, year: number): Date {
+    // ISO week always starts from the 4th of Jan trick
+    const simple = new Date(Date.UTC(year, 0, 4));
+    const dayOfWeek = simple.getUTCDay() || 7;
+    simple.setUTCDate(simple.getUTCDate() + (week - 1) * 7 - (dayOfWeek - 1));
+    simple.setUTCHours(0, 0, 0, 0);
+    return simple;
+  }
+
+  // Sunday (end of ISO week)
+  private getEndDateOfWeek(week: number, year: number): Date {
+    const start = this.getStartDateOfWeek(week, year);
+    const end = new Date(start);
+    end.setUTCDate(start.getUTCDate() + 6);
+    end.setUTCHours(23, 59, 59, 999);
+    return end;
   }
 }

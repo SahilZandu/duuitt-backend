@@ -879,4 +879,60 @@ export class OrderController {
       };
     }
   }
+  @Post('get-week-wise-earning-invoice')
+  async getWeekWiseEarningInvoice(@Body() body: { week: string }) {
+    const { week } = body;
+
+    if (!week) {
+      throw new BadRequestException('Week is required');
+    }
+
+    try {
+      const result = await this.parcelService.getWeekWiseEarningInvoice(week);
+
+      return {
+        statusCode: 200,
+        data: result,
+        message: 'Week-wise earning invoice fetched successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      console.error('Error fetching week-wise earning invoice:', error);
+      return _500_error;
+    }
+  }
+
+  @Post('send-mail-week-wise-rider-earning-pdf')
+  async SendMailRiderWeekWiseEarningInvoice(
+    @Body() body: { week: string; rider_ids?: string[] },
+  ) {
+    const { week, rider_ids } = body;
+
+    if (!week) {
+      throw new BadRequestException('Week is required');
+    }
+
+    try {
+      // ✅ The service now handles PDF generation and sending emails
+      const reports =
+        await this.parcelService.SendMailRiderWeekWiseEarningInvoice(
+          week,
+          rider_ids,
+        );
+
+      return {
+        statusCode: 200,
+        data: reports,
+        message: 'Week-wise earning invoices generated and sent successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      console.error('Error sending week-wise earning invoices:', error);
+      return {
+        statusCode: 500,
+        message: 'Something went wrong while sending invoices',
+        status: 'error',
+      };
+    }
+  }
 }
