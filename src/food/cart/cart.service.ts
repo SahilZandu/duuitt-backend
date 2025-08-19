@@ -11,6 +11,7 @@ import { Offer, UsageConditions } from 'src/offers/schemas/offer.schema';
 import { Order } from 'src/order/schema/order.schema';
 import { FoodOrder } from '../food-order/entities/food-order.entity';
 import { DistanceRate } from 'src/distance-rate/schemas/distance-rate.schema';
+import { Contact, ContactDocument } from 'src/contact/entities/contact.entity';
 @Injectable()
 export class CartService {
   constructor(
@@ -24,6 +25,7 @@ export class CartService {
 
     @InjectModel('Restaurant')
     private readonly restaurantModel: Model<Restaurant>,
+    @InjectModel(Contact.name) private contactModel: Model<ContactDocument>,
   ) {}
 
   async create(createCartDto: CreateCartDto, user_id) {
@@ -131,7 +133,22 @@ export class CartService {
     const restaurantChargePercentage = Number(
       restaurant?.restaurant_charge || 0,
     );
-    const platformFee = Number(process.env.FOOD_ORDER_PLATFORM_FEE || 5);
+    // ✅ Platform fee (default to 5 if not set)
+    const getPlateFormFee = await this.contactModel.findOne({
+      platform_fees: { $elemMatch: { type: 'food' } },
+    });
+
+    let platformFee = 5; // default
+    if (getPlateFormFee && Array.isArray(getPlateFormFee.platform_fees)) {
+      const matchedFee = getPlateFormFee.platform_fees.find(
+        (f) => f.type === 'food',
+      );
+      if (matchedFee) {
+        platformFee = Number(matchedFee.fee);
+      }
+    }
+
+    //    console.log('Platform Fee:', platformFee);
 
     // ✅ Handle delivery fee and distance_km (default to 0 if not available)
     const delivery_fee = Number(0);
@@ -374,7 +391,21 @@ export class CartService {
       const restaurantChargePercentage = Number(
         restaurant?.restaurant_charge || 0,
       );
-      const platformFee = Number(process.env.FOOD_ORDER_PLATFORM_FEE || 5);
+      // ✅ Platform fee (default to 5 if not set)
+      const getPlateFormFee = await this.contactModel.findOne({
+        platform_fees: { $elemMatch: { type: 'food' } },
+      });
+
+      let platformFee = 5; // default
+      if (getPlateFormFee && Array.isArray(getPlateFormFee.platform_fees)) {
+        const matchedFee = getPlateFormFee.platform_fees.find(
+          (f) => f.type === 'food',
+        );
+        if (matchedFee) {
+          platformFee = Number(matchedFee.fee);
+        }
+      }
+      //  const platformFee = Number(process.env.FOOD_ORDER_PLATFORM_FEE || 5);
       const deliveryFee = existingCart?.delivery_fee || 0;
       const distanceKm = existingCart?.distance_km || 0;
 
@@ -1013,23 +1044,6 @@ export class CartService {
     const distance = haversineDistance(customer_location, rest_location);
 
     // Step 3: Rate calculation
-    // function calculateRate(
-    //   distance: number,
-    //   slabs: { max: number; rate: number }[],
-    // ) {
-    //   for (const slab of slabs) {
-    //     if (distance <= slab.max) return slab.rate;
-    //   }
-    //   return slabs[slabs.length - 1].rate;
-    // }
-
-    // const rate = calculateRate(distance, [
-    //   { max: 4, rate: 8 },
-    //   { max: 6, rate: 10 },
-    //   { max: 100, rate: 12 },
-    // ]);
-
-    // const deliveryFee = rate * distance;
     // Get distance slabs from DB
     const slabs = await this.distanceRateModel.find().sort({ max_distance: 1 });
 

@@ -41,6 +41,7 @@ import { HttpService } from '@nestjs/axios';
 import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
 import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
 import { DishItem } from 'src/food/dish-items/entities/dish-item.entity';
+import { Contact, ContactDocument } from 'src/contact/entities/contact.entity';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -69,87 +70,8 @@ export class ParcelService {
     @InjectModel('DishItem') private readonly dishItemModel: Model<DishItem>,
 
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
+    @InjectModel(Contact.name) private contactModel: Model<ContactDocument>,
   ) {}
-  // async create(createParcelDto: any, request: any) {
-  //   const sender_address = createParcelDto.sender_address.geo_location;
-  //   const receiver_address = createParcelDto.receiver_address.geo_location;
-
-  //   // let pendingOrder=this.Order.findOne({"customer_id":request.user.id,"status":'pending'})
-  //   //  if(pendingOrder){
-  //   //     return "PENDING_ORDER";
-  //   //  }
-  //   let distance = await this.getRemainingDistence(
-  //     sender_address.lat,
-  //     sender_address.lng,
-  //     receiver_address.lat,
-  //     receiver_address.lng,
-  //   );
-  //   distance = distance / 1000;
-  //   let detail = createParcelDto.billing_detail;
-  //   let amount =
-  //     detail.delivery_fee * distance + detail.platform_fee - detail.discount;
-  //   amount = amount + (amount * 18) / 100;
-  //   createParcelDto.total_amount = Math.round(amount);
-  //   createParcelDto.distance = distance;
-  //   const uuid = uuidv4();
-  //   let hash = crypto
-  //     .createHash('sha256')
-  //     .update(uuid)
-  //     .digest('hex')
-  //     .substring(0, 16);
-  //   createParcelDto.order_id = 'ORD-' + hash; //"ORD-"+nanoid(10);
-  //   let data: any = await new this.Order({
-  //     ...createParcelDto,
-  //     customer_id: new mongoose.Types.ObjectId(request.user.id),
-  //   }).save();
-  //   let parcel = await this.Order.aggregate([
-  //     {
-  //       $match: { _id: new mongoose.Types.ObjectId(data._id) },
-  //     },
-  //     {
-  //       $lookup: {
-  //         from: 'customers',
-  //         localField: 'customer_id',
-  //         foreignField: '_id',
-  //         as: 'customer',
-  //       },
-  //     },
-  //     {
-  //       $unwind: {
-  //         path: '$customer',
-  //         preserveNullAndEmptyArrays: true, // Optional: keep parcels with no matching riders
-  //       },
-  //     },
-  //     {
-  //       $project: {
-  //         _id: 1,
-  //         customer_id: 1,
-  //         rider_id: 1,
-  //         sender_address: 1,
-  //         receiver_address: 1,
-  //         billing_detail: 1,
-  //         weight: 1,
-  //         type: 1,
-  //         order_type: 1,
-  //         status: 1,
-  //         total_amount: 1,
-  //         distance: 1,
-  //         order_id: 1,
-  //         payment_mode: 1,
-  //         secure: 1,
-  //         customer: {
-  //           _id: '$customer._id',
-  //           name: '$customer.name',
-  //           email: '$customer.email',
-  //           phone: '$customer.phone',
-  //           current_location: '$customer.current_location',
-  //           profile_pic: '$customer.profile_pic',
-  //         },
-  //       },
-  //     },
-  //   ]);
-  //   return parcel ? parcel[0] : data;
-  // }
 
   ///  Created order
   async create(createParcelDto: any, request: any) {
@@ -157,15 +79,6 @@ export class ParcelService {
       const { sender_address, receiver_address, billing_detail, order_type } =
         createParcelDto;
       const customerId = new mongoose.Types.ObjectId(request.user.id);
-
-      // try {
-      //   const result = await this.Order.deleteMany({
-      //     status: 'pending',
-      // });
-      //   console.log(`Deleted ${result.deletedCount} pending orders.`);
-      // } catch (error) {
-      //   console.error('Error deleting pending orders:', error);
-      // }
 
       // Check if a pending order exists for the same customer and order type
       const pendingOrder = await this.Order.findOne({
@@ -187,24 +100,6 @@ export class ParcelService {
           status: 'failure',
         };
       }
-
-      // Calculate distance in km
-      // const distance =
-      //   (await this.getRemainingDistence(
-      //     sender_address.geo_location.lat,
-      //     sender_address.geo_location.lng,
-      //     receiver_address.geo_location.lat,
-      //     receiver_address.geo_location.lng,
-      //   )) / 1000;
-
-      // Calculate total amount old code
-      // let amount =
-      //   billing_detail.delivery_fee * distance +
-      //   billing_detail.platform_fee -
-      //   billing_detail.discount;
-      // amount += (amount * billing_detail.gst) / 100; // Adding 18% tax
-      // createParcelDto.total_amount = Math.round(amount);
-      // createParcelDto.distance = distance;
 
       // Helper function
       function calculateRate(
@@ -256,10 +151,31 @@ export class ParcelService {
       // Calculate fees
       const delivery_fee = deliveryFeeRate * distance;
       const distance_fee = distanceFeeRate * distance;
-      const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
-      const discount = 0;
-      const gst = parseFloat(process.env.GST || '18');
 
+      // ✅ Platform fee (default to 5, GST default to 18)
+      const getPlateFormFee = await this.contactModel.findOne({
+        platform_fees: { $elemMatch: { type: 'rider_parcel' } },
+      });
+
+      let platform_fee = 5; // default
+      let gst = 18; // default
+
+      if (getPlateFormFee?.platform_fees?.length) {
+        const matchedFee = getPlateFormFee.platform_fees.find(
+          (f) => f.type === 'rider_parcel',
+        );
+
+        if (matchedFee) {
+          platform_fee = Number(matchedFee.fee) || 5; // fallback to 5
+          gst = Number(matchedFee.gst) || 18; // fallback to 18
+        }
+      }
+
+      console.log('Platform Fee:', platform_fee, 'GST:', gst);
+
+      // const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
+      //const gst = parseFloat(process.env.GST || '18');
+      const discount = 0;
       // Total calculation
       let amount = delivery_fee + distance_fee + platform_fee - discount;
 
@@ -435,9 +351,29 @@ export class ParcelService {
       // Calculate fees
       const delivery_fee = deliveryFeeRate * distance;
       const distance_fee = distanceFeeRate * distance;
-      const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
+      // ✅ Platform fee (default to 5, GST default to 18)
+      const getPlateFormFee = await this.contactModel.findOne({
+        platform_fees: { $elemMatch: { type: 'rider_parcel' } },
+      });
+
+      let platform_fee = 5; // default
+      let gst = 18; // default
+
+      if (getPlateFormFee?.platform_fees?.length) {
+        const matchedFee = getPlateFormFee.platform_fees.find(
+          (f) => f.type === 'rider_parcel',
+        );
+
+        if (matchedFee) {
+          platform_fee = Number(matchedFee.fee) || 5; // fallback to 5
+          gst = Number(matchedFee.gst) || 18; // fallback to 18
+        }
+      }
+
+      //console.log('Platform Fee:', platform_fee, 'GST:', gst);
+      // const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
+      //  const gst = parseFloat(process.env.GST || '18');
       const discount = 0;
-      const gst = parseFloat(process.env.GST || '18');
 
       // console.log('--- Billing Calculation Logs ---');
       // console.log('Delivery Fee Rate:', deliveryFeeRate);
@@ -636,379 +572,6 @@ export class ParcelService {
       },
     ]).exec();
   }
-
-  // async ParcelsOfUser(id, type, order_type, limit: number = 10) {
-  //   let match: { [key: string]: any } = {};
-  //   const isAll = order_type === 'all';
-
-  //   if (type === 'customer') {
-  //     if (!isAll) {
-  //       match.customer_id = new mongoose.Types.ObjectId(id);
-  //       match.order_type = order_type;
-  //     } else {
-  //       match.customer_id = new mongoose.Types.ObjectId(id);
-  //     }
-
-  //     match.status = { $nin: ['deleted', 'pending'] };
-
-  //     const parcelOrders = await this.Order.aggregate([
-  //       { $match: match },
-  //       {
-  //         $lookup: {
-  //           from: 'riders',
-  //           localField: 'rider_id',
-  //           foreignField: '_id',
-  //           as: 'rider',
-  //         },
-  //       },
-  //       {
-  //         $project: {
-  //           _id: 1,
-  //           rider_id: 1,
-  //           weight: 1,
-  //           customer_id: 1,
-  //           sender_address: 1,
-  //           receiver_address: 1,
-  //           billing_detail: 1,
-  //           status: 1,
-  //           total_amount: 1,
-  //           distance: 1,
-  //           rating_to_rider: 1,
-  //           rating_review: 1,
-  //           rider_feedback: 1,
-  //           secure: 1,
-  //           payment_mode: 1,
-  //           order_type: 1,
-  //           createdAt: 1,
-  //           tracking_id: 1,
-  //           order_id: 1,
-  //           rider: {
-  //             name: { $arrayElemAt: ['$rider.name', 0] },
-  //             email: { $arrayElemAt: ['$rider.email', 0] },
-  //             phone: { $arrayElemAt: ['$rider.phone', 0] },
-  //             profile_pic: { $arrayElemAt: ['$rider.profile_pic', 0] },
-  //             gender: { $arrayElemAt: ['$rider.gender', 0] },
-  //           },
-  //         },
-  //       },
-  //       { $sort: { createdAt: -1 } },
-  //       ...(isAll ? [] : [{ $limit: limit }]),
-  //     ]);
-
-  //     // ---------------- START: New Code for Customer Food Orders ----------------
-  //     let enrichedFoodOrders = [];
-
-  //     if (order_type === 'food' || isAll) {
-  //       const foodOrders = await this.foodOrderModel
-  //         .find({
-  //           customer_id: id,
-  //           status: { $in: ['completed', 'declined', 'cancelled'] },
-  //         })
-  //         .sort({ createdAt: -1 })
-  //         .limit(isAll ? 100 : limit)
-  //         .lean();
-
-  //       console.log('[Customer] Food orders fetched:', foodOrders.length);
-
-  //       const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
-  //       const restaurantIds = [
-  //         ...new Set(foodOrders.map((o) => o.restaurant_id)),
-  //       ];
-
-  //       const [customers, restaurants] = await Promise.all([
-  //         this.customerModel.find({ _id: { $in: customerIds } }).lean(),
-  //         this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
-  //       ]);
-
-  //       console.log('[Customer] Customers found:', customers.length);
-  //       console.log('[Customer] Restaurants found:', restaurants.length);
-
-  //       const restaurantMap = new Map(
-  //         restaurants.map((r) => [String(r._id), r]),
-  //       );
-
-  //       enrichedFoodOrders = foodOrders.map((order) => {
-  //         const restaurant = restaurantMap.get(String(order.restaurant_id));
-  //         const coordinates = Array.isArray(restaurant?.location?.coordinates)
-  //           ? restaurant.location.coordinates
-  //           : [];
-
-  //         // if (!order.createdAt) {
-  //         //   console.warn(
-  //         //     '[Customer] Missing createdAt in food order:',
-  //         //     order._id,
-  //         //   );
-  //         // }
-
-  //         return {
-  //           _id: order._id,
-  //           order_type: 'food',
-  //           customer_id: order.customer_id,
-  //           status: order.status,
-  //           payment_mode: order.payment_method_id,
-  //           total_amount: order.total_amount,
-  //           cartItems: order.cart_items,
-  //           order_id: order.order_id,
-  //           invoice_no: order.invoice_no,
-  //           createdAt: order.createdAt ?? null,
-  //           updatedAt: order.updatedAt ?? null,
-  //           sender_address: {
-  //             note: 'Restaurant Details',
-  //             name: restaurant?.name ?? '',
-  //             phone: restaurant?.phone ?? '',
-  //             address: restaurant?.address ?? '',
-  //             geo_location: {
-  //               lat: coordinates[1] ?? null,
-  //               lng: coordinates[0] ?? null,
-  //             },
-  //           },
-  //           receiver_address: order.delivery_address ?? null,
-  //           billing_detail: {
-  //             delivery_fee: order.delivery_fee ?? 0,
-  //             discount: order.coupon_amount ?? 0,
-  //             distance_fee: order.distance_from_customer ?? 0,
-  //             gst_fee: order.tax_amount ?? 0,
-  //             platform_fee: order.packing_fee ?? 0,
-  //             item_sub_total_amount: order.item_sub_total_amount ?? 0,
-  //             after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
-  //             total_amount: order.total_amount ?? 0,
-  //             coupon_code: order.coupon_code ?? '',
-  //             coupon_amount: order.coupon_amount ?? 0,
-  //             restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
-  //             payment_method_id: order.payment_method_id ?? '',
-  //             transaction_id: order.transaction_id ?? '',
-  //             payment_status: order.payment_status ?? '',
-  //             invoice_no: order.invoice_no ?? '',
-  //             tax_amount: order.tax_amount ?? '',
-  //           },
-  //           restaurant: {
-  //             _id: restaurant?._id ?? null,
-  //             name: restaurant?.name ?? '',
-  //             phone: restaurant?.phone ?? '',
-  //             address: restaurant?.address ?? '',
-  //             geo_location: coordinates,
-  //             banner: restaurant?.banner ?? '',
-  //           },
-  //           food_rating: order.food_rating ?? 0,
-  //           food_review: order.food_review ?? 0,
-  //           packaging_rating: order.packaging_rating ?? 0,
-  //           taste_rating: order.taste_rating ?? 0,
-  //           value_rating: order.value_rating ?? 0,
-  //           //   createdAt: order.createdAt,
-  //         };
-  //       });
-
-  //       console.log(
-  //         '[Customer] Enriched food orders:',
-  //         enrichedFoodOrders.length,
-  //       );
-  //     }
-  //     // ---------------- END: New Code for Customer Food Orders ----------------
-
-  //     const allCustomerOrders = [
-  //       ...parcelOrders,
-  //       ...enrichedFoodOrders.filter(Boolean),
-  //     ];
-
-  //     console.log(
-  //       '[Customer] Total merged orders (parcel + food):',
-  //       allCustomerOrders.length,
-  //     );
-
-  //     return allCustomerOrders
-  //       .sort(
-  //         (a, b) =>
-  //           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  //       )
-  //       .slice(0, limit);
-  //   } else {
-  //     if (!isAll) {
-  //       match.rider_id = new mongoose.Types.ObjectId(id);
-  //       match.order_type = order_type;
-  //     } else {
-  //       match.rider_id = new mongoose.Types.ObjectId(id);
-  //     }
-
-  //     const parcelOrRideOrders = await this.Order.aggregate([
-  //       { $match: match },
-  //       {
-  //         $lookup: {
-  //           from: 'customers',
-  //           localField: 'customer_id',
-  //           foreignField: '_id',
-  //           as: 'customer',
-  //         },
-  //       },
-  //       {
-  //         $project: {
-  //           _id: 1,
-  //           rider_id: 1,
-  //           weight: 1,
-  //           customer_id: 1,
-  //           sender_address: 1,
-  //           receiver_address: 1,
-  //           billing_detail: 1,
-  //           status: 1,
-  //           total_amount: 1,
-  //           distance: 1,
-  //           rating_to_rider: 1,
-  //           rating_review: 1,
-  //           rider_feedback: 1,
-  //           secure: 1,
-  //           payment_mode: 1,
-  //           order_type: 1,
-  //           createdAt: 1,
-  //           tracking_id: 1,
-  //           customer: {
-  //             _id: { $arrayElemAt: ['$customer._id', 0] },
-  //             email: { $arrayElemAt: ['$customer.email', 0] },
-  //             isDeleted: { $arrayElemAt: ['$customer.isDeleted', 0] },
-  //             gender: { $arrayElemAt: ['$customer.gender', 0] },
-  //             name: { $arrayElemAt: ['$customer.name', 0] },
-  //             profile_pic: { $arrayElemAt: ['$customer.profile_pic', 0] },
-  //             phone: { $arrayElemAt: ['$customer.phone', 0] },
-  //           },
-  //         },
-  //       },
-  //       { $sort: { createdAt: -1 } },
-  //       ...(isAll ? [] : [{ $limit: limit }]),
-  //     ]);
-
-  //     // ---------------- START: New Code for Rider Food Orders ----------------
-  //     let enrichedFoodOrders = [];
-
-  //     if (order_type === 'food' || isAll) {
-  //       const foodOrders = await this.foodOrderModel
-  //         .find({
-  //           rider_id: id,
-  //           status: { $in: ['completed', 'declined', 'cancelled'] },
-  //         })
-  //         .sort({ createdAt: -1 })
-  //         .limit(isAll ? 100 : limit)
-  //         .lean();
-
-  //       console.log('[Rider] Food orders fetched:', foodOrders.length);
-
-  //       const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
-  //       const restaurantIds = [
-  //         ...new Set(foodOrders.map((o) => o.restaurant_id)),
-  //       ];
-
-  //       const [customers, restaurants] = await Promise.all([
-  //         this.customerModel.find({ _id: { $in: customerIds } }).lean(),
-  //         this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
-  //       ]);
-
-  //       console.log('[Rider] Customers found:', customers.length);
-  //       console.log('[Rider] Restaurants found:', restaurants.length);
-
-  //       const customerMap = new Map(customers.map((c) => [String(c._id), c]));
-  //       const restaurantMap = new Map(
-  //         restaurants.map((r) => [String(r._id), r]),
-  //       );
-
-  //       enrichedFoodOrders = foodOrders.map((order) => {
-  //         const customer = customerMap.get(String(order.customer_id));
-  //         const restaurant = restaurantMap.get(String(order.restaurant_id));
-  //         if (!customer || !restaurant) {
-  //           console.warn(
-  //             '[Rider] Missing customer or restaurant for food order:',
-  //             order._id,
-  //           );
-  //           return null;
-  //         }
-
-  //         const coordinates = Array.isArray(restaurant?.location?.coordinates)
-  //           ? restaurant.location.coordinates
-  //           : [];
-
-  //         // if (!order.createdAt) {
-  //         //   console.warn('[Rider] Missing createdAt in food order:', order._id);
-  //         // }
-
-  //         return {
-  //           _id: order._id,
-  //           order_type: 'food',
-  //           status: order.status,
-  //           rider_id: order.rider_id,
-  //           customer_id: order.customer_id,
-  //           cartItems: order.cart_items,
-  //           order_id: order.order_id,
-  //           invoice_no: order.invoice_no,
-  //           createdAt: order.createdAt ?? null,
-  //           updatedAt: order.updatedAt ?? null,
-  //           distance: order.distance_from_customer ?? 0,
-  //           sender_address: {
-  //             note: 'Restaurant Details',
-  //             name: restaurant?.name ?? '',
-  //             phone: restaurant?.phone ?? '',
-  //             address: restaurant?.address ?? '',
-  //             geo_location: {
-  //               lat: coordinates[1] ?? null,
-  //               lng: coordinates[0] ?? null,
-  //             },
-  //           },
-  //           receiver_address: order.delivery_address ?? null,
-  //           billing_detail: {
-  //             delivery_fee: order.delivery_fee ?? 0,
-  //             discount: order.coupon_amount ?? 0,
-  //             distance_fee: order.distance_from_customer ?? 0,
-  //             gst_fee: order.tax_amount ?? 0,
-  //             platform_fee: order.packing_fee ?? 0,
-  //             item_sub_total_amount: order.item_sub_total_amount ?? 0,
-  //             after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
-  //             total_amount: order.total_amount ?? 0,
-  //             coupon_code: order.coupon_code ?? '',
-  //             coupon_amount: order.coupon_amount ?? 0,
-  //             restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
-  //             payment_method_id: order.payment_method_id ?? '',
-  //             transaction_id: order.transaction_id ?? '',
-  //             payment_status: order.payment_status ?? '',
-  //             invoice_no: order.invoice_no ?? '',
-  //             tax_amount: order.tax_amount ?? '',
-  //           },
-  //           total_amount: order.total_amount,
-  //           payment_mode: order.payment_method_id,
-  //           customer: {
-  //             _id: customer._id,
-  //             name: customer.name,
-  //             email: customer.email,
-  //             phone: customer.phone,
-  //             profile_pic: customer.profile_pic,
-  //           },
-  //           restaurant: {
-  //             _id: restaurant._id,
-  //             name: restaurant.name,
-  //             phone: restaurant.phone,
-  //             address: restaurant.address,
-  //             geo_location: coordinates,
-  //             banner: restaurant.banner ?? '',
-  //           },
-  //           //   createdAt: order.createdAt,
-  //         };
-  //       });
-
-  //       console.log('[Rider] Enriched food orders:', enrichedFoodOrders.length);
-  //     }
-  //     // ---------------- END: New Code for Rider Food Orders ----------------
-
-  //     const allRiderOrders = [
-  //       ...parcelOrRideOrders,
-  //       ...enrichedFoodOrders.filter(Boolean),
-  //     ];
-  //     console.log(
-  //       '[Rider] Total merged orders (parcel + food):',
-  //       allRiderOrders.length,
-  //     );
-
-  //     return allRiderOrders
-  //       .sort(
-  //         (a, b) =>
-  //           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  //       )
-  //       .slice(0, limit);
-  //   }
-  // }
 
   async ParcelsOfUser(id, type, order_type, limit: number = 10) {
     let match: { [key: string]: any } = {};

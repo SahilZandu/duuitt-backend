@@ -21,6 +21,7 @@ import {
   DistanceRate,
   DistanceRateSchema,
 } from 'src/distance-rate/schemas/distance-rate.schema';
+import { Contact, ContactSchema } from 'src/contact/entities/contact.entity';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import {
       { name: Order.name, schema: OrderSchema },
       { name: FoodOrder.name, schema: FoodOrderSchema },
       { name: DistanceRate.name, schema: DistanceRateSchema },
+      { name: Contact.name, schema: ContactSchema },
     ]),
     // ✅ must match the export name
   ],
