@@ -900,8 +900,8 @@ export class RidersService {
   }
 
   async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
-    //   const otp = 1234; // Or use a random generator
-    const otp = Math.floor(1000 + Math.random() * 9000); // generate 4-digit OTP
+    const otp = 1234; // Or use a random generator
+    //    const otp = Math.floor(1000 + Math.random() * 9000); // generate 4-digit OTP
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes validity
 
     if (phone) {
@@ -911,7 +911,7 @@ export class RidersService {
         customer.otpExpiresAt = expiresAt;
         await customer.save();
       }
-      const smsRes = await this.sendSmsOtp(otp, phone);
+      // const smsRes = await this.sendSmsOtp(otp, phone);
       return { otp };
     }
 
