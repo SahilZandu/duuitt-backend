@@ -82,6 +82,9 @@ export class FoodOrder extends Document {
   @Prop({ type: Number })
   after_discount_sub_amt: number;
 
+  @Prop({ type: Number, default: 0 })
+  small_order_fee: number;
+
   @Prop({ type: Number })
   total_amount: number;
 

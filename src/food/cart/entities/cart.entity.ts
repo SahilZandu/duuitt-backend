@@ -106,6 +106,9 @@ export class Cart extends Document {
   @Prop({ type: Number })
   platform_fee: number;
 
+  @Prop({ type: Number, default: 0 })
+  small_order_fee: number;
+
   @Prop({ type: Number })
   grand_total: number;
 

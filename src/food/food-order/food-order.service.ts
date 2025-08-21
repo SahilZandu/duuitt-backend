@@ -196,6 +196,7 @@ export class FoodOrderService {
         };
         createFoodOrderDto.is_offer_applied = true;
         createFoodOrderDto.coupon_code = offer.coupon_name;
+        createFoodOrderDto.small_order_fee = cart.small_order_fee ?? 0;
         createFoodOrderDto.original_total_amount = cart.total_pay ?? 0;
         createFoodOrderDto.total_amount = cart.grand_total ?? 0;
         createFoodOrderDto.tax_amount = cart.tax_amount ?? 0;
@@ -221,7 +222,8 @@ export class FoodOrderService {
         const subTotal = (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
         const adminCommission = cartrestaurant.admin_commission ?? 0;
         const adminPayAmt = subTotal * (adminCommission / 100);
-        createFoodOrderDto.admin_pay_amt = adminPayAmt;
+        createFoodOrderDto.admin_pay_amt =
+          adminPayAmt + (cart.small_order_fee ?? 0);
 
         // Org pay amount calculation
         const orgPayAmt =
@@ -256,6 +258,7 @@ export class FoodOrderService {
         createFoodOrderDto.is_offer_applied = false;
         createFoodOrderDto.original_total_amount = cart.grand_total ?? 0;
         createFoodOrderDto.total_amount = cart.grand_total ?? 0;
+        createFoodOrderDto.small_order_fee = cart.small_order_fee ?? 0;
         createFoodOrderDto.tax_amount = cart.tax_amount ?? 0;
         createFoodOrderDto.packing_fee = cart.platform_fee ?? 0;
         createFoodOrderDto.item_sub_total_amount = cart.sub_total ?? 0;
@@ -275,7 +278,8 @@ export class FoodOrderService {
         const subTotal = (cart.sub_total ?? 0) - (cart.discount_amount ?? 0);
         const adminCommission = cartrestaurant.admin_commission ?? 0;
         const adminPayAmt = subTotal * (adminCommission / 100);
-        createFoodOrderDto.admin_pay_amt = adminPayAmt;
+        createFoodOrderDto.admin_pay_amt =
+          adminPayAmt + (cart.small_order_fee ?? 0);
 
         const orgPayAmt =
           subTotal +
@@ -2984,40 +2988,40 @@ export class FoodOrderService {
     await order.save();
 
     // 💰 New code add here - update rider wallet with delivery fee
-    const deliveryFee = order.delivery_fee ?? 0;
+    // const deliveryFee = order.delivery_fee ?? 0;
 
-    const wallet = await this.walletModel.findOne({ created_by: rider_id });
+    // const wallet = await this.walletModel.findOne({ created_by: rider_id });
 
-    if (wallet) {
-      const today = new Date().toISOString().slice(0, 10); // format YYYY-MM-DD
-      const lastUpdatedDay = wallet.last_updated?.toISOString().slice(0, 10);
+    // if (wallet) {
+    //   const today = new Date().toISOString().slice(0, 10); // format YYYY-MM-DD
+    //   const lastUpdatedDay = wallet.last_updated?.toISOString().slice(0, 10);
 
-      // If the wallet was updated today, add to today's earnings, otherwise reset it
-      if (today === lastUpdatedDay) {
-        wallet.total_earnings_today += deliveryFee;
-      } else {
-        wallet.total_earnings_today = deliveryFee;
-      }
+    //   // If the wallet was updated today, add to today's earnings, otherwise reset it
+    //   if (today === lastUpdatedDay) {
+    //     wallet.total_earnings_today += deliveryFee;
+    //   } else {
+    //     wallet.total_earnings_today = deliveryFee;
+    //   }
 
-      wallet.total_earnings += deliveryFee;
-      wallet.balance += deliveryFee;
-      wallet.food_order_earnings += deliveryFee;
-      wallet.last_updated = new Date();
+    //   wallet.total_earnings += deliveryFee;
+    //   wallet.balance += deliveryFee;
+    //   wallet.food_order_earnings += deliveryFee;
+    //   wallet.last_updated = new Date();
 
-      // Optional: Add to earning_transaction_history
-      wallet.earning_transaction_history.push({
-        amount: deliveryFee,
-        user_type: 'rider',
-        payment_id: null,
-        order_id: order._id.toString(),
-        type: 'food-order-credit',
-        status: 'success',
-        reason: `Food delivery fee for order ${order._id}`,
-        created_at: new Date(),
-      });
+    //   // Optional: Add to earning_transaction_history
+    //   wallet.earning_transaction_history.push({
+    //     amount: deliveryFee,
+    //     user_type: 'rider',
+    //     payment_id: null,
+    //     order_id: order._id.toString(),
+    //     type: 'food-order-credit',
+    //     status: 'success',
+    //     reason: `Food delivery fee for order ${order._id}`,
+    //     created_at: new Date(),
+    //   });
 
-      await wallet.save();
-    }
+    //   await wallet.save();
+    // }
     // 💰 New code end here
 
     // Fetch related entities

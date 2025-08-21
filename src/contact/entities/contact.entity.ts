@@ -52,6 +52,13 @@ export class Contact {
     fee: number;
     gst: number;
   }[];
+
+  // 🆕 Small order settings
+  @Prop({ required: false, default: 0 })
+  small_order_fee: number; // fee applied for small orders
+
+  @Prop({ required: false, default: 0 })
+  small_order_min_amount: number; // threshold amount for small order fee
 }
 
 export const ContactSchema = SchemaFactory.createForClass(Contact);

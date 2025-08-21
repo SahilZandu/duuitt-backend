@@ -201,6 +201,9 @@ export class CreateFoodOrderDto {
   @IsNumber()
   after_discount_sub_amt: number;
 
+  @IsOptional()
+  small_order_fee: number;
+
   @IsNumber()
   @Min(0)
   total_amount: number;

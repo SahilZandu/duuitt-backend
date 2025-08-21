@@ -3,7 +3,7 @@ import { Controller, Get, Put, Body, Post, HttpStatus } from '@nestjs/common';
 import { ContactService } from './contact.service';
 import { UpdateContactDto } from './dto/update-contact.dto';
 import { Public } from 'src/common/decorators/public.decorator';
-import { SetupPlatformFreeGstDto } from './dto/setup-platform-free-gst.dto';
+import { SetupSmallFoodOrderFeeDto } from './dto/setup-small-food-order-fee.dto';
 
 @Controller('contact')
 export class ContactController {
@@ -51,21 +51,22 @@ export class ContactController {
     }
   }
 
-  @Post('setup-platform-free-gst')
-  async setupPlatformFreeGst(@Body() dto: SetupPlatformFreeGstDto) {
+  @Post('setup-small-food-order-fee')
+  async setupSmallFoodOrderFee(@Body() dto: SetupSmallFoodOrderFeeDto) {
     try {
-      const result = await this.service.setupPlatformFreeGst(dto);
+      const result = await this.service.setupSmallFoodOrderFee(dto);
       return {
         statusCode: HttpStatus.CREATED,
         data: result,
-        message: 'Platform free GST setup successfully',
+        message: 'Small order fee & minimum amount setup successfully',
         status: 'success',
       };
     } catch (error) {
       return {
         statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
         data: null,
-        message: error?.message || 'Failed to setup platform free GST',
+        message:
+          error?.message || 'Failed to setup small order fee & minimum amount',
         status: 'error',
       };
     }

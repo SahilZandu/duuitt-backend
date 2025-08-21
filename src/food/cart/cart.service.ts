@@ -154,6 +154,16 @@ export class CartService {
     const delivery_fee = Number(0);
     const distance_km = Number(0);
 
+    // Check the Small order fee according to item total
+    const $smallOrderFee = await this.contactModel.findOne();
+    let small_order_fee = 0;
+
+    if (itemTotal <= $smallOrderFee.small_order_min_amount) {
+      small_order_fee = $smallOrderFee.small_order_fee;
+    }
+
+    console.log('Small Order Fee:', small_order_fee);
+
     const tax_amount = (itemTotal * gstPercentage) / 100;
     const restaurant_charge_amount =
       (itemTotal * restaurantChargePercentage) / 100;
@@ -163,10 +173,12 @@ export class CartService {
       tax_amount +
       restaurant_charge_amount +
       platformFee +
+      small_order_fee +
       delivery_fee;
 
     // 🔽 Save totals in DTO
     createCartDto.sub_total = itemTotal;
+    createCartDto.small_order_fee = small_order_fee;
     createCartDto.gst_percentage = gstPercentage;
     createCartDto.tax_amount = tax_amount;
     createCartDto.restaurantChargePercentage = restaurantChargePercentage;
@@ -180,10 +192,16 @@ export class CartService {
     const newCart = new this.cartModel({ ...createCartDto });
     const savedCart = await newCart.save();
 
+    // get contact details for small order fee
+    const contactDetailsSmallOrder = await this.contactModel
+      .findOne()
+      .select('_id small_order_fee small_order_min_amount');
+
     // Attach restaurant details to response
     const finalCart = {
       ...savedCart.toObject(),
       restaurant,
+      contactDetailsSmallOrder,
     };
 
     return finalCart;
@@ -289,6 +307,13 @@ export class CartService {
     modifiedData.delivery_fee = data[0]?.delivery_fee || 0;
     modifiedData.distance_km = data[0]?.distance_km || 0;
     // <<==== NEW CODE BLOCK END ====>>
+
+    // ✅ Get contact details for small order fee
+    const contactDetailsSmallOrder = await this.contactModel
+      .findOne()
+      .select('_id small_order_fee small_order_min_amount');
+
+    modifiedData.contactDetailsSmallOrder = contactDetailsSmallOrder;
 
     return data ? modifiedData : null;
   }
@@ -413,11 +438,22 @@ export class CartService {
       const restaurant_charge_amount =
         (itemTotal * restaurantChargePercentage) / 100;
 
+      // Check the Small order fee according to item total
+      const $smallOrderFee = await this.contactModel.findOne();
+      let small_order_fee = 0;
+
+      if (itemTotal <= $smallOrderFee.small_order_min_amount) {
+        small_order_fee = $smallOrderFee.small_order_fee;
+      }
+
+      console.log('Small Order Fee:', small_order_fee);
+
       const grandTotal =
         itemTotal +
         tax_amount +
         restaurant_charge_amount +
         platformFee +
+        small_order_fee +
         deliveryFee;
       // ⬆️⬆️ New Code END
 
@@ -445,6 +481,7 @@ export class CartService {
             cart_items: finalCartItems,
             sub_total: itemTotal,
             tax_amount,
+            small_order_fee,
             gst_percentage: gstPercentage,
             restaurantChargePercentage,
             restaurant_charge_amount,
@@ -464,9 +501,15 @@ export class CartService {
         { new: true },
       );
 
+      // Step 10: Attach contact details for small order fee
+      const contactDetailsSmallOrder = await this.contactModel
+        .findOne()
+        .select('_id small_order_fee small_order_min_amount');
+
       return {
         ...updatedCart.toObject(),
         restaurant: restaurant || null,
+        contactDetailsSmallOrder,
       };
     } catch (error) {
       return error;
@@ -742,6 +785,7 @@ export class CartService {
       const gst_percentage = cart.gst_percentage || 0;
       const restaurantChargePercentage = cart.restaurantChargePercentage || 0;
       const platform_fee = cart.platform_fee || 0;
+      const small_order_fee = cart.small_order_fee || 0;
 
       // Apply discount
       let discount_amount = 0;
@@ -766,6 +810,7 @@ export class CartService {
         restaurant_charge_amount +
         tax_amount +
         delivery_fee +
+        small_order_fee +
         platform_fee;
 
       const updatedCart = await this.cartModel.findOneAndUpdate(
@@ -855,6 +900,7 @@ export class CartService {
       const gst_percentage = cart.gst_percentage || 0;
       const restaurantChargePercentage = cart.restaurantChargePercentage || 0;
       const platform_fee = cart.platform_fee || 0;
+      const small_order_fee = cart.small_order_fee || 0;
 
       let tax_amount = Number(((sub_total * gst_percentage) / 100).toFixed(2));
       let restaurant_charge_amount = Number(
@@ -869,6 +915,7 @@ export class CartService {
           tax_amount +
           restaurant_charge_amount +
           platform_fee +
+          small_order_fee +
           delivery_fee
         ).toFixed(2),
       );
@@ -1043,71 +1090,63 @@ export class CartService {
 
     const distance = haversineDistance(customer_location, rest_location);
 
-    // Step 3: Rate calculation
-    // Get distance slabs from DB
-    // const slabs = await this.distanceRateModel.find().sort({ max_distance: 1 });
-
-    // function calculateRate(
-    //   distance: number,
-    //   slabs: { max_distance: number; rate_per_km: number }[],
-    // ) {
-    //   for (const slab of slabs) {
-    //     if (distance <= slab.max_distance) return slab.rate_per_km;
-    //   }
-    //   return slabs[slabs.length - 1]?.rate_per_km || 0;
-    // }
-
-    // const rate = calculateRate(distance, slabs);
-    // const deliveryFee = Number((rate * distance).toFixed(2));
-
     // Step 3: Fetch FOOD distance rate config
     const rateConfig = await this.distanceRateModel.findOne({
       distance_rate_type: 'food',
     });
 
-    // Step 4: Find correct slab for the distance
-    const slab = rateConfig.slabs.find(
-      (s) => distance >= s.min_distance && distance <= s.max_distance,
-    );
+    let deliveryFee = 0; // default → if no config found
 
-    let deliveryFee = rateConfig.base_fare || 0;
-    if (slab) {
-      deliveryFee += distance * slab.rate_per_km;
-    } else {
-      // fallback → use last slab
-      const lastSlab = rateConfig.slabs[rateConfig.slabs.length - 1];
-      if (lastSlab) deliveryFee += distance * lastSlab.rate_per_km;
+    if (rateConfig) {
+      // Step 4: Find correct slab for the distance
+      const slab = rateConfig.slabs.find(
+        (s) => distance >= s.min_distance && distance <= s.max_distance,
+      );
+
+      deliveryFee = rateConfig.base_fare || 0;
+
+      if (slab) {
+        deliveryFee += distance * slab.rate_per_km;
+      } else {
+        // fallback → use last slab
+        const lastSlab = rateConfig.slabs[rateConfig.slabs.length - 1];
+        if (lastSlab) deliveryFee += distance * lastSlab.rate_per_km;
+      }
+
+      console.log('Calculated Delivery Fee:', deliveryFee);
+
+      // Step 5: Night charge check
+      const now = new Date();
+      const currentTime = now.getHours() * 60 + now.getMinutes(); // minutes of day
+      const [startH, startM] = rateConfig.night_start.split(':').map(Number);
+      const [endH, endM] = rateConfig.night_end.split(':').map(Number);
+      const nightStart = startH * 60 + startM;
+      const nightEnd = endH * 60 + endM;
+
+      const isNight =
+        nightStart < nightEnd
+          ? currentTime >= nightStart && currentTime <= nightEnd
+          : currentTime >= nightStart || currentTime <= nightEnd;
+
+      if (isNight) {
+        deliveryFee +=
+          (deliveryFee * (rateConfig.night_increase_percent || 0)) / 100;
+      }
+
+      console.log('Final Delivery Fee after Night Charge:', deliveryFee);
+
+      deliveryFee = Number(deliveryFee.toFixed(2));
     }
 
-    console.log('Calculated Delivery Fee:', deliveryFee);
+    console.log('Final Delivery Fee:', deliveryFee);
 
-    // Step 5: Night charge check
-    const now = new Date();
-    const currentTime = now.getHours() * 60 + now.getMinutes(); // minutes of day
-    const [startH, startM] = rateConfig.night_start.split(':').map(Number);
-    const [endH, endM] = rateConfig.night_end.split(':').map(Number);
-    const nightStart = startH * 60 + startM;
-    const nightEnd = endH * 60 + endM;
-
-    const isNight =
-      nightStart < nightEnd
-        ? currentTime >= nightStart && currentTime <= nightEnd
-        : currentTime >= nightStart || currentTime <= nightEnd;
-
-    if (isNight) {
-      deliveryFee +=
-        (deliveryFee * (rateConfig.night_increase_percent || 0)) / 100;
-    }
-
-    console.log('Final Delivery Fee after Night Charge:', deliveryFee);
-
-    deliveryFee = Number(deliveryFee.toFixed(2));
     // Step 4: Grand total calculation
     const platformFee = cart.platform_fee || 0;
     const itemTotal = cart.sub_total || 0;
     const tax_amount = cart.tax_amount || 0;
     const restaurant_charge_amount = cart.restaurant_charge_amount || 0;
     const discount_amount = cart.discount_amount || 0;
+    const small_order_fee = cart.small_order_fee || 0;
 
     const grandTotal = Number(
       (
@@ -1115,6 +1154,7 @@ export class CartService {
         tax_amount +
         restaurant_charge_amount +
         platformFee +
+        small_order_fee +
         deliveryFee -
         discount_amount
       ).toFixed(2),
@@ -1205,6 +1245,13 @@ export class CartService {
         delivery_fee: data[0]?.delivery_fee || 0,
         distance_km: data[0]?.distance_km || 0,
       };
+
+      // ✅ Get contact details for small order fee
+      const contactDetailsSmallOrder = await this.contactModel
+        .findOne()
+        .select('_id small_order_fee small_order_min_amount');
+
+      modifiedData.contactDetailsSmallOrder = contactDetailsSmallOrder;
 
       return {
         message: 'Cart updated with delivery fee and distance',

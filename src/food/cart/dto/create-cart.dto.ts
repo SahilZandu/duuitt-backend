@@ -94,6 +94,9 @@ export class CreateCartDto {
   platform_fee: number;
 
   @IsOptional()
+  small_order_fee: number;
+
+  @IsOptional()
   @Transform(({ value }) => Number(value))
   @Validate(GlobalValidation, ['IsNumber'], {
     message: 'Grand total  should be number',

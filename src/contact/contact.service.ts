@@ -1,10 +1,10 @@
 // src/contact/contact.service.ts
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Contact, ContactDocument } from './entities/contact.entity';
 import { UpdateContactDto } from './dto/update-contact.dto';
-import { SetupPlatformFreeGstDto } from './dto/setup-platform-free-gst.dto';
+import { SetupSmallFoodOrderFeeDto } from './dto/setup-small-food-order-fee.dto';
 
 @Injectable()
 export class ContactService {
@@ -26,48 +26,27 @@ export class ContactService {
     return record.save();
   }
 
-  async setupPlatformFreeGst(dto: SetupPlatformFreeGstDto) {
-    const { contact_id, platform_fees } = dto;
+  async setupSmallFoodOrderFee(dto: SetupSmallFoodOrderFeeDto) {
+    try {
+      const { contact_id, small_order_fee, small_order_min_amount } = dto;
 
-    if (!contact_id) {
-      const newContact = new this.contactModel(dto);
-      return newContact.save();
-    }
-
-    const contact = await this.contactModel.findById(contact_id);
-    if (!contact) {
-      throw new Error('Contact not found with provided ID');
-    }
-
-    // Loop through each platform_fee and update fee + gst
-    for (const fee of platform_fees) {
-      const result = await this.contactModel.updateOne(
-        { _id: contact_id, 'platform_fees.type': fee.type },
+      // Update if exists, else create (upsert)
+      const result = await this.contactModel.findOneAndUpdate(
+        { _id: contact_id },
         {
           $set: {
-            'platform_fees.$.fee': fee.fee,
-            'platform_fees.$.gst': fee.gst, // 👈 update gst too
+            small_order_fee,
+            small_order_min_amount,
           },
         },
+        { new: true, upsert: true }, // return updated doc, create if not found
       );
 
-      // If platform fee type does not exist yet → push it
-      if (result.modifiedCount === 0) {
-        await this.contactModel.updateOne(
-          { _id: contact_id },
-          {
-            $push: {
-              platform_fees: {
-                type: fee.type,
-                fee: fee.fee,
-                gst: fee.gst,
-              },
-            },
-          },
-        );
-      }
+      return result;
+    } catch (error) {
+      throw new BadRequestException(
+        error.message || 'Failed to setup small order fee',
+      );
     }
-
-    return this.contactModel.findById(contact_id);
   }
 }
