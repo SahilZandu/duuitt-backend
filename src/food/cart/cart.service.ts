@@ -1045,21 +1045,63 @@ export class CartService {
 
     // Step 3: Rate calculation
     // Get distance slabs from DB
-    const slabs = await this.distanceRateModel.find().sort({ max_distance: 1 });
+    // const slabs = await this.distanceRateModel.find().sort({ max_distance: 1 });
 
-    function calculateRate(
-      distance: number,
-      slabs: { max_distance: number; rate_per_km: number }[],
-    ) {
-      for (const slab of slabs) {
-        if (distance <= slab.max_distance) return slab.rate_per_km;
-      }
-      return slabs[slabs.length - 1]?.rate_per_km || 0;
+    // function calculateRate(
+    //   distance: number,
+    //   slabs: { max_distance: number; rate_per_km: number }[],
+    // ) {
+    //   for (const slab of slabs) {
+    //     if (distance <= slab.max_distance) return slab.rate_per_km;
+    //   }
+    //   return slabs[slabs.length - 1]?.rate_per_km || 0;
+    // }
+
+    // const rate = calculateRate(distance, slabs);
+    // const deliveryFee = Number((rate * distance).toFixed(2));
+
+    // Step 3: Fetch FOOD distance rate config
+    const rateConfig = await this.distanceRateModel.findOne({
+      distance_rate_type: 'food',
+    });
+
+    // Step 4: Find correct slab for the distance
+    const slab = rateConfig.slabs.find(
+      (s) => distance >= s.min_distance && distance <= s.max_distance,
+    );
+
+    let deliveryFee = rateConfig.base_fare || 0;
+    if (slab) {
+      deliveryFee += distance * slab.rate_per_km;
+    } else {
+      // fallback → use last slab
+      const lastSlab = rateConfig.slabs[rateConfig.slabs.length - 1];
+      if (lastSlab) deliveryFee += distance * lastSlab.rate_per_km;
     }
 
-    const rate = calculateRate(distance, slabs);
-    const deliveryFee = Number((rate * distance).toFixed(2));
+    console.log('Calculated Delivery Fee:', deliveryFee);
 
+    // Step 5: Night charge check
+    const now = new Date();
+    const currentTime = now.getHours() * 60 + now.getMinutes(); // minutes of day
+    const [startH, startM] = rateConfig.night_start.split(':').map(Number);
+    const [endH, endM] = rateConfig.night_end.split(':').map(Number);
+    const nightStart = startH * 60 + startM;
+    const nightEnd = endH * 60 + endM;
+
+    const isNight =
+      nightStart < nightEnd
+        ? currentTime >= nightStart && currentTime <= nightEnd
+        : currentTime >= nightStart || currentTime <= nightEnd;
+
+    if (isNight) {
+      deliveryFee +=
+        (deliveryFee * (rateConfig.night_increase_percent || 0)) / 100;
+    }
+
+    console.log('Final Delivery Fee after Night Charge:', deliveryFee);
+
+    deliveryFee = Number(deliveryFee.toFixed(2));
     // Step 4: Grand total calculation
     const platformFee = cart.platform_fee || 0;
     const itemTotal = cart.sub_total || 0;

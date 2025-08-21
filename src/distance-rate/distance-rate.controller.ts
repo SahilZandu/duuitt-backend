@@ -1,6 +1,14 @@
 // src/distance-rate/distance-rate.controller.ts
 
-import { Controller, Post, Get, Body, Delete, Param } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Delete,
+  Param,
+  Query,
+} from '@nestjs/common';
 import { DistanceRateService } from './distance-rate.service';
 import { CreateDistanceRateDto } from './dto/create-distance-rate.dto';
 import { UpdateDistanceRateDto } from './dto/update-distance-rate.dto';
@@ -17,8 +25,7 @@ export class DistanceRateController {
       return {
         statusCode: 409,
         data: null,
-        message:
-          'A distance rate for this maximum distance already exists. Please choose a different value.',
+        message: `A distance rate configuration already exists for type: ${dto.distance_rate_type}.`,
         status: 'error',
       };
     }
@@ -26,17 +33,17 @@ export class DistanceRateController {
     return {
       statusCode: 200,
       data: result,
-      message: 'Distance rate created successfully',
+      message: `Distance rate for ${dto.distance_rate_type} created successfully`,
       status: 'success',
     };
   }
 
   @Get('list')
-  async findAll() {
-    const slabs = await this.distanceRateService.findAll();
+  async findAll(@Query('type') type?: string) {
+    const result = await this.distanceRateService.findAll(type);
     return {
       statusCode: 200,
-      data: slabs,
+      data: result,
       message: 'success',
       status: 'success',
     };
@@ -59,11 +66,9 @@ export class DistanceRateController {
 
     if (!updated) {
       return {
-        statusCode: 409,
+        statusCode: 404,
         data: null,
-        message:
-          'A distance rate with this maximum distance already exists, or the provided ID is invalid.',
-
+        message: `Rate card not found or duplicate config for type: ${dto.distance_rate_type || ''}.`,
         status: 'error',
       };
     }
@@ -79,5 +84,29 @@ export class DistanceRateController {
   @Delete('delete/:id')
   async delete(@Param('id') id: string) {
     return this.distanceRateService.delete(id);
+  }
+
+  @Get('card-food-rate-list')
+  async getDistanceRateCardFood() {
+    const result = await this.distanceRateService.getDistanceRateCardFood();
+    return {
+      statusCode: 200,
+      data: result,
+      message: 'Distance rate card for food retrieved successfully',
+      status: 'success',
+    };
+  }
+
+  @Get('card-foodriderparcel-list')
+  async getDistanceRateCardFoodRiderParcel() {
+    const result =
+      await this.distanceRateService.getDistanceRateCardFoodRiderParcel();
+    return {
+      statusCode: 200,
+      data: result,
+      message:
+        'Distance rate card for food rider parcel retrieved successfully',
+      status: 'success',
+    };
   }
 }
