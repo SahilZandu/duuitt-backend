@@ -516,6 +516,22 @@ export class VendorRequestService {
           notification_data: JSON.stringify(safeVendor),
         },
         token: vendor.fcm_token,
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title: titleMsg, body: bodyMsg },
+              'content-available': 1,
+            },
+          },
+        },
       };
 
       console.log('📨 Sending message:', message);

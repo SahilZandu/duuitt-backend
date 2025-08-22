@@ -75,6 +75,9 @@ export class Order extends Document {
   @Prop({ type: Number, required: false })
   total_amount?: number = null;
 
+  @Prop({ type: Date, default: null })
+  customer_pickup_time?: Date;
+
   @Prop({ type: Number, required: false })
   distance?: number = null;
 

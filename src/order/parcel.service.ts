@@ -45,6 +45,7 @@ import { Contact, ContactDocument } from 'src/contact/entities/contact.entity';
 import { EmailService } from 'src/common/utilities/send_emails';
 import PDFDocument from 'pdfkit';
 import * as path from 'path';
+import { DistanceRate } from 'src/distance-rate/schemas/distance-rate.schema';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -75,9 +76,210 @@ export class ParcelService {
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
     @InjectModel(Contact.name) private contactModel: Model<ContactDocument>,
     private readonly emailService: EmailService,
+    @InjectModel(DistanceRate.name)
+    private readonly distanceRateModel: Model<DistanceRate>,
   ) {}
 
   ///  Created order
+
+  // async create(createParcelDto: any, request: any) {
+  //   try {
+  //     const { sender_address, receiver_address, billing_detail, order_type } =
+  //       createParcelDto;
+  //     const customerId = new mongoose.Types.ObjectId(request.user.id);
+
+  //     // Check if a pending order exists for the same customer and order type
+  //     const pendingOrder = await this.Order.findOne({
+  //       customer_id: customerId,
+  //       status: 'pending',
+  //       order_type: order_type,
+  //     })
+  //       .populate(
+  //         'customer_id',
+  //         'name email phone current_location profile_pic',
+  //       ) // Get customer details
+  //       .lean();
+
+  //     if (pendingOrder) {
+  //       return {
+  //         statusCode: 409,
+  //         data: pendingOrder,
+  //         message: 'A pending order of this type already exists.',
+  //         status: 'failure',
+  //       };
+  //     }
+
+  //     // Helper function
+  //     function calculateRate(
+  //       distance: number,
+  //       ranges: { max: number; rate: number }[],
+  //     ): number {
+  //       for (const range of ranges) {
+  //         if (distance <= range.max) return range.rate;
+  //       }
+  //       return ranges[ranges.length - 1].rate;
+  //     }
+
+  //     // Calculate distance in km
+  //     const distance =
+  //       (await this.getRemainingDistence(
+  //         sender_address.geo_location.lat,
+  //         sender_address.geo_location.lng,
+  //         receiver_address.geo_location.lat,
+  //         receiver_address.geo_location.lng,
+  //       )) / 1000;
+
+  //     // Check if distance exceeds 30km
+  //     const maxDistance = parseFloat(
+  //       process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+  //     );
+  //     if (distance > maxDistance) {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message:
+  //           'We currently operate within a 30 kilometer service range. Please ensure the pickup and drop-off locations are within this distance',
+  //         status: 'failure',
+  //       };
+  //     }
+
+  //     // Define rate slabs
+  //     const deliveryFeeRate = calculateRate(distance, [
+  //       { max: 4, rate: 2 },
+  //       { max: 6, rate: 2 },
+  //       { max: 100, rate: 4 },
+  //     ]);
+
+  //     const distanceFeeRate = calculateRate(distance, [
+  //       { max: 4, rate: 8 },
+  //       { max: 6, rate: 10 },
+  //       { max: 100, rate: 12 },
+  //     ]);
+
+  //     // Calculate fees
+  //     const delivery_fee = deliveryFeeRate * distance;
+  //     const distance_fee = distanceFeeRate * distance;
+
+  //     // ✅ Platform fee (default to 5, GST default to 18)
+  //     const getPlateFormFee = await this.contactModel.findOne({
+  //       platform_fees: { $elemMatch: { type: 'rider_parcel' } },
+  //     });
+
+  //     let platform_fee = 5; // default
+  //     let gst = 18; // default
+
+  //     if (getPlateFormFee?.platform_fees?.length) {
+  //       const matchedFee = getPlateFormFee.platform_fees.find(
+  //         (f) => f.type === 'rider_parcel',
+  //       );
+
+  //       if (matchedFee) {
+  //         platform_fee = Number(matchedFee.fee) || 5; // fallback to 5
+  //         gst = Number(matchedFee.gst) || 18; // fallback to 18
+  //       }
+  //     }
+
+  //     console.log('Platform Fee:', platform_fee, 'GST:', gst);
+
+  //     // const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
+  //     //const gst = parseFloat(process.env.GST || '18');
+  //     const discount = 0;
+  //     // Total calculation
+  //     let amount = delivery_fee + distance_fee + platform_fee - discount;
+
+  //     const gst_fee = (amount * gst) / 100; // GST applied on subtotal
+
+  //     //adding gst fee into amount
+  //     amount += gst_fee; // Add GST to total amount
+
+  //     // Assign to DTO
+  //     createParcelDto.billing_detail = {
+  //       delivery_fee: Math.round(delivery_fee),
+  //       distance_fee: Math.round(distance_fee),
+  //       platform_fee,
+  //       discount,
+  //       gst_fee,
+  //     };
+
+  //     createParcelDto.total_amount = Math.round(amount);
+  //     createParcelDto.distance = distance;
+
+  //     // Generate unique order ID
+  //     createParcelDto.order_id =
+  //       'ORD-' +
+  //       crypto
+  //         .createHash('sha256')
+  //         .update(uuidv4() + Date.now().toString()) // Ensuring uniqueness
+  //         .digest('hex')
+  //         .substring(0, 16);
+
+  //     // Save order
+  //     const order = await new this.Order({
+  //       ...createParcelDto,
+  //       customer_id: customerId,
+  //     }).save();
+
+  //     // Fetch saved order with customer details
+  //     const parcel = await this.Order.aggregate([
+  //       { $match: { _id: order._id } },
+  //       {
+  //         $lookup: {
+  //           from: 'customers',
+  //           localField: 'customer_id',
+  //           foreignField: '_id',
+  //           as: 'customer',
+  //         },
+  //       },
+  //       { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           customer_id: 1,
+  //           sender_address: 1,
+  //           receiver_address: 1,
+  //           billing_detail: 1,
+  //           weight: 1,
+  //           type: 1,
+  //           order_type: 1,
+  //           status: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           order_id: 1,
+  //           payment_mode: 1,
+  //           secure: 1,
+  //           createdAt: 1, // Include timestamp in response
+  //           currentTimestamp: new Date(), // Add current timestamp
+  //           customer: {
+  //             _id: '$customer._id',
+  //             name: '$customer.name',
+  //             email: '$customer.email',
+  //             phone: '$customer.phone',
+  //             geo_location: '$customer.current_location',
+  //             profile_pic: '$customer.profile_pic',
+  //           },
+  //         },
+  //       },
+  //     ]).exec();
+
+  //     const successMessage = `${order_type || 'Order'} created successfully`;
+  //     return {
+  //       statusCode: 200,
+  //       data: parcel.length ? parcel[0] : order,
+  //       message:
+  //         successMessage.charAt(0).toUpperCase() + successMessage.slice(1),
+  //       status: 'success',
+  //     };
+  //   } catch (error) {
+  //     console.error('Order Creation Error:', error);
+  //     return {
+  //       statusCode: 500,
+  //       data: null,
+  //       message: 'Internal Server Error',
+  //       status: 'failure',
+  //     };
+  //   }
+  // }
+
   async create(createParcelDto: any, request: any) {
     try {
       const { sender_address, receiver_address, billing_detail, order_type } =
@@ -93,7 +295,7 @@ export class ParcelService {
         .populate(
           'customer_id',
           'name email phone current_location profile_pic',
-        ) // Get customer details
+        )
         .lean();
 
       if (pendingOrder) {
@@ -105,17 +307,6 @@ export class ParcelService {
         };
       }
 
-      // Helper function
-      function calculateRate(
-        distance: number,
-        ranges: { max: number; rate: number }[],
-      ): number {
-        for (const range of ranges) {
-          if (distance <= range.max) return range.rate;
-        }
-        return ranges[ranges.length - 1].rate;
-      }
-
       // Calculate distance in km
       const distance =
         (await this.getRemainingDistence(
@@ -125,7 +316,7 @@ export class ParcelService {
           receiver_address.geo_location.lng,
         )) / 1000;
 
-      // Check if distance exceeds 30km
+      // Check if distance exceeds max service range
       const maxDistance = parseFloat(
         process.env.MAX_DELIVERY_DISTANCE_KM || '30',
       );
@@ -139,22 +330,85 @@ export class ParcelService {
         };
       }
 
-      // Define rate slabs
-      const deliveryFeeRate = calculateRate(distance, [
-        { max: 4, rate: 2 },
-        { max: 6, rate: 2 },
-        { max: 100, rate: 4 },
-      ]);
+      // ===============================
+      // DISTANCE FEE & BILLING LOGIC START HERE
+      // ===============================
 
-      const distanceFeeRate = calculateRate(distance, [
-        { max: 4, rate: 8 },
-        { max: 6, rate: 10 },
-        { max: 100, rate: 12 },
-      ]);
+      // Fetch distance rate config from DB based on order_type (Ride or Parcel)
+      const rateConfig = await this.distanceRateModel
+        .findOne({
+          distance_rate_type: order_type.toLowerCase(),
+        })
+        .lean();
 
-      // Calculate fees
-      const delivery_fee = deliveryFeeRate * distance;
-      const distance_fee = distanceFeeRate * distance;
+      if (!rateConfig) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Rate configuration not found for this order type',
+          status: 'failure',
+        };
+      }
+
+      // Find correct slab for the distance
+      const slab = rateConfig.slabs.find(
+        (s) => distance >= s.min_distance && distance <= s.max_distance,
+      );
+
+      let delivery_fee = rateConfig.base_fare || 0;
+      let distance_fee = 0;
+      let time_fee = 0;
+      let wait_fee = 0;
+      let cancellation_fee = 0;
+
+      // Distance fee from slab
+      if (slab) {
+        distance_fee = slab.rate_per_km * distance;
+      }
+
+      // Time fare (if ride/parcel has ride_minutes)
+      if (rateConfig.time_fare_per_min && createParcelDto.ride_minutes) {
+        time_fee = rateConfig.time_fare_per_min * createParcelDto.ride_minutes;
+      }
+
+      // Wait fee (capped by wait_max)
+      if (rateConfig.wait_time_per_min && createParcelDto.wait_minutes) {
+        const effectiveWait = Math.min(
+          createParcelDto.wait_minutes,
+          rateConfig.wait_time_max || 0,
+        );
+        wait_fee = rateConfig.wait_time_per_min * effectiveWait;
+      }
+
+      // Cancellation fee (if order cancelled later, handled separately)
+      if (createParcelDto.is_cancelled) {
+        cancellation_fee = Math.min(
+          Math.max(
+            rateConfig.cancellation_min || 0,
+            createParcelDto.cancel_reason_fee || 0,
+          ),
+          rateConfig.cancellation_max || 0,
+        );
+      }
+
+      // Night charges check
+      const now = new Date();
+      const hours = now.getHours();
+      const nightStart = Number(rateConfig.night_start);
+      const nightEnd = Number(rateConfig.night_end);
+      const isNight = hours >= nightStart || hours < nightEnd;
+
+      if (isNight && rateConfig.night_increase_percent) {
+        const nightIncrease = rateConfig.night_increase_percent;
+        delivery_fee += (delivery_fee * nightIncrease) / 100;
+        distance_fee += (distance_fee * nightIncrease) / 100;
+        time_fee += (time_fee * nightIncrease) / 100;
+        wait_fee += (wait_fee * nightIncrease) / 100;
+      }
+
+      // ===============================
+      // DISTANCE FEE & BILLING LOGIC END HERE
+      // ===============================
 
       // ✅ Platform fee (default to 5, GST default to 18)
       const getPlateFormFee = await this.contactModel.findOne({
@@ -170,28 +424,33 @@ export class ParcelService {
         );
 
         if (matchedFee) {
-          platform_fee = Number(matchedFee.fee) || 5; // fallback to 5
-          gst = Number(matchedFee.gst) || 18; // fallback to 18
+          platform_fee = Number(matchedFee.fee) || 5;
+          gst = Number(matchedFee.gst) || 18;
         }
       }
 
-      console.log('Platform Fee:', platform_fee, 'GST:', gst);
-
-      // const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
-      //const gst = parseFloat(process.env.GST || '18');
       const discount = 0;
+
       // Total calculation
-      let amount = delivery_fee + distance_fee + platform_fee - discount;
+      let amount =
+        delivery_fee +
+        distance_fee +
+        time_fee +
+        wait_fee +
+        cancellation_fee +
+        platform_fee -
+        discount;
 
       const gst_fee = (amount * gst) / 100; // GST applied on subtotal
-
-      //adding gst fee into amount
       amount += gst_fee; // Add GST to total amount
 
       // Assign to DTO
       createParcelDto.billing_detail = {
         delivery_fee: Math.round(delivery_fee),
         distance_fee: Math.round(distance_fee),
+        time_fee: Math.round(time_fee),
+        wait_fee: Math.round(wait_fee),
+        cancellation_fee: Math.round(cancellation_fee),
         platform_fee,
         discount,
         gst_fee,
@@ -205,7 +464,7 @@ export class ParcelService {
         'ORD-' +
         crypto
           .createHash('sha256')
-          .update(uuidv4() + Date.now().toString()) // Ensuring uniqueness
+          .update(uuidv4() + Date.now().toString())
           .digest('hex')
           .substring(0, 16);
 
@@ -243,8 +502,8 @@ export class ParcelService {
             order_id: 1,
             payment_mode: 1,
             secure: 1,
-            createdAt: 1, // Include timestamp in response
-            currentTimestamp: new Date(), // Add current timestamp
+            createdAt: 1,
+            currentTimestamp: new Date(),
             customer: {
               _id: '$customer._id',
               name: '$customer.name',
@@ -2342,267 +2601,6 @@ export class ParcelService {
   }
 
   /*****Match otp for sender and receiver and update status of order and rider ******** */
-  // async matchOtp(user_id: any, matchOtpDto: any) {
-  //   // old code
-  //   // if (matchOtpDto.type == 'sender_otp') {
-  //   //   let data = await this.Order.findOne({
-  //   //     _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-  //   //     rider_id: new mongoose.Types.ObjectId(user_id),
-  //   //     'parcel_otp.sender_otp': matchOtpDto.otp,
-  //   //   });
-  //   //   if (!data) {
-  //   //     return 'NOT_MATCHED';
-  //   //   } else {
-  //   //     let data = await this.Order.findOneAndUpdate(
-  //   //       {
-  //   //         _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-  //   //         rider_id: new mongoose.Types.ObjectId(user_id),
-  //   //       },
-  //   //       {
-  //   //         $set: { status: 'picked', tracking_id: uuidv4() },
-  //   //       },
-  //   //       {
-  //   //         new: true,
-  //   //       },
-  //   //     ).select('-rejected_by_riders -parcel_otp');
-  //   //     let data2 = await this.customerModel.findOne({
-  //   //       _id: new mongoose.Types.ObjectId(data.customer_id.toString()),
-  //   //     });
-  //   //     let r = await this.riderModel.findOne({
-  //   //       _id: new mongoose.Types.ObjectId(data.rider_id.toString()),
-  //   //     });
-
-  //   //     let ndata: any = data;
-  //   //     ndata.route = 'picked';
-  //   //     ndata.vehicle_info = r.vehicle_info;
-  //   //     var message = {
-  //   //       notification: {
-  //   //         title: 'Order picked',
-  //   //         body: 'Your order picked by rider',
-  //   //       },
-  //   //       token: data2.fcm_token,
-  //   //       data: { notification_data: JSON.stringify(ndata), route: 'picked' },
-  //   //       android: {
-  //   //         priority: 'high',
-  //   //       },
-  //   //       apns: {
-  //   //         headers: {
-  //   //           'apns-priority': '10',
-  //   //         },
-  //   //         payload: {
-  //   //           aps: {
-  //   //             alert: {
-  //   //               title: 'Order picked',
-  //   //               body: 'Your order picked by rider',
-  //   //             },
-  //   //             'content-available': 1,
-  //   //           },
-  //   //         },
-  //   //       },
-  //   //     };
-  //   //     await this.firebaseCustomer.messaging().send(message);
-
-  //   //     return data;
-  //   //   }
-  //   // }
-
-  //   // new code
-  //   if (matchOtpDto.type == 'sender_otp') {
-  //     let data = await this.Order.findOne({
-  //       _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-  //       rider_id: new mongoose.Types.ObjectId(user_id),
-  //       'parcel_otp.sender_otp': matchOtpDto.otp,
-  //     });
-
-  //     //  console.log('🔍 OTP Match Query Result:', data);
-  //     if (!data) {
-  //       return 'NOT_MATCHED';
-  //     } else {
-  //       // Update order status and return the updated document
-  //       let updatedOrder = await this.Order.findOneAndUpdate(
-  //         {
-  //           _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-  //           rider_id: new mongoose.Types.ObjectId(user_id),
-  //         },
-  //         {
-  //           $set: {
-  //             status: 'picked',
-  //             tracking_id: Math.random()
-  //               .toString(36)
-  //               .substring(2, 8)
-  //               .toUpperCase(),
-  //           },
-  //           // $set: { status: 'picked', tracking_id: uuidv4() },
-  //         },
-  //         {
-  //           new: true, // Return the updated document
-  //         },
-  //       ).select('-rejected_by_riders -parcel_otp');
-
-  //       // Fetch customer details
-  //       let customer = await this.customerModel.findOne({
-  //         _id: new mongoose.Types.ObjectId(updatedOrder.customer_id.toString()),
-  //       });
-
-  //       // Fetch rider details
-  //       let rider = await this.riderModel.findOne({
-  //         _id: new mongoose.Types.ObjectId(updatedOrder.rider_id.toString()),
-  //       });
-
-  //       // Append additional data
-  //       let ndata: any = updatedOrder.toObject();
-  //       ndata.route = 'picked';
-  //       ndata.rider = {
-  //         _id: rider._id,
-  //         name: rider.name,
-  //         email: rider.email,
-  //         phone: rider.phone,
-  //         availability_status: rider.availability_status,
-  //         profile_pic: rider.profile_pic,
-  //         geo_location: rider.current_location,
-  //         vehicle_info: rider.vehicle_info,
-  //       };
-
-  //       // 🧾 Console log for debug
-  //       // console.log('📦 Order Notification Payload:', {
-  //       //   status: data.status,
-  //       //   order_type: data.order_type,
-  //       // });
-
-  //       // Determine title and message based on order_type
-  //       let notificationTitle = '';
-  //       let notificationBody = '';
-
-  //       if (data.order_type === 'ride') {
-  //         notificationTitle = 'Ride Picked';
-  //         notificationBody = 'Your ride has been picked by the rider.';
-  //       } else if (data.order_type === 'parcel') {
-  //         if (data.secure === false) {
-  //           notificationTitle = 'Parcel Picked';
-  //           notificationBody = 'Your parcel has been picked by the rider.';
-  //         } else {
-  //           notificationTitle = 'Parcel Delivered';
-  //           notificationBody = 'Your parcel has been delivered by the rider.';
-  //         }
-  //       } else {
-  //         notificationTitle = 'Order Picked';
-  //         notificationBody = 'Your order has been picked by the rider.';
-  //       }
-
-  //       // Prepare push notification
-  //       var message = {
-  //         notification: {
-  //           // title: 'Order picked',
-  //           // body: 'Your order picked by rider',
-  //           title: notificationTitle,
-  //           body: notificationBody,
-  //         },
-  //         token: customer.fcm_token,
-  //         data: { notification_data: JSON.stringify(ndata), route: 'picked' },
-  //         android: {
-  //           priority: 'high',
-  //         },
-  //         apns: {
-  //           headers: {
-  //             'apns-priority': '10',
-  //           },
-  //           payload: {
-  //             aps: {
-  //               alert: {
-  //                 // title: 'Order picked',
-  //                 // body: 'Your order picked by rider',
-  //                 title: notificationTitle,
-  //                 body: notificationBody,
-  //               },
-  //               'content-available': 1,
-  //             },
-  //           },
-  //         },
-  //       };
-
-  //       await this.firebaseCustomer.messaging().send(message);
-  //       return ndata;
-  //     }
-  //   }
-
-  //   if (matchOtpDto.type == 'receiver_otp') {
-  //     let out = await this.Order.findOne({
-  //       _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-  //       rider_id: new mongoose.Types.ObjectId(user_id),
-  //       'parcel_otp.receiver_otp': matchOtpDto.otp,
-  //     });
-  //     if (!out) {
-  //       return 'NOT_MATCHED';
-  //     } else {
-  //       let u = await this.Order.findOneAndUpdate(
-  //         {
-  //           _id: new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-  //           rider_id: new mongoose.Types.ObjectId(user_id),
-  //         },
-  //         {
-  //           $set: { status: 'delivered' },
-  //         },
-  //         {
-  //           new: true,
-  //         },
-  //       ).select('-rejected_by_riders -parcel_otp');
-  //       let riderAvailableDto = new RiderAvailableDto();
-  //       riderAvailableDto.availability_status = 'available';
-  //       let rider_data = await this.riderService.updateRiderAvailability(
-  //         riderAvailableDto,
-  //         user_id,
-  //       );
-  //       let data2 = await this.customerModel.findOne({
-  //         _id: new mongoose.Types.ObjectId(u.customer_id.toString()),
-  //       });
-  //       let ndata: any = u;
-  //       ndata.route = 'dropped';
-  //       ndata.vehicle_info = rider_data.vehicle_info;
-  //       let message = {
-  //         notification: {
-  //           title: 'Order delivered',
-  //           body: 'Your order is delivered',
-  //         },
-  //         token: data2.fcm_token,
-  //         data: { notification_data: JSON.stringify(ndata), route: 'dropped' },
-  //         android: {
-  //           priority: 'high',
-  //         },
-  //         apns: {
-  //           headers: {
-  //             'apns-priority': '10',
-  //           },
-  //           payload: {
-  //             aps: {
-  //               alert: {
-  //                 title: 'Order delivered',
-  //                 body: 'Your order is delivered',
-  //               },
-  //               'content-available': 1,
-  //             },
-  //           },
-  //         },
-  //       };
-  //       await this.firebaseCustomer.messaging().send(message);
-  //       return u;
-  //     }
-
-  //     //  else{
-  //     //   let u= await  this.Order.findOneAndUpdate({"_id":new mongoose.Types.ObjectId(matchOtpDto.parcel_id),
-  //     //   "rider_id":new mongoose.Types.ObjectId(user_id)},
-  //     //  {
-  //     //    $set:{"status":"delivered"}
-  //     //  },{
-  //     //   new:true
-  //     //  }).select('-rejected_by_riders -parcel_otp')
-  //     //  let riderAvailableDto=new RiderAvailableDto();
-  //     //  riderAvailableDto.availability_status='available'
-  //     //  let rider_data=await this.riderService.updateRiderAvailability(riderAvailableDto,user_id);
-  //     //   return rider_data
-  //     // }
-  //   }
-  //   return 'WRONG';
-  // }
 
   async matchOtp(user_id: any, matchOtpDto: any) {
     const parcelId = new mongoose.Types.ObjectId(matchOtpDto.parcel_id);
@@ -2657,6 +2655,7 @@ export class ParcelService {
         {
           $set: {
             status: 'picked',
+            customer_pickup_time: new Date(),
             tracking_id: Math.random()
               .toString(36)
               .substring(2, 8)
@@ -3526,11 +3525,7 @@ export class ParcelService {
     const doc = new PDFDocument({ margin: 40, size: 'A4' });
     const buffers: Buffer[] = [];
     doc.on('data', buffers.push.bind(buffers));
-    doc.on('end', () => {});
 
-    // ---------------------------
-    // Header with DUUITT Logo
-    // ---------------------------
     const logoPath = path.join(
       process.cwd(),
       'public',
@@ -3538,56 +3533,103 @@ export class ParcelService {
       'app_icon.png',
     );
 
+    // ---------------------------
+    // HEADER
+    // ---------------------------
     doc
-      .image(logoPath, 40, 20, { width: 80 })
-      .fontSize(20)
-      .text('DUUITT', 130, 25)
-      .fontSize(12)
+      .image(logoPath, 40, 20, { width: 60 })
+      .fontSize(22)
+      .fillColor('#1a1a1a')
+      .text('DUUITT', 110, 25)
+      .fontSize(14)
+      .text(`Rider Weekly Report`, { align: 'right' })
+      .fontSize(10)
       .text(`Week ${riderReport.week} Earnings Invoice`, { align: 'right' })
-      .moveDown(0.5);
-    // Period
-    doc
-      .fontSize(12)
       .text(
         `Period: ${new Date(riderReport.period.from).toLocaleDateString()} - ${new Date(
           riderReport.period.to,
         ).toLocaleDateString()}`,
         { align: 'right' },
       )
-      .moveDown(1);
+      .moveDown(2);
 
-    // Rider Info
+    // ---------------------------
+    // RIDER INFO (highlighted box)
+    // ---------------------------
     doc
-      .fontSize(12)
-      .text(`Rider: ${riderReport.rider_name}`)
-      .text(`Total Rider Earnings: ${riderReport.totalRiderEarnings}`)
-      .text(`Total Rider Debit: ${riderReport.totalRiderDebit}`)
-      .text(`Total Orders: ${riderReport.totalOrders}`)
-      .moveDown(1);
+      .rect(40, doc.y, 520, 70)
+      .fill('#f2f2f2')
+      .stroke()
+      .fillColor('#000')
+      .fontSize(12);
 
-    // Orders Table
+    const riderInfoY = doc.y + 10;
+    doc
+      .font('Helvetica-Bold')
+      .text(`Rider:`, 50, riderInfoY)
+      .font('Helvetica')
+      .text(riderReport.rider_name, 120, riderInfoY)
+
+      .font('Helvetica-Bold')
+      .text(`Total Earnings:`, 300, riderInfoY)
+      .font('Helvetica')
+      .text(riderReport.totalRiderEarnings.toFixed(2), 420, riderInfoY)
+
+      .font('Helvetica-Bold')
+      .text(`Total Debit:`, 50, riderInfoY + 20)
+      .font('Helvetica')
+      .text(riderReport.totalRiderDebit.toFixed(2), 120, riderInfoY + 20)
+
+      .font('Helvetica-Bold')
+      .text(`Total Orders:`, 300, riderInfoY + 20)
+      .font('Helvetica')
+      .text(riderReport.totalOrders, 420, riderInfoY + 20);
+
+    doc.moveDown(5);
+
+    // ---------------------------
+    // ORDERS TABLE
+    // ---------------------------
     const tableTop = doc.y;
-    const itemX = 50;
-    const amountX = 400;
+    const col1X = 50;
+    const col2X = 100;
+    const col3X = 400;
 
-    doc.font('Helvetica-Bold');
-    doc.text('S.No', itemX, tableTop);
-    doc.text('Order ID', itemX + 50, tableTop);
-    doc.text('Amount', amountX, tableTop);
-    doc.moveDown(0.5);
-    doc.font('Helvetica');
+    // Table Header Background
+    doc
+      .rect(col1X - 10, tableTop - 5, 500, 25)
+      .fill('#e6e6e6')
+      .stroke();
+
+    doc.fillColor('#000').font('Helvetica-Bold').fontSize(12);
+    doc.text('S.No', col1X, tableTop);
+    doc.text('Order ID', col2X, tableTop);
+    doc.text('Amount', col3X, tableTop);
+
+    let rowY = tableTop + 25;
+    doc.font('Helvetica').fontSize(11);
 
     riderReport.orders.forEach((order, i) => {
-      const y = tableTop + 25 + i * 20;
-      doc.text(i + 1, itemX, y);
-      doc.text(String(order._id).slice(-6), itemX + 50, y); // last 6 chars
-      doc.text(order.total_amount.toFixed(2), amountX, y);
+      // Draw row border
+      doc.rect(col1X - 10, rowY - 5, 500, 20).stroke();
+
+      doc.text(i + 1, col1X, rowY);
+      doc.text(order._id.toString(), col2X, rowY, { width: 280 });
+      doc.text(order.total_amount.toFixed(2), col3X, rowY, {
+        width: 80,
+        align: 'right',
+      });
+
+      rowY += 20;
     });
 
-    // Footer
-    const bottom = doc.page.height - 50;
+    // ---------------------------
+    // FOOTER
+    // ---------------------------
+    const bottom = doc.page.height - 80;
     doc
       .fontSize(10)
+      .fillColor('#666')
       .text('Thank you for your service!', 50, bottom, { align: 'center' })
       .text('DUUITT - www.duuitt.com', 50, bottom + 12, { align: 'center' });
 

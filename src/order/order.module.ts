@@ -34,6 +34,7 @@ import {
 } from 'src/food/dish-items/entities/dish-item.entity';
 import { Contact, ContactSchema } from 'src/contact/entities/contact.entity';
 import { EmailService } from 'src/common/utilities/send_emails';
+import { DistanceRateSchema } from 'src/distance-rate/schemas/distance-rate.schema';
 
 @Module({
   controllers: [OrderController],
@@ -64,6 +65,7 @@ import { EmailService } from 'src/common/utilities/send_emails';
       { name: Restaurant.name, schema: RestaurantSchema },
       { name: DishItem.name, schema: DishItemSchema },
       { name: Contact.name, schema: ContactSchema },
+      { name: 'DistanceRate', schema: DistanceRateSchema },
     ]),
     FirebaseModule.forRoot(
       {

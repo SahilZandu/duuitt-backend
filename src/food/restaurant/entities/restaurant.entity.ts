@@ -220,7 +220,7 @@ export class Restaurant extends Document {
   @Prop({
     type: String,
     enum: ['pending', 'approved', 'declined'],
-    default: 'pending',
+    default: 'approved',
   })
   approval_request: 'pending' | 'approved' | 'declined';
 }

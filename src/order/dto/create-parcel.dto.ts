@@ -8,6 +8,7 @@ import {
   IsObject,
   IsArray,
   Matches,
+  IsDateString,
 } from 'class-validator';
 import { GlobalValidation } from '../../common/validations/validations';
 import { Type } from 'class-transformer';
@@ -164,4 +165,8 @@ export class CreateParcelDto {
 
   @IsOptional()
   eta_minutes?: string;
+
+  @IsOptional()
+  @IsDateString() // validates that input is a proper ISO date string
+  customer_pickup_time?: Date;
 }

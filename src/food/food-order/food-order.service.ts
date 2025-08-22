@@ -462,6 +462,22 @@ export class FoodOrderService {
           notification_data: JSON.stringify(notificationData),
           route: 'newOrder',
         },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              // alert: { title, body },
+              'content-available': 1,
+            },
+          },
+        },
       };
 
       return this.firebaseVendor
@@ -2600,15 +2616,34 @@ export class FoodOrderService {
     const sendPromises = tokens.map((tokenDoc) => {
       const token = tokenDoc.fcm_token;
 
+      const title = '🚚 Rider Assigned to Order';
+      const body = `Order #${order.order_id} is now assigned to rider ${rider?.name || 'N/A'}.`;
+
       const message = {
         token,
         notification: {
-          title: '🚚 Rider Assigned to Order',
-          body: `Order #${order.order_id} is now assigned to rider ${rider?.name || 'N/A'}.`,
+          title,
+          body,
         },
         data: {
           notification_data: JSON.stringify(notificationData),
           route: 'foodOrderRiderAssign',
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title, body },
+              'content-available': 1,
+            },
+          },
         },
       };
 
@@ -2909,15 +2944,34 @@ export class FoodOrderService {
     const sendPromises = tokens.map((tokenDoc) => {
       const token = tokenDoc.fcm_token;
 
+      const title = '🚴‍♂️ Order Picked Up by Rider';
+      const body = `Order #${order.order_id} has been picked up by ${rider?.name || 'the rider'}.`;
+
       const message = {
         token,
         notification: {
-          title: '🚴‍♂️ Order Picked Up by Rider',
-          body: `Order #${order.order_id} has been picked up by ${rider?.name || 'the rider'}.`,
+          title,
+          body,
         },
         data: {
           notification_data: JSON.stringify(notificationData),
           route: 'foodOrderPickedByRider',
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title, body },
+              'content-available': 1,
+            },
+          },
         },
       };
 
@@ -3512,10 +3566,13 @@ export class FoodOrderService {
 
     // 🔔 Notify customer
     if (customer?.fcm_token) {
+      const title = '🚨 Rider Reassignment in Progress';
+      const body =
+        'The assigned rider couldn’t complete your delivery. We’re quickly assigning a new one.';
       const messagePayload = {
         notification: {
-          title: '🚨 Rider Reassignment in Progress',
-          body: 'The assigned rider couldn’t complete your delivery. We’re quickly assigning a new one.',
+          title,
+          body,
         },
         token: customer.fcm_token,
         data: {
@@ -3523,6 +3580,23 @@ export class FoodOrderService {
           order_id: updatedOrder._id.toString(),
           status: updatedOrder.status,
           notification_data: JSON.stringify(minimalOrderData),
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title, body },
+              sound: 'default', // 🔔 ensures iOS plays sound
+              'content-available': 1,
+            },
+          },
         },
       };
 
@@ -3563,15 +3637,35 @@ export class FoodOrderService {
     const sendPromises = tokens.map(async (tokenDoc) => {
       const token = tokenDoc.fcm_token;
 
+      const title = '❌ Rider Cancelled the Delivery';
+      const body = `Order #${updatedOrder.order_id} will be reassigned to another rider.`;
+
       const message = {
         token,
         notification: {
-          title: '❌ Rider Cancelled the Delivery',
-          body: `Order #${updatedOrder.order_id} will be reassigned to another rider.`,
+          title,
+          body,
         },
         data: {
           route: 'riderCancelFoodOrder',
           notification_data: JSON.stringify(notificationData),
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733',
+          },
+        },
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: { title, body },
+              sound: 'default', // 🔔 ensures iOS plays sound
+              'content-available': 1,
+            },
+          },
         },
       };
 
@@ -4965,6 +5059,29 @@ export class FoodOrderService {
         data: {
           notification_data: JSON.stringify(notificationData),
           route: 'cancelCustomer',
+        },
+        // 🔹 Android configuration
+        android: {
+          priority: 'high',
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733', // Highlight color
+          },
+        },
+
+        // 🔹 iOS (APNs) configuration
+        apns: {
+          headers: { 'apns-priority': '10' },
+          payload: {
+            aps: {
+              alert: {
+                title: '❌ Order Cancelled',
+                body: `Order #${order.order_id} has been cancelled by ${customer?.name || 'the customer'}.`,
+              },
+              sound: 'default', // 🔔 ensures iOS plays sound
+              'content-available': 1,
+            },
+          },
         },
       };
 
