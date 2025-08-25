@@ -72,8 +72,8 @@ export class RidersController {
         return PanDto;
       case 'rc':
         return RcDto;
-      case 'pcc':
-        return Pc;
+      // case 'pcc':
+      //   return Pc;
       case 'vehicle_insurance':
         return VehicleInsuranceDto;
       case 'bank_detail':

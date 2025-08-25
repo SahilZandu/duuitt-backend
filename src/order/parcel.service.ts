@@ -3865,4 +3865,225 @@ export class ParcelService {
     end.setUTCHours(23, 59, 59, 999);
     return end;
   }
+
+  async riderActivityReport(params: {
+    filterType: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
+    date?: string;
+    startDate?: string;
+    endDate?: string;
+  }) {
+    const { filterType, date, startDate, endDate } = params;
+
+    let start: Date;
+    let end: Date;
+    const inputDate = date ? new Date(date) : null;
+
+    // ----- Date Range Setup -----
+    switch (filterType) {
+      case 'daily':
+        if (!inputDate) {
+          return {
+            statusCode: 400,
+            message: 'Date is required for daily filter',
+            status: 'error',
+          };
+        }
+        start = new Date(inputDate);
+        start.setHours(0, 0, 0, 0);
+        end = new Date(inputDate);
+        end.setHours(23, 59, 59, 999);
+        break;
+
+      case 'weekly':
+        if (!inputDate) {
+          return {
+            statusCode: 400,
+            message: 'Date is required for weekly filter',
+            status: 'error',
+          };
+        }
+        const dayOfWeek = inputDate.getDay();
+        const diffToMonday = (dayOfWeek + 6) % 7;
+        start = new Date(inputDate);
+        start.setDate(start.getDate() - diffToMonday);
+        start.setHours(0, 0, 0, 0);
+
+        end = new Date(start);
+        end.setDate(start.getDate() + 6);
+        end.setHours(23, 59, 59, 999);
+        break;
+
+      case 'monthly':
+        if (!inputDate) {
+          return {
+            statusCode: 400,
+            message: 'Date is required for monthly filter',
+            status: 'error',
+          };
+        }
+        start = new Date(inputDate.getFullYear(), inputDate.getMonth(), 1);
+        end = new Date(
+          inputDate.getFullYear(),
+          inputDate.getMonth() + 1,
+          0,
+          23,
+          59,
+          59,
+          999,
+        );
+        break;
+
+      case 'yearly':
+        if (!inputDate) {
+          return {
+            statusCode: 400,
+            message: 'Date is required for yearly filter',
+            status: 'error',
+          };
+        }
+        start = new Date(inputDate.getFullYear(), 0, 1);
+        end = new Date(inputDate.getFullYear(), 11, 31, 23, 59, 59, 999);
+        break;
+
+      case 'custom':
+        if (!startDate || !endDate) {
+          return {
+            statusCode: 400,
+            message: 'StartDate and EndDate are required for custom filter',
+            status: 'error',
+          };
+        }
+        start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+
+        end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        break;
+
+      default:
+        return {
+          statusCode: 400,
+          message: 'Invalid filter type',
+          status: 'error',
+        };
+    }
+
+    // ----- Fetch Completed Orders in Range -----
+    const orders = await this.Order.find({
+      status: 'completed',
+      createdAt: { $gte: start, $lte: end },
+    });
+
+    // ----- Fetch Wallet Transactions in Range -----
+    const wallets = await this.walletModel.aggregate([
+      { $match: { user_type: 'rider' } },
+      {
+        $project: {
+          created_by: 1,
+          creditEarning: {
+            $filter: {
+              input: { $ifNull: ['$earning_transaction_history', []] },
+              as: 'txn',
+              cond: {
+                $and: [
+                  { $eq: ['$$txn.type', 'credit-earning'] },
+                  { $gte: ['$$txn.created_at', start] },
+                  { $lte: ['$$txn.created_at', end] },
+                ],
+              },
+            },
+          },
+          debitEarning: {
+            $filter: {
+              input: { $ifNull: ['$transaction_history', []] },
+              as: 'txn',
+              cond: {
+                $and: [
+                  { $eq: ['$$txn.type', 'debit'] },
+                  { $gte: ['$$txn.timestamp', start] },
+                  { $lte: ['$$txn.timestamp', end] },
+                ],
+              },
+            },
+          },
+        },
+      },
+    ]);
+
+    // ----- Build Wallet Map -----
+    const walletMap = new Map();
+    for (const w of wallets) {
+      const totalRiderEarnings = (w.creditEarning || []).reduce(
+        (sum, txn) => sum + Number(txn.amount || 0),
+        0,
+      );
+      const totalRiderDebit = (w.debitEarning || []).reduce(
+        (sum, txn) => sum + Number(txn.amount || 0),
+        0,
+      );
+
+      walletMap.set(String(w.created_by), {
+        totalRiderEarnings,
+        totalRiderDebit,
+        creditEarning: w.creditEarning || [],
+        debitEarning: w.debitEarning || [],
+      });
+    }
+
+    // ----- Get Rider Info -----
+    const riders = await this.riderModel.find(
+      {},
+      '_id name email phone profile_pic',
+    );
+
+    // ----- Combine Orders + Wallets Per Rider -----
+    let riderReports = riders.map((r) => {
+      const riderOrders = orders.filter(
+        (o) => String(o.rider_id) === String(r._id),
+      );
+      const wallet = walletMap.get(String(r._id)) || {
+        totalRiderEarnings: 0,
+        totalRiderDebit: 0,
+        creditEarning: [],
+        debitEarning: [],
+      };
+
+      return {
+        rider: r,
+        totalOrders: riderOrders.length,
+        totalEarnings: riderOrders.reduce(
+          (sum, o) => sum + Number(o.total_amount || 0),
+          0,
+        ),
+        orders: riderOrders,
+        wallet,
+      };
+    });
+
+    // 🚨 Filter out riders with no data (no orders + no wallet txns)
+    riderReports = riderReports.filter(
+      (r) =>
+        r.totalOrders > 0 ||
+        r.wallet.totalRiderEarnings > 0 ||
+        r.wallet.totalRiderDebit > 0,
+    );
+
+    // If nothing left after filtering → return no data
+    if (riderReports.length === 0) {
+      return {
+        statusCode: 404,
+        status: 'error',
+        message: 'No data found for the selected period',
+      };
+    }
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      data: {
+        dateRange: { start, end },
+        riderReports,
+      },
+    };
+  }
 }

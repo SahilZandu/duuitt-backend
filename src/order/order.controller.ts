@@ -935,4 +935,27 @@ export class OrderController {
       };
     }
   }
+
+  @Post('rider-daily-activity-report')
+  async riderDailyActivityReport(
+    @Body()
+    body: {
+      filterType: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
+      date?: string;
+      startDate?: string;
+      endDate?: string;
+    },
+  ) {
+    if (!body.filterType) {
+      return {
+        statusCode: 400,
+        message: 'Filter type is required',
+        status: 'error',
+      };
+    }
+
+    const report = await this.parcelService.riderActivityReport(body);
+
+    return report; // service will handle all responses
+  }
 }

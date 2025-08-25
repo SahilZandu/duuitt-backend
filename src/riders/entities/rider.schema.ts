@@ -109,14 +109,14 @@ export class Rider extends Document {
         reason: { type: String },
         status: { type: String },
       },
-      policeClearance: {
-        clearanceCertificateNo: { type: String },
-        pccPic: { type: String },
-        uploadedAt: { type: Date },
-        updatedAt: { type: Date },
-        reason: { type: String },
-        status: { type: String },
-      },
+      // policeClearance: {
+      //   clearanceCertificateNo: { type: String },
+      //   pccPic: { type: String },
+      //   uploadedAt: { type: Date },
+      //   updatedAt: { type: Date },
+      //   reason: { type: String },
+      //   status: { type: String },
+      // },
       profilePic: {
         dpPic: { type: String },
         uploadedAt: { type: Date },
@@ -276,17 +276,17 @@ export class Rider extends Document {
   })
   vehicle_insurance: any;
 
-  @Prop({
-    type: {
-      expiry_date: { type: String },
-      front: { type: String },
-      status: { type: String, enum: ['pending', 'approved', 'declined'] },
-      reason: { type: String },
-    },
-    required: false,
-    default: { expiry_date: null, front: null, status: '', reason: null },
-  })
-  pcc: any;
+  // @Prop({
+  //   type: {
+  //     expiry_date: { type: String },
+  //     front: { type: String },
+  //     status: { type: String, enum: ['pending', 'approved', 'declined'] },
+  //     reason: { type: String },
+  //   },
+  //   required: false,
+  //   default: { expiry_date: null, front: null, status: '', reason: null },
+  // })
+  // pcc: any;
 
   @Prop({
     type: {

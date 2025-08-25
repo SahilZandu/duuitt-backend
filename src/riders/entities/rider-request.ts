@@ -13,7 +13,7 @@ export class RiderRequest extends Document {
       'rc',
       'aadhar',
       'pan',
-      'pcc',
+      // 'pcc',
       'vehicle_insurance',
       'bank_detail',
     ],
