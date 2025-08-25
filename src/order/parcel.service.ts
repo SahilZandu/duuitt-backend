@@ -536,6 +536,163 @@ export class ParcelService {
   }
 
   /// Update order   by Shivendra
+  // async updateOrderById(id: string, createParcelDto: any, user: any) {
+  //   try {
+  //     const customerId = new mongoose.Types.ObjectId(user.id);
+
+  //     const existingOrder = await this.Order.findById(id);
+  //     if (!existingOrder) {
+  //       return {
+  //         statusCode: 404,
+  //         data: null,
+  //         message: 'Order not found',
+  //         status: 'failure',
+  //       };
+  //     }
+  //     if (existingOrder.status !== 'pending') {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: 'Only pending orders details can be updated',
+  //         status: 'failure',
+  //       };
+  //     }
+
+  //     //  console.log('Existing Order:', existingOrder);
+
+  //     const distance =
+  //       (await this.getRemainingDistence(
+  //         createParcelDto.sender_address.geo_location.lat,
+  //         createParcelDto.sender_address.geo_location.lng,
+  //         createParcelDto.receiver_address.geo_location.lat,
+  //         createParcelDto.receiver_address.geo_location.lng,
+  //       )) / 1000;
+
+  //     const maxDistance = parseFloat(
+  //       process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+  //     );
+  //     if (distance > maxDistance) {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message:
+  //           'We currently operate within a 30 kilometer service range. Please ensure the pickup and drop-off locations are within this distance',
+  //         status: 'failure',
+  //       };
+  //     }
+  //     /**
+  //      * Calculates the applicable rate based on the given distance using predefined distance tiers.
+  //      * Each tier defines a maximum distance (`max`) and the rate to be applied up to that distance.
+  //      * Returns the first matching rate where the distance is less than or equal to `max`.
+  //      * If the distance exceeds all defined ranges, returns the rate from the last tier.
+  //      *
+  //      * @param distance - The distance in kilometers
+  //      * @param ranges - An array of objects containing `max` distance and corresponding `rate`
+  //      * @returns The applicable rate for the given distance
+  //      */
+  //     function calculateRate(
+  //       distance: number,
+  //       ranges: { max: number; rate: number }[],
+  //     ): number {
+  //       for (const range of ranges) {
+  //         if (distance <= range.max) return range.rate;
+  //       }
+  //       return ranges[ranges.length - 1].rate;
+  //     }
+
+  //     const deliveryFeeRate = calculateRate(distance, [
+  //       { max: 4, rate: 2 },
+  //       { max: 6, rate: 2 },
+  //       { max: 100, rate: 4 },
+  //     ]);
+
+  //     const distanceFeeRate = calculateRate(distance, [
+  //       { max: 4, rate: 8 },
+  //       { max: 6, rate: 10 },
+  //       { max: 100, rate: 12 },
+  //     ]);
+  //     // Calculate fees
+  //     const delivery_fee = deliveryFeeRate * distance;
+  //     const distance_fee = distanceFeeRate * distance;
+  //     // ✅ Platform fee (default to 5, GST default to 18)
+  //     const getPlateFormFee = await this.contactModel.findOne({
+  //       platform_fees: { $elemMatch: { type: 'rider_parcel' } },
+  //     });
+
+  //     let platform_fee = 5; // default
+  //     let gst = 18; // default
+
+  //     if (getPlateFormFee?.platform_fees?.length) {
+  //       const matchedFee = getPlateFormFee.platform_fees.find(
+  //         (f) => f.type === 'rider_parcel',
+  //       );
+
+  //       if (matchedFee) {
+  //         platform_fee = Number(matchedFee.fee) || 5; // fallback to 5
+  //         gst = Number(matchedFee.gst) || 18; // fallback to 18
+  //       }
+  //     }
+
+  //     //console.log('Platform Fee:', platform_fee, 'GST:', gst);
+  //     // const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
+  //     //  const gst = parseFloat(process.env.GST || '18');
+  //     const discount = 0;
+
+  //     // console.log('--- Billing Calculation Logs ---');
+  //     // console.log('Delivery Fee Rate:', deliveryFeeRate);
+  //     // console.log('Distance Fee Rate:', distanceFeeRate);
+  //     // console.log('Distance:', distance);
+  //     // console.log('Delivery Fee:', delivery_fee);
+  //     // console.log('Distance Fee:', distance_fee);
+  //     // console.log('Platform Fee:', platform_fee);
+  //     // console.log('Discount:', discount);
+  //     // console.log('GST (%):', gst);
+
+  //     let amount = delivery_fee + distance_fee + platform_fee - discount;
+  //     const gst_fee = (amount * gst) / 100;
+  //     amount += gst_fee;
+
+  //     // console.log('Amount before GST:', amount);
+  //     // console.log('GST Fee:', gst_fee);
+
+  //     createParcelDto.billing_detail = {
+  //       delivery_fee: Math.round(delivery_fee),
+  //       distance_fee: Math.round(distance_fee),
+  //       platform_fee,
+  //       discount,
+  //       gst_fee,
+  //     };
+  //     // console.log('Final Billing Detail:', createParcelDto.billing_detail);
+
+  //     createParcelDto.total_amount = Math.round(amount);
+  //     createParcelDto.distance = distance;
+
+  //     const updatedOrder = await this.Order.findByIdAndUpdate(
+  //       id,
+  //       {
+  //         ...createParcelDto,
+  //         customer_id: customerId,
+  //       },
+  //       { new: true },
+  //     );
+
+  //     return {
+  //       statusCode: 200,
+  //       data: updatedOrder,
+  //       message: 'Order updated successfully',
+  //       status: 'success',
+  //     };
+  //   } catch (error) {
+  //     console.error('Update Order Error:', error);
+  //     return {
+  //       statusCode: 500,
+  //       data: null,
+  //       message: 'Internal Server Error',
+  //       status: 'failure',
+  //     };
+  //   }
+  // }
+
   async updateOrderById(id: string, createParcelDto: any, user: any) {
     try {
       const customerId = new mongoose.Types.ObjectId(user.id);
@@ -580,41 +737,88 @@ export class ParcelService {
           status: 'failure',
         };
       }
-      /**
-       * Calculates the applicable rate based on the given distance using predefined distance tiers.
-       * Each tier defines a maximum distance (`max`) and the rate to be applied up to that distance.
-       * Returns the first matching rate where the distance is less than or equal to `max`.
-       * If the distance exceeds all defined ranges, returns the rate from the last tier.
-       *
-       * @param distance - The distance in kilometers
-       * @param ranges - An array of objects containing `max` distance and corresponding `rate`
-       * @returns The applicable rate for the given distance
-       */
-      function calculateRate(
-        distance: number,
-        ranges: { max: number; rate: number }[],
-      ): number {
-        for (const range of ranges) {
-          if (distance <= range.max) return range.rate;
-        }
-        return ranges[ranges.length - 1].rate;
+
+      // ===============================
+      // DISTANCE FEE & BILLING LOGIC START HERE
+      // ===============================
+
+      // Use existingOrder.order_type OR createParcelDto.order_type (fallback to "parcel")
+      const order_type =
+        createParcelDto.order_type || existingOrder.order_type || 'parcel';
+
+      // Fetch distance rate config from DB based on order_type (Ride or Parcel)
+      const rateConfig = await this.distanceRateModel
+        .findOne({
+          distance_rate_type: order_type.toLowerCase(),
+        })
+        .lean();
+
+      if (!rateConfig) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Rate configuration not found for this order type',
+          status: 'failure',
+        };
       }
 
-      const deliveryFeeRate = calculateRate(distance, [
-        { max: 4, rate: 2 },
-        { max: 6, rate: 2 },
-        { max: 100, rate: 4 },
-      ]);
+      // Find correct slab for the distance
+      const slab = rateConfig.slabs.find(
+        (s) => distance >= s.min_distance && distance <= s.max_distance,
+      );
 
-      const distanceFeeRate = calculateRate(distance, [
-        { max: 4, rate: 8 },
-        { max: 6, rate: 10 },
-        { max: 100, rate: 12 },
-      ]);
-      // Calculate fees
-      const delivery_fee = deliveryFeeRate * distance;
-      const distance_fee = distanceFeeRate * distance;
-      // ✅ Platform fee (default to 5, GST default to 18)
+      let delivery_fee = rateConfig.base_fare || 0;
+      let distance_fee = 0;
+      let time_fee = 0;
+      let wait_fee = 0;
+      let cancellation_fee = 0;
+
+      // Distance fee from slab
+      if (slab) {
+        distance_fee = slab.rate_per_km * distance;
+      }
+
+      // Time fare (if ride/parcel has ride_minutes)
+      if (rateConfig.time_fare_per_min && createParcelDto.ride_minutes) {
+        time_fee = rateConfig.time_fare_per_min * createParcelDto.ride_minutes;
+      }
+
+      // Wait fee (capped by wait_max)
+      if (rateConfig.wait_time_per_min && createParcelDto.wait_minutes) {
+        const effectiveWait = Math.min(
+          createParcelDto.wait_minutes,
+          rateConfig.wait_time_max || 0,
+        );
+        wait_fee = rateConfig.wait_time_per_min * effectiveWait;
+      }
+
+      // Cancellation fee (if order cancelled later, handled separately)
+      if (createParcelDto.is_cancelled) {
+        cancellation_fee = Math.min(
+          Math.max(
+            rateConfig.cancellation_min || 0,
+            createParcelDto.cancel_reason_fee || 0,
+          ),
+          rateConfig.cancellation_max || 0,
+        );
+      }
+
+      // Night charges check
+      const now = new Date();
+      const hours = now.getHours();
+      const nightStart = Number(rateConfig.night_start);
+      const nightEnd = Number(rateConfig.night_end);
+      const isNight = hours >= nightStart || hours < nightEnd;
+
+      if (isNight && rateConfig.night_increase_percent) {
+        const nightIncrease = rateConfig.night_increase_percent;
+        delivery_fee += (delivery_fee * nightIncrease) / 100;
+        distance_fee += (distance_fee * nightIncrease) / 100;
+        time_fee += (time_fee * nightIncrease) / 100;
+        wait_fee += (wait_fee * nightIncrease) / 100;
+      }
+
+      // ✅ Platform fee (default 5, GST default 18)
       const getPlateFormFee = await this.contactModel.findOne({
         platform_fees: { $elemMatch: { type: 'rider_parcel' } },
       });
@@ -628,44 +832,43 @@ export class ParcelService {
         );
 
         if (matchedFee) {
-          platform_fee = Number(matchedFee.fee) || 5; // fallback to 5
-          gst = Number(matchedFee.gst) || 18; // fallback to 18
+          platform_fee = Number(matchedFee.fee) || 5; // fallback
+          gst = Number(matchedFee.gst) || 18; // fallback
         }
       }
 
-      //console.log('Platform Fee:', platform_fee, 'GST:', gst);
-      // const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
-      //  const gst = parseFloat(process.env.GST || '18');
       const discount = 0;
 
-      // console.log('--- Billing Calculation Logs ---');
-      // console.log('Delivery Fee Rate:', deliveryFeeRate);
-      // console.log('Distance Fee Rate:', distanceFeeRate);
-      // console.log('Distance:', distance);
-      // console.log('Delivery Fee:', delivery_fee);
-      // console.log('Distance Fee:', distance_fee);
-      // console.log('Platform Fee:', platform_fee);
-      // console.log('Discount:', discount);
-      // console.log('GST (%):', gst);
+      // Final billing amount
+      let amount =
+        delivery_fee +
+        distance_fee +
+        time_fee +
+        wait_fee +
+        cancellation_fee +
+        platform_fee -
+        discount;
 
-      let amount = delivery_fee + distance_fee + platform_fee - discount;
       const gst_fee = (amount * gst) / 100;
       amount += gst_fee;
-
-      // console.log('Amount before GST:', amount);
-      // console.log('GST Fee:', gst_fee);
 
       createParcelDto.billing_detail = {
         delivery_fee: Math.round(delivery_fee),
         distance_fee: Math.round(distance_fee),
+        time_fee: Math.round(time_fee),
+        wait_fee: Math.round(wait_fee),
+        cancellation_fee: Math.round(cancellation_fee),
         platform_fee,
         discount,
         gst_fee,
       };
-      // console.log('Final Billing Detail:', createParcelDto.billing_detail);
 
       createParcelDto.total_amount = Math.round(amount);
       createParcelDto.distance = distance;
+
+      // ===============================
+      // DISTANCE FEE & BILLING LOGIC END HERE
+      // ===============================
 
       const updatedOrder = await this.Order.findByIdAndUpdate(
         id,
