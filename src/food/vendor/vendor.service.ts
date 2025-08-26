@@ -932,11 +932,11 @@ export class VendorService {
           as: 'restaurant',
         },
       },
-      {
-        $sort: { created_at: -1 }, // Change to 'createdAt' if your field name is different
-      },
+      //   { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
+      { $sort: { createdAt: -1 } }, // ✅ sort by vendor createdAt
     ]);
   }
+
   // async findOne(vendor_id) {
   //   return await vendorWithRestaurant(this.vendorModel, vendor_id);
   // }
