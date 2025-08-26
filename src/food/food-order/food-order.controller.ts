@@ -7,6 +7,7 @@ import {
   Delete,
   Req,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { FoodOrderService } from './food-order.service';
 import { CreateFoodOrderDto } from './dto/create-food-order.dto';
@@ -611,5 +612,12 @@ export class FoodOrderController {
         error: error.message || error,
       };
     }
+  }
+
+  @Get('get-restaurant-pending-payment-list')
+  async getRestaurantPendingPaymentList(@Query() query: any) {
+    return await this.foodOrderService.getRestaurantPendingPaidPaymentDetails(
+      query,
+    );
   }
 }

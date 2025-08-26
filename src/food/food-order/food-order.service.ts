@@ -5274,4 +5274,63 @@ export class FoodOrderService {
       throw error;
     }
   }
+
+  async getRestaurantPendingPaidPaymentDetails(body: any) {
+    // 1️⃣ Build filter base
+    const filter: any = { status: 'pending' };
+
+    if (body?.restaurant_id) {
+      filter.restaurant_id = body.restaurant_id;
+    }
+
+    if (body?.vendor_id) {
+      filter.vendor_id = body.vendor_id;
+    }
+
+    // 2️⃣ Get start & end of current week (Mon–Sun)
+    const today = new Date();
+    const dayOfWeek = today.getDay(); // 0=Sun, 1=Mon, ...
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - ((dayOfWeek + 6) % 7)); // move back to Monday
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+
+    // 3️⃣ Format dates like "25 Aug 2025"
+    const formatDate = (date: Date) => {
+      const options: Intl.DateTimeFormatOptions = {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      };
+      return date.toLocaleDateString('en-GB', options).replace(/ /g, ' ');
+    };
+
+    const currentCycle = `${formatDate(monday)} - ${formatDate(sunday)}`;
+
+    // 4️⃣ Exclude current week cycle
+    filter.payout_cycle = { $ne: currentCycle };
+
+    // 5️⃣ Fetch data
+    const paymentDetailsList = await this.restaurantPaymentModel
+      .find(filter)
+      .populate('vendor_id', 'name email phone bank_detail')
+      .populate('restaurant_id', 'name address location')
+      .lean();
+
+    if (!paymentDetailsList.length) {
+      return {
+        statusCode: 404,
+        status: 'error',
+        message: 'No old pending payments found',
+        data: [],
+      };
+    }
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Old pending payments retrieved successfully',
+      data: paymentDetailsList,
+    };
+  }
 }

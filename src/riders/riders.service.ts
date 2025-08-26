@@ -1450,12 +1450,6 @@ export class RidersService {
         };
       }
 
-      // console.log('Before logout:', {
-      //   rider_id: riderDoc._id,
-      //   device_id: riderDoc.device_id,
-      //   fcm_token: riderDoc.fcm_token,
-      // });
-
       // Clear session info
       riderDoc.device_id = null;
       riderDoc.fcm_token = null;

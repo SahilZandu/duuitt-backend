@@ -180,7 +180,7 @@ export class Rider extends Document {
     default: {
       vehicle_type: null,
       vehicle_number: null,
-      status: '',
+      status: null,
       reason: null,
     },
   })
@@ -201,7 +201,7 @@ export class Rider extends Document {
       expiry_date: null,
       front: null,
       back: null,
-      status: '',
+      status: null,
       reason: null,
     },
   })
@@ -220,7 +220,7 @@ export class Rider extends Document {
       expiry_date: null,
       front: null,
       back: null,
-      status: '',
+      status: null,
       reason: null,
     },
   })
@@ -239,7 +239,7 @@ export class Rider extends Document {
       aadhar_number: null,
       front: null,
       back: null,
-      status: '',
+      status: null,
       reason: null,
     },
   })
@@ -258,7 +258,7 @@ export class Rider extends Document {
       pan_number: null,
       front: null,
       back: null,
-      status: '',
+      status: null,
       reason: null,
     },
   })
@@ -272,7 +272,7 @@ export class Rider extends Document {
       reason: { type: String },
     },
     required: false,
-    default: { expiry_date: null, front: null, status: '', reason: null },
+    default: { expiry_date: null, front: null, status: null, reason: null },
   })
   vehicle_insurance: any;
 
@@ -301,7 +301,7 @@ export class Rider extends Document {
       bank_name: null,
       account_number: null,
       ifsc_scode: null,
-      status: '',
+      status: null,
       reason: null,
     },
   })
