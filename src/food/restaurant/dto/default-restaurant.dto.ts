@@ -13,35 +13,35 @@ export class DefaultRestaurantDto {
   vendor_id?: mongoose.Types.ObjectId;
 
   @IsOptional()
-  name: string = 'Restaurant Name' + Date.now();
+  name: string;
 
   @IsOptional()
-  about: string = 'About Restaurant';
+  about: string;
 
   @IsOptional()
-  address: string = 'Restaurant Address';
+  address: string;
 
   @IsOptional()
   landmark: string;
 
   @IsOptional()
-  phone: number = Date.now();
+  phone: number;
 
   @IsOptional()
   @IsEmail()
-  email: string = 'restaurant' + Date.now() + '@gmail.com';
+  email: string;
 
   @IsOptional()
-  date_of_founding: string = 'xxxx-xx-xx';
+  date_of_founding: string;
 
   @IsOptional()
-  veg_non_veg: string = 'veg';
+  veg_non_veg: string;
 
   @IsOptional()
-  minimum_order_value: number = 1;
+  minimum_order_value: number;
 
   @IsOptional()
-  banner: string = '';
+  banner: string;
 
   @IsBoolean()
   @IsOptional()

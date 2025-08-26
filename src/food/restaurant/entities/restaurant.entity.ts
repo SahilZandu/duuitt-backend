@@ -7,26 +7,26 @@ export class Restaurant extends Document {
   @Prop({ type: mongoose.Schema.Types.ObjectId })
   vendor_id?: mongoose.Schema.Types.ObjectId;
 
-  @Prop({ type: String, required: true })
+  @Prop({ type: String })
   name: string;
 
   @IsNotEmpty()
-  @Prop({ type: String, required: true })
+  @Prop({ type: String })
   about: string;
 
   @IsNotEmpty()
-  @Prop({ type: String, required: true })
+  @Prop({ type: String })
   address: string;
 
   @Prop({ type: String, required: false })
   landmark: string;
 
   @IsNotEmpty()
-  @Prop({ type: Number, required: true })
+  @Prop({ type: Number })
   phone: number;
 
   @IsNotEmpty()
-  @Prop({ type: String, required: true })
+  @Prop({ type: String })
   email: string;
 
   @IsNotEmpty()
@@ -34,7 +34,7 @@ export class Restaurant extends Document {
   date_of_founding: string;
 
   @IsNotEmpty()
-  @Prop({ type: String, required: true, enum: ['veg', 'non-veg'] })
+  @Prop({ type: String, enum: ['veg', 'non-veg'] })
   veg_non_veg: string;
 
   @IsNotEmpty()
