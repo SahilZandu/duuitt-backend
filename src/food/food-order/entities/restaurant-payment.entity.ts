@@ -23,7 +23,7 @@ export class RestaurantPayment {
   @Prop({ default: 0 })
   payout_amt: number;
 
-  @Prop({ default: 'pending', enum: ['pending', 'paid'] })
+  @Prop({ default: 'pending', enum: ['pending', 'paid', 'failed'] })
   status: string;
 
   @Prop([

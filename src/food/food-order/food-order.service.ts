@@ -5276,8 +5276,8 @@ export class FoodOrderService {
   }
 
   async getRestaurantPendingPaidPaymentDetails(body: any) {
-    // 1️⃣ Build filter base
-    const filter: any = { status: 'pending' };
+    // 1️⃣ Build filter base (include pending + failure)
+    const filter: any = { status: { $in: ['pending', 'failed'] } };
 
     if (body?.restaurant_id) {
       filter.restaurant_id = body.restaurant_id;
@@ -5321,7 +5321,7 @@ export class FoodOrderService {
       return {
         statusCode: 404,
         status: 'error',
-        message: 'No old pending payments found',
+        message: 'No old pending or failed payments found',
         data: [],
       };
     }
@@ -5329,8 +5329,189 @@ export class FoodOrderService {
     return {
       statusCode: 200,
       status: 'success',
-      message: 'Old pending payments retrieved successfully',
+      message: 'Old pending/failed payments retrieved successfully',
       data: paymentDetailsList,
+    };
+  }
+
+  async updateRestaurantPendingPaymentList(body: any) {
+    const rows = Array.isArray(body?.rows) ? body.rows : [];
+    if (!rows.length) {
+      return { statusCode: 400, status: 'error', message: 'rows is required' };
+    }
+
+    const ALLOWED_STATUS = ['pending', 'paid', 'failed'];
+
+    // map incoming rows
+    const mapped = rows.map((r, index) => {
+      let status = String(r['Status'] || '')
+        .toLowerCase()
+        .trim();
+
+      // ✅ validate allowed status
+      if (!ALLOWED_STATUS.includes(status)) {
+        throw new Error(
+          `Row ${index + 2}: Invalid status "${r['Status']}". Allowed: ${ALLOWED_STATUS.join(', ')}`,
+        );
+      }
+
+      return {
+        record_id: r['Record Id'],
+        payout_date: new Date(
+          String(r['Payout Date']).replace(/(\d+)(st|nd|rd|th)/, '$1'),
+        ),
+        status,
+        updated_at_source: new Date(
+          String(r['Updated At']).replace(/(\d+)(st|nd|rd|th)/, '$1'),
+        ),
+      };
+    });
+
+    const recordIds = mapped.map((r) => r.record_id);
+
+    // validate record ids exist
+    const existing = await this.restaurantPaymentModel
+      .find({ _id: { $in: recordIds } })
+      .select('_id status')
+      .lean();
+
+    const existingIds = new Set(existing.map((e) => String(e._id)));
+    const missingIds = recordIds.filter((id) => !existingIds.has(String(id)));
+
+    if (missingIds.length) {
+      return {
+        statusCode: 400,
+        status: 'error',
+        message: `Upload failed: Some records do not exist in system`,
+        missingIds,
+      };
+    }
+
+    // bulk update only if current status is pending or failed
+    const bulkOps = mapped.map((row) => ({
+      updateOne: {
+        filter: { _id: row.record_id, status: { $in: ['pending', 'failed'] } },
+        update: { $set: row },
+      },
+    }));
+
+    const result = await this.restaurantPaymentModel.bulkWrite(bulkOps, {
+      ordered: false,
+    });
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Payment list updated successfully',
+      total: mapped.length,
+      updatedCount: result.modifiedCount, // ✅ how many actually updated
+      skippedCount: mapped.length - result.modifiedCount, // ✅ skipped (likely paid ones)
+    };
+  }
+
+  async getRestaurantSuccessPaymentList(body: any) {
+    const filter: any = { status: 'paid' };
+
+    if (body?.restaurant_id) {
+      filter.restaurant_id = body.restaurant_id;
+    }
+
+    if (body?.vendor_id) {
+      filter.vendor_id = body.vendor_id;
+    }
+
+    // Fetch Data
+    const paymentPaidList = await this.restaurantPaymentModel
+      .find(filter)
+      .populate('vendor_id', 'name email phone bank_details')
+      .populate('restaurant_id', 'name address location')
+      .lean();
+
+    //  console.log('payment paid list', paymentPaidList);
+
+    if (!paymentPaidList.length) {
+      return {
+        statusCode: 404,
+        status: 'error',
+        message: 'No paid restaurant payment list found.',
+        data: [],
+      };
+    }
+
+    // 2️⃣ Get all order IDs from all payments
+    const allOrderIds = paymentPaidList.flatMap((payment) =>
+      payment.order_log.map((o) => o.order_id),
+    );
+
+    // 3️⃣ Fetch all matching food orders
+    const foodOrders = await this.foodOrderModel
+      .find({ order_id: { $in: allOrderIds } })
+      .select(
+        `
+        order_id total_amount status createdAt cart_items
+        delivery_fee coupon_amount distance_from_customer tax_amount
+        packing_fee item_sub_total_amount after_discount_sub_amt
+        coupon_code restaurant_charge_amount payment_method_id
+        transaction_id payment_status invoice_no delivery_address refund_amt refund_status reason_of_cancellation razorpay_refund_id 
+        org_pay_amt admin_pay_amt refund_status 
+
+
+      `,
+      )
+      .lean();
+
+    // 4️⃣ Collect all unique food_item_ids from cart_items
+    const foodItemIds = [
+      ...new Set(
+        foodOrders.flatMap((order) =>
+          (order.cart_items || []).map((item) => item.food_item_id?.toString()),
+        ),
+      ),
+    ].filter(Boolean);
+
+    // 5️⃣ Fetch dish details from dishItemModel
+    const foodItems = await this.dishItemModel
+      .find({ _id: { $in: foodItemIds.map((id) => getObjectId(id)) } })
+      .select('_id name image')
+      .lean();
+
+    const foodItemsMap = {};
+    for (const food of foodItems) {
+      foodItemsMap[food._id.toString()] = food;
+    }
+
+    // 6️⃣ Enrich each order's cart_items with name & image and add billing_detail
+    const foodOrderMap = {};
+    for (const order of foodOrders) {
+      const enrichedCartItems = (order.cart_items || []).map((item) => {
+        const food = foodItemsMap[item.food_item_id?.toString()];
+        return {
+          ...item,
+          food_item_name: food?.name || '',
+          food_item_image: food?.image || '',
+        };
+      });
+
+      foodOrderMap[order.order_id] = {
+        ...order,
+        cart_items: enrichedCartItems,
+      };
+    }
+
+    // 7️⃣ Merge enriched order details into each payment log
+    const updatedPaymentDetails = paymentPaidList.map((payment) => ({
+      ...payment,
+      order_log: payment.order_log.map((log) => ({
+        ...log,
+        food_order_details: foodOrderMap[log.order_id] || null,
+      })),
+    }));
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Restaurant Paid payment list retrieved successfully.',
+      data: updatedPaymentDetails,
     };
   }
 }

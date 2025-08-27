@@ -620,4 +620,15 @@ export class FoodOrderController {
       query,
     );
   }
+
+  // controller
+  @Post('upload-restaurant-pending-payment-list')
+  async uploadRestaurantPendingPaymentList(@Body() body: any) {
+    return await this.foodOrderService.updateRestaurantPendingPaymentList(body);
+  }
+
+  @Get('get-restaurant-success-payment-list')
+  async getRestaurantSuccessPaymentList(@Body() body: any) {
+    return await this.foodOrderService.getRestaurantSuccessPaymentList(body);
+  }
 }
