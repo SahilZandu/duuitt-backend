@@ -34,7 +34,7 @@ export class Restaurant extends Document {
   date_of_founding: string;
 
   @IsNotEmpty()
-  @Prop({ type: String, enum: ['veg', 'non-veg'] })
+  @Prop({ type: String, enum: ['veg', 'non-veg', 'both'] })
   veg_non_veg: string;
 
   @IsNotEmpty()

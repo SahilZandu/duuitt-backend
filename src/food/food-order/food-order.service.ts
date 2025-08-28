@@ -5412,12 +5412,75 @@ export class FoodOrderService {
   async getRestaurantSuccessPaymentList(body: any) {
     const filter: any = { status: 'paid' };
 
-    if (body?.restaurant_id) {
-      filter.restaurant_id = body.restaurant_id;
+    // Filter by restaurant/vendor
+    if (body?.restaurant_id) filter.restaurant_id = body.restaurant_id;
+    // if (body?.vendor_id) filter.vendor_id = body.vendor_id;
+
+    let startDate: Date | undefined;
+    let endDate: Date | undefined;
+    const now = new Date();
+
+    // Use start_date and end_date from request if provided
+    if (body?.start_date && body?.end_date) {
+      startDate = new Date(body.start_date);
+      endDate = new Date(body.end_date);
+      endDate.setDate(endDate.getDate() + 1); // Include end day
+    } else if (body?.date_filter) {
+      // Calculate date range based on date_filter
+      switch (body.date_filter) {
+        case 'day':
+          startDate = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate(),
+          );
+          endDate = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate() + 1,
+          );
+          break;
+
+        case 'week':
+          const firstDayOfWeek = now.getDate() - now.getDay(); // Sunday start
+          startDate = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            firstDayOfWeek,
+          );
+          endDate = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            firstDayOfWeek + 7,
+          );
+          break;
+
+        case 'month':
+          startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+          endDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+          break;
+
+        case 'year':
+          startDate = new Date(now.getFullYear(), 0, 1);
+          endDate = new Date(now.getFullYear() + 1, 0, 1);
+          break;
+
+        case 'custom':
+          if (body?.start_date && body?.end_date) {
+            startDate = new Date(body.start_date);
+            endDate = new Date(body.end_date);
+            endDate.setDate(endDate.getDate() + 1);
+          }
+          break;
+
+        default:
+          break;
+      }
     }
 
-    if (body?.vendor_id) {
-      filter.vendor_id = body.vendor_id;
+    // Apply date filter only if startDate and endDate exist
+    if (startDate && endDate) {
+      filter.createdAt = { $gte: startDate, $lt: endDate };
     }
 
     // Fetch Data
@@ -5427,40 +5490,38 @@ export class FoodOrderService {
       .populate('restaurant_id', 'name address location')
       .lean();
 
-    //  console.log('payment paid list', paymentPaidList);
-
     if (!paymentPaidList.length) {
       return {
         statusCode: 404,
         status: 'error',
         message: 'No paid restaurant payment list found.',
         data: [],
+        start_date: startDate?.toISOString() || null,
+        end_date: endDate?.toISOString() || null,
       };
     }
 
-    // 2️⃣ Get all order IDs from all payments
+    // Collect all order IDs
     const allOrderIds = paymentPaidList.flatMap((payment) =>
       payment.order_log.map((o) => o.order_id),
     );
 
-    // 3️⃣ Fetch all matching food orders
+    // Fetch orders
     const foodOrders = await this.foodOrderModel
       .find({ order_id: { $in: allOrderIds } })
       .select(
         `
-        order_id total_amount status createdAt cart_items
-        delivery_fee coupon_amount distance_from_customer tax_amount
-        packing_fee item_sub_total_amount after_discount_sub_amt
-        coupon_code restaurant_charge_amount payment_method_id
-        transaction_id payment_status invoice_no delivery_address refund_amt refund_status reason_of_cancellation razorpay_refund_id 
-        org_pay_amt admin_pay_amt refund_status 
-
-
-      `,
+      order_id total_amount status createdAt cart_items
+      delivery_fee coupon_amount distance_from_customer tax_amount
+      packing_fee item_sub_total_amount after_discount_sub_amt
+      coupon_code restaurant_charge_amount payment_method_id
+      transaction_id payment_status invoice_no delivery_address refund_amt refund_status reason_of_cancellation razorpay_refund_id 
+      org_pay_amt admin_pay_amt refund_status
+    `,
       )
       .lean();
 
-    // 4️⃣ Collect all unique food_item_ids from cart_items
+    // Collect all food_item_ids
     const foodItemIds = [
       ...new Set(
         foodOrders.flatMap((order) =>
@@ -5469,7 +5530,7 @@ export class FoodOrderService {
       ),
     ].filter(Boolean);
 
-    // 5️⃣ Fetch dish details from dishItemModel
+    // Fetch food items
     const foodItems = await this.dishItemModel
       .find({ _id: { $in: foodItemIds.map((id) => getObjectId(id)) } })
       .select('_id name image')
@@ -5480,7 +5541,7 @@ export class FoodOrderService {
       foodItemsMap[food._id.toString()] = food;
     }
 
-    // 6️⃣ Enrich each order's cart_items with name & image and add billing_detail
+    // Enrich orders
     const foodOrderMap = {};
     for (const order of foodOrders) {
       const enrichedCartItems = (order.cart_items || []).map((item) => {
@@ -5498,7 +5559,7 @@ export class FoodOrderService {
       };
     }
 
-    // 7️⃣ Merge enriched order details into each payment log
+    // Merge enriched order details into payments
     const updatedPaymentDetails = paymentPaidList.map((payment) => ({
       ...payment,
       order_log: payment.order_log.map((log) => ({
@@ -5511,6 +5572,174 @@ export class FoodOrderService {
       statusCode: 200,
       status: 'success',
       message: 'Restaurant Paid payment list retrieved successfully.',
+      start_date: startDate?.toISOString() || null,
+      end_date: endDate?.toISOString() || null,
+      data: updatedPaymentDetails,
+    };
+  }
+
+  async getVendorSuccessPaymentList(body: any) {
+    const filter: any = { status: 'paid' };
+
+    // Filter by vendor
+    if (body?.restaurant_id) {
+      filter.restaurant_id = getObjectId(body.restaurant_id);
+    }
+    // If no restaurant_id passed → show all vendors by default (do nothing extra)
+
+    let startDate: Date | undefined;
+    let endDate: Date | undefined;
+    const now = new Date();
+
+    // Use start_date and end_date from request if provided
+    if (body?.start_date && body?.end_date) {
+      startDate = new Date(body.start_date);
+      endDate = new Date(body.end_date);
+      endDate.setDate(endDate.getDate() + 1); // Include end day
+    } else if (body?.date_filter) {
+      switch (body.date_filter) {
+        case 'day':
+          startDate = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate(),
+          );
+          endDate = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate() + 1,
+          );
+          break;
+
+        case 'week':
+          const firstDayOfWeek = now.getDate() - now.getDay();
+          startDate = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            firstDayOfWeek,
+          );
+          endDate = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            firstDayOfWeek + 7,
+          );
+          break;
+
+        case 'month':
+          startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+          endDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+          break;
+
+        case 'year':
+          startDate = new Date(now.getFullYear(), 0, 1);
+          endDate = new Date(now.getFullYear() + 1, 0, 1);
+          break;
+
+        case 'custom':
+          if (body?.start_date && body?.end_date) {
+            startDate = new Date(body.start_date);
+            endDate = new Date(body.end_date);
+            endDate.setDate(endDate.getDate() + 1);
+          }
+          break;
+      }
+    }
+
+    if (startDate && endDate) {
+      filter.createdAt = { $gte: startDate, $lt: endDate };
+    }
+
+    // Fetch vendor payment list
+    const paymentPaidList = await this.restaurantPaymentModel
+      .find(filter)
+      .populate('vendor_id', 'name email phone bank_details')
+      .populate('restaurant_id', 'name address location')
+      .lean();
+
+    if (!paymentPaidList.length) {
+      return {
+        statusCode: 404,
+        status: 'error',
+        message: 'No paid restaurant payment list found.',
+        data: [],
+        start_date: startDate?.toISOString() || null,
+        end_date: endDate?.toISOString() || null,
+      };
+    }
+
+    // Collect all order IDs
+    const allOrderIds = paymentPaidList.flatMap((payment) =>
+      payment.order_log.map((o) => o.order_id),
+    );
+
+    // Fetch orders
+    const foodOrders = await this.foodOrderModel
+      .find({ order_id: { $in: allOrderIds } })
+      .select(
+        `
+      order_id total_amount status createdAt cart_items
+      delivery_fee coupon_amount distance_from_customer tax_amount
+      packing_fee item_sub_total_amount after_discount_sub_amt
+      coupon_code restaurant_charge_amount payment_method_id
+      transaction_id payment_status invoice_no delivery_address refund_amt refund_status reason_of_cancellation razorpay_refund_id
+      org_pay_amt admin_pay_amt refund_status
+    `,
+      )
+      .lean();
+
+    // Collect all food_item_ids
+    const foodItemIds = [
+      ...new Set(
+        foodOrders.flatMap((order) =>
+          (order.cart_items || []).map((item) => item.food_item_id?.toString()),
+        ),
+      ),
+    ].filter(Boolean);
+
+    // Fetch food items
+    const foodItems = await this.dishItemModel
+      .find({ _id: { $in: foodItemIds.map((id) => getObjectId(id)) } })
+      .select('_id name image')
+      .lean();
+
+    const foodItemsMap = {};
+    for (const food of foodItems) {
+      foodItemsMap[food._id.toString()] = food;
+    }
+
+    // Enrich orders
+    const foodOrderMap = {};
+    for (const order of foodOrders) {
+      const enrichedCartItems = (order.cart_items || []).map((item) => {
+        const food = foodItemsMap[item.food_item_id?.toString()];
+        return {
+          ...item,
+          food_item_name: food?.name || '',
+          food_item_image: food?.image || '',
+        };
+      });
+
+      foodOrderMap[order.order_id] = {
+        ...order,
+        cart_items: enrichedCartItems,
+      };
+    }
+
+    // Merge enriched order details into payments
+    const updatedPaymentDetails = paymentPaidList.map((payment) => ({
+      ...payment,
+      order_log: payment.order_log.map((log) => ({
+        ...log,
+        food_order_details: foodOrderMap[log.order_id] || null,
+      })),
+    }));
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Restaurant  Paid payment list retrieved successfully.',
+      start_date: startDate?.toISOString() || null,
+      end_date: endDate?.toISOString() || null,
       data: updatedPaymentDetails,
     };
   }

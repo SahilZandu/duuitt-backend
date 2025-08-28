@@ -45,7 +45,9 @@ export class CreateRestaurantDto {
   date_of_founding: string;
 
   @IsNotEmpty()
-  @IsEnum(['veg', 'non-veg'], { message: "Value must be 'veg' or 'non-veg'" })
+  @IsEnum(['veg', 'non-veg', 'both'], {
+    message: "Value must be 'veg' , 'non-veg' 'both'",
+  })
   veg_non_veg: string;
 
   @IsNotEmpty()

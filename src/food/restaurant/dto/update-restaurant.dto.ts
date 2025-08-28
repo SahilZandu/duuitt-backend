@@ -49,7 +49,9 @@ export class UpdateRestaurantDto extends PartialType(CreateRestaurantDto) {
   date_of_founding: string;
 
   @IsOptional()
-  @IsEnum(['veg', 'non-veg'], { message: "Value must be 'veg' or 'non-veg'" })
+  @IsEnum(['veg', 'non-veg', 'both'], {
+    message: "Value must be 'veg','non-veg' or 'both'",
+  })
   veg_non_veg: string;
 
   @IsOptional()

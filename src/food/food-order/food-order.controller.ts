@@ -627,8 +627,13 @@ export class FoodOrderController {
     return await this.foodOrderService.updateRestaurantPendingPaymentList(body);
   }
 
-  @Get('get-restaurant-success-payment-list')
+  @Post('get-restaurant-success-payment-list')
   async getRestaurantSuccessPaymentList(@Body() body: any) {
     return await this.foodOrderService.getRestaurantSuccessPaymentList(body);
+  }
+
+  @Post('get-vendor-success-payment-list')
+  async getVendorSuccessPaymentList(@Body() body: any) {
+    return await this.foodOrderService.getVendorSuccessPaymentList(body);
   }
 }
