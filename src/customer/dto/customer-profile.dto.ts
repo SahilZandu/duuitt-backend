@@ -36,7 +36,7 @@ export class CustomerProfileDto {
   @IsEnum(['male', 'female', 'others'], {
     message: 'Gender should be male, female, or others',
   })
-  @Transform(({ value }) => (value === '' ? null : value)) // ✅ Fix: empty string → null
+  @Transform(({ value }) => (value === '' ? null : value)) // ✅ Fix: empty string → nul
   gender?: 'male' | 'female' | 'others' | null;
 
   @IsOptional()
