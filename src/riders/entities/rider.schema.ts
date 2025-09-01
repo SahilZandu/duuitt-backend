@@ -292,7 +292,7 @@ export class Rider extends Document {
     type: {
       bank_name: { type: String },
       account_number: { type: String },
-      ifsc_scode: { type: String },
+      ifsc_code: { type: String },
       status: { type: String, enum: ['pending', 'approved', 'declined'] },
       reason: { type: String },
     },
@@ -300,7 +300,7 @@ export class Rider extends Document {
     default: {
       bank_name: null,
       account_number: null,
-      ifsc_scode: null,
+      ifsc_code: null,
       status: null,
       reason: null,
     },

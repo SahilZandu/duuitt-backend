@@ -18,7 +18,7 @@ export class CustomerProfileDto {
   @Validate(GlobalValidation, ['IsEmail'], {
     message: 'Email format is incorrect',
   })
-  email: string;
+  email?: string;
 
   @Transform(({ value }) => Number(value))
   @Validate(GlobalValidation, ['IsNumber'], {
@@ -36,6 +36,7 @@ export class CustomerProfileDto {
   @IsEnum(['male', 'female', 'others'], {
     message: 'Gender should be male, female, or others',
   })
+  @Transform(({ value }) => (value === '' ? null : value)) // ✅ Fix: empty string → null
   gender?: 'male' | 'female' | 'others' | null;
 
   @IsOptional()

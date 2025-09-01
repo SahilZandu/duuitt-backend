@@ -1,3 +1,4 @@
+import { Transform } from 'class-transformer';
 import {
   IsString,
   IsOptional,
@@ -32,18 +33,19 @@ export class CreateCustomerDto {
   @IsOptional({ message: 'Password cannot be empty' })
   @IsString({ message: 'Password must be a string' })
   @Length(6, 50)
-  password?: string;
+  password?: string | null;
 
   @IsOptional()
   geo_location: { lat: string; lng: string };
 
   @IsOptional()
-  device_id: string;
+  device_id?: string;
 
   @IsOptional()
-  fcm_token: string;
+  fcm_token?: string;
 
   @IsOptional()
   @IsIn(['male', 'female', 'others'])
+  @Transform(({ value }) => (value === '' ? null : value)) // ✅ Fix: empty string → null
   gender?: string | null;
 }

@@ -12,7 +12,7 @@ export class Customer extends Document {
   otp: number;
 
   @Prop({ type: String, required: false })
-  email: string;
+  email?: string;
 
   @Prop({ type: Date, required: false })
   otpExpiresAt: Date;
