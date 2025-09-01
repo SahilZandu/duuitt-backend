@@ -4,6 +4,7 @@ import { ContactService } from './contact.service';
 import { UpdateContactDto } from './dto/update-contact.dto';
 import { Public } from 'src/common/decorators/public.decorator';
 import { SetupSmallFoodOrderFeeDto } from './dto/setup-small-food-order-fee.dto';
+import { SetupPlatformFreeGstDto } from './dto/setup-platform-fee-gst.dto';
 
 @Controller('contact')
 export class ContactController {
@@ -46,6 +47,26 @@ export class ContactController {
         statusCode: HttpStatus.BAD_REQUEST,
         data: null,
         message: err.message || 'Update failed',
+        status: 'error',
+      };
+    }
+  }
+
+  @Post('setup-platform-free-gst')
+  async setupPlatformFreeGst(@Body() dto: SetupPlatformFreeGstDto) {
+    try {
+      const result = await this.service.setupPlatformFreeGst(dto);
+      return {
+        statusCode: HttpStatus.CREATED,
+        data: result,
+        message: 'Platform free GST setup successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return {
+        statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+        data: null,
+        message: error?.message || 'Failed to setup platform free GST',
         status: 'error',
       };
     }
