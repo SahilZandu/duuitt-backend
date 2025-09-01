@@ -275,7 +275,6 @@ export class Rider extends Document {
     default: { expiry_date: null, front: null, status: null, reason: null },
   })
   vehicle_insurance: any;
-
   // @Prop({
   //   type: {
   //     expiry_date: { type: String },
