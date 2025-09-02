@@ -17,6 +17,7 @@ import { Payment } from 'src/payment/schemas/payment.schema';
 import { BannerDto } from 'src/food/vendor/dto/banner.dto';
 import { Banner } from 'src/food/vendor/entities/banner.schema';
 import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
+
 @Injectable()
 export class AdminService {
   constructor(
@@ -90,83 +91,6 @@ export class AdminService {
   async info() {
     return await this.adminModel.findOne({}).select('email phone -_id').exec();
   }
-  // async dashboardInfo(startDate?: string, endDate?: string) {
-  //   try {
-  //     const dateFilter =
-  //       startDate && endDate
-  //         ? {
-  //             createdAt: {
-  //               $gte: new Date(`${startDate}T00:00:00.000Z`),
-  //               $lte: new Date(`${endDate}T23:59:59.999Z`),
-  //             },
-  //           }
-  //         : {};
-
-  //     const [
-  //       totalOrders,
-  //       totalPayments,
-  //       totalCustomers,
-  //       totalRiders,
-  //       recentOrders,
-  //       totalRevenueAgg,
-  //       dailyRevenueAgg,
-  //     ] = await Promise.all([
-  //       this.OrderModel.countDocuments(dateFilter),
-  //       this.OrderModel.countDocuments(dateFilter),
-  //       this.CustomerModel.countDocuments(dateFilter),
-  //       this.RiderModel.countDocuments({ is_profile_completed: true }),
-  //       this.OrderModel.find(dateFilter)
-  //         .sort({ createdAt: -1 })
-  //         .limit(20)
-  //         .populate({
-  //           path: 'customer_id',
-  //           select: 'name', // include only customer name
-  //         })
-  //         .populate({
-  //           path: 'rider_id',
-  //           select: 'name', // include only rider name
-  //         }),
-  //       // ✅ Total revenue sum WITH date filter
-  //       this.OrderModel.aggregate([
-  //         { $match: dateFilter },
-  //         { $group: { _id: null, total: { $sum: '$total_amount' } } },
-  //       ]),
-  //       // ✅ Daily revenue breakdown WITH date filter
-  //       this.OrderModel.aggregate([
-  //         { $match: dateFilter },
-  //         {
-  //           $group: {
-  //             _id: {
-  //               $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
-  //             },
-  //             total: { $sum: '$total_amount' },
-  //           },
-  //         },
-  //         { $sort: { _id: 1 } },
-  //       ]),
-  //     ]);
-
-  //     const totalRevenue = totalRevenueAgg[0]?.total || 0;
-
-  //     const weekly_sales = dailyRevenueAgg.map((item) => ({
-  //       name: item._id, // e.g., '2025-05-01'
-  //       sales: item.total, // total revenue on that day
-  //     }));
-
-  //     return {
-  //       totalOrders,
-  //       totalPayments,
-  //       totalCustomers,
-  //       totalRiders,
-  //       recentOrders,
-  //       revenue: totalRevenue,
-  //       weekly_sales,
-  //     };
-  //   } catch (error) {
-  //     console.error('Dashboard Info Error:', error);
-  //     throw new Error('Failed to fetch dashboard info');
-  //   }
-  // }
 
   async dashboardInfo(startDate?: string, endDate?: string) {
     try {
@@ -332,109 +256,35 @@ export class AdminService {
     }
   }
 
-  // async dashboardInfos(startDate?: string, endDate?: string) {
-  //   try {
-  //     // Base date filter
-  //     const dateFilter =
-  //       startDate && endDate
-  //         ? {
-  //             createdAt: {
-  //               $gte: new Date(`${startDate}T00:00:00.000Z`),
-  //               $lte: new Date(`${endDate}T23:59:59.999Z`),
-  //             },
-  //           }
-  //         : {};
+  // async createBanner(bannerDto: BannerDto): Promise<Banner> {
+  //   const { image_urls, title, expireAt } = bannerDto;
 
-  //     // ✅ Additional filter for completed orders
-  //     const completedOrderFilter = {
-  //       ...dateFilter,
-  //       status: 'completed',
-  //     };
+  //   const newBanner = new this.BannerModel({
+  //     image_urls,
+  //     title,
+  //     expireAt, // optional
+  //   });
 
-  //     const [
-  //       totalOrders,
-  //       totalPayments,
-  //       totalCustomers,
-  //       totalRiders,
-  //       recentOrders,
-  //       totalRevenueAgg,
-  //       dailyRevenueAgg,
-  //     ] = await Promise.all([
-  //       // Total Orders (count all, not only completed)
-  //       this.OrderModel.countDocuments(dateFilter),
-
-  //       // Total Payments (only completed orders in foodOrderModel?)
-  //       this.foodOrderModel.countDocuments(dateFilter),
-
-  //       // Total Customers (no order status filter)
-  //       this.CustomerModel.countDocuments(dateFilter),
-
-  //       // Total Riders
-  //       this.RiderModel.countDocuments({ is_profile_completed: true }),
-
-  //       // Recent Orders (only completed ones)
-  //       this.OrderModel.find(completedOrderFilter)
-  //         .sort({ createdAt: -1 })
-  //         .limit(20)
-  //         .populate({
-  //           path: 'customer_id',
-  //           select: 'name',
-  //         })
-  //         .populate({
-  //           path: 'rider_id',
-  //           select: 'name',
-  //         }),
-
-  //       // ✅ Total revenue (only completed orders)
-  //       this.OrderModel.aggregate([
-  //         { $match: completedOrderFilter },
-  //         { $group: { _id: null, total: { $sum: '$total_amount' } } },
-  //       ]),
-
-  //       // ✅ Daily revenue breakdown (only completed orders)
-  //       this.OrderModel.aggregate([
-  //         { $match: completedOrderFilter },
-  //         {
-  //           $group: {
-  //             _id: {
-  //               $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
-  //             },
-  //             total: { $sum: '$total_amount' },
-  //           },
-  //         },
-  //         { $sort: { _id: 1 } },
-  //       ]),
-  //     ]);
-
-  //     const totalRevenue = totalRevenueAgg[0]?.total || 0;
-
-  //     const weekly_sales = dailyRevenueAgg.map((item) => ({
-  //       name: item._id,
-  //       sales: item.total,
-  //     }));
-
-  //     return {
-  //       totalOrders,
-  //       totalPayments,
-  //       totalCustomers,
-  //       totalRiders,
-  //       recentOrders,
-  //       revenue: totalRevenue,
-  //       weekly_sales,
-  //     };
-  //   } catch (error) {
-  //     console.error('Dashboard Info Error:', error);
-  //     throw new Error('Failed to fetch dashboard info');
-  //   }
+  //   return await newBanner.save();
   // }
 
   async createBanner(bannerDto: BannerDto): Promise<Banner> {
-    const { image_urls, title, expireAt } = bannerDto;
+    const {
+      image_urls,
+      title,
+      description,
+      backgroundColor,
+      expireAt,
+      additional_details,
+    } = bannerDto;
 
     const newBanner = new this.BannerModel({
       image_urls,
       title,
-      expireAt, // optional
+      description,
+      backgroundColor,
+      expireAt,
+      additional_details,
     });
 
     return await newBanner.save();

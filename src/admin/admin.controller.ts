@@ -160,19 +160,36 @@ export class AdminController {
   )
   async createBanner(
     @UploadedFiles() files: Express.Multer.File[],
-    @Body() body: any, // Don't validate here
+    @Body() body: any,
   ) {
-    const image_urls = files.map(
-      (file) => `/public/uploads/banners/${file.filename}`,
-    );
+    const image_urls =
+      files?.map((file) => `/public/uploads/banners/${file.filename}`) || [];
 
-    // Construct full DTO manually
+    // Parse additional_details if string
+    let additional_details = [];
+    if (body.additional_details) {
+      if (typeof body.additional_details === 'string') {
+        try {
+          additional_details = JSON.parse(body.additional_details);
+        } catch (e) {
+          return {
+            statusCode: 400,
+            status: 'failure',
+            message: 'Invalid additional_details format',
+            data: null,
+          };
+        }
+      } else {
+        additional_details = body.additional_details;
+      }
+    }
+
     const bannerDto = plainToInstance(BannerDto, {
       ...body,
       image_urls,
+      additional_details,
     });
 
-    // ✅ Validate manually
     const errors = await validate(bannerDto);
     if (errors.length > 0) {
       return {
@@ -185,6 +202,34 @@ export class AdminController {
 
     return this.adminService.createBanner(bannerDto);
   }
+
+  // async createBanner(
+  //   @UploadedFiles() files: Express.Multer.File[],
+  //   @Body() body: any, // Don't validate here
+  // ) {
+  //   const image_urls = files.map(
+  //     (file) => `/public/uploads/banners/${file.filename}`,
+  //   );
+
+  //   // Construct full DTO manually
+  //   const bannerDto = plainToInstance(BannerDto, {
+  //     ...body,
+  //     image_urls,
+  //   });
+
+  //   // ✅ Validate manually
+  //   const errors = await validate(bannerDto);
+  //   if (errors.length > 0) {
+  //     return {
+  //       statusCode: 400,
+  //       status: 'failure',
+  //       message: Object.values(errors[0].constraints)[0],
+  //       data: null,
+  //     };
+  //   }
+
+  //   return this.adminService.createBanner(bannerDto);
+  // }
 
   @Public()
   @Get('banners')

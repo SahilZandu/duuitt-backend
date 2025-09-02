@@ -1,65 +1,52 @@
 import {
-    IsArray,
-    IsNotEmpty,
-    IsOptional,
-    IsString,
-    registerDecorator,
-    ValidationOptions,
-    ValidationArguments,
-    IsDateString,
+  IsArray,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsDateString,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
-/**
- * Custom decorator to validate an array of image URLs:
- * - Max 5 entries
- * - Must be strings
- * - Must be valid image formats: .jpg, .jpeg, .png, .webp, .gif
- */
-export function IsImageFormatArray(validationOptions?: ValidationOptions) {
-    return function (object: Object, propertyName: string) {
-        registerDecorator({
-            name: 'isImageFormatArray',
-            target: object.constructor,
-            propertyName: propertyName,
-            options: validationOptions,
-            validator: {
-                validate(value: any[], args: ValidationArguments) {
-                    if (!Array.isArray(value)) return false;
-                    if (value.length > 5) return false;
+export class AdditionalDetailDto {
+  @IsNotEmpty()
+  @IsString()
+  name: string;
 
-                    const allowedFormats = /\.(jpg|jpeg|png|webp|gif)$/i;
+  @IsOptional()
+  @IsString()
+  details?: string;
 
-                    return value.every(
-                        (val) =>
-                            typeof val === 'string' &&
-                            allowedFormats.test(val),
-                    );
-                },
-                defaultMessage(args: ValidationArguments) {
-                    return 'You can upload a maximum of 5 files. Only image formats (jpg, jpeg, png, webp, gif) are allowed.';
-                },
-            },
-        });
-    };
+  @IsOptional()
+  @IsString()
+  image?: string;
 }
 
 export class BannerDto {
-    @IsArray()
-    @IsNotEmpty({ each: true })
-    @IsString({ each: true })
-    @IsImageFormatArray({
-        message:
-            'You can upload a maximum of 5 files. Only image formats (jpg, jpeg, png, webp, gif) are allowed.',
-    })
-    image_urls: string[];
+  @IsArray()
+  @IsNotEmpty({ each: true })
+  @IsString({ each: true })
+  image_urls: string[];
 
-    @IsOptional()
-    @IsString()
-    title?: string;
+  @IsOptional()
+  @IsString()
+  title?: string;
 
-    @IsOptional()
-    @IsDateString({}, {
-        message: 'expireAt must be a valid ISO date string',
-    })
-    expireAt?: string;
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  backgroundColor?: string;
+
+  @IsOptional()
+  @IsDateString({}, { message: 'expireAt must be a valid ISO date string' })
+  expireAt?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AdditionalDetailDto)
+  additional_details?: AdditionalDetailDto[];
 }
