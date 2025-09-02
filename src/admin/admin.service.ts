@@ -287,6 +287,8 @@ export class AdminService {
       additional_details,
     });
 
+    console.log('fdvc', newBanner);
+
     return await newBanner.save();
   }
 

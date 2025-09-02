@@ -23,7 +23,10 @@ import { _500_error } from 'src/common/utilities/500';
 import { Public } from 'src/common/decorators/public.decorator';
 import { BannerDto } from 'src/food/vendor/dto/banner.dto';
 import { Banner } from 'src/food/vendor/entities/banner.schema';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import {
+  AnyFilesInterceptor,
+  FilesInterceptor,
+} from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import path, { extname } from 'path';
 import { plainToInstance } from 'class-transformer';
@@ -148,7 +151,7 @@ export class AdminController {
 
   @Post('banner')
   @UseInterceptors(
-    FilesInterceptor('banner_images', 10, {
+    AnyFilesInterceptor({
       storage: diskStorage({
         destination: './public/uploads/banners',
         filename: (req, file, cb) => {
@@ -162,31 +165,37 @@ export class AdminController {
     @UploadedFiles() files: Express.Multer.File[],
     @Body() body: any,
   ) {
-    const image_urls =
-      files?.map((file) => `/public/uploads/banners/${file.filename}`) || [];
+    // Map banner images (all files named "banner_images")
+    const bannerImages = files
+      .filter((f) => f.fieldname === 'banner_images')
+      .map((file) => `/public/uploads/banners/${file.filename}`);
 
-    // Parse additional_details if string
-    let additional_details = [];
+    // Handle additional details
+    let additional_details: any[] = [];
     if (body.additional_details) {
       if (typeof body.additional_details === 'string') {
-        try {
-          additional_details = JSON.parse(body.additional_details);
-        } catch (e) {
-          return {
-            statusCode: 400,
-            status: 'failure',
-            message: 'Invalid additional_details format',
-            data: null,
-          };
-        }
+        additional_details = JSON.parse(body.additional_details);
       } else {
         additional_details = body.additional_details;
       }
     }
 
+    // ✅ Attach uploaded detail images (overwrite image field)
+    additional_details = additional_details.map((d) => {
+      if (d.image) {
+        const file = files.find((f) => f.fieldname === d.image); // e.g. file_0
+        if (file) {
+          d.image = `/public/uploads/banners/${file.filename}`;
+        } else {
+          d.image = null;
+        }
+      }
+      return d;
+    });
+
     const bannerDto = plainToInstance(BannerDto, {
       ...body,
-      image_urls,
+      image_urls: bannerImages,
       additional_details,
     });
 
