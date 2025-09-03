@@ -12,6 +12,7 @@ import {
   UseGuards,
   BadRequestException,
   InternalServerErrorException,
+  Res,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ParcelService } from './parcel.service';
@@ -33,6 +34,8 @@ import { AppReviewService } from './app.service';
 import { RideService } from './ride.service';
 import { CommonService } from './common.service';
 import { AuthGuard } from '@nestjs/passport';
+import { Response } from 'express';
+import { Public } from 'src/common/decorators/public.decorator';
 @Controller('orders')
 export class OrderController {
   constructor(
@@ -135,7 +138,7 @@ export class OrderController {
   }
   @Post('ofuser')
   async Parcels(@Req() request: any, @Body() body: any) {
-    console.log(request, ' this is the request');
+    // console.log(request, ' this is the request');
     try {
       if (!body.type) {
         return {
@@ -957,5 +960,10 @@ export class OrderController {
     const report = await this.parcelService.riderActivityReport(body);
 
     return report; // service will handle all responses
+  }
+  @Public()
+  @Get('food-order-invoice/:id')
+  async getInvoice(@Param('id') id: string, @Res() res: Response) {
+    return this.parcelService.generateInvoice(id, res);
   }
 }

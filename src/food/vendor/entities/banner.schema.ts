@@ -3,7 +3,7 @@ import { Document } from 'mongoose';
 
 @Schema({ timestamps: true, expireAfterSeconds: 0 })
 export class Banner extends Document {
-  @Prop({ type: [String], required: true })
+  @Prop({ type: [String], required: false })
   image_urls: string[];
 
   @Prop({ default: '' })
@@ -18,9 +18,10 @@ export class Banner extends Document {
   @Prop({
     type: [
       {
-        name: { type: String, required: true },
-        details: { type: String, default: '' },
+        name: { type: String, required: false },
+        details: { type: String, default: null },
         image: { type: String, default: null },
+        box_type: { type: String, default: null },
       },
     ],
     default: [],

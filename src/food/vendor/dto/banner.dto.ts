@@ -9,7 +9,7 @@ import {
 import { Type } from 'class-transformer';
 
 export class AdditionalDetailDto {
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   name: string;
 
@@ -20,6 +20,10 @@ export class AdditionalDetailDto {
   @IsOptional()
   @IsString()
   image?: string;
+
+  @IsOptional()
+  @IsString()
+  box_type?: string;
 }
 
 export class BannerDto {

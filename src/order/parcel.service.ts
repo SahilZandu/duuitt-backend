@@ -32,6 +32,7 @@ import { randomBytes } from 'crypto';
 import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
 import { Payment, PaymentDocument } from 'src/payment/schemas/payment.schema';
 import axios from 'axios';
+import { Response } from 'express';
 import {
   PaymentOrder,
   PaymentOrderDocument,
@@ -4085,5 +4086,262 @@ export class ParcelService {
         riderReports,
       },
     };
+  }
+
+  async generateInvoice(orderId: string, res: Response) {
+    // Step 1: Find food order only
+    const foodOrder = await this.foodOrderModel.findById(orderId).lean();
+    if (!foodOrder) {
+      return {
+        status: 404,
+        message: 'Food order not found',
+      };
+    }
+
+    // Step 2: Setup PDF
+    const doc = new PDFDocument({ margin: 50, size: 'A4' });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename=invoice_${orderId}.pdf`,
+    );
+    doc.pipe(res);
+
+    // -------- HEADER --------
+    doc
+      .fontSize(22)
+      .font('Helvetica-Bold')
+      .text('DUUIT', { align: 'center' })
+      .fontSize(14)
+      .font('Helvetica')
+      .text('INVOICE', { align: 'center' });
+    doc.moveDown(1);
+
+    const drawLine = (y: number) => {
+      doc
+        .strokeColor('#aaaaaa')
+        .lineWidth(1)
+        .moveTo(50, y)
+        .lineTo(550, y)
+        .stroke();
+    };
+
+    drawLine(doc.y);
+
+    // ---------------- ORDER INFO ----------------
+    doc
+      .moveDown(0.5)
+      .fontSize(12)
+      .text(`Invoice No: ${foodOrder?.invoice_no || 'N/A'}`, {
+        continued: true,
+      })
+      .text(`   Order ID: ${foodOrder.order_id}`)
+      .text(`Date: ${new Date(foodOrder.createdAt).toLocaleString()}`)
+      .text(`Order Type: Food`);
+    doc.moveDown(0.5);
+    drawLine(doc.y);
+
+    // ---------------- CUSTOMER & RESTAURANT ----------------
+    const customer = await this.customerModel.findById(foodOrder.customer_id);
+    const restaurant = await this.restaurantModel.findById(
+      foodOrder.restaurant_id,
+    );
+
+    const leftX = 50;
+    const rightX = 300;
+    const yStart = doc.y;
+
+    // Customer
+    doc
+      .font('Helvetica-Bold')
+      .text('Customer', leftX, yStart, { underline: true });
+    doc
+      .font('Helvetica')
+      .text(`Name: ${customer?.name || 'N/A'}`, leftX)
+      .text(`Phone: ${customer?.phone || 'N/A'}`, leftX)
+      .text(`Email: ${customer?.email || 'N/A'}`, leftX);
+
+    // Restaurant
+    doc
+      .font('Helvetica-Bold')
+      .text('Restaurant', rightX, yStart, { underline: true });
+    doc
+      .font('Helvetica')
+      .text(`Name: ${restaurant?.name || 'N/A'}`, rightX)
+      .text(`Phone: ${restaurant?.phone || 'N/A'}`, rightX)
+      .text(`Address: ${restaurant?.address || 'N/A'}`, rightX);
+
+    // Adjust Y for delivery address
+    doc.y += 60;
+    doc
+      .font('Helvetica-Bold')
+      .text('Delivery Address', leftX, doc.y, { underline: true });
+    doc
+      .font('Helvetica')
+      .text(foodOrder.delivery_address?.name || '', leftX)
+      .text(foodOrder.delivery_address?.phone || '', leftX)
+      .text(foodOrder.delivery_address?.address || '', leftX);
+
+    doc.moveDown(0.5);
+
+    // ---------------- ORDER ITEMS ----------------
+    if (
+      Array.isArray(foodOrder.cart_items) &&
+      foodOrder.cart_items.length > 0
+    ) {
+      doc
+        .font('Helvetica-Bold')
+        .fontSize(14)
+        .text('Order Items', { underline: true });
+      doc.moveDown(0.5);
+
+      const tableTop = doc.y;
+      const itemX = 100;
+      const qtyX = 300;
+      const priceX = 370;
+      const totalX = 450;
+      const rowHeight = 20;
+
+      // Header background
+      doc
+        .rect(50, tableTop - 2, 500, rowHeight)
+        .fill('#f0f0f0')
+        .stroke();
+      doc.fillColor('black').font('Helvetica-Bold').fontSize(12);
+
+      doc.text('S.No', 50, tableTop, { width: 50, align: 'left' });
+      doc.text('Item', itemX, tableTop, { width: 200, align: 'left' });
+      doc.text('Qty', qtyX, tableTop, { width: 50, align: 'center' });
+      doc.text('Price', priceX, tableTop, { width: 70, align: 'right' });
+      doc.text('Total', totalX, tableTop, { width: 100, align: 'right' });
+
+      drawLine(tableTop + rowHeight - 2);
+
+      // Items
+      doc.font('Helvetica').fontSize(12);
+      foodOrder.cart_items.forEach((item: any, i: number) => {
+        const y = tableTop + rowHeight + i * rowHeight;
+        const itemTotal = (item.food_item_price || 0) * (item.quantity || 0);
+
+        if (i % 2 === 0) {
+          doc
+            .rect(50, y - 2, 500, rowHeight)
+            .fill('#fafafa')
+            .stroke();
+          doc.fillColor('black');
+        }
+
+        doc.text(`${i + 1}`, 50, y, { width: 50, align: 'left' });
+        doc.text(`${item.varient_name || 'Item'}`, itemX, y, {
+          width: 200,
+          align: 'left',
+        });
+        doc.text(`${item.quantity}`, qtyX, y, { width: 50, align: 'center' });
+        doc.text(`${item.food_item_price}`, priceX, y, {
+          width: 70,
+          align: 'right',
+        });
+        doc.text(`${itemTotal.toFixed(2)}`, totalX, y, {
+          width: 100,
+          align: 'right',
+        });
+      });
+
+      doc.moveDown(1);
+    }
+
+    // ---------------- BILLING ----------------
+    doc.moveDown(1.5);
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(14)
+      .text('Billing Summary', { align: 'center', underline: true });
+    doc.moveDown(0.5);
+
+    doc.font('Helvetica').fontSize(12);
+    const billingLeftX = 50;
+    const billingRightX = 450;
+    let currentY = doc.y;
+
+    const printBillingLine = (
+      label: string,
+      value: number | string,
+      y: number,
+    ) => {
+      doc.text(label, billingLeftX, y);
+      doc.text(`${value}`, billingRightX, y, { align: 'right' });
+    };
+
+    currentY += 15;
+    printBillingLine(
+      'Subtotal:',
+      foodOrder.item_sub_total_amount || 0,
+      currentY,
+    );
+    currentY += 15;
+    printBillingLine('Discount:', `-${foodOrder.coupon_amount || 0}`, currentY);
+    currentY += 15;
+    printBillingLine('Delivery Fee:', foodOrder.delivery_fee || 0, currentY);
+    currentY += 15;
+    printBillingLine('Packing Fee:', foodOrder.packing_fee || 0, currentY);
+    currentY += 15;
+    printBillingLine('Tax:', foodOrder.tax_amount || 0, currentY);
+    currentY += 15;
+    printBillingLine(
+      'Restaurant Charges:',
+      foodOrder.restaurant_charge_amount || 0,
+      currentY,
+    );
+
+    currentY += 20;
+    doc.font('Helvetica-Bold').text('Total:', billingLeftX, currentY);
+    doc
+      .font('Helvetica-Bold')
+      .text(`${foodOrder.total_amount || 0}`, billingRightX, currentY, {
+        align: 'right',
+      });
+
+    // ---------------- PAYMENT ----------------
+    doc.moveDown(2);
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(14)
+      .text('Payment Info', { align: 'center', underline: true });
+    doc.moveDown(0.5);
+
+    doc.font('Helvetica').fontSize(12);
+    const paymentYStart = doc.y;
+    const labelX = 50;
+    const valueX = 450;
+
+    doc.text('Mode:', labelX, paymentYStart);
+    doc.text(`${foodOrder.payment_method_id || 'N/A'}`, valueX, paymentYStart, {
+      align: 'right',
+    });
+
+    doc.text('Status:', labelX, paymentYStart + 15);
+    doc.text(
+      `${foodOrder.payment_status || 'N/A'}`,
+      valueX,
+      paymentYStart + 15,
+      { align: 'right' },
+    );
+
+    doc.text('Transaction ID:', labelX, paymentYStart + 30);
+    doc.text(
+      `${foodOrder.transaction_id || 'N/A'}`,
+      valueX,
+      paymentYStart + 30,
+      { align: 'right' },
+    );
+
+    // ---------------- FOOTER ----------------
+    doc.moveDown(2);
+    drawLine(doc.y);
+    doc
+      .fontSize(10)
+      .text('Thank you for your order!', 50, doc.y + 5, { align: 'center' });
+
+    doc.end();
   }
 }
