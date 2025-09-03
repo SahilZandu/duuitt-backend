@@ -972,10 +972,7 @@ export class OrderController {
 
   @Public()
   @Get('rider-parcel-order-invoice/:id')
-  async getParcelInvoice(
-    @Param('id') id: string,
-    @Res({ passthrough: false }) res: Response,
-  ) {
+  async getParcelInvoice(@Param('id') id: string, @Res() res: Response) {
     await this.parcelService.generateParcelInvoice(id, res);
   }
 }
