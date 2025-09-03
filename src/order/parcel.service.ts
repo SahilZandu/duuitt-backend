@@ -47,6 +47,8 @@ import { EmailService } from 'src/common/utilities/send_emails';
 import PDFDocument from 'pdfkit';
 import * as path from 'path';
 import { DistanceRate } from 'src/distance-rate/schemas/distance-rate.schema';
+import puppeteer from 'puppeteer';
+import * as fs from 'fs';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
@@ -4343,5 +4345,199 @@ export class ParcelService {
       .text('Thank you for your order!', 50, doc.y + 5, { align: 'center' });
 
     doc.end();
+  }
+
+  // helper to get formatted address from Google API
+
+  async generateParcelInvoice(orderId: string, res: Response) {
+    const order = await this.Order.findById(orderId).lean();
+    if (!order) throw new NotFoundException('Order not found');
+
+    // ---------- Fetch Rider & Customer ----------
+    const riderDetails = await this.riderModel
+      .findById(order.rider_id)
+      .select('name profile_pic vehicle_info')
+      .lean();
+
+    const customerDetails = await this.customerModel
+      .findById(order.customer_id)
+      .select('name phone')
+      .lean();
+
+    // ---------- Convert Logo to Base64 ----------
+    const logoPath = path.join(
+      __dirname,
+      '..',
+      '..',
+      'public',
+      'duuitt',
+      'app_icon.png',
+    );
+    let logoBase64 = '';
+    try {
+      const logoFile = fs.readFileSync(logoPath);
+      logoBase64 = `data:image/png;base64,${logoFile.toString('base64')}`;
+    } catch {
+      logoBase64 = 'https://via.placeholder.com/80x40?text=Logo';
+    }
+
+    // ---------- Convert Rider Image to Base64 ----------
+    let riderImg = 'https://via.placeholder.com/50';
+    if (riderDetails?.profile_pic) {
+      try {
+        const riderUrl = riderDetails.profile_pic.startsWith('http')
+          ? riderDetails.profile_pic
+          : `https://duuitt.hashsoftware.com/${riderDetails.profile_pic}`;
+
+        const response = await axios.get(riderUrl, {
+          responseType: 'arraybuffer',
+        });
+        riderImg = `data:image/png;base64,${Buffer.from(response.data).toString('base64')}`;
+      } catch {
+        riderImg = 'https://via.placeholder.com/50';
+      }
+    }
+
+    // ---------- Resolve Pickup & Drop Addresses ----------
+    const pickupAddress = await this.getAddress(
+      Number(order.sender_address?.geo_location?.lat),
+      Number(order.sender_address?.geo_location?.lng),
+      (order.sender_address as any)?.location_id,
+    );
+
+    const dropAddress = await this.getAddress(
+      Number(order.receiver_address?.geo_location?.lat),
+      Number(order.receiver_address?.geo_location?.lng),
+      (order.receiver_address as any)?.location_id,
+    );
+
+    // ---------- HTML Template ----------
+
+    const html = `
+                    <html>
+                    <head>
+                      <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; color: #333; }
+                        .header { text-align:center; margin-bottom:20px; }
+                        .header h2 { margin:0; }
+                        .logo img { height:40px; }
+                        .info-table { width:100%; border-collapse: collapse; margin:15px 0; }
+                        .info-table td { padding:6px 10px; border:1px solid #ddd; font-size:14px; }
+                        .bill-table { width:100%; border-collapse:collapse; margin-top:10px; }
+                        .bill-table td { padding:6px; border-bottom:1px solid #eee; }
+                        .bill-table tr:last-child td { font-weight:bold; }
+                        .rider { display:flex; align-items:center; margin-top:10px; }
+                        .rider img { border-radius:50%; width:50px; height:50px; margin-right:10px; }
+                        .footer { text-align:center; margin-top:30px; font-size:11px; color:#555; }
+                      </style>
+                    </head>
+                    <body>
+                      <!-- Invoice Header -->
+                      <div class="header">
+                        <h2>Original Tax Invoice</h2>
+                        <div class="logo"><img src="${logoBase64}" /></div>
+                      </div>
+
+                      <!-- Invoice Meta Info -->
+                      <table class="info-table">
+                        <tr>
+                          <td><b>Invoice ID</b></td>
+                          <td>${order.order_id || order._id}</td>
+                          <td><b>Invoice Date</b></td>
+                          <td>${new Date(order.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                        <tr>
+                          <td><b>Customer Name</b></td>
+                          <td>${customerDetails?.name || ''}</td>
+                          <td><b>Mobile Number</b></td>
+                          <td>${customerDetails?.phone || ''}</td>
+                        </tr>
+                      </table>
+
+                      <!-- Amount -->
+                      <h2 style="text-align:center; margin:15px 0;">₹${order.total_amount}</h2>
+                      <p style="text-align:center; font-size:14px;">Tracking ID: ${order.tracking_id}</p>
+                      <p style="text-align:center; font-size:14px;">Thanks for using our service, ${customerDetails?.name || ''}</p>
+
+                      <!-- Rider / Order Details -->
+                      <div class="rider">
+                        <img src="${riderImg}" />
+                        <div>
+                          <div><b>${riderDetails?.name || 'Duuitt Rider'}</b></div>
+                          <div style="font-size:13px; color:#555;">
+                            ${(order.order_type || 'ride').toUpperCase()} – 
+                            ${riderDetails?.vehicle_info?.vehicle_type || 'vehicle'} 
+                            ${riderDetails?.vehicle_info?.vehicle_type?.toLowerCase().includes('bike') ? '🚲' : '🚗'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style="margin-top:12px; font-size:14px; line-height:1.6;">
+                        <b>Pickup:</b> ${pickupAddress} <br/>
+                        <b>Drop:</b> ${dropAddress}
+                      </div>
+
+                      <!-- Bill Details -->
+                      <h3 style="margin-top:20px;">Bill Details</h3>
+                      <table class="bill-table">
+                        <tr><td>Delivery Fee</td><td>₹${order.billing_detail.delivery_fee}</td></tr>
+                        <tr><td>Distance Fee</td><td>₹${order.billing_detail.distance_fee}</td></tr>
+                        <tr><td>Platform Fee</td><td>₹${order.billing_detail.platform_fee}</td></tr>
+                        <tr><td>Discount</td><td>-₹${order.billing_detail.discount}</td></tr>
+                        <tr><td>GST</td><td>₹${order.billing_detail.gst_fee.toFixed(2)}</td></tr>
+                        <tr><td><b>Total</b></td><td><b>₹${order.total_amount}</b></td></tr>
+                      </table>
+
+                      <!-- Payment Section -->
+                      <h3 style="margin-top:20px;">Payment</h3>
+                      <p>Paid by ${order.payment_mode} – ₹${order.total_amount}</p>
+
+                      <!-- Footer -->
+                      <div class="footer">
+                        This is an electronically generated invoice and does not require a signature.
+                      </div>
+                    </body>
+                    </html>
+                    `;
+
+    // ---------- Generate PDF ----------
+    const browser = await puppeteer.launch({ headless: true });
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: 'networkidle0' });
+    const pdfBuffer = await page.pdf({ format: 'A4' });
+    await browser.close();
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `inline; filename=invoice-${order.order_id}.pdf`,
+    );
+    res.end(pdfBuffer);
+  }
+
+  private async getAddress(
+    lat: number,
+    lng: number,
+    placeId?: string,
+  ): Promise<string> {
+    const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+    try {
+      if (placeId) {
+        const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&key=${apiKey}`;
+        const res = await axios.get(url);
+        if (res.data.status === 'OK') {
+          return res.data.result.formatted_address;
+        }
+      } else {
+        const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${apiKey}`;
+        const res = await axios.get(url);
+        if (res.data.status === 'OK' && res.data.results.length > 0) {
+          return res.data.results[0].formatted_address;
+        }
+      }
+    } catch (e) {
+      console.error('Address lookup failed:', e.message);
+    }
+    return 'Address not available';
   }
 }

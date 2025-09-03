@@ -13,6 +13,7 @@ import {
   BadRequestException,
   InternalServerErrorException,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ParcelService } from './parcel.service';
@@ -36,6 +37,7 @@ import { CommonService } from './common.service';
 import { AuthGuard } from '@nestjs/passport';
 import { Response } from 'express';
 import { Public } from 'src/common/decorators/public.decorator';
+
 @Controller('orders')
 export class OrderController {
   constructor(
@@ -964,6 +966,16 @@ export class OrderController {
   @Public()
   @Get('food-order-invoice/:id')
   async getInvoice(@Param('id') id: string, @Res() res: Response) {
-    return this.parcelService.generateInvoice(id, res);
+    // Important: do not `return` here
+    await this.parcelService.generateInvoice(id, res);
+  }
+
+  @Public()
+  @Get('rider-parcel-order-invoice/:id')
+  async getParcelInvoice(
+    @Param('id') id: string,
+    @Res({ passthrough: false }) res: Response,
+  ) {
+    await this.parcelService.generateParcelInvoice(id, res);
   }
 }
