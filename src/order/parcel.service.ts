@@ -4148,6 +4148,9 @@ export class ParcelService {
     const restaurant = await this.restaurantModel.findById(
       foodOrder.restaurant_id,
     );
+    const rider = await this.riderModel
+      .findById(foodOrder.rider_id)
+      .select('_id name email phone');
 
     const leftX = 50;
     const rightX = 300;
@@ -4170,8 +4173,9 @@ export class ParcelService {
     doc
       .font('Helvetica')
       .text(`Name: ${restaurant?.name || 'N/A'}`, rightX)
-      .text(`Phone: ${restaurant?.phone || 'N/A'}`, rightX)
-      .text(`Address: ${restaurant?.address || 'N/A'}`, rightX);
+      // .text(`Phone: ${restaurant?.phone || 'N/A'}`, rightX)
+      .text(`Address: ${restaurant?.address || 'N/A'}`, rightX)
+      .text(`Delivery partner's Name: ${rider?.name || 'N/A'}`, rightX);
 
     // Adjust Y for delivery address
     doc.y += 60;
@@ -4338,11 +4342,31 @@ export class ParcelService {
     );
 
     // ---------------- FOOTER ----------------
+    // ---------------- FOOTER ----------------
     doc.moveDown(2);
     drawLine(doc.y);
     doc
       .fontSize(10)
       .text('Thank you for your order!', 50, doc.y + 5, { align: 'center' });
+
+    // ---------------- TERMS & CONDITIONS ----------------
+    doc.moveDown(2);
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(10)
+      .text('Terms & Conditions:', { underline: true });
+
+    doc.moveDown(0.5);
+    doc
+      .font('Helvetica')
+      .fontSize(9)
+      .list([
+        'This is only a summary of the order placed by you on DUUIT platform, and not a tax invoice. The tax invoice towards the items ordered by you shall be sent to you directly by the restaurant.',
+        'The delivery charge and delivery surge are collected by DUUIT on behalf of the person or entity undertaking delivery of this order.',
+        'If you have any issues or queries in respect of your order, please contact the customer chat support through DUUIT platform.',
+        "In case you need to get more information about restaurant's FSSAI status, please visit https://foscos.fssai.gov.in/ and use the FBO search option with the FSSAI License / Registration number.",
+        'Please note that we do not have a customer care phone number and we never ask for any bank account details such as CVV, account number, UPI Pin etc. across our other support channels. For your safety please do not share these details with anyone over any medium.',
+      ]);
 
     doc.end();
   }
