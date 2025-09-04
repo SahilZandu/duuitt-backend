@@ -15,6 +15,9 @@ export class Banner extends Document {
   @Prop({ default: '#FFFFFF' })
   backgroundColor: string;
 
+  @Prop({ default: '#FFFFFF' })
+  backgroundColorText: string;
+
   @Prop({
     type: [
       {

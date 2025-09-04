@@ -212,40 +212,10 @@ export class AdminController {
     return this.adminService.createBanner(bannerDto);
   }
 
-  // async createBanner(
-  //   @UploadedFiles() files: Express.Multer.File[],
-  //   @Body() body: any, // Don't validate here
-  // ) {
-  //   const image_urls = files.map(
-  //     (file) => `/public/uploads/banners/${file.filename}`,
-  //   );
-
-  //   // Construct full DTO manually
-  //   const bannerDto = plainToInstance(BannerDto, {
-  //     ...body,
-  //     image_urls,
-  //   });
-
-  //   // ✅ Validate manually
-  //   const errors = await validate(bannerDto);
-  //   if (errors.length > 0) {
-  //     return {
-  //       statusCode: 400,
-  //       status: 'failure',
-  //       message: Object.values(errors[0].constraints)[0],
-  //       data: null,
-  //     };
-  //   }
-
-  //   return this.adminService.createBanner(bannerDto);
-  // }
-
   @Public()
   @Get('banners')
   async getBanners() {
     try {
-      console.log('Controller: getBanners called');
-
       const banners = await this.adminService.getBanners();
 
       return {
@@ -255,7 +225,7 @@ export class AdminController {
         message: 'Banners fetched successfully',
       };
     } catch (err) {
-      console.error('Error in controller:', err);
+      //  console.error('Error in controller:', err);
       throw new InternalServerErrorException({
         statusCode: 500,
         status: 'error',
@@ -284,12 +254,140 @@ export class AdminController {
         message: 'Banner deleted successfully',
       };
     } catch (err) {
-      console.error('Error deleting banner:', err);
+      // console.error('Error deleting banner:', err);
       throw new InternalServerErrorException({
         statusCode: err.statusCode || 500,
         status: 'error',
         message: err.message || 'Failed to delete banner',
       });
     }
+  }
+
+  @Get('banner/:id')
+  async getBannerById(@Param('id') id: string) {
+    try {
+      const banner = await this.adminService.getBannerById(id);
+      if (!banner) {
+        return {
+          statusCode: 404,
+          status: 'error',
+          message: 'Banner not found',
+        };
+      }
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: banner,
+        message: 'Banner fetched successfully',
+      };
+    } catch (err) {
+      // console.error('Error in controller:', err);
+      return {
+        statusCode: err.statusCode || 500,
+        status: 'error',
+        message: err.message || 'Failed to fetch banner',
+      };
+    }
+  }
+
+  @Post('banner/update')
+  @UseInterceptors(
+    AnyFilesInterceptor({
+      storage: diskStorage({
+        destination: './public/uploads/banners',
+        filename: (req, file, cb) => {
+          const ext = path.extname(file.originalname);
+          cb(null, `${uuidv4()}${ext}`);
+        },
+      }),
+    }),
+  )
+  async updateBanner(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body() body: any,
+  ) {
+    // Check if ID is provided in body
+    if (!body.id) {
+      return {
+        statusCode: 400,
+        status: 'failure',
+        message: 'Banner ID is required',
+        data: null,
+      };
+    }
+
+    // Get existing banner to preserve current images if no new ones uploaded
+    const existingBanner = await this.adminService.getBannerById(body.id);
+    if (!existingBanner) {
+      return {
+        statusCode: 404,
+        status: 'failure',
+        message: 'Banner not found',
+        data: null,
+      };
+    }
+
+    // Map new banner images (all files named "banner_images")
+    const newBannerImages = files
+      .filter((f) => f.fieldname === 'banner_images')
+      .map((file) => `/public/uploads/banners/${file.filename}`);
+
+    // Use new images if uploaded, otherwise keep existing ones
+    const bannerImages =
+      newBannerImages.length > 0 ? newBannerImages : existingBanner.image_urls;
+
+    // Handle additional details
+    let additional_details: any[] = [];
+    if (body.additional_details) {
+      if (typeof body.additional_details === 'string') {
+        additional_details = JSON.parse(body.additional_details);
+      } else {
+        additional_details = body.additional_details;
+      }
+    } else {
+      // Keep existing additional_details if not provided
+      additional_details = existingBanner.additional_details || [];
+    }
+
+    // ✅ Attach uploaded detail images (overwrite image field)
+    additional_details = additional_details.map((d, index) => {
+      if (d.image) {
+        const file = files.find((f) => f.fieldname === d.image); // e.g. file_0
+        if (file) {
+          d.image = `/public/uploads/banners/${file.filename}`;
+        } else if (
+          typeof d.image === 'string' &&
+          d.image.startsWith('/public/uploads/banners/')
+        ) {
+          // Keep existing image path if no new file uploaded
+          d.image = d.image;
+        } else {
+          // If it's from existing banner and no new file, preserve it
+          const existingDetail = existingBanner.additional_details?.[index];
+          d.image = existingDetail?.image || null;
+        }
+      }
+      return d;
+    });
+
+    // Create DTO excluding the ID field (ID is not part of the DTO)
+    const { id, ...updateData } = body;
+    const bannerDto = plainToInstance(BannerDto, {
+      ...updateData,
+      image_urls: bannerImages,
+      additional_details,
+    });
+
+    const errors = await validate(bannerDto);
+    if (errors.length > 0) {
+      return {
+        statusCode: 400,
+        status: 'failure',
+        message: Object.values(errors[0].constraints)[0],
+        data: null,
+      };
+    }
+
+    return this.adminService.updateBanner(body.id, bannerDto);
   }
 }

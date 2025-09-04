@@ -45,6 +45,10 @@ export class BannerDto {
   backgroundColor?: string;
 
   @IsOptional()
+  @IsString()
+  backgroundColorText?: string;
+
+  @IsOptional()
   @IsDateString({}, { message: 'expireAt must be a valid ISO date string' })
   expireAt?: string;
 

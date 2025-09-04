@@ -256,24 +256,13 @@ export class AdminService {
     }
   }
 
-  // async createBanner(bannerDto: BannerDto): Promise<Banner> {
-  //   const { image_urls, title, expireAt } = bannerDto;
-
-  //   const newBanner = new this.BannerModel({
-  //     image_urls,
-  //     title,
-  //     expireAt, // optional
-  //   });
-
-  //   return await newBanner.save();
-  // }
-
   async createBanner(bannerDto: BannerDto): Promise<Banner> {
     const {
       image_urls,
       title,
       description,
       backgroundColor,
+      backgroundColorText,
       expireAt,
       additional_details,
     } = bannerDto;
@@ -283,11 +272,10 @@ export class AdminService {
       title,
       description,
       backgroundColor,
+      backgroundColorText,
       expireAt,
       additional_details,
     });
-
-    console.log('fdvc', newBanner);
 
     return await newBanner.save();
   }
@@ -308,7 +296,7 @@ export class AdminService {
 
       return banners;
     } catch (error) {
-      console.error('Error in getBanners:', error);
+      //   console.error('Error in getBanners:', error);
       throw new Error('Failed to fetch banners');
     }
   }
@@ -318,8 +306,45 @@ export class AdminService {
       const result = await this.BannerModel.findByIdAndDelete(id);
       return !!result; // true if deleted, false if not found
     } catch (error) {
-      console.error('Error in deleteBanner:', error);
+      //  console.error('Error in deleteBanner:', error);
       throw new Error('Failed to delete banner');
     }
+  }
+
+  async updateBanner(id: string, bannerDto: BannerDto): Promise<Banner> {
+    const {
+      image_urls,
+      title,
+      description,
+      backgroundColor,
+      backgroundColorText,
+      expireAt,
+      additional_details,
+    } = bannerDto;
+
+    const updatedBanner = await this.BannerModel.findByIdAndUpdate(
+      id,
+      {
+        image_urls,
+        title,
+        description,
+        backgroundColor,
+        backgroundColorText,
+        expireAt,
+        additional_details,
+      },
+      { new: true }, // Return the updated document
+    );
+
+    if (!updatedBanner) {
+      throw new Error('Banner not found or update failed');
+    }
+
+    return updatedBanner;
+  }
+
+  // Helper method to get banner by ID (add this to your service)
+  async getBannerById(id: string): Promise<Banner | null> {
+    return await this.BannerModel.findById(id);
   }
 }
