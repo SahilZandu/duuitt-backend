@@ -209,6 +209,7 @@ export class Rider extends Document {
 
   @Prop({
     type: {
+      rc_number: { type: String },
       expiry_date: { type: String },
       front: { type: String },
       back: { type: String },
@@ -217,6 +218,7 @@ export class Rider extends Document {
     },
     required: false,
     default: {
+      rc_number: null,
       expiry_date: null,
       front: null,
       back: null,
