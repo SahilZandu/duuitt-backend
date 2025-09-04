@@ -47,7 +47,7 @@ import { EmailService } from 'src/common/utilities/send_emails';
 import PDFDocument from 'pdfkit';
 import * as path from 'path';
 import { DistanceRate } from 'src/distance-rate/schemas/distance-rate.schema';
-import puppeteer from 'puppeteer';
+
 import * as fs from 'fs';
 //const { nanoid } = require('nanoid');
 @Injectable()
@@ -4371,172 +4371,378 @@ export class ParcelService {
     doc.end();
   }
 
-  // helper to get formatted address from Google API
-
   async generateParcelInvoice(orderId: string, res: Response) {
-    const order = await this.Order.findById(orderId).lean();
-    if (!order) throw new NotFoundException('Order not found');
-
-    // ---------- Fetch Rider & Customer ----------
-    const riderDetails = await this.riderModel
-      .findById(order.rider_id)
-      .select('name profile_pic vehicle_info')
-      .lean();
-
-    const customerDetails = await this.customerModel
-      .findById(order.customer_id)
-      .select('name phone')
-      .lean();
-
-    // ---------- Convert Logo to Base64 ----------
-    const logoPath = path.join(
-      __dirname,
-      '..',
-      '..',
-      'public',
-      'duuitt',
-      'app_icon.png',
-    );
-    let logoBase64 = '';
     try {
-      const logoFile = fs.readFileSync(logoPath);
-      logoBase64 = `data:image/png;base64,${logoFile.toString('base64')}`;
-    } catch {
-      logoBase64 = 'https://via.placeholder.com/80x40?text=Logo';
-    }
+      const order = await this.Order.findById(orderId).lean();
+      if (!order) throw new Error('Order not found');
 
-    // ---------- Convert Rider Image to Base64 ----------
-    let riderImg = 'https://via.placeholder.com/50';
-    if (riderDetails?.profile_pic) {
-      try {
-        const riderUrl = riderDetails.profile_pic.startsWith('http')
-          ? riderDetails.profile_pic
-          : `https://duuitt.hashsoftware.com/${riderDetails.profile_pic}`;
+      const doc = new PDFDocument({ margin: 50, size: 'A4' });
 
-        const response = await axios.get(riderUrl, {
-          responseType: 'arraybuffer',
+      const riderDetails = await this.riderModel
+        .findById(order.rider_id)
+        .select('name profile_pic vehicle_info')
+        .lean();
+
+      const customerDetails = await this.customerModel
+        .findById(order.customer_id)
+        .select('name phone')
+        .lean();
+
+      const logoPath = path.join(
+        __dirname,
+        '..',
+        '..',
+        'public',
+        'duuitt',
+        'app_icon.png',
+      );
+
+      // Page dimensions
+      const pageWidth = doc.page.width;
+      const pageHeight = doc.page.height;
+      const leftMargin = 50;
+      const rightMargin = pageWidth - 50;
+      const contentWidth = rightMargin - leftMargin;
+
+      // ---------- Header Section ----------
+      let currentY = 30;
+
+      // Logo positioning (top-left)
+      if (fs.existsSync(logoPath)) {
+        doc.image(logoPath, leftMargin, currentY, { width: 80, height: 80 });
+      }
+
+      // Company info (top-right)
+      doc
+        .fontSize(16)
+        .font('Helvetica-Bold')
+        .text('DUUITT DELIVERY', leftMargin + 120, currentY + 10);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica')
+        .text(
+          'Fast & Reliable Delivery Service',
+          leftMargin + 120,
+          currentY + 35,
+        )
+        .text('support@duuitt.com', leftMargin + 120, currentY + 50)
+        .text('www.duuitt.com', leftMargin + 120, currentY + 65);
+
+      currentY += 100;
+
+      // ---------- Invoice Title ----------
+      doc
+        .fontSize(20)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('TAX INVOICE', { align: 'center' });
+
+      currentY += 40;
+
+      // ---------- Invoice Info Section (2 columns) ----------
+      // Left column - Invoice details
+      const leftColX = leftMargin;
+      const rightColX = leftMargin + contentWidth / 2 + 20;
+
+      doc
+        .fillColor('#000')
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .text('INVOICE DETAILS', leftColX, currentY);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica')
+        .text(
+          `Invoice No: ${order.order_id || order._id}`,
+          leftColX,
+          currentY + 20,
+        )
+        .text(
+          `Date: ${new Date(order.createdAt).toLocaleDateString()}`,
+          leftColX,
+          currentY + 35,
+        )
+        .text(
+          `Tracking ID: ${order.tracking_id || 'N/A'}`,
+          leftColX,
+          currentY + 50,
+        );
+
+      // Right column - Customer details
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .text('CUSTOMER DETAILS', rightColX, currentY);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica')
+        .text(
+          `Name: ${customerDetails?.name || 'N/A'}`,
+          rightColX,
+          currentY + 20,
+        )
+        .text(
+          `Phone: ${customerDetails?.phone || 'N/A'}`,
+          rightColX,
+          currentY + 35,
+        )
+        .text(`Customer ID: ${order.customer_id}`, rightColX, currentY + 50);
+
+      currentY += 80;
+
+      // ---------- Addresses Section ----------
+      // Get addresses
+      const pickupAddress = await this.getAddress(
+        Number(order.sender_address?.geo_location?.lat),
+        Number(order.sender_address?.geo_location?.lng),
+        (order.sender_address as any)?.location_id,
+      );
+      const dropAddress = await this.getAddress(
+        Number(order.receiver_address?.geo_location?.lat),
+        Number(order.receiver_address?.geo_location?.lng),
+        (order.receiver_address as any)?.location_id,
+      );
+
+      // Draw border for addresses section
+      doc.rect(leftMargin, currentY - 5, contentWidth, 80).stroke('#ddd');
+
+      // Pickup address (left)
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('PICKUP LOCATION', leftColX + 5, currentY + 5);
+
+      doc
+        .fontSize(9)
+        .font('Helvetica')
+        .fillColor('#000')
+        .text(
+          pickupAddress || 'Pickup address not available',
+          leftColX + 5,
+          currentY + 22,
+          {
+            width: contentWidth / 2 - 15,
+            height: 45,
+          },
+        );
+
+      // Drop address (right)
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('DROP LOCATION', rightColX + 5, currentY + 5);
+
+      doc
+        .fontSize(9)
+        .font('Helvetica')
+        .fillColor('#000')
+        .text(
+          dropAddress || 'Drop address not available',
+          rightColX + 5,
+          currentY + 22,
+          {
+            width: contentWidth / 2 - 15,
+            height: 45,
+          },
+        );
+
+      currentY += 90;
+
+      // ---------- Rider Details Section ----------
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('DELIVERY PARTNER', leftMargin, currentY);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica')
+        .fillColor('#000')
+        .text(
+          `Rider: ${riderDetails?.name || 'Duuitt Rider'}`,
+          leftMargin,
+          currentY + 20,
+        )
+        .text(
+          `Vehicle: ${riderDetails?.vehicle_info?.vehicle_type || 'N/A'}`,
+          leftMargin,
+          currentY + 35,
+        );
+
+      currentY += 65;
+
+      // ---------- Bill Details Table ----------
+      doc
+        .fontSize(14)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('BILLING DETAILS', leftMargin, currentY);
+
+      currentY += 25;
+
+      // Table header
+      const tableTop = currentY;
+      const itemCol = leftMargin;
+      const amountCol = rightMargin - 80;
+
+      doc
+        .rect(leftMargin, tableTop, contentWidth, 25)
+        .fill('#f8f9fa')
+        .stroke('#ddd');
+
+      doc
+        .fillColor('#000')
+        .fontSize(11)
+        .font('Helvetica-Bold')
+        .text('Description', itemCol + 10, tableTop + 8)
+        .text('Amount', amountCol - 20, tableTop + 8);
+
+      currentY = tableTop + 30;
+
+      // Table rows
+      const billingItems = [
+        ['Delivery Fee', order.billing_detail.delivery_fee],
+        ['Distance Fee', order.billing_detail.distance_fee],
+        ['Platform Fee', order.billing_detail.platform_fee],
+        ['Discount', -order.billing_detail.discount],
+        ['GST', order.billing_detail.gst_fee.toFixed(2)],
+      ];
+
+      billingItems.forEach(([description, amount], index) => {
+        const rowY = currentY + index * 25;
+
+        // Alternate row colors
+        if (index % 2 === 0) {
+          doc
+            .rect(leftMargin, rowY, contentWidth, 25)
+            .fill('#fafafa')
+            .stroke('#ddd');
+        } else {
+          doc.rect(leftMargin, rowY, contentWidth, 25).stroke('#ddd');
+        }
+
+        // Convert amount to number for comparison
+        const numericAmount =
+          typeof amount === 'string' ? parseFloat(amount) : amount;
+        const displayAmount =
+          numericAmount >= 0
+            ? `${numericAmount}`
+            : `(${Math.abs(numericAmount)})`;
+
+        doc
+          .fillColor('#000')
+          .fontSize(10)
+          .font('Helvetica')
+          .text(description, itemCol + 10, rowY + 8)
+          .text(displayAmount, amountCol - 20, rowY + 8);
+      });
+
+      currentY += billingItems.length * 25 + 10;
+
+      // Total row
+      doc
+        .rect(leftMargin, currentY, contentWidth, 30)
+        .fill('#2c5aa0')
+        .stroke('#2c5aa0');
+
+      doc
+        .fillColor('#fff')
+        .fontSize(14)
+        .font('Helvetica-Bold')
+        .text('TOTAL AMOUNT', itemCol + 10, currentY + 8)
+        .text(`${order.total_amount}`, amountCol - 20, currentY + 8);
+
+      currentY += 50;
+
+      // ---------- Payment Info ----------
+      doc
+        .fillColor('#000')
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .text('PAYMENT INFORMATION', leftMargin, currentY);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica')
+        .text(
+          `Payment Method: ${order.payment_mode?.toUpperCase() || 'CASH'}`,
+          leftMargin,
+          currentY + 20,
+        )
+        .text(`Amount Paid: ${order.total_amount}`, leftMargin, currentY + 35)
+        .text('Payment Status: COMPLETED', leftMargin, currentY + 50);
+
+      currentY += 80;
+
+      // ---------- Thank You Message ----------
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text(
+          `Thank you for choosing Duuitt, ${customerDetails?.name || 'Customer'}!`,
+          {
+            align: 'center',
+          },
+        );
+
+      // ---------- Footer ----------
+      const footerY = pageHeight - 80;
+      doc
+        .fontSize(8)
+        .font('Helvetica')
+        .fillColor('#666')
+        .text(
+          'This is a computer generated invoice and does not require a physical signature.',
+          {
+            align: 'center',
+            y: footerY,
+          },
+        )
+        .text('For any queries, please contact us at support@duuitt.com', {
+          align: 'center',
+          y: footerY + 15,
         });
-        riderImg = `data:image/png;base64,${Buffer.from(response.data).toString('base64')}`;
-      } catch {
-        riderImg = 'https://via.placeholder.com/50';
+
+      // ---------- Error Handling ----------
+      doc.on('error', (err) => {
+        console.error('PDFKit error:', err.message);
+        if (!res.headersSent) {
+          res.status(500).json({
+            statusCode: 500,
+            message: 'Failed to generate invoice',
+            status: 'failure',
+            data: null,
+          });
+        }
+      });
+
+      // ---------- Stream PDF ----------
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename=parcel-invoice-${orderId}.pdf`,
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      console.error('Generate invoice failed:', error);
+      if (!res.headersSent) {
+        res.status(500).json({
+          statusCode: 500,
+          message: error.message || 'Something went wrong',
+          status: 'failure',
+          data: null,
+        });
       }
     }
-
-    // ---------- Resolve Pickup & Drop Addresses ----------
-    const pickupAddress = await this.getAddress(
-      Number(order.sender_address?.geo_location?.lat),
-      Number(order.sender_address?.geo_location?.lng),
-      (order.sender_address as any)?.location_id,
-    );
-
-    const dropAddress = await this.getAddress(
-      Number(order.receiver_address?.geo_location?.lat),
-      Number(order.receiver_address?.geo_location?.lng),
-      (order.receiver_address as any)?.location_id,
-    );
-
-    // ---------- HTML Template ----------
-
-    const html = `
-                    <html>
-                    <head>
-                      <style>
-                        body { font-family: Arial, sans-serif; margin: 20px; color: #333; }
-                        .header { text-align:center; margin-bottom:20px; }
-                        .header h2 { margin:0; }
-                        .logo img { height:40px; }
-                        .info-table { width:100%; border-collapse: collapse; margin:15px 0; }
-                        .info-table td { padding:6px 10px; border:1px solid #ddd; font-size:14px; }
-                        .bill-table { width:100%; border-collapse:collapse; margin-top:10px; }
-                        .bill-table td { padding:6px; border-bottom:1px solid #eee; }
-                        .bill-table tr:last-child td { font-weight:bold; }
-                        .rider { display:flex; align-items:center; margin-top:10px; }
-                        .rider img { border-radius:50%; width:50px; height:50px; margin-right:10px; }
-                        .footer { text-align:center; margin-top:30px; font-size:11px; color:#555; }
-                      </style>
-                    </head>
-                    <body>
-                      <!-- Invoice Header -->
-                      <div class="header">
-                        <h2>Original Tax Invoice</h2>
-                        <div class="logo"><img src="${logoBase64}" /></div>
-                      </div>
-
-                      <!-- Invoice Meta Info -->
-                      <table class="info-table">
-                        <tr>
-                          <td><b>Invoice ID</b></td>
-                          <td>${order.order_id || order._id}</td>
-                          <td><b>Invoice Date</b></td>
-                          <td>${new Date(order.createdAt).toLocaleDateString()}</td>
-                        </tr>
-                        <tr>
-                          <td><b>Customer Name</b></td>
-                          <td>${customerDetails?.name || ''}</td>
-                          <td><b>Mobile Number</b></td>
-                          <td>${customerDetails?.phone || ''}</td>
-                        </tr>
-                      </table>
-
-                      <!-- Amount -->
-                      <h2 style="text-align:center; margin:15px 0;">₹${order.total_amount}</h2>
-                      <p style="text-align:center; font-size:14px;">Tracking ID: ${order.tracking_id}</p>
-                      <p style="text-align:center; font-size:14px;">Thanks for using our service, ${customerDetails?.name || ''}</p>
-
-                      <!-- Rider / Order Details -->
-                      <div class="rider">
-                        <img src="${riderImg}" />
-                        <div>
-                          <div><b>${riderDetails?.name || 'Duuitt Rider'}</b></div>
-                          <div style="font-size:13px; color:#555;">
-                            ${(order.order_type || 'ride').toUpperCase()} – 
-                            ${riderDetails?.vehicle_info?.vehicle_type || 'vehicle'} 
-                            ${riderDetails?.vehicle_info?.vehicle_type?.toLowerCase().includes('bike') ? '🚲' : '🚗'}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style="margin-top:12px; font-size:14px; line-height:1.6;">
-                        <b>Pickup:</b> ${pickupAddress} <br/>
-                        <b>Drop:</b> ${dropAddress}
-                      </div>
-
-                      <!-- Bill Details -->
-                      <h3 style="margin-top:20px;">Bill Details</h3>
-                      <table class="bill-table">
-                        <tr><td>Delivery Fee</td><td>₹${order.billing_detail.delivery_fee}</td></tr>
-                        <tr><td>Distance Fee</td><td>₹${order.billing_detail.distance_fee}</td></tr>
-                        <tr><td>Platform Fee</td><td>₹${order.billing_detail.platform_fee}</td></tr>
-                        <tr><td>Discount</td><td>-₹${order.billing_detail.discount}</td></tr>
-                        <tr><td>GST</td><td>₹${order.billing_detail.gst_fee.toFixed(2)}</td></tr>
-                        <tr><td><b>Total</b></td><td><b>₹${order.total_amount}</b></td></tr>
-                      </table>
-
-                      <!-- Payment Section -->
-                      <h3 style="margin-top:20px;">Payment</h3>
-                      <p>Paid by ${order.payment_mode} – ₹${order.total_amount}</p>
-
-                      <!-- Footer -->
-                      <div class="footer">
-                        This is an electronically generated invoice and does not require a signature.
-                      </div>
-                    </body>
-                    </html>
-                    `;
-
-    // ---------- Generate PDF ----------
-    const browser = await puppeteer.launch({ headless: true });
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0' });
-    const pdfBuffer = await page.pdf({ format: 'A4' });
-    await browser.close();
-
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader(
-      'Content-Disposition',
-      `inline; filename=invoice-${order.order_id}.pdf`,
-    );
-    res.end(pdfBuffer);
   }
 
   private async getAddress(
