@@ -175,16 +175,6 @@ export class CustomerController {
       return _500_error;
     }
   }
-  //old code
-  // @Delete('info/:id')
-  // async remove(@Param('id') id: string) {
-  //   try {
-  //   } catch (error) {}
-  //   return {
-  //     statusCode: HttpStatus.OK,
-  //     data: await this.customerService.remove(id),
-  //   };
-  // }
 
   //New code
   @Delete('info/:id')
@@ -258,70 +248,6 @@ export class CustomerController {
       };
     }
   }
-  // @Public()
-  // @Post('/verify-otp')
-  // async verifyOtp(
-  //   @Body('phone') phone: number = null,
-  //   @Body('email') email: string = null,
-  //   @Body('otp') otp: number,
-  //   @Req() request: Request,
-  // ) {
-  //   try {
-  //     let data = await this.customerService.verifyOtp(
-  //       request,
-  //       phone,
-  //       email,
-  //       otp,
-  //     );
-  //     let obj = {
-  //       statusCode: 400,
-  //       data: null,
-  //       status: 'success',
-  //       message: '',
-  //     };
-  //     if (data == 'NOT_EXIST') {
-  //       obj.message = 'Customer does not exists';
-  //       return obj;
-  //     }
-  //     if (data == 'ACCOUNT_DEACTIVATED') {
-  //       obj.message = 'Account is deactivated';
-  //       return obj;
-  //     }
-  //     if (data == 'INVALID_OTP') {
-  //       obj.message = 'Otp is invalid';
-  //       return obj;
-  //     }
-  //     if (data == 'OTP_EXPIRED') {
-  //       obj.message = 'Otp has expired';
-  //       return obj;
-  //     }
-  //     if (data == 'LIMIT_REACHED') {
-  //       obj.message = 'Maximum otp attempts reached. Please resend OTP';
-  //       return obj;
-  //     }
-  //     if (data == 'OTP_VERIFIED') {
-  //       obj.statusCode = 200;
-  //       obj.message = 'Otp verified.';
-  //       return obj;
-  //     }
-  //     if (data == 'faliure') {
-  //       obj.message = 'Something went wrong';
-  //     } else {
-  //       obj.data = data;
-  //       obj.statusCode = 200;
-  //       obj.message = 'Logged in successfully';
-  //       return obj;
-  //     }
-  //     return obj;
-  //   } catch (error) {
-  //     return {
-  //       statusCode: 500,
-  //       data: null,
-  //       status: 'faliure',
-  //       message: 'Something went wrong',
-  //     };
-  //   }
-  // }
 
   @Public()
   @Post('/verify-otp')
@@ -470,90 +396,6 @@ export class CustomerController {
   }
   @Public()
   @Post('/update-password')
-  // async updatePassword(
-  //   @Body('newPassword') newPassword: string,
-  //   @Body('confirmPassword') confirmPassword: string,
-  //   @Body('email') email: string = null,
-  // ) {
-  //   try {
-  //     if (!confirmPassword || !newPassword) {
-  //       return {
-  //         statusCode: 400,
-  //         status: 'faliure',
-  //         data: null,
-  //         message: 'Password and confirm password required',
-  //       };
-  //     }
-  //     if (!email) {
-  //       return {
-  //         statusCode: 400,
-  //         status: 'faliure',
-  //         data: null,
-  //         message: 'Email is required',
-  //       };
-  //     }
-  //     if (confirmPassword != newPassword) {
-  //       return {
-  //         statusCode: 400,
-  //         status: 'faliure',
-  //         data: null,
-  //         message: 'Password and confirm password should be same',
-  //       };
-  //     }
-
-  //     let output = await this.customerService.updatePassword(
-  //       newPassword,
-  //       confirmPassword,
-  //       email,
-  //     );
-  //     console.log(output, ' this is the output');
-
-  //     if (typeof output === 'string') {
-  //       if (output === 'NOT_EXIST') {
-  //         return {
-  //           statusCode: 400,
-  //           data: null,
-  //           status: 'failure',
-  //           message: 'Customer does not exist with given email',
-  //         };
-  //       }
-
-  //       if (output === 'OLD_PASSWORD') {
-  //         return {
-  //           statusCode: 400,
-  //           data: null,
-  //           status: 'failure',
-  //           message: 'You cannot set old password',
-  //         };
-  //       }
-  //     } else {
-  //       if (output.status === 'PASSWORD_SET') {
-  //         return {
-  //           statusCode: 200,
-  //           data: output.data,
-  //           status: 'success',
-  //           message: 'Password set successfully',
-  //         };
-  //       }
-
-  //       if (output.status === 'PASSWORD_UPDATED') {
-  //         return {
-  //           statusCode: 200,
-  //           data: output.data,
-  //           status: 'success',
-  //           message: 'Password updated successfully',
-  //         };
-  //       }
-  //     }
-  //   } catch (error) {
-  //     return {
-  //       statusCode: 500,
-  //       data: error,
-  //       status: 'faliure',
-  //       message: 'Something went wrong',
-  //     };
-  //   }
-  // }
   async updatePassword(
     @Body('newPassword') newPassword: string,
     @Body('confirmPassword') confirmPassword: string,
@@ -957,7 +799,7 @@ export class CustomerController {
     } catch (error) {
       console.error('Error in checkDeviceInfo:', error);
       return {
-        statusCode: 500,
+        statusCode: 401,
         status: 'failure',
         message: 'Internal server error',
       };

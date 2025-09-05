@@ -84,205 +84,6 @@ export class ParcelService {
   ) {}
 
   ///  Created order
-
-  // async create(createParcelDto: any, request: any) {
-  //   try {
-  //     const { sender_address, receiver_address, billing_detail, order_type } =
-  //       createParcelDto;
-  //     const customerId = new mongoose.Types.ObjectId(request.user.id);
-
-  //     // Check if a pending order exists for the same customer and order type
-  //     const pendingOrder = await this.Order.findOne({
-  //       customer_id: customerId,
-  //       status: 'pending',
-  //       order_type: order_type,
-  //     })
-  //       .populate(
-  //         'customer_id',
-  //         'name email phone current_location profile_pic',
-  //       ) // Get customer details
-  //       .lean();
-
-  //     if (pendingOrder) {
-  //       return {
-  //         statusCode: 409,
-  //         data: pendingOrder,
-  //         message: 'A pending order of this type already exists.',
-  //         status: 'failure',
-  //       };
-  //     }
-
-  //     // Helper function
-  //     function calculateRate(
-  //       distance: number,
-  //       ranges: { max: number; rate: number }[],
-  //     ): number {
-  //       for (const range of ranges) {
-  //         if (distance <= range.max) return range.rate;
-  //       }
-  //       return ranges[ranges.length - 1].rate;
-  //     }
-
-  //     // Calculate distance in km
-  //     const distance =
-  //       (await this.getRemainingDistence(
-  //         sender_address.geo_location.lat,
-  //         sender_address.geo_location.lng,
-  //         receiver_address.geo_location.lat,
-  //         receiver_address.geo_location.lng,
-  //       )) / 1000;
-
-  //     // Check if distance exceeds 30km
-  //     const maxDistance = parseFloat(
-  //       process.env.MAX_DELIVERY_DISTANCE_KM || '30',
-  //     );
-  //     if (distance > maxDistance) {
-  //       return {
-  //         statusCode: 400,
-  //         data: null,
-  //         message:
-  //           'We currently operate within a 30 kilometer service range. Please ensure the pickup and drop-off locations are within this distance',
-  //         status: 'failure',
-  //       };
-  //     }
-
-  //     // Define rate slabs
-  //     const deliveryFeeRate = calculateRate(distance, [
-  //       { max: 4, rate: 2 },
-  //       { max: 6, rate: 2 },
-  //       { max: 100, rate: 4 },
-  //     ]);
-
-  //     const distanceFeeRate = calculateRate(distance, [
-  //       { max: 4, rate: 8 },
-  //       { max: 6, rate: 10 },
-  //       { max: 100, rate: 12 },
-  //     ]);
-
-  //     // Calculate fees
-  //     const delivery_fee = deliveryFeeRate * distance;
-  //     const distance_fee = distanceFeeRate * distance;
-
-  //     // ✅ Platform fee (default to 5, GST default to 18)
-  //     const getPlateFormFee = await this.contactModel.findOne({
-  //       platform_fees: { $elemMatch: { type: 'rider_parcel' } },
-  //     });
-
-  //     let platform_fee = 5; // default
-  //     let gst = 18; // default
-
-  //     if (getPlateFormFee?.platform_fees?.length) {
-  //       const matchedFee = getPlateFormFee.platform_fees.find(
-  //         (f) => f.type === 'rider_parcel',
-  //       );
-
-  //       if (matchedFee) {
-  //         platform_fee = Number(matchedFee.fee) || 5; // fallback to 5
-  //         gst = Number(matchedFee.gst) || 18; // fallback to 18
-  //       }
-  //     }
-
-  //     console.log('Platform Fee:', platform_fee, 'GST:', gst);
-
-  //     // const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
-  //     //const gst = parseFloat(process.env.GST || '18');
-  //     const discount = 0;
-  //     // Total calculation
-  //     let amount = delivery_fee + distance_fee + platform_fee - discount;
-
-  //     const gst_fee = (amount * gst) / 100; // GST applied on subtotal
-
-  //     //adding gst fee into amount
-  //     amount += gst_fee; // Add GST to total amount
-
-  //     // Assign to DTO
-  //     createParcelDto.billing_detail = {
-  //       delivery_fee: Math.round(delivery_fee),
-  //       distance_fee: Math.round(distance_fee),
-  //       platform_fee,
-  //       discount,
-  //       gst_fee,
-  //     };
-
-  //     createParcelDto.total_amount = Math.round(amount);
-  //     createParcelDto.distance = distance;
-
-  //     // Generate unique order ID
-  //     createParcelDto.order_id =
-  //       'ORD-' +
-  //       crypto
-  //         .createHash('sha256')
-  //         .update(uuidv4() + Date.now().toString()) // Ensuring uniqueness
-  //         .digest('hex')
-  //         .substring(0, 16);
-
-  //     // Save order
-  //     const order = await new this.Order({
-  //       ...createParcelDto,
-  //       customer_id: customerId,
-  //     }).save();
-
-  //     // Fetch saved order with customer details
-  //     const parcel = await this.Order.aggregate([
-  //       { $match: { _id: order._id } },
-  //       {
-  //         $lookup: {
-  //           from: 'customers',
-  //           localField: 'customer_id',
-  //           foreignField: '_id',
-  //           as: 'customer',
-  //         },
-  //       },
-  //       { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
-  //       {
-  //         $project: {
-  //           _id: 1,
-  //           customer_id: 1,
-  //           sender_address: 1,
-  //           receiver_address: 1,
-  //           billing_detail: 1,
-  //           weight: 1,
-  //           type: 1,
-  //           order_type: 1,
-  //           status: 1,
-  //           total_amount: 1,
-  //           distance: 1,
-  //           order_id: 1,
-  //           payment_mode: 1,
-  //           secure: 1,
-  //           createdAt: 1, // Include timestamp in response
-  //           currentTimestamp: new Date(), // Add current timestamp
-  //           customer: {
-  //             _id: '$customer._id',
-  //             name: '$customer.name',
-  //             email: '$customer.email',
-  //             phone: '$customer.phone',
-  //             geo_location: '$customer.current_location',
-  //             profile_pic: '$customer.profile_pic',
-  //           },
-  //         },
-  //       },
-  //     ]).exec();
-
-  //     const successMessage = `${order_type || 'Order'} created successfully`;
-  //     return {
-  //       statusCode: 200,
-  //       data: parcel.length ? parcel[0] : order,
-  //       message:
-  //         successMessage.charAt(0).toUpperCase() + successMessage.slice(1),
-  //       status: 'success',
-  //     };
-  //   } catch (error) {
-  //     console.error('Order Creation Error:', error);
-  //     return {
-  //       statusCode: 500,
-  //       data: null,
-  //       message: 'Internal Server Error',
-  //       status: 'failure',
-  //     };
-  //   }
-  // }
-
   async create(createParcelDto: any, request: any) {
     try {
       const { sender_address, receiver_address, billing_detail, order_type } =
@@ -538,164 +339,6 @@ export class ParcelService {
     }
   }
 
-  /// Update order   by Shivendra
-  // async updateOrderById(id: string, createParcelDto: any, user: any) {
-  //   try {
-  //     const customerId = new mongoose.Types.ObjectId(user.id);
-
-  //     const existingOrder = await this.Order.findById(id);
-  //     if (!existingOrder) {
-  //       return {
-  //         statusCode: 404,
-  //         data: null,
-  //         message: 'Order not found',
-  //         status: 'failure',
-  //       };
-  //     }
-  //     if (existingOrder.status !== 'pending') {
-  //       return {
-  //         statusCode: 400,
-  //         data: null,
-  //         message: 'Only pending orders details can be updated',
-  //         status: 'failure',
-  //       };
-  //     }
-
-  //     //  console.log('Existing Order:', existingOrder);
-
-  //     const distance =
-  //       (await this.getRemainingDistence(
-  //         createParcelDto.sender_address.geo_location.lat,
-  //         createParcelDto.sender_address.geo_location.lng,
-  //         createParcelDto.receiver_address.geo_location.lat,
-  //         createParcelDto.receiver_address.geo_location.lng,
-  //       )) / 1000;
-
-  //     const maxDistance = parseFloat(
-  //       process.env.MAX_DELIVERY_DISTANCE_KM || '30',
-  //     );
-  //     if (distance > maxDistance) {
-  //       return {
-  //         statusCode: 400,
-  //         data: null,
-  //         message:
-  //           'We currently operate within a 30 kilometer service range. Please ensure the pickup and drop-off locations are within this distance',
-  //         status: 'failure',
-  //       };
-  //     }
-  //     /**
-  //      * Calculates the applicable rate based on the given distance using predefined distance tiers.
-  //      * Each tier defines a maximum distance (`max`) and the rate to be applied up to that distance.
-  //      * Returns the first matching rate where the distance is less than or equal to `max`.
-  //      * If the distance exceeds all defined ranges, returns the rate from the last tier.
-  //      *
-  //      * @param distance - The distance in kilometers
-  //      * @param ranges - An array of objects containing `max` distance and corresponding `rate`
-  //      * @returns The applicable rate for the given distance
-  //      */
-  //     function calculateRate(
-  //       distance: number,
-  //       ranges: { max: number; rate: number }[],
-  //     ): number {
-  //       for (const range of ranges) {
-  //         if (distance <= range.max) return range.rate;
-  //       }
-  //       return ranges[ranges.length - 1].rate;
-  //     }
-
-  //     const deliveryFeeRate = calculateRate(distance, [
-  //       { max: 4, rate: 2 },
-  //       { max: 6, rate: 2 },
-  //       { max: 100, rate: 4 },
-  //     ]);
-
-  //     const distanceFeeRate = calculateRate(distance, [
-  //       { max: 4, rate: 8 },
-  //       { max: 6, rate: 10 },
-  //       { max: 100, rate: 12 },
-  //     ]);
-  //     // Calculate fees
-  //     const delivery_fee = deliveryFeeRate * distance;
-  //     const distance_fee = distanceFeeRate * distance;
-  //     // ✅ Platform fee (default to 5, GST default to 18)
-  //     const getPlateFormFee = await this.contactModel.findOne({
-  //       platform_fees: { $elemMatch: { type: 'rider_parcel' } },
-  //     });
-
-  //     let platform_fee = 5; // default
-  //     let gst = 18; // default
-
-  //     if (getPlateFormFee?.platform_fees?.length) {
-  //       const matchedFee = getPlateFormFee.platform_fees.find(
-  //         (f) => f.type === 'rider_parcel',
-  //       );
-
-  //       if (matchedFee) {
-  //         platform_fee = Number(matchedFee.fee) || 5; // fallback to 5
-  //         gst = Number(matchedFee.gst) || 18; // fallback to 18
-  //       }
-  //     }
-
-  //     //console.log('Platform Fee:', platform_fee, 'GST:', gst);
-  //     // const platform_fee = parseFloat(process.env.PLATFORM_FEE || '1.5');
-  //     //  const gst = parseFloat(process.env.GST || '18');
-  //     const discount = 0;
-
-  //     // console.log('--- Billing Calculation Logs ---');
-  //     // console.log('Delivery Fee Rate:', deliveryFeeRate);
-  //     // console.log('Distance Fee Rate:', distanceFeeRate);
-  //     // console.log('Distance:', distance);
-  //     // console.log('Delivery Fee:', delivery_fee);
-  //     // console.log('Distance Fee:', distance_fee);
-  //     // console.log('Platform Fee:', platform_fee);
-  //     // console.log('Discount:', discount);
-  //     // console.log('GST (%):', gst);
-
-  //     let amount = delivery_fee + distance_fee + platform_fee - discount;
-  //     const gst_fee = (amount * gst) / 100;
-  //     amount += gst_fee;
-
-  //     // console.log('Amount before GST:', amount);
-  //     // console.log('GST Fee:', gst_fee);
-
-  //     createParcelDto.billing_detail = {
-  //       delivery_fee: Math.round(delivery_fee),
-  //       distance_fee: Math.round(distance_fee),
-  //       platform_fee,
-  //       discount,
-  //       gst_fee,
-  //     };
-  //     // console.log('Final Billing Detail:', createParcelDto.billing_detail);
-
-  //     createParcelDto.total_amount = Math.round(amount);
-  //     createParcelDto.distance = distance;
-
-  //     const updatedOrder = await this.Order.findByIdAndUpdate(
-  //       id,
-  //       {
-  //         ...createParcelDto,
-  //         customer_id: customerId,
-  //       },
-  //       { new: true },
-  //     );
-
-  //     return {
-  //       statusCode: 200,
-  //       data: updatedOrder,
-  //       message: 'Order updated successfully',
-  //       status: 'success',
-  //     };
-  //   } catch (error) {
-  //     console.error('Update Order Error:', error);
-  //     return {
-  //       statusCode: 500,
-  //       data: null,
-  //       message: 'Internal Server Error',
-  //       status: 'failure',
-  //     };
-  //   }
-  // }
-
   async updateOrderById(id: string, createParcelDto: any, user: any) {
     try {
       const customerId = new mongoose.Types.ObjectId(user.id);
@@ -912,33 +555,15 @@ export class ParcelService {
     });
   }
 
-  // async update(id, data, customer_id) {
-  //   let otp1 = 1234; //generateNumericOtp(4);
-  //   let otp2 = 1234; //generateNumericOtp(4);
-  //   return await this.Order.findOneAndUpdate(
-  //     {
-  //       _id: new mongoose.Types.ObjectId(id),
-  //       customer_id: new mongoose.Types.ObjectId(customer_id),
-  //     },
-  //     {
-  //       $set: {
-  //         status: 'find-rider',
-  //         payment_mode: data.payment_mode,
-  //         parcel_otp: { sender_otp: otp1, receiver_otp: otp2 },
-  //       },
-  //     },
-  //     {
-  //       new: true,
-  //     },
-  //   );
-  // }
-
   async update(parcel_id, data, userPayload) {
     // console.log('📦 Inside update() - JWT user payload:', userPayload); // 🔍 Log user
     const customer_id = userPayload.sub;
     const customerPhone = userPayload.phone;
-    const otp1 = 1234; //generateNumericOtp(4);
-    const otp2 = 1234; //generateNumericOtp(4);
+    // const otp1 = 1234; //generateNumericOtp(4);
+    //const otp2 = 1234; //generateNumericOtp(4);
+
+    const otp1 = Math.floor(1000 + Math.random() * 9000); // generate 4-digit OTP
+    const otp2 = Math.floor(1000 + Math.random() * 9000); // generate 4-digit OTP
 
     // console.log('Step 1: Generated OTPs:', otp1, otp2);
 
@@ -946,6 +571,35 @@ export class ParcelService {
       _id: new mongoose.Types.ObjectId(parcel_id),
       customer_id: new mongoose.Types.ObjectId(customer_id),
     };
+    // Fetch customer phone
+    const customerId = new mongoose.Types.ObjectId(customer_id);
+    // console.log('cusotmer', customer_id);
+    const getCustomerPhone = await this.customerModel
+      .findById(customerId)
+      .select('_id phone')
+      .lean();
+
+    // customer phone
+    if (getCustomerPhone?.phone) {
+      await this.sendSmsOtp(otp1, String(getCustomerPhone.phone));
+    }
+
+    // console.log('customer', getCustomerPhone);
+
+    // Fetch order info
+    const findDropCustomerPhone = await this.Order.findOne(query)
+      .select('_id customer_id receiver_address.phone')
+      .lean();
+
+    // Receiver phone
+    if (findDropCustomerPhone?.receiver_address?.phone) {
+      await this.sendSmsOtp(
+        otp2,
+        String(findDropCustomerPhone.receiver_address.phone),
+      );
+    }
+
+    //  console.log('findDropCustomerPhone', findDropCustomerPhone);
 
     const updateData = {
       $set: {
@@ -965,61 +619,31 @@ export class ParcelService {
       updateData,
       options,
     );
-    console.log('Step 2: Updated Order:', updatedOrder);
+    //  console.log('Step 2: Updated Order:', updatedOrder);
 
     if (!updatedOrder) {
-      console.log('❌ Order update failed or not found');
+      // console.log('❌ Order update failed or not found');
       return null;
     }
 
-    // Use phone from login JWT instead of sender_address.phone
-    // if (customerPhone) {
-    //   console.log('Step 3: Sending sender OTP to', customerPhone);
-    //   await this.sendSmsOtp(otp1, customerPhone, 'parcel_sender_otp');
-    // } else {
-    //   console.log('❌ Sender phone missing from login');
-    // }
-
-    // Use receiver phone from DB
-    // if (updatedOrder?.receiver_address?.phone) {
-    //   console.log(
-    //     'Step 4: Sending receiver OTP to',
-    //     updatedOrder.receiver_address.phone,
-    //   );
-    //   await this.sendSmsOtp(
-    //     otp2,
-    //     updatedOrder.receiver_address.phone,
-    //     'parcel_receiver_otp',
-    //   );
-    // } else {
-    //   console.log('❌ Receiver phone missing');
-    // }
-
-    console.log('Step 5: Returning updated order');
+    //  console.log('Step 5: Returning updated order');
     return updatedOrder;
   }
 
-  async sendSmsOtp(otp: number, mobile: number, otp_type: string) {
+  async sendSmsOtp(otp: number, mobile: string) {
     try {
       const key = process.env.SMS_API_KEY;
       const mob = `+91${mobile}`;
-      const url = `https://2factor.in/API/V1/${key}/SMS/${mob}/${otp}/${otp_type}`;
 
-      //   console.log('📤 Sending SMS to:', url);
-
+      const url = `https://2factor.in/API/V1/${key}/SMS/${mob}/${otp}/Login_OTP`;
       const response = await lastValueFrom(this.httpService.get<any>(url));
 
-      //   console.log('✅ SMS sent. Response:', response.data);
       return response.data;
     } catch (error) {
-      console.error(
-        '❌ SMS OTP send error:',
-        error?.response?.data || error.message,
-      );
+      console.error('SMS OTP send error:', error.message);
       throw new BadRequestException('Failed to send SMS OTP');
     }
   }
-
   remove(id: number) {
     return `This action removes a #${id} parcel`;
   }

@@ -56,6 +56,7 @@ import { ChatModule } from './chat/chat.module';
 import { ContactModule } from './contact/contact.module';
 import { AboutModule } from './about/about.module';
 import { DistanceRateModule } from './distance-rate/distance-rate.module';
+import { H3PolygonModule } from './h3Polygon/h3Polygon.module';
 
 @Module({
   imports: [
@@ -135,6 +136,7 @@ import { DistanceRateModule } from './distance-rate/distance-rate.module';
     ContactModule,
     AboutModule,
     DistanceRateModule,
+    H3PolygonModule,
   ],
   providers: [
     {

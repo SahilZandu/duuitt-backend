@@ -12,10 +12,6 @@ import { Customer } from './schemas/customer.schema';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { EmailService } from 'src/common/utilities/send_emails';
-// import {
-//   decryptPassword,
-//   encryptPassword,
-// } from 'src/common/utilities/encrypting_&_decrypting_password';
 import {
   encryptPassword,
   decryptPassword,
@@ -227,49 +223,10 @@ export class CustomerService {
   }
 
   // sending an OTP to a customer
-  // async sendOtp(phone?: number, email?: string) {
-  //   let customer: Customer | null;
-  //   let otp: number;
-  //   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // OTP valid for 15 minutes
 
-  //   if (phone) {
-  //     customer = await this.findOneByPhone(phone);
-  //   } else if (email) {
-  //     customer = await this.findOneByEmail(email);
-  //   }
-  //   if (customer) {
-  //     // otp = generateNumericOtp(4);
-  //     otp = 1234;
-  //     //  console.log(customer);
-  //     //  console.log(phone);
-  //     //  console.log(email)
-  //     if (phone) {
-  //       customer.otp = otp;
-  //       customer.otpExpiresAt = expiresAt;
-  //       await customer.save();
-  //       return { otp };
-  //     } else if (email) {
-  //       console.log('email---');
-  //       customer.otp = otp;
-  //       customer.otpExpiresAt = expiresAt;
-  //       await customer.save();
-  //       await this.emailService.sendEmail(
-  //         email,
-  //         'Your OTP Code',
-  //         `Your OTP code is ${otp}. It is valid for 15 minutes.`,
-  //       );
-  //       // customer.otp = otp;
-  //       // customer.otpExpiresAt = expiresAt;
-  //       // await customer.save();
-  //       return otp;
-  //     }
-  //   } else {
-  //     return false;
-  //   }
-  // }
   async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
-    const otp = 1234; // Or use a random generator
-    // const otp = Math.floor(1000 + Math.random() * 9000); // generate 4-digit OTP
+    // const otp = 1234; // Or use a random generator
+    const otp = Math.floor(1000 + Math.random() * 9000); // generate 4-digit OTP
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes validity
 
     if (phone) {
@@ -279,7 +236,7 @@ export class CustomerService {
         customer.otpExpiresAt = expiresAt;
         await customer.save();
       }
-      // const smsRes = await this.sendSmsOtp(otp, phone, 'FL-OTP-Set-password');
+      const smsRes = await this.sendSmsOtp(otp, phone);
       return { otp };
     }
 
@@ -303,15 +260,15 @@ export class CustomerService {
     throw new BadRequestException('Phone or email is required for OTP');
   }
 
-  async sendSmsOtp(otp: number, mobile: number, otp_type: string) {
+  async sendSmsOtp(otp: number, mobile: number) {
     try {
       const key = process.env.SMS_API_KEY;
       const mob = `+91${mobile}`;
-      const url = `https://2factor.in/API/V1/${key}/SMS/${mob}/${otp}/${otp_type}`;
 
-      const response = await lastValueFrom(
-        this.httpService.get<any>(url), // 👈 cast to `any`
-      );
+      // ✅ Use correct template name
+      const url = `https://2factor.in/API/V1/${key}/SMS/${mob}/${otp}/Login_OTP`;
+
+      const response = await lastValueFrom(this.httpService.get<any>(url));
 
       return response.data;
     } catch (error) {
@@ -319,156 +276,6 @@ export class CustomerService {
       throw new BadRequestException('Failed to send SMS OTP');
     }
   }
-
-  // async verifyOtp(request: any, phone?: number, email?: string, otp?: number) {
-  //   let customer: Customer | null;
-
-  //   if (phone) {
-  //     customer = await this.findOneByPhone(phone);
-  //   } else if (email) {
-  //     customer = await this.findOneByEmail(email);
-  //   }
-  //   // console.log("customer",customer);
-  //   if (!customer) {
-  //     return 'NOT_EXIST';
-  //   }
-  //   if (customer.isDeleted === true) {
-  //     return 'ACCOUNT_DEACTIVATED';
-  //   }
-  //   if (customer.otp == otp && Date.now() > customer.otpExpiresAt.getTime()) {
-  //     customer.otp = null;
-  //     customer.otpExpiresAt = null;
-  //     customer.noOfTries = 0;
-  //     await customer.save();
-  //     return 'OTP_EXPIRED';
-  //   }
-  //   if (customer.otp !== otp) {
-  //     console.log(customer.otp, otp);
-  //     customer.noOfTries += 1;
-  //     if (customer.noOfTries >= 3) {
-  //       customer.otp = null;
-  //       customer.otpExpiresAt = null;
-  //       customer.noOfTries = 0;
-  //       await customer.save();
-  //       return 'LIMIT_REACHED';
-  //     } else {
-  //       await customer.save();
-  //       return 'INVALID_OTP';
-  //     }
-  //   }
-  //   if (customer.otp == otp) {
-  //     customer.otp = null;
-  //     customer.otpExpiresAt = null;
-  //     customer.noOfTries = 0;
-  //     await customer.save();
-  //     if (request.body.api_type == 'update_password') {
-  //       return 'OTP_VERIFIED';
-  //     }
-  //     let req = { user: customer, body: { type: 'customer' } };
-  //     request.user = customer;
-  //     request.body.type = 'customer';
-  //     let user = await this.authService.login(request);
-  //     user.access_token = request.user.token;
-  //     return user;
-  //   }
-
-  //   return 'faliure';
-  //   //let token=await this.authService.login(request);
-  //   //return { _id: customer._id, phone: customer.phone, email: customer.email, access_token:token };
-  // }
-
-  // finding a customer by its phone number
-
-  // async verifyOtp(
-  //   request: any,
-  //   phone?: number,
-  //   email?: string,
-  //   otp?: number,
-  //   deviceId?: string,
-  // ) {
-  //   const type = 'customer'; // define statically
-
-  //   let customer: Customer | null = null;
-
-  //   if (phone) {
-  //     customer = await this.findOneByPhone(phone);
-  //   } else if (email) {
-  //     customer = await this.findOneByEmail(email);
-  //   }
-
-  //   const tempOtp = await this.tempOtpModel.findOne({
-  //     ...(phone && { phone }),
-  //     ...(email && !phone && { email }),
-  //     type,
-  //   });
-
-  //   if (!tempOtp) return 'OTP_NOT_FOUND';
-
-  //   if (Date.now() > tempOtp.otpExpiresAt.getTime()) {
-  //     await this.tempOtpModel.deleteOne({ ...(phone && { phone }), ...(email && !phone && { email }), type });
-  //     return 'OTP_EXPIRED';
-  //   }
-
-  //   if (tempOtp.otp !== otp) {
-  //     if (customer) {
-  //       customer.noOfTries += 1;
-  //       if (customer.noOfTries >= 3) {
-  //         await this.tempOtpModel.deleteOne({ ...(phone && { phone }), ...(email && !phone && { email }), type });
-  //         customer.otp = null;
-  //         customer.otpExpiresAt = null;
-  //         customer.noOfTries = 0;
-  //         await customer.save();
-  //         return 'LIMIT_REACHED';
-  //       }
-  //       await customer.save();
-  //     }
-  //     return 'INVALID_OTP';
-  //   }
-
-  //   if (!customer) {
-  //     const newCustomer = new this.customerModel({
-  //       phone: tempOtp.phone ?? null,
-  //       email: tempOtp.email ?? null,
-  //       noOfTries: 0,
-  //       isDeleted: false,
-  //       isVerified: true,
-  //       device_id: deviceId ?? null,
-  //     });
-  //     customer = await newCustomer.save();
-  //   } else {
-  //     customer.otp = null;
-  //     customer.otpExpiresAt = null;
-  //     customer.noOfTries = 0;
-  //     customer.isVerified = true;
-
-  //     if (deviceId) {
-  //       if (customer.device_id && customer.device_id !== deviceId) {
-  //         customer.device_id = null;
-  //       }
-  //       customer.device_id = deviceId;
-  //     }
-
-  //     await customer.save();
-  //   }
-
-  //   await this.tempOtpModel.deleteOne({
-  //     ...(phone && { phone }),
-  //     ...(email && !phone && { email }),
-  //     type,
-  //   });
-
-  //   if (request.body.api_type === 'update_password') {
-  //     return 'OTP_VERIFIED';
-  //   }
-
-  //   request.user = customer;
-  //   request.body.type = type;
-
-  //   const user = await this.authService.login(request);
-  //   user.access_token = request.user.token;
-
-  //   return user;
-  // }
 
   async verifyOtp(
     request: any,
@@ -692,57 +499,6 @@ export class CustomerService {
 
   async addAddress(data, customer_id) {
     /********** add new address *******************/
-    // if (data.type == 'add') {
-    //   let address = await this.customerModel.findOne({
-    //     _id: new mongoose.Types.ObjectId(customer_id),
-    //     $or: [
-    //       {
-    //         addresses: {
-    //           $elemMatch: { location_id: data.location_id },
-    //         },
-    //       },
-    //       {
-    //         addresses: {
-    //           $elemMatch: { address: data.address },
-    //         },
-    //       },
-    //     ],
-    //   });
-    //   if (address) {
-    //     return {
-    //       statusCode: 400,
-    //       data: null,
-    //       status: 'success',
-    //       message: 'Address already exist',
-    //     };
-    //   } else {
-    //     let output = await this.customerModel.findOneAndUpdate(
-    //       { _id: new mongoose.Types.ObjectId(customer_id) },
-    //       {
-    //         $push: {
-    //           addresses: {
-    //             name: data.name,
-    //             phone: data.phone,
-    //             title: data.title,
-    //             address: data.address,
-    //             address_detail: data.address_detail,
-    //             geo_location: data.geo_location,
-    //             landmark: data.landmark,
-    //             location_id: data.location_id,
-    //           },
-    //         },
-    //       },
-    //       { returnOriginal: false, new: true },
-    //     );
-
-    //     return {
-    //       statusCode: 200,
-    //       data: output,
-    //       status: 'success',
-    //       message: 'Address updated successfully',
-    //     };
-    //   }
-    // }
     if (data.type === 'add') {
       //  console.log('Add type triggered');
 
@@ -828,50 +584,6 @@ export class CustomerService {
         message: 'Address added successfully',
       };
     }
-
-    /********************************   old update addrerss code */
-    // if (data.type == 'update') {
-    //   console.log('Update type triggered');
-    //   console.log('Customer ID:', customer_id);
-    //   console.log('Location ID:', data.location_id);
-
-    //   let output = await this.customerModel.findOneAndUpdate(
-    //     {
-    //       _id: new mongoose.Types.ObjectId(customer_id),
-    //       'addresses.location_id': data.location_id,
-    //     },
-    //     {
-    //       $set: {
-    //         'addresses.$.address': data.address,
-    //         'addresses.$.geo_location': data.geo_location,
-    //         'addresses.$.address_detail': data.address_detail,
-    //         'addresses.$.landmark': data.landmark,
-    //         'addresses.$.name': data.name,
-    //         'addresses.$.phone': data.phone,
-    //       },
-    //     },
-    //     { new: true, upsert: true },
-    //   );
-
-    //   console.log('Update Output:', output);
-
-    //   if (output) {
-    //     return {
-    //       statusCode: 200,
-    //       data: output,
-    //       status: 'success',
-    //       message: 'Address updated successfully',
-    //     };
-    //   } else {
-    //     console.log('No matching record found for update');
-    //     return {
-    //       statusCode: 400,
-    //       data: null,
-    //       status: 'success',
-    //       message: 'Record does not exist',
-    //     };
-    //   }
-    // }
 
     /********** update address *******************/
     if (data.type === 'update') {
@@ -966,32 +678,6 @@ export class CustomerService {
     }
 
     /********** delete address *******************/
-    // if (data.type == 'delete') {
-    //   let output = await this.customerModel.findOneAndUpdate(
-    //     {
-    //       _id: new mongoose.Types.ObjectId(customer_id),
-    //       'addresses.location_id': data.location_id,
-    //     },
-    //     { $pull: { addresses: { location_id: data.location_id } } },
-    //     { returnOriginal: false, new: true, upsert: true },
-    //   );
-    //   if (output) {
-    //     return {
-    //       statusCode: 200,
-    //       data: output,
-    //       status: 'success',
-    //       message: 'Address deleted successfully',
-    //     };
-    //   } else {
-    //     console.log(output);
-    //     return {
-    //       statusCode: 200,
-    //       data: null,
-    //       status: 'faliure',
-    //       message: 'Something went wrong',
-    //     };
-    //   }
-    // }
     if (data.type === 'delete') {
       // console.log('Delete type triggered');
       // console.log('Customer ID:', customer_id);
@@ -1059,18 +745,6 @@ export class CustomerService {
     return await this.customerModel.findById(customer_id).exec();
   }
 
-  // async logout(req: any) {
-  //   const customerId = req.user.id;
-  //   const customer = await this.customerModel.findById(customerId).exec();
-
-  //   if (!customer) {
-  //     throw new NotFoundException('Customer not found');
-  //   }
-
-  //   customer.lastLogin = new Date();
-  //   await customer.save();
-  //   return 'Logged out successfully';
-  // }
   async logout(customer: any) {
     try {
       //console.log('Customer in logout:', customer.id);
