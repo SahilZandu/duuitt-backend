@@ -578,32 +578,32 @@ export class ParcelService {
       customer_id: new mongoose.Types.ObjectId(customer_id),
     };
     // Fetch customer phone
-    const customerId = new mongoose.Types.ObjectId(customer_id);
-    // console.log('cusotmer', customer_id);
-    const getCustomerPhone = await this.customerModel
-      .findById(customerId)
-      .select('_id phone')
-      .lean();
+    // const customerId = new mongoose.Types.ObjectId(customer_id);
+    // // console.log('cusotmer', customer_id);
+    // const getCustomerPhone = await this.customerModel
+    //   .findById(customerId)
+    //   .select('_id phone')
+    //   .lean();
 
-    // customer phone
-    if (getCustomerPhone?.phone) {
-      await this.sendSmsOtp(otp1, String(getCustomerPhone.phone));
-    }
+    // // customer phone
+    // if (getCustomerPhone?.phone) {
+    //   await this.sendSmsOtp(otp1, String(getCustomerPhone.phone));
+    // }
 
     // console.log('customer', getCustomerPhone);
 
     // Fetch order info
-    const findDropCustomerPhone = await this.Order.findOne(query)
-      .select('_id customer_id receiver_address.phone')
-      .lean();
+    // const findDropCustomerPhone = await this.Order.findOne(query)
+    //   .select('_id customer_id receiver_address.phone')
+    //   .lean();
 
-    // Receiver phone
-    if (findDropCustomerPhone?.receiver_address?.phone) {
-      await this.sendSmsOtp(
-        otp2,
-        String(findDropCustomerPhone.receiver_address.phone),
-      );
-    }
+    // // Receiver phone
+    // if (findDropCustomerPhone?.receiver_address?.phone) {
+    //   await this.sendSmsOtp(
+    //     otp2,
+    //     String(findDropCustomerPhone.receiver_address.phone),
+    //   );
+    // }
 
     //  console.log('findDropCustomerPhone', findDropCustomerPhone);
 
