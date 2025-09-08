@@ -40,33 +40,15 @@ export class H3PolygonService {
   getHexBoundary(h3Index: string): [number, number][] {
     return h3.h3ToGeoBoundary(h3Index, true) as [number, number][];
   }
-  async updatePolygon(
-    id: string,
-    newPolygon: [number, number][],
-    resolution: number,
-  ): Promise<IH3Polygon> {
-    // Ensure polygon is closed
-    const closedPolygon = [...newPolygon];
-    if (
-      closedPolygon[0][0] !== closedPolygon[closedPolygon.length - 1][0] ||
-      closedPolygon[0][1] !== closedPolygon[closedPolygon.length - 1][1]
-    ) {
-      closedPolygon.push(closedPolygon[0]);
-    }
 
-    // Wrap in 3D array (h3-js expects number[][][])
-    const nestedPolygon: number[][][] = [closedPolygon];
+  async getPolygonById(id: string): Promise<IH3Polygon | null> {
+    return this.h3PolygonModel.findById(id).lean();
+  }
 
-    const hexagons = h3.polyfill(nestedPolygon, resolution);
-
-    return this.h3PolygonModel.findByIdAndUpdate(
-      id,
-      {
-        polygon: closedPolygon,
-        resolution,
-        hexagons,
-      },
-      { new: true },
-    );
+  async deletePolygon(id: string) {
+    return this.h3PolygonModel.findByIdAndDelete(id);
+  }
+  async updatePolygon(id: string, updateData: Partial<IH3Polygon>) {
+    return this.h3PolygonModel.findByIdAndUpdate(id, updateData, { new: true });
   }
 }
