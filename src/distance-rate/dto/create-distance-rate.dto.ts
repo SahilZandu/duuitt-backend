@@ -64,4 +64,7 @@ export class CreateDistanceRateDto {
   @IsString()
   @IsIn(['ride', 'parcel', 'food'])
   distance_rate_type: string; // ride | parcel | food
+
+  @IsNumber()
+  gst_percentage: number;
 }

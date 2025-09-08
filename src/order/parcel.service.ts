@@ -164,6 +164,7 @@ export class ParcelService {
       let time_fee = 0;
       let wait_fee = 0;
       let cancellation_fee = 0;
+      let gst_percentage = rateConfig.gst_percentage || 0;
 
       // Distance fee from slab
       if (slab) {
@@ -220,7 +221,7 @@ export class ParcelService {
       });
 
       let platform_fee = 5; // default
-      let gst = 18; // default
+      //  let gst = 18; // default
 
       if (getPlateFormFee?.platform_fees?.length) {
         const matchedFee = getPlateFormFee.platform_fees.find(
@@ -228,8 +229,10 @@ export class ParcelService {
         );
 
         if (matchedFee) {
-          platform_fee = Number(matchedFee.fee) || 5;
-          gst = Number(matchedFee.gst) || 18;
+          platform_fee =
+            matchedFee.fee + (matchedFee.fee * matchedFee.gst) / 100;
+          // platform_fee = Number(matchedFee.fee) || 5;
+          // gst = Number(matchedFee.gst) || 18;
         }
       }
 
@@ -245,7 +248,7 @@ export class ParcelService {
         platform_fee -
         discount;
 
-      const gst_fee = (amount * gst) / 100; // GST applied on subtotal
+      const gst_fee = (amount * gst_percentage) / 100; // GST applied on subtotal
       amount += gst_fee; // Add GST to total amount
 
       // Assign to DTO
@@ -418,6 +421,7 @@ export class ParcelService {
       let time_fee = 0;
       let wait_fee = 0;
       let cancellation_fee = 0;
+      let gst_percentage = rateConfig.gst_percentage || 0;
 
       // Distance fee from slab
       if (slab) {
@@ -478,8 +482,10 @@ export class ParcelService {
         );
 
         if (matchedFee) {
-          platform_fee = Number(matchedFee.fee) || 5; // fallback
-          gst = Number(matchedFee.gst) || 18; // fallback
+          platform_fee =
+            matchedFee.fee + (matchedFee.fee * matchedFee.gst) / 100;
+          // platform_fee = Number(matchedFee.fee) || 5;
+          // gst = Number(matchedFee.gst) || 18;
         }
       }
 
@@ -495,7 +501,7 @@ export class ParcelService {
         platform_fee -
         discount;
 
-      const gst_fee = (amount * gst) / 100;
+      const gst_fee = (amount * gst_percentage) / 100;
       amount += gst_fee;
 
       createParcelDto.billing_detail = {

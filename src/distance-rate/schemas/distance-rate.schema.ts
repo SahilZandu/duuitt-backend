@@ -52,6 +52,9 @@ export class DistanceRate extends Document {
   // @Prop({ type: Number, default: 0 })
   // surge_percent: number; // dynamic, can be set to 0 or any %
 
+  @Prop({ required: true, type: Number })
+  gst_percentage: number; // 10 (%)
+
   @Prop({
     required: true,
     type: String,
