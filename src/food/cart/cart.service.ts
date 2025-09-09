@@ -95,11 +95,11 @@ export class CartService {
         });
 
         if (!dish || !dish.in_stock || !dish.status) {
-          console.log(`❌ Unavailable item: ${item.food_item_id}`, {
-            exists: !!dish,
-            in_stock: dish?.in_stock,
-            status: dish?.status,
-          });
+          // console.log(`❌ Unavailable item: ${item.food_item_id}`, {
+          //   exists: !!dish,
+          //   in_stock: dish?.in_stock,
+          //   status: dish?.status,
+          // });
 
           expired.push(item.food_item_id);
         }
@@ -144,7 +144,10 @@ export class CartService {
         (f) => f.type === 'food',
       );
       if (matchedFee) {
-        platformFee = Number(matchedFee.fee);
+        // platformFee = Number(matchedFee.fee);
+        const fee = Number(matchedFee.fee) || 0;
+        const gst = Number(matchedFee.gst) || 0;
+        platformFee = fee + (fee * gst) / 100;
       }
     }
 
@@ -162,7 +165,7 @@ export class CartService {
       small_order_fee = $smallOrderFee.small_order_fee;
     }
 
-    console.log('Small Order Fee:', small_order_fee);
+    // console.log('Small Order Fee:', small_order_fee);
 
     const tax_amount = (itemTotal * gstPercentage) / 100;
     const restaurant_charge_amount =
@@ -427,7 +430,10 @@ export class CartService {
           (f) => f.type === 'food',
         );
         if (matchedFee) {
-          platformFee = Number(matchedFee.fee);
+          //  platformFee = Number(matchedFee.fee);
+          const fee = Number(matchedFee.fee) || 0;
+          const gst = Number(matchedFee.gst) || 0;
+          platformFee = fee + (fee * gst) / 100;
         }
       }
       //  const platformFee = Number(process.env.FOOD_ORDER_PLATFORM_FEE || 5);
@@ -446,7 +452,7 @@ export class CartService {
         small_order_fee = $smallOrderFee.small_order_fee;
       }
 
-      console.log('Small Order Fee:', small_order_fee);
+      // console.log('Small Order Fee:', small_order_fee);
 
       const grandTotal =
         itemTotal +
@@ -527,9 +533,9 @@ export class CartService {
     const cartObjectId = getObjectId(cartId);
     const cartItemObjectId = getObjectId(cartItemId);
 
-    console.log('🟡 Step 1: userObjectId:', userObjectId);
-    console.log('🟡 Step 2: cartObjectId:', cartObjectId);
-    console.log('🟡 Step 3: cartItemObjectId:', cartItemObjectId);
+    // console.log('🟡 Step 1: userObjectId:', userObjectId);
+    // console.log('🟡 Step 2: cartObjectId:', cartObjectId);
+    // console.log('🟡 Step 3: cartItemObjectId:', cartItemObjectId);
 
     // Find the cart first
     const cart = await this.cartModel.findOne({
@@ -538,14 +544,14 @@ export class CartService {
     });
 
     if (!cart) {
-      console.log('❌ Cart not found');
+      // console.log('❌ Cart not found');
       return { key: 'CART_NOT_FOUND' };
     }
 
-    console.log(
-      '📝 Step 4: Cart Before Deletion:',
-      cart.cart_items?.map((i) => i._id),
-    );
+    // console.log(
+    //   '📝 Step 4: Cart Before Deletion:',
+    //   cart.cart_items?.map((i) => i._id),
+    // );
 
     // Check if cart item exists
     const initialItemCount = cart.cart_items?.length || 0;
@@ -554,7 +560,7 @@ export class CartService {
     );
 
     if (!cartItemExists) {
-      console.log('❌ Cart item not found');
+      // console.log('❌ Cart item not found');
       return { key: 'CART_ITEM_NOT_FOUND' };
     }
 
@@ -566,19 +572,19 @@ export class CartService {
     const finalItemCount = cart.cart_items.length;
 
     if (initialItemCount === finalItemCount) {
-      console.log('❌ No item was removed');
+      // console.log('❌ No item was removed');
       return { key: 'ITEM_NOT_FOUND_OR_ALREADY_REMOVED' };
     }
 
-    console.log(
-      '✅ Step 7: Cart After Deletion:',
-      cart.cart_items.map((item: any) => item._id),
-    );
+    // console.log(
+    //   '✅ Step 7: Cart After Deletion:',
+    //   cart.cart_items.map((item: any) => item._id),
+    // );
 
     // Check if cart is now empty
     const cartItemsLength = cart.cart_items?.length ?? 0;
     if (cartItemsLength === 0) {
-      console.log('🗑 Step 8: Cart is now empty. Deleting cart...');
+      // console.log('🗑 Step 8: Cart is now empty. Deleting cart...');
       await this.cartModel.deleteOne({ _id: cartObjectId });
       return {
         key: 'CART_DELETED_AS_EMPTY',
@@ -589,7 +595,7 @@ export class CartService {
     // Recalculate totals
     let subTotal = 0;
 
-    console.log('🔢 Step 9: Recalculating totals...');
+    // console.log('🔢 Step 9: Recalculating totals...');
     cart.cart_items.forEach((item: any) => {
       const basePrice = Number(item.food_item_price) || 0;
       const variantPrice = Number(item.varient_price) || 0;
@@ -615,11 +621,11 @@ export class CartService {
     cart.grand_total = subTotal;
     // Remove updatedAt since it's not in your Cart model
 
-    console.log('💰 Step 10: New sub_total:', subTotal);
+    //console.log('💰 Step 10: New sub_total:', subTotal);
 
     await cart.save();
 
-    console.log('✅ Step 11: Cart updated and saved successfully.');
+    // console.log('✅ Step 11: Cart updated and saved successfully.');
 
     return {
       key: 'ITEM_REMOVED_SUCCESSFULLY',
@@ -858,7 +864,7 @@ export class CartService {
 
     try {
       await session.startTransaction();
-      console.log('🧹 Starting coupon removal...');
+      // console.log('🧹 Starting coupon removal...');
 
       // Validate cart ID
       let cartId;
@@ -959,7 +965,7 @@ export class CartService {
         };
       }
 
-      console.log('✅ Coupon removed from cart:', updatedCart._id);
+      //   console.log('✅ Coupon removed from cart:', updatedCart._id);
 
       await session.commitTransaction();
       session.endSession();
@@ -989,7 +995,7 @@ export class CartService {
       .findOne({ user_id: getObjectId(user_id) })
       .select('restaurant_id')
       .lean();
-    console.log('User Cart:', userCart);
+    //  console.log('User Cart:', userCart);
     // Get Restaurant ID  Wise Vendor Id details
     const restaurantId = userCart.restaurant_id;
     const restaurant = await this.restaurantModel
@@ -998,7 +1004,7 @@ export class CartService {
       .lean();
     const vendorId = restaurant.vendor_id;
 
-    console.log('Vendor ID:', vendorId);
+    //  console.log('Vendor ID:', vendorId);
     // Get Offers for the Vendor
 
     const validOffers = await this.offermodal.find({
@@ -1113,7 +1119,7 @@ export class CartService {
         if (lastSlab) deliveryFee += distance * lastSlab.rate_per_km;
       }
 
-      console.log('Calculated Delivery Fee:', deliveryFee);
+      //  console.log('Calculated Delivery Fee:', deliveryFee);
 
       // Step 5: Night charge check
       const now = new Date();
@@ -1133,12 +1139,12 @@ export class CartService {
           (deliveryFee * (rateConfig.night_increase_percent || 0)) / 100;
       }
 
-      console.log('Final Delivery Fee after Night Charge:', deliveryFee);
+      // console.log('Final Delivery Fee after Night Charge:', deliveryFee);
 
       deliveryFee = Number(deliveryFee.toFixed(2));
     }
 
-    console.log('Final Delivery Fee:', deliveryFee);
+    // console.log('Final Delivery Fee:', deliveryFee);
 
     // Step 4: Grand total calculation
     const platformFee = cart.platform_fee || 0;

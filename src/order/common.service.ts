@@ -196,7 +196,7 @@ export class CommonService {
       const rider = await this.riderModel.findById(rider_id).lean();
 
       if (!rider?.is_online) {
-        console.log('❌ Rider is offline. No notifications will be shown.');
+        //console.log('❌ Rider is offline. No notifications will be shown.');
         return [];
       }
 
@@ -212,7 +212,7 @@ export class CommonService {
         throw new Error('❌ Invalid rider coordinates');
       }
 
-      console.log('📍 Rider location:', { riderLat, riderLng });
+      // console.log('📍 Rider location:', { riderLat, riderLng });
 
       // ---------------------- START: Parcel & Ride Orders ----------------------
       const rideParcelOrders = await this.Order.aggregate([
@@ -239,6 +239,7 @@ export class CommonService {
             sender_address: 1,
             receiver_address: 1,
             total_amount: 1,
+            distanceFromRider: '$distance',
             status: 1,
             order_type: 1,
             createdAt: 1,
@@ -251,7 +252,7 @@ export class CommonService {
         },
       ]).exec();
 
-      console.log('📦 Parcel/Ride orders fetched:', rideParcelOrders.length);
+      // console.log('📦 Parcel/Ride orders fetched:', rideParcelOrders.length);
 
       const filteredRideParcelOrders = rideParcelOrders
         .map((order) => {
@@ -266,7 +267,7 @@ export class CommonService {
             if (dist <= radiusInMeters) {
               return {
                 ...order,
-                distanceFromRider: dist,
+                //  distanceFromRider: dist,
                 order_source: 'parcel_ride',
               };
             }
@@ -275,10 +276,10 @@ export class CommonService {
         })
         .filter((order) => order !== null);
 
-      console.log(
-        '📦 Parcel/Ride orders within radius:',
-        filteredRideParcelOrders.length,
-      );
+      // console.log(
+      //   '📦 Parcel/Ride orders within radius:',
+      //   filteredRideParcelOrders.length,
+      // );
 
       // ---------------------- START: Food Orders -----------------------
       const rawFoodOrders = await this.foodOrderModel
