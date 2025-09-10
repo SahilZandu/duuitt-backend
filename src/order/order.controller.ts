@@ -975,4 +975,9 @@ export class OrderController {
   async getParcelInvoice(@Param('id') id: string, @Res() res: Response) {
     await this.parcelService.generateParcelInvoice(id, res);
   }
+  @Public()
+  @Get('food-order-summary/:id')
+  async getOrderSummary(@Param('id') id: string, @Res() res: Response) {
+    await this.parcelService.generateOrderSummary(id, res);
+  }
 }
