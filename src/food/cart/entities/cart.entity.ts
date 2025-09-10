@@ -116,6 +116,9 @@ export class Cart extends Document {
   deliveryFree: number;
 
   @Prop({ type: Number })
+  delivery_fee_gst: number;
+
+  @Prop({ type: Number })
   gstRestorentCharges: number;
 
   @Prop({ type: Number })

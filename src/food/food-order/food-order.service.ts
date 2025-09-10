@@ -117,11 +117,11 @@ export class FoodOrderService {
             razorpayPayment.status || 'Pending';
           createFoodOrderDto.payment_method_id = razorpayPayment.method || '';
 
-          console.log('✅ Razorpay Payment Info:', {
-            status: razorpayPayment.status,
-            method: razorpayPayment.method,
-            name: razorpayPayment.email || razorpayPayment.contact,
-          });
+          // console.log('✅ Razorpay Payment Info:', {
+          //   status: razorpayPayment.status,
+          //   method: razorpayPayment.method,
+          //   name: razorpayPayment.email || razorpayPayment.contact,
+          // });
         } catch (err) {
           console.warn('⚠️ Razorpay fetch failed:', err.message || err);
         }
@@ -212,6 +212,7 @@ export class FoodOrderService {
           .toString();
 
         createFoodOrderDto.delivery_fee = cart.delivery_fee ?? 0;
+        createFoodOrderDto.delivery_fee_gst = cart.delivery_fee_gst ?? 0;
         createFoodOrderDto.gst_percentage = cart.gst_percentage ?? 0;
         createFoodOrderDto.restaurantChargePercentage =
           cart.restaurantChargePercentage ?? 0;
@@ -269,6 +270,7 @@ export class FoodOrderService {
           .toFixed(2)
           .toString();
         createFoodOrderDto.delivery_fee = cart.delivery_fee ?? 0;
+        createFoodOrderDto.delivery_fee_gst = cart.delivery_fee_gst ?? 0;
         createFoodOrderDto.gst_percentage = cart.gst_percentage ?? 0;
         createFoodOrderDto.restaurantChargePercentage =
           cart.restaurantChargePercentage ?? 0;

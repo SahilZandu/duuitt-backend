@@ -221,6 +221,9 @@ export class CreateFoodOrderDto {
   delivery_fee: number;
   @IsOptional()
   @IsNumber()
+  delivery_fee_gst: number;
+  @IsOptional()
+  @IsNumber()
   gst_percentage: number;
   @IsOptional()
   @IsNumber()

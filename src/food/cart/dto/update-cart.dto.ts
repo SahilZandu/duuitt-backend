@@ -13,14 +13,17 @@ export class UpdateCartDto extends PartialType(CreateCartDto) {
   offer_id: any;
 
   @IsOptional()
-  platform_fee: number
+  platform_fee: number;
 
   @IsOptional()
-  delivery_fee: number
+  delivery_fee: number;
 
   @IsOptional()
-  gst_charges:number
+  delivery_fee_gst: number;
 
   @IsOptional()
-  total_pay:number
+  gst_charges: number;
+
+  @IsOptional()
+  total_pay: number;
 }

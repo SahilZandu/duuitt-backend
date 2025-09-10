@@ -439,6 +439,7 @@ export class CartService {
       //  const platformFee = Number(process.env.FOOD_ORDER_PLATFORM_FEE || 5);
       const deliveryFee = existingCart?.delivery_fee || 0;
       const distanceKm = existingCart?.distance_km || 0;
+      const delivery_fee_gst = existingCart?.delivery_fee_gst || 0;
 
       const tax_amount = (itemTotal * gstPercentage) / 100;
       const restaurant_charge_amount =
@@ -494,6 +495,7 @@ export class CartService {
             platform_fee: platformFee,
             delivery_fee: deliveryFee,
             distance_km: distanceKm,
+            delivery_fee_gst: delivery_fee_gst,
             grand_total: grandTotal,
             total_pay: grandTotal,
             is_offer_applied: false,
@@ -788,6 +790,7 @@ export class CartService {
       const sub_total = cart.sub_total || 0;
       const delivery_fee = cart.delivery_fee || 0;
       const distance_km = cart.distance_km || 0;
+      const delivery_fee_gst = cart.delivery_fee_gst || 0;
       const gst_percentage = cart.gst_percentage || 0;
       const restaurantChargePercentage = cart.restaurantChargePercentage || 0;
       const platform_fee = cart.platform_fee || 0;
@@ -833,6 +836,7 @@ export class CartService {
             tax_amount: tax_amount,
             delivery_fee: delivery_fee,
             distance_km: distance_km,
+            delivery_fee_gst: delivery_fee_gst,
           },
         },
         { new: true, session },
@@ -902,6 +906,7 @@ export class CartService {
       let sub_total = cart.sub_total || 0;
       let distance_km = cart.distance_km || 0;
       let delivery_fee = cart.delivery_fee || 0;
+      let delivery_fee_gst = cart.delivery_fee_gst || 0;
 
       const gst_percentage = cart.gst_percentage || 0;
       const restaurantChargePercentage = cart.restaurantChargePercentage || 0;
@@ -940,6 +945,7 @@ export class CartService {
             sub_total,
             distance_km,
             delivery_fee,
+            delivery_fee_gst,
             gst_percentage,
             tax_amount,
             discount_amount,
@@ -1102,6 +1108,7 @@ export class CartService {
     });
 
     let deliveryFee = 0; // default → if no config found
+    let deliveryFeeGstRounded = 0;
 
     if (rateConfig) {
       // Step 4: Find correct slab for the distance
@@ -1140,8 +1147,16 @@ export class CartService {
       }
 
       // console.log('Final Delivery Fee after Night Charge:', deliveryFee);
+      // Calculate GST for delivery fee
+      const deliveryFeeGst =
+        (deliveryFee * (rateConfig.gst_percentage || 0)) / 100;
 
+      // Add GST to delivery fee
+      deliveryFee += deliveryFeeGst;
+
+      // Round off
       deliveryFee = Number(deliveryFee.toFixed(2));
+      deliveryFeeGstRounded = Number(deliveryFeeGst.toFixed(2));
     }
 
     // console.log('Final Delivery Fee:', deliveryFee);
@@ -1170,6 +1185,7 @@ export class CartService {
     await this.cartModel.findByIdAndUpdate(cart_id, {
       $set: {
         delivery_fee: deliveryFee,
+        delivery_fee_gst: deliveryFeeGstRounded,
         distance_km: distance,
         grand_total: grandTotal,
         total_pay: grandTotal,

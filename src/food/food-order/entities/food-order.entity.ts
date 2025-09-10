@@ -96,6 +96,10 @@ export class FoodOrder extends Document {
 
   @Prop({ type: Number, default: 0 })
   delivery_fee: number;
+
+  @Prop({ type: Number, default: 0 })
+  delivery_fee_gst: number;
+
   @Prop({ type: Number, default: 0 })
   gst_percentage: number;
   @Prop({ type: Number, default: 0 })

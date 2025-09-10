@@ -111,4 +111,6 @@ export class CreateCartDto {
 
   @IsOptional()
   total_pay: number;
+  @IsOptional()
+  delivery_fee_gst: number;
 }
