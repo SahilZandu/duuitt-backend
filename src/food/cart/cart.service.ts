@@ -1128,23 +1128,23 @@ export class CartService {
 
       //  console.log('Calculated Delivery Fee:', deliveryFee);
 
-      // Step 5: Night charge check
-      const now = new Date();
-      const currentTime = now.getHours() * 60 + now.getMinutes(); // minutes of day
-      const [startH, startM] = rateConfig.night_start.split(':').map(Number);
-      const [endH, endM] = rateConfig.night_end.split(':').map(Number);
-      const nightStart = startH * 60 + startM;
-      const nightEnd = endH * 60 + endM;
+      // // Step 5: Night charge check
+      // const now = new Date();
+      // const currentTime = now.getHours() * 60 + now.getMinutes(); // minutes of day
+      // const [startH, startM] = rateConfig.night_start.split(':').map(Number);
+      // const [endH, endM] = rateConfig.night_end.split(':').map(Number);
+      // const nightStart = startH * 60 + startM;
+      // const nightEnd = endH * 60 + endM;
 
-      const isNight =
-        nightStart < nightEnd
-          ? currentTime >= nightStart && currentTime <= nightEnd
-          : currentTime >= nightStart || currentTime <= nightEnd;
+      // const isNight =
+      //   nightStart < nightEnd
+      //     ? currentTime >= nightStart && currentTime <= nightEnd
+      //     : currentTime >= nightStart || currentTime <= nightEnd;
 
-      if (isNight) {
-        deliveryFee +=
-          (deliveryFee * (rateConfig.night_increase_percent || 0)) / 100;
-      }
+      // if (isNight) {
+      //   deliveryFee +=
+      //     (deliveryFee * (rateConfig.night_increase_percent || 0)) / 100;
+      // }
 
       // console.log('Final Delivery Fee after Night Charge:', deliveryFee);
       // Calculate GST for delivery fee
