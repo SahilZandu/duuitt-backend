@@ -70,4 +70,8 @@ export class H3Controller {
   ) {
     return this.h3PolygonService.updatePolygon(id, body);
   }
+  @Get('get-polygon-only')
+  async getPolygonsOnly() {
+    return this.h3PolygonService.getPolygonsOnly();
+  }
 }
