@@ -56,7 +56,7 @@ export class H3PolygonService {
     { name: string; polygon: [number, number][] }[]
   > {
     return this.h3PolygonModel
-      .find({}, { name: 1, polygon: 1, _id: 0 })
+      .find({}, { name: 1, polygon: 1 })
       .sort({ createdAt: -1 })
       .lean();
   }
