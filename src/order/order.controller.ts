@@ -980,4 +980,10 @@ export class OrderController {
   async getOrderSummary(@Param('id') id: string, @Res() res: Response) {
     await this.parcelService.generateOrderSummary(id, res);
   }
+
+  @Public()
+  @Get('rider-parcel-order-summary/:id')
+  async getParcelOrderSummary(@Param('id') id: string, @Res() res: Response) {
+    await this.parcelService.generateParcelOrderSummary(id, res);
+  }
 }

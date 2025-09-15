@@ -4195,7 +4195,7 @@ export class ParcelService {
         .font('Helvetica')
         .fillColor('#000')
         .text(
-          `Rider: ${riderDetails?.name || 'Duuitt Rider'}`,
+          `Rider: ${riderDetails?.name || 'N/A'}`,
           leftMargin,
           currentY + 20,
         )
@@ -4301,12 +4301,16 @@ export class ParcelService {
         .fontSize(10)
         .font('Helvetica')
         .text(
-          `Payment Method: ${order.payment_mode?.toUpperCase() || 'CASH'}`,
+          `Payment Method: ${order.payment_mode?.toUpperCase() || 'N/A'}`,
           leftMargin,
           currentY + 20,
         )
         .text(`Amount Paid: ${order.total_amount}`, leftMargin, currentY + 35)
-        .text('Payment Status: COMPLETED', leftMargin, currentY + 50);
+        .text(
+          `Payment Status: ${order.status?.toUpperCase() || 'N/A'}`,
+          leftMargin,
+          currentY + 50,
+        );
 
       currentY += 80;
 
@@ -4400,195 +4404,6 @@ export class ParcelService {
     }
     return 'Address not available';
   }
-
-  // async generateOrderSummary(orderId: string, res: Response) {
-  //   const order = await this.foodOrderModel
-  //     .findById(orderId)
-  //     .populate('customer_id')
-  //     .populate('restaurant_id')
-  //     .lean();
-
-  //   if (!order) {
-  //     return res.json({
-  //       message: 'Order not found',
-  //       data: null,
-  //       statusCode: 404,
-  //       success: false,
-  //     });
-  //   }
-
-  //   const restaurant = await this.restaurantModel.findById(order.restaurant_id);
-  //   const rider = await this.riderModel
-  //     .findById(order.rider_id)
-  //     .select('_id name email phone');
-
-  //   const doc = new PDFDocument({ margin: 50, size: 'A4' });
-
-  //   res.setHeader('Content-Type', 'application/pdf');
-  //   res.setHeader(
-  //     'Content-Disposition',
-  //     `inline; filename=order_summary_${orderId}.pdf`,
-  //   );
-
-  //   doc.pipe(res);
-
-  //   // ---------- HEADER ----------
-  //   doc.fontSize(20).font('Helvetica-Bold').text('Order Summary & Receipt', {
-  //     align: 'center',
-  //   });
-  //   doc.moveDown(1);
-
-  //   doc.rect(40, 40, doc.page.width - 80, doc.page.height - 80).stroke(); // border box
-
-  //   // ---------- ORDER INFO ----------
-  //   doc
-  //     .fontSize(12)
-  //     .font('Helvetica-Bold')
-  //     .text(`Order ID:`, 60, doc.y, { continued: true })
-  //     .font('Helvetica')
-  //     .text(` ${order.order_id}`);
-  //   doc.text(`Invoice No: ${order.invoice_no}`, 60);
-  //   doc.text(`Order Date: ${new Date(order.createdAt).toLocaleString()}`, 60);
-  //   doc.moveDown(0.5);
-
-  //   doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke(); // separator line
-  //   doc.moveDown(0.5);
-
-  //   // ---------- CUSTOMER INFO ----------
-  //   doc.font('Helvetica-Bold').text('Customer Details', 60);
-  //   doc.font('Helvetica').text(`Name: ${order.delivery_address?.name}`, 70);
-  //   doc.text(`Address: ${order.delivery_address?.address}`, 70);
-  //   doc.moveDown(0.5);
-
-  //   // ---------- RESTAURANT INFO ----------
-  //   doc.font('Helvetica-Bold').text('Restaurant Details', 60);
-  //   doc.font('Helvetica').text(`Name: ${restaurant.name}`, 70);
-  //   doc.text(`Address: ${restaurant.address}`, 70);
-  //   doc.moveDown(0.5);
-
-  //   // ---------- RIDER INFO ----------
-  //   doc.font('Helvetica-Bold').text('Delivery Partner', 60);
-  //   doc.font('Helvetica').text(`${rider?.name || 'N/A'}`, 70);
-  //   doc.moveDown(1);
-
-  //   // ---------- CART TABLE HEADER ----------
-  //   const rowHeight = 20;
-  //   doc.font('Helvetica-Bold');
-  //   doc.rect(50, doc.y, 500, rowHeight).fill('#f2f2f2').stroke(); // grey background
-  //   doc.fillColor('black');
-
-  //   let headerY = doc.y;
-  //   doc.text('Item', 55, headerY + 5);
-  //   doc.text('Qty', 250, headerY + 5, { width: 50, align: 'right' });
-  //   doc.text('Unit Price', 320, headerY + 5, { width: 70, align: 'right' });
-  //   doc.text('Total', 420, headerY + 5, { width: 100, align: 'right' });
-
-  //   // Move cursor for rows
-  //   doc.y = headerY + rowHeight;
-
-  //   // ---------- CART ITEMS ----------
-  //   let isAlt = false;
-
-  //   order.cart_items.forEach((item) => {
-  //     const totalPrice = item.varient_price * item.quantity;
-  //     const rowY = doc.y;
-
-  //     // Alternate row background
-  //     if (isAlt) {
-  //       doc.rect(50, rowY, 500, rowHeight).fill('#fafafa').stroke();
-  //       doc.fillColor('black');
-  //     }
-
-  //     // Columns
-  //     doc.font('Helvetica').text(item.varient_name, 55, rowY + 5);
-  //     doc.text(String(item.quantity), 250, rowY + 5, {
-  //       width: 50,
-  //       align: 'right',
-  //     });
-  //     doc.text(`${item.varient_price}`, 320, rowY + 5, {
-  //       width: 70,
-  //       align: 'right',
-  //     });
-  //     doc.text(`${totalPrice}`, 420, rowY + 5, { width: 100, align: 'right' });
-
-  //     // Next row
-  //     doc.y = rowY + rowHeight;
-  //     isAlt = !isAlt;
-  //   });
-
-  //   doc.moveDown(1);
-  //   doc.moveTo(50, doc.y).lineTo(550, doc.y).stroke(); // bottom line
-  //   doc.moveDown(0.5);
-
-  //   // ---------- CHARGES ----------
-  //   const charges = [
-  //     { label: 'Subtotal', value: order.item_sub_total_amount },
-  //     { label: 'Taxes', value: order.tax_amount },
-  //     { label: 'Packing Fee', value: order.packing_fee },
-  //     { label: 'Delivery Fee', value: order.delivery_fee },
-  //     { label: 'Platform Fee', value: order.packing_fee || 0 },
-  //     { label: 'Coupon Discount', value: -order.coupon_amount },
-  //     { label: 'Restaurant Charges', value: order.restaurant_charge_amount },
-  //   ];
-
-  //   charges.forEach((c) => {
-  //     const rowY = doc.y;
-  //     doc.font('Helvetica').text(c.label, 320, rowY, { width: 120 });
-  //     doc.text(c.value.toFixed(2), 440, rowY, { width: 100, align: 'right' });
-  //     doc.y = rowY + 15; // fixed row spacing
-  //   });
-
-  //   // ---------- TOTAL ----------
-  //   const totalY = doc.y;
-
-  //   // Draw grey rectangle background
-  //   doc
-  //     .rect(310, totalY - 2, 250, 22) // x, y, width, height
-  //     .fillColor('#f0f0f0') // light grey
-  //     .fill();
-
-  //   // Reset text color back to black
-  //   doc.fillColor('black');
-
-  //   // Add text on top of the background
-  //   doc.fontSize(14).font('Helvetica-Bold');
-  //   doc.text('Total:', 320, totalY, { width: 120 });
-  //   doc.text(`${order.total_amount.toFixed(2)}`, 440, totalY, {
-  //     width: 100,
-  //     align: 'right',
-  //   });
-
-  //   // Move Y position for next content
-  //   doc.y = totalY + 25;
-
-  //   // ---------------- FOOTER ----------------
-  //   doc.moveDown(2);
-  //   doc
-  //     .fontSize(10)
-  //     .font('Helvetica')
-  //     .text('Thank you for your order!', 50, doc.y + 5, { align: 'center' });
-
-  //   // ---------------- TERMS & CONDITIONS ----------------
-  //   doc.moveDown(2);
-  //   doc
-  //     .font('Helvetica-Bold')
-  //     .fontSize(10)
-  //     .text('Terms & Conditions:', { underline: true });
-
-  //   doc.moveDown(0.5);
-  //   doc
-  //     .font('Helvetica')
-  //     .fontSize(9)
-  //     .list([
-  //       'This is only a summary of the order placed by you on DUUIT platform, and not a tax invoice. The tax invoice towards the items ordered by you shall be sent to you directly by the restaurant.',
-  //       'The delivery charge and delivery surge are collected by DUUIT on behalf of the person or entity undertaking delivery of this order.',
-  //       'If you have any issues or queries in respect of your order, please contact the customer chat support through DUUIT platform.',
-  //       "In case you need to get more information about restaurant's FSSAI status, please visit https://foscos.fssai.gov.in/ and use the FBO search option with the FSSAI License / Registration number.",
-  //       'Please note that we do not have a customer care phone number and we never ask for any bank account details such as CVV, account number, UPI Pin etc. across our other support channels. For your safety please do not share these details with anyone over any medium.',
-  //     ]);
-
-  //   doc.end();
-  // }
   async generateOrderSummary(orderId: string, res: Response) {
     const order = await this.foodOrderModel
       .findById(orderId)
@@ -4809,5 +4624,227 @@ export class ParcelService {
       ]);
 
     doc.end();
+  }
+
+  async generateParcelOrderSummary(orderId: string, res: Response) {
+    try {
+      const order = await this.Order.findById(orderId).lean();
+      if (!order) throw new Error('Order not found');
+
+      const riderDetails = await this.riderModel
+        .findById(order.rider_id)
+        .select('name vehicle_info')
+        .lean();
+
+      const customerDetails = await this.customerModel
+        .findById(order.customer_id)
+        .select('name phone')
+        .lean();
+
+      const doc = new PDFDocument({ margin: 50, size: 'A4' });
+
+      // Page setup
+      const pageWidth = doc.page.width;
+      const pageHeight = doc.page.height;
+      const leftMargin = 50;
+      const rightMargin = pageWidth - 50;
+      const contentWidth = rightMargin - leftMargin;
+      let currentY = 40;
+
+      // -------- Title (ORDER TYPE + SUMMARY) --------
+      const orderType = (order.order_type || 'ORDER').toUpperCase();
+
+      doc
+        .fontSize(20)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text(`${orderType} ORDER SUMMARY`, { align: 'center' });
+
+      currentY += 50;
+
+      // -------- Divider --------
+      doc
+        .moveTo(leftMargin, currentY)
+        .lineTo(rightMargin, currentY)
+        .strokeColor('#cccccc')
+        .stroke();
+      currentY += 20;
+
+      // -------- ORDER DETAILS --------
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('ORDER DETAILS', leftMargin, currentY);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica')
+        .fillColor('#000')
+        .text(`Order ID: `, leftMargin, currentY + 20, { continued: true })
+        .font('Helvetica-Bold')
+        .text(`${order.order_id || order._id}`)
+        .font('Helvetica')
+
+        .font('Helvetica')
+        .text(`Date: `, leftMargin, currentY + 35, { continued: true })
+        .font('Helvetica-Bold')
+        .text(`${new Date(order.createdAt).toLocaleDateString()}`);
+
+      currentY += 90;
+
+      // -------- CUSTOMER INFO --------
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('CUSTOMER', leftMargin, currentY);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica-Bold')
+        .fillColor('#000')
+        .text(`Name: `, leftMargin, currentY + 20, { continued: true })
+        .font('Helvetica')
+        .text(`${customerDetails?.name || 'N/A'}`)
+        .font('Helvetica-Bold')
+        .text(`Phone: `, leftMargin, currentY + 35, { continued: true })
+        .font('Helvetica')
+        .text(`${customerDetails?.phone || 'N/A'}`);
+
+      currentY += 70;
+
+      // -------- Pickup & Drop --------
+      const pickupAddress = await this.getAddress(
+        Number(order.sender_address?.geo_location?.lat),
+        Number(order.sender_address?.geo_location?.lng),
+        (order.sender_address as any)?.location_id,
+      );
+      const dropAddress = await this.getAddress(
+        Number(order.receiver_address?.geo_location?.lat),
+        Number(order.receiver_address?.geo_location?.lng),
+        (order.receiver_address as any)?.location_id,
+      );
+
+      // Pickup
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('PICKUP LOCATION', leftMargin, currentY);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica')
+        .fillColor('#000')
+        .text(pickupAddress || 'Not available', leftMargin, currentY + 20, {
+          width: contentWidth,
+        });
+
+      currentY += 60;
+
+      // Drop
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('DROP LOCATION', leftMargin, currentY);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica')
+        .fillColor('#000')
+        .text(dropAddress || 'Not available', leftMargin, currentY + 20, {
+          width: contentWidth,
+        });
+
+      currentY += 70;
+
+      // -------- DELIVERY PARTNER --------
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('DELIVERY PARTNER', leftMargin, currentY);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica-Bold')
+        .fillColor('#000')
+        .text(`Rider: `, leftMargin, currentY + 20, { continued: true })
+        .font('Helvetica')
+        .text(`${riderDetails?.name || 'N/A'}`)
+        .font('Helvetica-Bold')
+        .text(`Vehicle: `, leftMargin, currentY + 35, { continued: true })
+        .font('Helvetica')
+        .text(`${riderDetails?.vehicle_info?.vehicle_type || 'N/A'}`);
+
+      currentY += 70;
+
+      // -------- BILL SUMMARY --------
+      doc
+        .rect(leftMargin, currentY, contentWidth, 80)
+        .strokeColor('#2c5aa0')
+        .lineWidth(1)
+        .stroke();
+
+      doc
+        .fontSize(12)
+        .font('Helvetica-Bold')
+        .fillColor('#2c5aa0')
+        .text('BILL SUMMARY', leftMargin + 10, currentY + 10);
+
+      doc
+        .fontSize(10)
+        .font('Helvetica-Bold')
+        .fillColor('#000')
+        .text(`Total Amount: `, leftMargin + 10, currentY + 30, {
+          continued: true,
+        })
+        .font('Helvetica')
+        .text(`${order.total_amount}`)
+        .font('Helvetica-Bold')
+        .text(`Payment Mode: `, leftMargin + 200, currentY + 30, {
+          continued: true,
+        })
+        .font('Helvetica')
+        .text(`${order.payment_mode?.toUpperCase() || 'N/A'}`)
+        .font('Helvetica-Bold')
+        .text(`Status: `, leftMargin + 10, currentY + 50, { continued: true })
+        .font('Helvetica')
+        .text(`${order.status?.toUpperCase() || 'N/A'}`);
+
+      currentY += 120;
+
+      // -------- Footer --------
+      doc
+        .fontSize(9)
+        .font('Helvetica')
+        .fillColor('#666')
+        .text('This is a computer generated order summary.', {
+          align: 'center',
+          y: pageHeight - 60,
+        });
+
+      // -------- Stream PDF --------
+      res.setHeader(
+        'Content-Disposition',
+        `inline; filename=parcel-summary-${orderId}.pdf`,
+      );
+      res.setHeader('Content-Type', 'application/pdf');
+
+      doc.pipe(res);
+      doc.end();
+    } catch (error) {
+      console.error('Generate summary failed:', error);
+      if (!res.headersSent) {
+        res.status(500).json({
+          statusCode: 500,
+          message: error.message || 'Something went wrong',
+          status: 'failure',
+          data: null,
+        });
+      }
+    }
   }
 }
