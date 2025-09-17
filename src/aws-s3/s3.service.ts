@@ -18,8 +18,28 @@ export class S3Service {
     this.bucket = this.configService.get<string>('AWS_S3_BUCKET');
   }
 
-  async uploadFile(file: Express.Multer.File) {
-    const key = `${uuid()}-${file.originalname}`;
+  // async uploadFile(file: Express.Multer.File) {
+  //   const key = `${uuid()}-${file.originalname}`;
+
+  //   await this.s3.send(
+  //     new PutObjectCommand({
+  //       Bucket: this.bucket,
+  //       Key: key,
+  //       Body: file.buffer,
+  //       ContentType: file.mimetype,
+  //     }),
+  //   );
+
+  //   return {
+  //     url: `https://${this.bucket}.s3.${this.configService.get<string>(
+  //       'AWS_REGION',
+  //     )}.amazonaws.com/${key}`,
+  //     key,
+  //   };
+  // }
+  async uploadFile(file: Express.Multer.File, path?: string) {
+    const fileName = `${uuid()}-${file.originalname}`;
+    const key = path ? `${path}/${fileName}` : fileName;
 
     await this.s3.send(
       new PutObjectCommand({
@@ -31,9 +51,7 @@ export class S3Service {
     );
 
     return {
-      url: `https://${this.bucket}.s3.${this.configService.get<string>(
-        'AWS_REGION',
-      )}.amazonaws.com/${key}`,
+      url: `https://${this.bucket}.s3.${this.configService.get<string>('AWS_REGION')}.amazonaws.com/${key}`,
       key,
     };
   }

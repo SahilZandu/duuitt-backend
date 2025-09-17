@@ -480,9 +480,9 @@ export class RidersController {
     }
   }
 
-  @Roles(Role.RIDER)
-  @UseGuards(RolesGuard)
-  @Post('update-rider')
+  // @Roles(Role.RIDER)
+  // @UseGuards(RolesGuard)
+  // @Post('update-rider')
   // @UseInterceptors(
   //   FileFieldsInterceptor([{ name: 'front' }, { name: 'back' }], {
   //     storage: diskStorage({
@@ -647,52 +647,77 @@ export class RidersController {
   //     return _500_error;
   //   }
   // }
+
+  @Roles(Role.RIDER)
+  @UseGuards(RolesGuard)
+  @Post('update-rider')
   @UseInterceptors(
-    FileFieldsInterceptor([{ name: 'front' }, { name: 'back' }], {
-      storage: memoryStorage(), // 👈 keep files in memory
-      fileFilter: (req, file, callback) => {
-        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-          return callback(
-            new BadRequestException('Only image files are allowed!'),
-            false,
-          );
-        }
-        callback(null, true);
+    FileFieldsInterceptor(
+      [
+        { name: 'front', maxCount: 1 },
+        { name: 'back', maxCount: 1 },
+        { name: 'profile_pic', maxCount: 1 },
+        { name: 'vehicle_insurance', maxCount: 1 },
+        { name: 'pcc', maxCount: 1 },
+      ],
+      {
+        storage: memoryStorage(),
+        fileFilter: (req, file, callback) => {
+          if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+            return callback(
+              new BadRequestException('Only image files are allowed!'),
+              false,
+            );
+          }
+          callback(null, true);
+        },
+        limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
       },
-      limits: { fileSize: 5 * 1024 * 1024 },
-    }),
+    ),
   )
   async updateRider(
-    @UploadedFiles() files,
+    @UploadedFiles()
+    files: {
+      front?: Express.Multer.File[];
+      back?: Express.Multer.File[];
+      profile_pic?: Express.Multer.File[];
+      vehicle_insurance?: Express.Multer.File[];
+      pcc?: Express.Multer.File[];
+    },
     @Body() body: any,
     @Req() request: any,
   ) {
     try {
       const { key, ...data } = body;
 
-      if (
-        key === 'vehicle_insurance' ||
-        key === 'profile_pic' ||
-        key === 'pcc'
-      ) {
-        if (!files.front) {
+      // --- Single image fields ---
+      if (['profile_pic', 'vehicle_insurance', 'pcc'].includes(key)) {
+        const file = files[key]?.[0];
+        if (!file) {
           return {
             statusCode: 400,
             status: 'failure',
             data: null,
-            message: 'Image is required',
+            message: `${key} image is required`,
           };
         }
 
-        // 👇 Upload to S3 instead of saving locally
-        const uploaded = await this.s3Service.uploadFile(files.front[0]);
-        key === 'profile_pic'
-          ? (data.profile_pic = uploaded.url)
-          : (data.front = uploaded.url);
+        const uploaded = await this.s3Service.uploadFile(
+          file,
+          `rider/${request.user.id}/${key}`,
+        );
+
+        if (key === 'profile_pic') {
+          data.profile_pic = uploaded.url;
+        } else {
+          data.front = uploaded.url;
+        }
       }
 
+      // --- Dual image fields ---
       if (['rc', 'pan', 'aadhar', 'vehicle_license'].includes(key)) {
-        const { front, back } = files;
+        const front = files.front?.[0];
+        const back = files.back?.[0];
 
         if (!front) {
           return {
@@ -711,49 +736,57 @@ export class RidersController {
           };
         }
 
-        const uploadedFront = await this.s3Service.uploadFile(front[0]);
-        const uploadedBack = await this.s3Service.uploadFile(back[0]);
+        const uploadedFront = await this.s3Service.uploadFile(
+          front,
+          `rider/${request.user.id}/${key}`,
+        );
+        const uploadedBack = await this.s3Service.uploadFile(
+          back,
+          `rider/${request.user.id}/${key}`,
+        );
 
         data.front = uploadedFront.url;
         data.back = uploadedBack.url;
       }
 
-      // ✅ Continue with DTO validation and DB update
-      let dto: any = this.getDto(key);
+      // --- DTO Validation ---
+      const dto = this.getDto(key);
       if (!dto) {
-        let err = _500_error;
-        err.statusCode = 400;
-        return err;
+        return {
+          statusCode: 400,
+          status: 'failure',
+          data: null,
+          message: 'Invalid key',
+        };
       }
 
-      let oWithKey: any = '';
-      if (key !== 'profile_pic') {
-        oWithKey = { [key]: { ...data } };
-      } else {
-        oWithKey = { [key]: data[key] };
-      }
-      const dtoInstance = plainToInstance(dto, oWithKey);
+      const oWithKey =
+        key !== 'profile_pic' ? { [key]: { ...data } } : { [key]: data[key] };
 
-      const errors = await validate(dtoInstance);
-      if (errors && errors.length > 0) {
+      const dtoInstance: object = plainToInstance(dto as any, oWithKey);
+      const errors = await validate(dtoInstance as object);
+
+      if (errors.length > 0) {
         const firstConstraintKey = Object.keys(
-          errors[0].children[0].constraints,
+          errors[0].children?.[0]?.constraints || {},
         )[0];
         return {
           statusCode: 400,
           data: null,
-          message: firstConstraintKey
-            ? errors[0].children[0].constraints[firstConstraintKey]
-            : null,
+          message:
+            errors[0].children?.[0]?.constraints?.[firstConstraintKey] ||
+            'Validation failed',
           status: 'failure',
         };
       }
 
-      let output = await this.ridersService.updateRider(
+      // --- Save to DB ---
+      const output = await this.ridersService.updateRider(
         dtoInstance,
         request.user.id,
         key,
       );
+
       return {
         statusCode: 200,
         status: 'success',
@@ -764,8 +797,13 @@ export class RidersController {
             : 'Vehicle information updated',
       };
     } catch (error) {
-      console.log(error);
-      return _500_error;
+      console.error(error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'Internal server error',
+      };
     }
   }
 
