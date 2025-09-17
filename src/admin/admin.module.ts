@@ -16,6 +16,7 @@ import {
   FoodOrder,
   FoodOrderSchema,
 } from 'src/food/food-order/entities/food-order.entity';
+import { AwsS3Module } from 'src/aws-s3/aws-s3.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import {
       { name: FoodOrder.name, schema: FoodOrderSchema },
     ]),
     AuthModule,
+    AwsS3Module,
   ],
   controllers: [AdminController],
   providers: [AdminService],

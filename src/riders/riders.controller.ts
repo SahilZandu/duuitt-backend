@@ -53,10 +53,15 @@ import { CheckDeviceIdDto } from './dto/check-device-id.dto'; // the import stat
 import { decryptPassword } from 'src/common/utilities/encrypting_&_decrypting_password';
 import { AuthGuard } from '@nestjs/passport';
 import { UpdateRiderStatusDto } from './dto/update-rider-status.dto';
+import { S3Service } from 'src/aws-s3/s3.service';
+import { memoryStorage } from 'multer';
 
 @Controller('riders')
 export class RidersController {
-  constructor(private readonly ridersService: RidersService) {}
+  constructor(
+    private readonly ridersService: RidersService,
+    private readonly s3Service: S3Service,
+  ) {}
   /**********CREATE RIDER API**************/
   getDto(key) {
     switch (key) {
@@ -780,29 +785,66 @@ export class RidersController {
     }
   }
 
+  // @Post('documents/:riderId')
+  // @UseInterceptors(
+  //   FileInterceptor('file', {
+  //     storage: diskStorage({
+  //       destination: (req, file, callback) => {
+  //         const uploadPath = './uploads/documents';
+
+  //         // Check if the directory exists
+  //         if (!existsSync(uploadPath)) {
+  //           // Create the directory if it doesn't exist
+  //           mkdirSync(uploadPath, { recursive: true });
+  //         }
+
+  //         callback(null, uploadPath);
+  //       },
+  //       filename: (req, file, callback) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const ext = extname(file.originalname);
+  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //         callback(null, filename);
+  //       },
+  //     }),
+  //     fileFilter: (req, file, callback) => {
+  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //         return callback(
+  //           new BadRequestException('Only image files are allowed!'),
+  //           false,
+  //         );
+  //       }
+  //       callback(null, true);
+  //     },
+  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //   }),
+  // )
+  // async uploadDocument(
+  //   @Param('riderId') riderId: string,
+  //   @Query('documentType') documentType: string,
+  //   @Query('fileType') fileType: 'front' | 'back' | 'single',
+  //   @UploadedFile() file: Express.Multer.File,
+  // ) {
+  //   if (!file) {
+  //     throw new BadRequestException('File is required');
+  //   }
+
+  //   return {
+  //     statusCode: 200,
+  //     data: await this.ridersService.uploadDocumentFile(
+  //       riderId,
+  //       documentType,
+  //       fileType,
+  //       file,
+  //     ),
+  //   };
+  // }
+
   @Post('documents/:riderId')
   @UseInterceptors(
     FileInterceptor('file', {
-      storage: diskStorage({
-        destination: (req, file, callback) => {
-          const uploadPath = './uploads/documents';
-
-          // Check if the directory exists
-          if (!existsSync(uploadPath)) {
-            // Create the directory if it doesn't exist
-            mkdirSync(uploadPath, { recursive: true });
-          }
-
-          callback(null, uploadPath);
-        },
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-          callback(null, filename);
-        },
-      }),
+      storage: memoryStorage(), // store in memory temporarily
       fileFilter: (req, file, callback) => {
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
           return callback(
@@ -812,7 +854,7 @@ export class RidersController {
         }
         callback(null, true);
       },
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
     }),
   )
   async uploadDocument(
@@ -825,14 +867,20 @@ export class RidersController {
       throw new BadRequestException('File is required');
     }
 
+    // Upload file to S3
+    const uploaded = await this.s3Service.uploadFile(file);
+
+    // Pass the full S3 URL to the service
+    const result = await this.ridersService.uploadDocumentFile(
+      riderId,
+      documentType,
+      fileType,
+      uploaded.url, // full S3 URL
+    );
+
     return {
       statusCode: 200,
-      data: await this.ridersService.uploadDocumentFile(
-        riderId,
-        documentType,
-        fileType,
-        file,
-      ),
+      data: result,
     };
   }
 
@@ -899,29 +947,81 @@ export class RidersController {
     }
   }
 
+  // @Roles(Role.RIDER)
+  // @UseGuards(RolesGuard)
+  // @Post('update-profile')
+  // @UseInterceptors(
+  //   FileInterceptor('profile_pic', {
+  //     storage: diskStorage({
+  //       destination: (req: any, file, callback) => {
+  //         const uploadPath =
+  //           './public/uploads/rider/' + req.user.id + '/profile';
+  //         if (!existsSync(uploadPath)) {
+  //           mkdirSync(uploadPath, { recursive: true });
+  //         }
+
+  //         callback(null, uploadPath);
+  //       },
+  //       filename: (req, file, callback) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const ext = extname(file.originalname);
+  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //         callback(null, filename);
+  //       },
+  //     }),
+  //     fileFilter: (req, file, callback) => {
+  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //         return callback(
+  //           new BadRequestException('Only image files are allowed!'),
+  //           false,
+  //         );
+  //       }
+  //       callback(null, true);
+  //     },
+  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //   }),
+  // )
+  // async updateProfile(
+  //   @Body() riderProfileDto: RiderProfileDto,
+  //   @Req() request: any,
+  //   @UploadedFile() file: Express.Multer.File,
+  // ) {
+  //   try {
+  //     riderProfileDto.profile_pic = file ? file.path : null;
+  //     let data = await this.ridersService.updateProfile(
+  //       riderProfileDto,
+  //       request.user.id,
+  //     );
+  //     let obj = {
+  //       statusCode: 400,
+  //       message: '',
+  //       status: 'success',
+  //       data: null,
+  //     };
+  //     if (data == 'EMAIL_EXIST') {
+  //       obj.message = 'Email already exist';
+  //       return obj;
+  //     }
+  //     if (data == 'PHONE_EXIST') {
+  //       obj.message = 'Phone already exist';
+  //       return obj;
+  //     }
+  //     obj.message = 'Profile updated succesfully';
+  //     obj.data = data;
+  //     obj.statusCode = 200;
+  //     return obj;
+  //   } catch (error) {
+  //     return _500_error;
+  //   }
+  // }
+
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('update-profile')
   @UseInterceptors(
     FileInterceptor('profile_pic', {
-      storage: diskStorage({
-        destination: (req: any, file, callback) => {
-          const uploadPath =
-            './public/uploads/rider/' + req.user.id + '/profile';
-          if (!existsSync(uploadPath)) {
-            mkdirSync(uploadPath, { recursive: true });
-          }
-
-          callback(null, uploadPath);
-        },
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-          callback(null, filename);
-        },
-      }),
+      storage: memoryStorage(), // store file temporarily in memory
       fileFilter: (req, file, callback) => {
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
           return callback(
@@ -931,7 +1031,7 @@ export class RidersController {
         }
         callback(null, true);
       },
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
     }),
   )
   async updateProfile(
@@ -940,31 +1040,42 @@ export class RidersController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     try {
-      riderProfileDto.profile_pic = file ? file.path : null;
-      let data = await this.ridersService.updateProfile(
+      // Upload file to S3 if provided
+      if (file) {
+        const uploaded = await this.s3Service.uploadFile(file);
+        riderProfileDto.profile_pic = uploaded.url; // full S3 URL
+      }
+
+      const data = await this.ridersService.updateProfile(
         riderProfileDto,
         request.user.id,
       );
-      let obj = {
-        statusCode: 400,
-        message: '',
+
+      const obj = {
+        statusCode: 200,
+        message: 'Profile updated successfully',
         status: 'success',
         data: null,
       };
-      if (data == 'EMAIL_EXIST') {
-        obj.message = 'Email already exist';
-        return obj;
+
+      if (data === 'EMAIL_EXIST') {
+        return { ...obj, statusCode: 400, message: 'Email already exists' };
       }
-      if (data == 'PHONE_EXIST') {
-        obj.message = 'Phone already exist';
-        return obj;
+
+      if (data === 'PHONE_EXIST') {
+        return { ...obj, statusCode: 400, message: 'Phone already exists' };
       }
-      obj.message = 'Profile updated succesfully';
+
       obj.data = data;
-      obj.statusCode = 200;
       return obj;
     } catch (error) {
-      return _500_error;
+      console.error(error);
+      return {
+        statusCode: 500,
+        message: 'Internal server error',
+        status: 'failure',
+        data: error,
+      };
     }
   }
 

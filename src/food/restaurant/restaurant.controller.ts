@@ -29,9 +29,14 @@ import fs, { existsSync, mkdirSync, unlinkSync } from 'fs';
 import { extname } from 'path';
 import { Prop } from '@nestjs/mongoose';
 import { Public } from 'src/common/decorators/public.decorator';
+import { S3Service } from 'src/aws-s3/s3.service';
+import { memoryStorage } from 'multer';
 @Controller('restaurant')
 export class RestaurantController {
-  constructor(private readonly restaurantService: RestaurantService) {}
+  constructor(
+    private readonly restaurantService: RestaurantService,
+    private readonly s3Service: S3Service,
+  ) {}
 
   @Post()
   async create(
@@ -160,11 +165,143 @@ export class RestaurantController {
     }
   }
 
-  // @Patch(':id')
-  // update1(
-  //   @Param('id') id: string,
+  // @Post('update')
+  // @UseInterceptors(
+  //   FileFieldsInterceptor(
+  //     [
+  //       { name: 'files', maxCount: 10 },
+  //       { name: 'banner', maxCount: 1 },
+  //       { name: 'add', maxCount: 1 },
+  //     ],
+  //     {
+  //       storage: diskStorage({
+  //         destination: (req: any, file, callback) => {
+  //           const userId = req.user?.id || req.body?.vendor_id;
+  //           const uploadPath = `./public/uploads/restaurants/${userId}/assets`;
+  //           if (!existsSync(uploadPath)) {
+  //             mkdirSync(uploadPath, { recursive: true });
+  //           }
+  //           callback(null, uploadPath);
+  //         },
+  //         filename: (req, file, callback) => {
+  //           const uniqueSuffix =
+  //             Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //           const ext = extname(file.originalname);
+  //           callback(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+  //         },
+  //       }),
+  //       fileFilter: (req, file, callback) => {
+  //         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //           return callback(
+  //             new BadRequestException('Only image files are allowed!'),
+  //             false,
+  //           );
+  //         }
+  //         callback(null, true);
+  //       },
+  //       limits: { fileSize: 5 * 1024 * 1024 },
+  //     },
+  //   ),
+  // )
+  // async update(
+  //   @UploadedFiles()
+  //   files: {
+  //     files?: Express.Multer.File[];
+  //     banner?: Express.Multer.File[];
+  //     add?: Express.Multer.File[];
+  //   },
   //   @Body() updateRestaurantDto: UpdateRestaurantDto,
-  // ) { }
+  //   @Req() req: Request & { user?: { id: string; user_type: string } },
+  // ) {
+  //   try {
+  //     const restaurantId = updateRestaurantDto.restaurant_id;
+  //     let user_id: string;
+  //     let teamId: string;
+  //     let getTeamVendorData = null;
+
+  //     if (req.user?.user_type === 'vendor') {
+  //       // ✅ Vendor case
+  //       user_id = req.user.id;
+  //       console.log(`👤 Vendor user: using own id => ${user_id}`);
+  //     } else if (req.user?.user_type === 'admin') {
+  //       // ✅ Admin case - take everything from JWT payload
+  //       user_id = req.user.id;
+  //       console.log(`👑 Admin user: using payload id => ${user_id}`);
+  //     } else {
+  //       // ✅ Team member case
+  //       teamId = req.user?.id;
+  //       getTeamVendorData =
+  //         await this.restaurantService.getTeamMemberById(teamId);
+  //       user_id = getTeamVendorData.vendor_id;
+  //       console.log(`👥 Team member: vendor_id => ${user_id}`);
+  //     }
+
+  //     const existing = await this.restaurantService.getById(restaurantId);
+  //     let currentAssets = Array.isArray(existing?.assets)
+  //       ? existing.assets
+  //       : [];
+
+  //     if (files?.files?.length) {
+  //       files.files.forEach((file) => {
+  //         currentAssets.push(file.path);
+  //       });
+  //     }
+
+  //     if (files?.add?.length) {
+  //       currentAssets.push(files.add[0].path);
+  //     }
+
+  //     updateRestaurantDto.assets = currentAssets;
+
+  //     if (files?.banner?.length) {
+  //       updateRestaurantDto.banner = files.banner[0].path;
+  //     }
+
+  //     const result = await this.restaurantService.update(
+  //       updateRestaurantDto,
+  //       user_id,
+  //       req.user?.user_type,
+  //     );
+
+  //     if (result === 'ALREADY_EXIST') {
+  //       [
+  //         ...(files?.files || []),
+  //         ...(files?.banner || []),
+  //         ...(files?.add || []),
+  //       ].forEach((f) => f?.path && existsSync(f.path) && unlinkSync(f.path));
+
+  //       return {
+  //         statusCode: 400,
+  //         status: 'fail',
+  //         message: 'Name, phone, or email already exists',
+  //       };
+  //     }
+  //     if (result?.statusFlag === 'REQUEST_CREATED_FOR_APPROVAL') {
+  //       return {
+  //         statusCode: 200,
+  //         status: 'success',
+  //         message: 'Restaurant profile updated successfully',
+  //         statusFlag: result.statusFlag,
+  //         data: result.data, // ✅ This is the full restaurant/vendor object
+  //       };
+  //     }
+
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'Restaurant profile updated successfully',
+  //       data: result,
+  //     };
+  //   } catch (error) {
+  //     console.error(error);
+  //     return {
+  //       statusCode: 500,
+  //       status: 'error',
+  //       message: 'Something went wrong',
+  //       error: error.message || error,
+  //     };
+  //   }
+  // }
 
   @Post('update')
   @UseInterceptors(
@@ -175,22 +312,7 @@ export class RestaurantController {
         { name: 'add', maxCount: 1 },
       ],
       {
-        storage: diskStorage({
-          destination: (req: any, file, callback) => {
-            const userId = req.user?.id || req.body?.vendor_id;
-            const uploadPath = `./public/uploads/restaurants/${userId}/assets`;
-            if (!existsSync(uploadPath)) {
-              mkdirSync(uploadPath, { recursive: true });
-            }
-            callback(null, uploadPath);
-          },
-          filename: (req, file, callback) => {
-            const uniqueSuffix =
-              Date.now() + '-' + Math.round(Math.random() * 1e9);
-            const ext = extname(file.originalname);
-            callback(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
-          },
-        }),
+        storage: memoryStorage(), // ✅ Keep files in memory for S3 upload
         fileFilter: (req, file, callback) => {
           if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
             return callback(
@@ -220,54 +342,49 @@ export class RestaurantController {
       let teamId: string;
       let getTeamVendorData = null;
 
-      // if (req.user?.user_type === 'vendor') {
-      //   user_id = req.user.id;
-      //   console.log(`👤 Vendor user: using own id => ${user_id}`);
-      // } else {
-      //   teamId = req.user?.id;
-      //   getTeamVendorData =
-      //     await this.restaurantService.getTeamMemberById(teamId);
-      //   user_id = getTeamVendorData.vendor_id;
-      //   console.log(`👥 Team member: vendor_id => ${user_id}`);
-      // }
       if (req.user?.user_type === 'vendor') {
-        // ✅ Vendor case
         user_id = req.user.id;
-        console.log(`👤 Vendor user: using own id => ${user_id}`);
+        // console.log(`👤 Vendor user: using own id => ${user_id}`);
       } else if (req.user?.user_type === 'admin') {
-        // ✅ Admin case - take everything from JWT payload
         user_id = req.user.id;
-        console.log(`👑 Admin user: using payload id => ${user_id}`);
+        //  console.log(`👑 Admin user: using payload id => ${user_id}`);
       } else {
-        // ✅ Team member case
         teamId = req.user?.id;
         getTeamVendorData =
           await this.restaurantService.getTeamMemberById(teamId);
         user_id = getTeamVendorData.vendor_id;
-        console.log(`👥 Team member: vendor_id => ${user_id}`);
+        //  console.log(`👥 Team member: vendor_id => ${user_id}`);
       }
 
+      // Get current restaurant
       const existing = await this.restaurantService.getById(restaurantId);
       let currentAssets = Array.isArray(existing?.assets)
         ? existing.assets
         : [];
 
+      // ✅ Upload multiple files
       if (files?.files?.length) {
-        files.files.forEach((file) => {
-          currentAssets.push(file.path);
-        });
+        for (const file of files.files) {
+          const uploaded = await this.s3Service.uploadFile(file);
+          currentAssets.push(uploaded.url); // store S3 URL
+        }
       }
 
+      // ✅ Upload additional single file
       if (files?.add?.length) {
-        currentAssets.push(files.add[0].path);
+        const uploaded = await this.s3Service.uploadFile(files.add[0]);
+        currentAssets.push(uploaded.url);
       }
 
       updateRestaurantDto.assets = currentAssets;
 
+      // ✅ Upload banner
       if (files?.banner?.length) {
-        updateRestaurantDto.banner = files.banner[0].path;
+        const uploaded = await this.s3Service.uploadFile(files.banner[0]);
+        updateRestaurantDto.banner = uploaded.url;
       }
 
+      // Update restaurant in DB
       const result = await this.restaurantService.update(
         updateRestaurantDto,
         user_id,
@@ -275,25 +392,20 @@ export class RestaurantController {
       );
 
       if (result === 'ALREADY_EXIST') {
-        [
-          ...(files?.files || []),
-          ...(files?.banner || []),
-          ...(files?.add || []),
-        ].forEach((f) => f?.path && existsSync(f.path) && unlinkSync(f.path));
-
         return {
           statusCode: 400,
           status: 'fail',
           message: 'Name, phone, or email already exists',
         };
       }
+
       if (result?.statusFlag === 'REQUEST_CREATED_FOR_APPROVAL') {
         return {
           statusCode: 200,
           status: 'success',
           message: 'Restaurant profile updated successfully',
           statusFlag: result.statusFlag,
-          data: result.data, // ✅ This is the full restaurant/vendor object
+          data: result.data,
         };
       }
 
@@ -386,13 +498,13 @@ export class RestaurantController {
 
       if (req.user.user_type === 'vendor') {
         vendorId = req.user.id;
-        console.log(`👤 Vendor user: using own id => ${vendorId}`);
+        // console.log(`👤 Vendor user: using own id => ${vendorId}`);
       } else {
         teamId = req.user.id;
         getTeamVendorData =
           await this.restaurantService.getTeamMemberById(teamId);
         vendorId = getTeamVendorData.vendor_id;
-        console.log(`👥 Team member: vendor_id => ${vendorId}`);
+        //  console.log(`👥 Team member: vendor_id => ${vendorId}`);
       }
       //  const vendorId = req.user.id;
 
@@ -499,27 +611,76 @@ export class RestaurantController {
     }
   }
 
+  // @UseInterceptors(
+  //   FileFieldsInterceptor([{ name: 'files', maxCount: 10 }], {
+  //     storage: diskStorage({
+  //       destination: (req: any, file, callback) => {
+  //         const uploadPath =
+  //           './public/uploads/restaurants/' + req.user.id + '/extras';
+
+  //         if (!existsSync(uploadPath)) {
+  //           mkdirSync(uploadPath, { recursive: true });
+  //         }
+
+  //         callback(null, uploadPath);
+  //       },
+  //       filename: (req, file, callback) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const ext = extname(file.originalname);
+  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //         callback(null, filename);
+  //       },
+  //     }),
+  //     fileFilter: (req, file, callback) => {
+  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //         return callback(
+  //           new BadRequestException('Only image files are allowed!'),
+  //           false,
+  //         );
+  //       }
+  //       callback(null, true);
+  //     },
+  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //   }),
+  // )
+  // @Post('extra-assets')
+  // async addExtraAssets(
+  //   @UploadedFiles() files,
+  //   @Body() updateRestaurantDto: UpdateRestaurantDto,
+  //   @Req() req: any,
+  // ) {
+  //   try {
+  //     if (!Array.isArray(updateRestaurantDto.extras)) {
+  //       updateRestaurantDto.extras = [];
+  //     }
+  //     if (files && files.files) {
+  //       files.files.forEach((file) => {
+  //         updateRestaurantDto.extras.push(file.path);
+  //       });
+  //     }
+
+  //     let data = await this.restaurantService.addExtraAssets(
+  //       updateRestaurantDto,
+  //       req.user.id,
+  //     );
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       data: data,
+  //       messasge: 'Assets uploaded successfully',
+  //     };
+  //   } catch (err) {
+  //     if (files && files.files) {
+  //       files.files.forEach((file) => {
+  //         fs.unlink(file.path, (err) => {});
+  //       });
+  //     }
+  //     return _500_error;
+  //   }
+  // }
   @UseInterceptors(
     FileFieldsInterceptor([{ name: 'files', maxCount: 10 }], {
-      storage: diskStorage({
-        destination: (req: any, file, callback) => {
-          const uploadPath =
-            './public/uploads/restaurants/' + req.user.id + '/extras';
-
-          if (!existsSync(uploadPath)) {
-            mkdirSync(uploadPath, { recursive: true });
-          }
-
-          callback(null, uploadPath);
-        },
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-          callback(null, filename);
-        },
-      }),
       fileFilter: (req, file, callback) => {
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
           return callback(
@@ -529,7 +690,7 @@ export class RestaurantController {
         }
         callback(null, true);
       },
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
     }),
   )
   @Post('extra-assets')
@@ -542,29 +703,34 @@ export class RestaurantController {
       if (!Array.isArray(updateRestaurantDto.extras)) {
         updateRestaurantDto.extras = [];
       }
+
       if (files && files.files) {
-        files.files.forEach((file) => {
-          updateRestaurantDto.extras.push(file.path);
-        });
+        for (const file of files.files) {
+          // 👇 Upload each file to S3
+          const uploaded = await this.s3Service.uploadFile(file);
+
+          updateRestaurantDto.extras.push(uploaded.url); // S3 URL
+        }
       }
 
-      let data = await this.restaurantService.addExtraAssets(
+      const data = await this.restaurantService.addExtraAssets(
         updateRestaurantDto,
         req.user.id,
       );
+
       return {
         statusCode: 200,
         status: 'success',
-        data: data,
-        messasge: 'Assets uploaded successfully',
+        data,
+        message: 'Assets uploaded successfully',
       };
     } catch (err) {
-      if (files && files.files) {
-        files.files.forEach((file) => {
-          fs.unlink(file.path, (err) => {});
-        });
-      }
-      return _500_error;
+      console.error(err);
+      return {
+        statusCode: 500,
+        status: 'error',
+        message: 'Failed to upload assets',
+      };
     }
   }
   @Post('customer-like-dislike')

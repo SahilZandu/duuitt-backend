@@ -892,11 +892,58 @@ export class RidersService {
     };
   }
 
+  // async uploadDocumentFile(
+  //   riderId: string,
+  //   documentType: string,
+  //   fileType: 'front' | 'back' | 'single',
+  //   file: Express.Multer.File,
+  // ) {
+  //   const rider = await this.riderModel.findById(riderId).exec();
+
+  //   if (!rider) {
+  //     throw new NotFoundException(`Rider with ID ${riderId} not found`);
+  //   }
+
+  //   if (
+  //     ![
+  //       'vehicleRegistration',
+  //       'drivingLicense',
+  //       'aadhaar',
+  //       'panCard',
+  //       'registrationCertificate',
+  //       'vehicleInsurance',
+  //       'policeClearance',
+  //     ].includes(documentType)
+  //   ) {
+  //     throw new BadRequestException('Invalid document type');
+  //   }
+
+  //   if (fileType === 'front') {
+  //     rider.documents[documentType] = {
+  //       ...rider.documents[documentType],
+  //       frontImage: file.buffer.toString('base64'),
+  //       uploadedAt: new Date(),
+  //     };
+  //   } else if (fileType === 'back') {
+  //     rider.documents[documentType] = {
+  //       ...rider.documents[documentType],
+  //       backImage: file.buffer.toString('base64'),
+  //       uploadedAt: new Date(),
+  //     };
+  //   } else if (fileType === 'single') {
+  //     rider.documents[documentType] = {
+  //       singleImage: file.buffer.toString('base64'),
+  //       uploadedAt: new Date(),
+  //     };
+  //   }
+  //   await rider.save();
+  //   return { message: 'Document uploaded successfully' };
+  // }
   async uploadDocumentFile(
     riderId: string,
     documentType: string,
     fileType: 'front' | 'back' | 'single',
-    file: Express.Multer.File,
+    fileUrl: string, // <-- change from `Express.Multer.File` to `string`
   ) {
     const rider = await this.riderModel.findById(riderId).exec();
 
@@ -921,21 +968,22 @@ export class RidersService {
     if (fileType === 'front') {
       rider.documents[documentType] = {
         ...rider.documents[documentType],
-        frontImage: file.buffer.toString('base64'),
+        frontImage: fileUrl, // store full S3 URL instead of base64
         uploadedAt: new Date(),
       };
     } else if (fileType === 'back') {
       rider.documents[documentType] = {
         ...rider.documents[documentType],
-        backImage: file.buffer.toString('base64'),
+        backImage: fileUrl,
         uploadedAt: new Date(),
       };
     } else if (fileType === 'single') {
       rider.documents[documentType] = {
-        singleImage: file.buffer.toString('base64'),
+        singleImage: fileUrl,
         uploadedAt: new Date(),
       };
     }
+
     await rider.save();
     return { message: 'Document uploaded successfully' };
   }

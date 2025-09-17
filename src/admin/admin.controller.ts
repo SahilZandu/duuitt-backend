@@ -31,9 +31,14 @@ import { diskStorage } from 'multer';
 import path, { extname } from 'path';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { S3Service } from 'src/aws-s3/s3.service';
+import { memoryStorage } from 'multer';
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(
+    private readonly adminService: AdminService,
+    private readonly s3Service: S3Service,
+  ) {}
 
   @Public()
   @Post()
@@ -149,49 +154,112 @@ export class AdminController {
     }
   }
 
+  // @Post('banner')
+  // @UseInterceptors(
+  //   AnyFilesInterceptor({
+  //     storage: diskStorage({
+  //       destination: './public/uploads/banners',
+  //       filename: (req, file, cb) => {
+  //         const ext = path.extname(file.originalname);
+  //         cb(null, `${uuidv4()}${ext}`);
+  //       },
+  //     }),
+  //   }),
+  // )
+  // async createBanner(
+  //   @UploadedFiles() files: Express.Multer.File[],
+  //   @Body() body: any,
+  // ) {
+  //   // Map banner images (all files named "banner_images")
+  //   const bannerImages = files
+  //     .filter((f) => f.fieldname === 'banner_images')
+  //     .map((file) => `/public/uploads/banners/${file.filename}`);
+
+  //   // Handle additional details
+  //   let additional_details: any[] = [];
+  //   if (body.additional_details) {
+  //     if (typeof body.additional_details === 'string') {
+  //       additional_details = JSON.parse(body.additional_details);
+  //     } else {
+  //       additional_details = body.additional_details;
+  //     }
+  //   }
+
+  //   // ✅ Attach uploaded detail images (overwrite image field)
+  //   additional_details = additional_details.map((d) => {
+  //     if (d.image) {
+  //       const file = files.find((f) => f.fieldname === d.image); // e.g. file_0
+  //       if (file) {
+  //         d.image = `/public/uploads/banners/${file.filename}`;
+  //       } else {
+  //         d.image = null;
+  //       }
+  //     }
+  //     return d;
+  //   });
+
+  //   const bannerDto = plainToInstance(BannerDto, {
+  //     ...body,
+  //     image_urls: bannerImages,
+  //     additional_details,
+  //   });
+
+  //   const errors = await validate(bannerDto);
+  //   if (errors.length > 0) {
+  //     return {
+  //       statusCode: 400,
+  //       status: 'failure',
+  //       message: Object.values(errors[0].constraints)[0],
+  //       data: null,
+  //     };
+  //   }
+
+  //   return this.adminService.createBanner(bannerDto);
+  // }
+
   @Post('banner')
   @UseInterceptors(
     AnyFilesInterceptor({
-      storage: diskStorage({
-        destination: './public/uploads/banners',
-        filename: (req, file, cb) => {
-          const ext = path.extname(file.originalname);
-          cb(null, `${uuidv4()}${ext}`);
-        },
-      }),
+      storage: memoryStorage(), // temporary memory storage
     }),
   )
   async createBanner(
     @UploadedFiles() files: Express.Multer.File[],
     @Body() body: any,
   ) {
-    // Map banner images (all files named "banner_images")
-    const bannerImages = files
-      .filter((f) => f.fieldname === 'banner_images')
-      .map((file) => `/public/uploads/banners/${file.filename}`);
+    // Upload all banner images to S3
+    const bannerImages: string[] = [];
+    const bannerFiles = files.filter((f) => f.fieldname === 'banner_images');
 
-    // Handle additional details
-    let additional_details: any[] = [];
-    if (body.additional_details) {
-      if (typeof body.additional_details === 'string') {
-        additional_details = JSON.parse(body.additional_details);
-      } else {
-        additional_details = body.additional_details;
-      }
+    for (const file of bannerFiles) {
+      const uploaded = await this.s3Service.uploadFile(file);
+      bannerImages.push(uploaded.url); // full S3 URL
     }
 
-    // ✅ Attach uploaded detail images (overwrite image field)
-    additional_details = additional_details.map((d) => {
-      if (d.image) {
-        const file = files.find((f) => f.fieldname === d.image); // e.g. file_0
-        if (file) {
-          d.image = `/public/uploads/banners/${file.filename}`;
-        } else {
-          d.image = null;
+    // Handle additional_details
+    let additional_details: any[] = [];
+    if (body.additional_details) {
+      additional_details =
+        typeof body.additional_details === 'string'
+          ? JSON.parse(body.additional_details)
+          : body.additional_details;
+    }
+
+    // Attach uploaded detail images to S3 URLs
+    additional_details = await Promise.all(
+      additional_details.map(async (d) => {
+        if (d.image) {
+          const file = files.find((f) => f.fieldname === d.image);
+          if (file) {
+            const uploaded = await this.s3Service.uploadFile(file);
+            d.image = uploaded.url; // full S3 URL
+          } else {
+            d.image = null;
+          }
         }
-      }
-      return d;
-    });
+        return d;
+      }),
+    );
 
     const bannerDto = plainToInstance(BannerDto, {
       ...body,
@@ -290,23 +358,118 @@ export class AdminController {
     }
   }
 
+  // @Post('banner/update')
+  // @UseInterceptors(
+  //   AnyFilesInterceptor({
+  //     storage: diskStorage({
+  //       destination: './public/uploads/banners',
+  //       filename: (req, file, cb) => {
+  //         const ext = path.extname(file.originalname);
+  //         cb(null, `${uuidv4()}${ext}`);
+  //       },
+  //     }),
+  //   }),
+  // )
+  // async updateBanner(
+  //   @UploadedFiles() files: Express.Multer.File[],
+  //   @Body() body: any,
+  // ) {
+  //   // Check if ID is provided in body
+  //   if (!body.id) {
+  //     return {
+  //       statusCode: 400,
+  //       status: 'failure',
+  //       message: 'Banner ID is required',
+  //       data: null,
+  //     };
+  //   }
+
+  //   // Get existing banner to preserve current images if no new ones uploaded
+  //   const existingBanner = await this.adminService.getBannerById(body.id);
+  //   if (!existingBanner) {
+  //     return {
+  //       statusCode: 404,
+  //       status: 'failure',
+  //       message: 'Banner not found',
+  //       data: null,
+  //     };
+  //   }
+
+  //   // Map new banner images (all files named "banner_images")
+  //   const newBannerImages = files
+  //     .filter((f) => f.fieldname === 'banner_images')
+  //     .map((file) => `/public/uploads/banners/${file.filename}`);
+
+  //   // Use new images if uploaded, otherwise keep existing ones
+  //   const bannerImages =
+  //     newBannerImages.length > 0 ? newBannerImages : existingBanner.image_urls;
+
+  //   // Handle additional details
+  //   let additional_details: any[] = [];
+  //   if (body.additional_details) {
+  //     if (typeof body.additional_details === 'string') {
+  //       additional_details = JSON.parse(body.additional_details);
+  //     } else {
+  //       additional_details = body.additional_details;
+  //     }
+  //   } else {
+  //     // Keep existing additional_details if not provided
+  //     additional_details = existingBanner.additional_details || [];
+  //   }
+
+  //   // ✅ Attach uploaded detail images (overwrite image field)
+  //   additional_details = additional_details.map((d, index) => {
+  //     if (d.image) {
+  //       const file = files.find((f) => f.fieldname === d.image); // e.g. file_0
+  //       if (file) {
+  //         d.image = `/public/uploads/banners/${file.filename}`;
+  //       } else if (
+  //         typeof d.image === 'string' &&
+  //         d.image.startsWith('/public/uploads/banners/')
+  //       ) {
+  //         // Keep existing image path if no new file uploaded
+  //         d.image = d.image;
+  //       } else {
+  //         // If it's from existing banner and no new file, preserve it
+  //         const existingDetail = existingBanner.additional_details?.[index];
+  //         d.image = existingDetail?.image || null;
+  //       }
+  //     }
+  //     return d;
+  //   });
+
+  //   // Create DTO excluding the ID field (ID is not part of the DTO)
+  //   const { id, ...updateData } = body;
+  //   const bannerDto = plainToInstance(BannerDto, {
+  //     ...updateData,
+  //     image_urls: bannerImages,
+  //     additional_details,
+  //   });
+
+  //   const errors = await validate(bannerDto);
+  //   if (errors.length > 0) {
+  //     return {
+  //       statusCode: 400,
+  //       status: 'failure',
+  //       message: Object.values(errors[0].constraints)[0],
+  //       data: null,
+  //     };
+  //   }
+
+  //   return this.adminService.updateBanner(body.id, bannerDto);
+  // }
+
   @Post('banner/update')
   @UseInterceptors(
     AnyFilesInterceptor({
-      storage: diskStorage({
-        destination: './public/uploads/banners',
-        filename: (req, file, cb) => {
-          const ext = path.extname(file.originalname);
-          cb(null, `${uuidv4()}${ext}`);
-        },
-      }),
+      storage: memoryStorage(), // temporary memory storage for S3
     }),
   )
   async updateBanner(
     @UploadedFiles() files: Express.Multer.File[],
     @Body() body: any,
   ) {
-    // Check if ID is provided in body
+    // Check if ID is provided
     if (!body.id) {
       return {
         statusCode: 400,
@@ -316,7 +479,7 @@ export class AdminController {
       };
     }
 
-    // Get existing banner to preserve current images if no new ones uploaded
+    // Get existing banner
     const existingBanner = await this.adminService.getBannerById(body.id);
     if (!existingBanner) {
       return {
@@ -327,10 +490,13 @@ export class AdminController {
       };
     }
 
-    // Map new banner images (all files named "banner_images")
-    const newBannerImages = files
-      .filter((f) => f.fieldname === 'banner_images')
-      .map((file) => `/public/uploads/banners/${file.filename}`);
+    // Upload new banner images to S3
+    const newBannerImages: string[] = [];
+    const bannerFiles = files.filter((f) => f.fieldname === 'banner_images');
+    for (const file of bannerFiles) {
+      const uploaded = await this.s3Service.uploadFile(file);
+      newBannerImages.push(uploaded.url); // full S3 URL
+    }
 
     // Use new images if uploaded, otherwise keep existing ones
     const bannerImages =
@@ -339,38 +505,39 @@ export class AdminController {
     // Handle additional details
     let additional_details: any[] = [];
     if (body.additional_details) {
-      if (typeof body.additional_details === 'string') {
-        additional_details = JSON.parse(body.additional_details);
-      } else {
-        additional_details = body.additional_details;
-      }
+      additional_details =
+        typeof body.additional_details === 'string'
+          ? JSON.parse(body.additional_details)
+          : body.additional_details;
     } else {
-      // Keep existing additional_details if not provided
       additional_details = existingBanner.additional_details || [];
     }
 
-    // ✅ Attach uploaded detail images (overwrite image field)
-    additional_details = additional_details.map((d, index) => {
-      if (d.image) {
-        const file = files.find((f) => f.fieldname === d.image); // e.g. file_0
-        if (file) {
-          d.image = `/public/uploads/banners/${file.filename}`;
-        } else if (
-          typeof d.image === 'string' &&
-          d.image.startsWith('/public/uploads/banners/')
-        ) {
-          // Keep existing image path if no new file uploaded
-          d.image = d.image;
-        } else {
-          // If it's from existing banner and no new file, preserve it
-          const existingDetail = existingBanner.additional_details?.[index];
-          d.image = existingDetail?.image || null;
+    // Upload new images for additional_details
+    additional_details = await Promise.all(
+      additional_details.map(async (d, index) => {
+        if (d.image) {
+          const file = files.find((f) => f.fieldname === d.image);
+          if (file) {
+            const uploaded = await this.s3Service.uploadFile(file);
+            d.image = uploaded.url; // full S3 URL
+          } else if (
+            typeof d.image === 'string' &&
+            d.image.startsWith('http')
+          ) {
+            // Keep existing S3 URL if no new file
+            d.image = d.image;
+          } else {
+            // Preserve existing image from banner
+            const existingDetail = existingBanner.additional_details?.[index];
+            d.image = existingDetail?.image || null;
+          }
         }
-      }
-      return d;
-    });
+        return d;
+      }),
+    );
 
-    // Create DTO excluding the ID field (ID is not part of the DTO)
+    // Prepare DTO excluding ID
     const { id, ...updateData } = body;
     const bannerDto = plainToInstance(BannerDto, {
       ...updateData,

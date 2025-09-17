@@ -55,6 +55,9 @@ export class DistanceRate extends Document {
   @Prop({ required: true, type: Number })
   gst_percentage: number; // 10 (%)
 
+  @Prop({ required: true, type: Number })
+  admin_commission_percent: number; // 20 (%)
+
   @Prop({
     required: true,
     type: String,

@@ -11,6 +11,7 @@ import { AdminSchema, Admin } from 'src/admin/entities/admin.entity';
 import { RiderRequest, RiderRequestSchema } from './entities/rider-request';
 import { FirebaseModule } from 'src/firebase/firebase-module.module';
 import { HttpModule } from '@nestjs/axios'; // ✅ Add this import
+import { AwsS3Module } from 'src/aws-s3/aws-s3.module';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -40,6 +41,7 @@ import { HttpModule } from '@nestjs/axios'; // ✅ Add this import
     ),
     AuthModule,
     HttpModule, // ✅ Add this line
+    AwsS3Module,
   ],
   controllers: [RidersController],
   providers: [RidersService],

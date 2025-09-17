@@ -41,6 +41,7 @@ import {
   VendorRequest,
   VendorRequestSchema,
 } from '../vendor-requests/entities/vendorrequest.entity';
+import { AwsS3Module } from 'src/aws-s3/aws-s3.module';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -60,6 +61,7 @@ import {
       { name: Banner.name, schema: BannerSchema },
       { name: VendorRequest.name, schema: VendorRequestSchema },
     ]),
+    AwsS3Module,
   ],
   controllers: [RestaurantController],
   providers: [RestaurantService],

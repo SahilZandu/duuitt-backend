@@ -27,6 +27,7 @@ import {
 import { HttpModule } from '@nestjs/axios';
 import { FirebaseModule } from 'src/firebase/firebase-module.module';
 import { DeviceToken, DeviceTokenSchema } from './entities/device-token.schema';
+import { AwsS3Module } from 'src/aws-s3/aws-s3.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { DeviceToken, DeviceTokenSchema } from './entities/device-token.schema';
     ]),
     AuthModule,
     HttpModule,
+    AwsS3Module,
     FirebaseModule.forRoot(
       {
         project_id: process.env.RIDER_PROJECT_ID,

@@ -31,6 +31,8 @@ import { GstnDetailDto } from './dto/gstn-detail.dto';
 import { PanDetailDto } from './dto/pan-detail.dto';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { S3Service } from 'src/aws-s3/s3.service';
+import { memoryStorage } from 'multer';
 
 @Controller('vendor')
 export class VendorController {
@@ -38,6 +40,7 @@ export class VendorController {
     private readonly vendorService: VendorService,
     private readonly teamService: TeamService,
     private readonly kycService: KycService,
+    private readonly s3Service: S3Service,
   ) {}
   getDto(key) {
     switch (key) {
@@ -480,27 +483,81 @@ export class VendorController {
       };
     }
   }
+  // @Post('update-profile')
+  // @UseInterceptors(
+  //   FileInterceptor('profile_pic', {
+  //     storage: diskStorage({
+  //       destination: (req: any, file, callback) => {
+  //         const uploadPath =
+  //           './public/uploads/vendor/' + req.user.id + '/profile';
+  //         if (!existsSync(uploadPath)) {
+  //           mkdirSync(uploadPath, { recursive: true });
+  //         }
+
+  //         callback(null, uploadPath);
+  //       },
+  //       filename: (req, file, callback) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const ext = extname(file.originalname);
+  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //         callback(null, filename);
+  //       },
+  //     }),
+  //     fileFilter: (req, file, callback) => {
+  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //         return callback(
+  //           new BadRequestException('Only image files are allowed!'),
+  //           false,
+  //         );
+  //       }
+  //       callback(null, true);
+  //     },
+  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //   }),
+  // )
+  // async updateProfile(
+  //   @UploadedFile() file: Express.Multer.File,
+  //   @Body() vendorProfileDto: VendorProfileDto,
+  //   @Req() request: any,
+  // ) {
+  //   try {
+  //     vendorProfileDto.profile_pic = file ? file.path : null;
+  //     let data = await this.vendorService.updateProfile(
+  //       vendorProfileDto,
+  //       request.user.id,
+  //       request.user.user_type,
+  //     );
+  //     let obj = {
+  //       statusCode: 400,
+  //       message: '',
+  //       status: 'success',
+  //       data: null,
+  //     };
+  //     if (data == 'EMAIL_EXIST') {
+  //       obj.message = 'Email already exist';
+  //       return obj;
+  //     }
+  //     if (data == 'PHONE_EXIST') {
+  //       obj.message = 'Phone already exist';
+  //       return obj;
+  //     }
+  //     obj.message = 'Profile updated succesfully';
+  //     obj.data = data;
+  //     obj.statusCode = 200;
+  //     return obj;
+  //   } catch (error) {
+  //     _500_error.data = error;
+  //     return _500_error;
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
+
   @Post('update-profile')
   @UseInterceptors(
     FileInterceptor('profile_pic', {
-      storage: diskStorage({
-        destination: (req: any, file, callback) => {
-          const uploadPath =
-            './public/uploads/vendor/' + req.user.id + '/profile';
-          if (!existsSync(uploadPath)) {
-            mkdirSync(uploadPath, { recursive: true });
-          }
-
-          callback(null, uploadPath);
-        },
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-          callback(null, filename);
-        },
-      }),
+      storage: memoryStorage(), // store in memory temporarily before uploading to S3
       fileFilter: (req, file, callback) => {
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
           return callback(
@@ -510,7 +567,7 @@ export class VendorController {
         }
         callback(null, true);
       },
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
     }),
   )
   async updateProfile(
@@ -519,37 +576,46 @@ export class VendorController {
     @Req() request: any,
   ) {
     try {
-      vendorProfileDto.profile_pic = file ? file.path : null;
-      let data = await this.vendorService.updateProfile(
+      // If a file is uploaded, send it to S3
+      if (file) {
+        const uploaded = await this.s3Service.uploadFile(file); // S3 upload service
+        vendorProfileDto.profile_pic = uploaded.url; // store full S3 URL in DB
+      }
+
+      const data = await this.vendorService.updateProfile(
         vendorProfileDto,
         request.user.id,
         request.user.user_type,
       );
-      let obj = {
-        statusCode: 400,
-        message: '',
+
+      const obj = {
+        statusCode: 200,
+        message: 'Profile updated successfully',
         status: 'success',
         data: null,
       };
-      if (data == 'EMAIL_EXIST') {
-        obj.message = 'Email already exist';
-        return obj;
+
+      if (data === 'EMAIL_EXIST') {
+        return { ...obj, statusCode: 400, message: 'Email already exists' };
       }
-      if (data == 'PHONE_EXIST') {
-        obj.message = 'Phone already exist';
-        return obj;
+
+      if (data === 'PHONE_EXIST') {
+        return { ...obj, statusCode: 400, message: 'Phone already exists' };
       }
-      obj.message = 'Profile updated succesfully';
+
       obj.data = data;
-      obj.statusCode = 200;
       return obj;
     } catch (error) {
-      _500_error.data = error;
-      return _500_error;
-      console.log(error);
-      return _500_error;
+      console.error(error);
+      return {
+        statusCode: 500,
+        message: 'Internal server error',
+        status: 'error',
+        data: error,
+      };
     }
   }
+
   @Post('add-profile')
   async addProfile(
     @Body() vendorProfileDto: VendorProfileDto,
@@ -683,44 +749,172 @@ export class VendorController {
       return _500_error;
     }
   }
+  // @Post('update-kyc-detail')
+  // @UseInterceptors(
+  //   FileInterceptor('image', {
+  //     storage: diskStorage({
+  //       destination: (request: any, file, callback) => {
+  //         const { key, ...data } = request.body;
+  //         var uploadPath = '';
+  //         switch (key) {
+  //           case 'fssai_detail':
+  //             uploadPath = `./public/uploads/vendor/${request.user.id}/documents/fssai/`;
+  //             break;
+  //           //  case 'bank_detail':
+  //           //   uploadPath = `./public/uploads/vendor/${request.user.id}/documents/bank/`
+  //           //  break;
+  //           case 'gstn_detail':
+  //             uploadPath = `./public/uploads/vendor/${request.user.id}/documents/gstn/`;
+  //             break;
+  //           case 'pan_detail':
+  //             uploadPath = `./public/uploads/vendor/${request.user.id}/documents/pan/`;
+  //             break;
+  //           default:
+  //             uploadPath = `./public/uploads/vendor/documents/${request.user.id}/`;
+  //         }
+
+  //         if (!existsSync(uploadPath)) {
+  //           mkdirSync(uploadPath, { recursive: true });
+  //         }
+
+  //         callback(null, uploadPath);
+  //       },
+  //       filename: (req, file, callback) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const ext = extname(file.originalname);
+  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //         callback(null, filename);
+  //       },
+  //     }),
+  //     fileFilter: (req, file, callback) => {
+  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //         return callback(
+  //           new BadRequestException('Only image files are allowed!'),
+  //           false,
+  //         );
+  //       }
+  //       callback(null, true);
+  //     },
+  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //   }),
+  // )
+  // async updateKycDetail(
+  //   @UploadedFile() file: Express.Multer.File,
+  //   @Body() body: any,
+  //   @Req() req: any,
+  // ) {
+  //   const { restaurant_id, key, ...data } = body;
+  //   if (!restaurant_id) {
+  //     return {
+  //       statusCode: 400,
+  //       data: null,
+  //       message: 'Restaurant id is required',
+  //       status: 'success',
+  //     };
+  //   }
+
+  //   if (!key) {
+  //     return {
+  //       statusCode: 400,
+  //       data: null,
+  //       message: 'Kyc document type is required',
+  //       status: 'success',
+  //     };
+  //   }
+
+  //   try {
+  //     const { key, ...data } = body;
+  //     if (!key) {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: 'Kyc document type is required',
+  //         status: 'success',
+  //       };
+  //     }
+  //     if (key == 'gstn_detail' && !file) {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: 'Gstn document not found',
+  //         status: 'success',
+  //       };
+  //     }
+  //     if (key == 'pan_detail' && !file) {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: 'Pan document not found',
+  //         status: 'success',
+  //       };
+  //     }
+  //     if (key == 'fssai_detail' && !file) {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: 'Fssai document not found',
+  //         status: 'success',
+  //       };
+  //     }
+  //     let dto: any = this.getDto(key);
+  //     if (!dto) {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: 'Please send correct key',
+  //         status: 'success',
+  //       };
+  //     }
+  //     let oWithKey: any = '';
+  //     oWithKey = { [key]: data[key] };
+  //     oWithKey[key] = JSON.parse(oWithKey[key]);
+  //     if (file) {
+  //       oWithKey[key].image = file.path;
+  //     }
+  //     // console.log(oWithKey);
+
+  //     const dtoInstance = plainToInstance(dto, oWithKey);
+  //     const errors = await validate(dtoInstance);
+  //     if (errors && errors.length > 0) {
+  //       const firstConstraintKey =
+  //         errors[0] && errors[0].children[0].constraints
+  //           ? errors[0].children[0].constraints
+  //           : '';
+  //       let key = Object.keys(firstConstraintKey)[0];
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: firstConstraintKey[key] ? firstConstraintKey[key] : 'Error',
+  //         status: 'success',
+  //       };
+  //     }
+  //     let data2 = await this.kycService.updateKycDocumentDetail(
+  //       dtoInstance,
+  //       req.user.id,
+  //       key,
+  //       restaurant_id,
+  //     );
+  //     return {
+  //       statusCode: 200,
+  //       data: data2 ? data2[0] : null,
+  //       status: 'success',
+  //       message: 'KYC detail updated',
+  //     };
+  //   } catch (err) {
+  //     // console.log(err);
+  //     return {
+  //       statusCode: 500,
+  //       data: err,
+  //       status: 'faliure',
+  //       message: '',
+  //     };
+  //   }
+  // }
   @Post('update-kyc-detail')
   @UseInterceptors(
     FileInterceptor('image', {
-      storage: diskStorage({
-        destination: (request: any, file, callback) => {
-          const { key, ...data } = request.body;
-          var uploadPath = '';
-          switch (key) {
-            case 'fssai_detail':
-              uploadPath = `./public/uploads/vendor/${request.user.id}/documents/fssai/`;
-              break;
-            //  case 'bank_detail':
-            //   uploadPath = `./public/uploads/vendor/${request.user.id}/documents/bank/`
-            //  break;
-            case 'gstn_detail':
-              uploadPath = `./public/uploads/vendor/${request.user.id}/documents/gstn/`;
-              break;
-            case 'pan_detail':
-              uploadPath = `./public/uploads/vendor/${request.user.id}/documents/pan/`;
-              break;
-            default:
-              uploadPath = `./public/uploads/vendor/documents/${request.user.id}/`;
-          }
-
-          if (!existsSync(uploadPath)) {
-            mkdirSync(uploadPath, { recursive: true });
-          }
-
-          callback(null, uploadPath);
-        },
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-          callback(null, filename);
-        },
-      }),
+      storage: memoryStorage(), // store in memory temporarily
       fileFilter: (req, file, callback) => {
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
           return callback(
@@ -730,7 +924,7 @@ export class VendorController {
         }
         callback(null, true);
       },
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
     }),
   )
   async updateKycDetail(
@@ -739,6 +933,7 @@ export class VendorController {
     @Req() req: any,
   ) {
     const { restaurant_id, key, ...data } = body;
+
     if (!restaurant_id) {
       return {
         statusCode: 400,
@@ -758,39 +953,6 @@ export class VendorController {
     }
 
     try {
-      const { key, ...data } = body;
-      if (!key) {
-        return {
-          statusCode: 400,
-          data: null,
-          message: 'Kyc document type is required',
-          status: 'success',
-        };
-      }
-      if (key == 'gstn_detail' && !file) {
-        return {
-          statusCode: 400,
-          data: null,
-          message: 'Gstn document not found',
-          status: 'success',
-        };
-      }
-      if (key == 'pan_detail' && !file) {
-        return {
-          statusCode: 400,
-          data: null,
-          message: 'Pan document not found',
-          status: 'success',
-        };
-      }
-      if (key == 'fssai_detail' && !file) {
-        return {
-          statusCode: 400,
-          data: null,
-          message: 'Fssai document not found',
-          status: 'success',
-        };
-      }
       let dto: any = this.getDto(key);
       if (!dto) {
         return {
@@ -800,35 +962,39 @@ export class VendorController {
           status: 'success',
         };
       }
-      let oWithKey: any = '';
-      oWithKey = { [key]: data[key] };
-      oWithKey[key] = JSON.parse(oWithKey[key]);
+
+      let oWithKey: any = { [key]: JSON.parse(data[key]) };
+
+      // If file exists, upload to S3 and save the full URL
       if (file) {
-        oWithKey[key].image = file.path;
+        const uploaded = await this.s3Service.uploadFile(file);
+        oWithKey[key].image = uploaded.url; // full S3 URL
       }
-      // console.log(oWithKey);
 
       const dtoInstance = plainToInstance(dto, oWithKey);
       const errors = await validate(dtoInstance);
+
       if (errors && errors.length > 0) {
         const firstConstraintKey =
           errors[0] && errors[0].children[0].constraints
             ? errors[0].children[0].constraints
             : '';
-        let key = Object.keys(firstConstraintKey)[0];
+        const firstKey = Object.keys(firstConstraintKey)[0];
         return {
           statusCode: 400,
           data: null,
-          message: firstConstraintKey[key] ? firstConstraintKey[key] : 'Error',
+          message: firstConstraintKey[firstKey] || 'Error',
           status: 'success',
         };
       }
-      let data2 = await this.kycService.updateKycDocumentDetail(
+
+      const data2 = await this.kycService.updateKycDocumentDetail(
         dtoInstance,
         req.user.id,
         key,
         restaurant_id,
       );
+
       return {
         statusCode: 200,
         data: data2 ? data2[0] : null,
@@ -836,12 +1002,12 @@ export class VendorController {
         message: 'KYC detail updated',
       };
     } catch (err) {
-      // console.log(err);
+      console.error(err);
       return {
         statusCode: 500,
         data: err,
-        status: 'faliure',
-        message: '',
+        status: 'failure',
+        message: 'Internal server error',
       };
     }
   }
@@ -1136,18 +1302,61 @@ export class VendorController {
     }
   }
 
+  // @Post('/manage-profile')
+  // @UseInterceptors(
+  //   FileInterceptor('profile_pic', {
+  //     storage: diskStorage({
+  //       destination: './uploads/profile_pics', // 🔁 your upload folder
+  //       filename: (req, file, cb) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const ext = extname(file.originalname);
+  //         cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+  //       },
+  //     }),
+  //   }),
+  // )
+  // async manageProfile(
+  //   @UploadedFile() file: Express.Multer.File,
+  //   @Body() body: any,
+  //   @Req() req: any,
+  // ) {
+  //   const filePath = file ? `/uploads/profile_pics/${file.filename}` : null;
+  //   const data = await this.vendorService.manageProfile(
+  //     { ...body, profile_pic: filePath },
+  //     req.user.id,
+  //   );
+
+  //   if (data === 'ALREADY_EXIST') {
+  //     return {
+  //       statusCode: 400,
+  //       status: 'success',
+  //       data: null,
+  //       message: 'Email/phone already exists',
+  //     };
+  //   }
+
+  //   return {
+  //     statusCode: 200,
+  //     status: 'success',
+  //     data,
+  //     message: 'Profile updated successfully',
+  //   };
+  // }
   @Post('/manage-profile')
   @UseInterceptors(
     FileInterceptor('profile_pic', {
-      storage: diskStorage({
-        destination: './uploads/profile_pics', // 🔁 your upload folder
-        filename: (req, file, cb) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
-        },
-      }),
+      storage: memoryStorage(), // store temporarily in memory
+      fileFilter: (req, file, cb) => {
+        if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+          return cb(
+            new BadRequestException('Only image files are allowed!'),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
     }),
   )
   async manageProfile(
@@ -1155,27 +1364,44 @@ export class VendorController {
     @Body() body: any,
     @Req() req: any,
   ) {
-    const filePath = file ? `/uploads/profile_pics/${file.filename}` : null;
-    const data = await this.vendorService.manageProfile(
-      { ...body, profile_pic: filePath },
-      req.user.id,
-    );
+    try {
+      let profilePicUrl = null;
 
-    if (data === 'ALREADY_EXIST') {
+      // If file exists, upload to S3 and get full URL
+      if (file) {
+        const uploaded = await this.s3Service.uploadFile(file);
+        profilePicUrl = uploaded.url; // full S3 URL
+      }
+
+      const data = await this.vendorService.manageProfile(
+        { ...body, profile_pic: profilePicUrl },
+        req.user.id,
+      );
+
+      if (data === 'ALREADY_EXIST') {
+        return {
+          statusCode: 400,
+          status: 'success',
+          data: null,
+          message: 'Email/phone already exists',
+        };
+      }
+
       return {
-        statusCode: 400,
+        statusCode: 200,
         status: 'success',
-        data: null,
-        message: 'Email/phone already exists',
+        data,
+        message: 'Profile updated successfully',
+      };
+    } catch (err) {
+      console.error(err);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: err,
+        message: 'Internal server error',
       };
     }
-
-    return {
-      statusCode: 200,
-      status: 'success',
-      data,
-      message: 'Profile updated successfully',
-    };
   }
 
   @Post('save-vendor-fcm-token')

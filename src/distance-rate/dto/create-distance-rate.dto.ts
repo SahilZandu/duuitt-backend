@@ -67,4 +67,7 @@ export class CreateDistanceRateDto {
 
   @IsNumber()
   gst_percentage: number;
+
+  @IsNumber()
+  admin_commission_percent: number;
 }

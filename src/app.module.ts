@@ -57,6 +57,7 @@ import { ContactModule } from './contact/contact.module';
 import { AboutModule } from './about/about.module';
 import { DistanceRateModule } from './distance-rate/distance-rate.module';
 import { H3PolygonModule } from './h3Polygon/h3Polygon.module';
+import { AwsS3Module } from './aws-s3/aws-s3.module';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { H3PolygonModule } from './h3Polygon/h3Polygon.module';
       },
     ]),
     ConfigModule.forRoot({ isGlobal: true }),
+    AwsS3Module,
     MongooseModule.forRootAsync({
       useFactory: async (configService: ConfigService) => ({
         uri: configService.get<string>('DB_URL'),

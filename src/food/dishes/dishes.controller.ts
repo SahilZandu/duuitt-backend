@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+} from '@nestjs/common';
 import { DishesService } from './dishes.service';
 import { CreateDishDto } from './dto/create-dish.dto';
 import { UpdateDishDto } from './dto/update-dish.dto';
@@ -10,86 +18,76 @@ export class DishesController {
 
   @Post()
   async create(@Body() createDishDto: CreateDishDto) {
-    try{
-      let data=await this.dishesService.create(createDishDto);
+    try {
+      let data = await this.dishesService.create(createDishDto);
       return {
-         statusCode:200,
-         status:"success",
-         data:data,
-         message:"Dish created successfully"
-      }
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Dish created successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-    catch(err){
-     return _500_error
-    }
-
   }
 
   @Get('/all')
   async findAll() {
-    try{
-      let data= await this.dishesService.findAll();
+    try {
+      let data = await this.dishesService.findAll();
       return {
-        statusCode:200,
-        status:"success",
-        data:data,
-        message:"Dish fetched  successfully"
-     }
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Dish fetched  successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-    catch(err){
-     return _500_error
-    }
-    
   }
 
   @Post('/get')
-  async findOne(@Body() body:any) {
-    try{
-      let data= await this.dishesService.findOne(body.dish_id);
+  async findOne(@Body() body: any) {
+    try {
+      let data = await this.dishesService.findOne(body.dish_id);
       return {
-        statusCode:200,
-        status:"success",
-        data:data,
-        message:"Dish fetched  successfully"
-     }
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Dish fetched  successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-    catch(err){
-     return _500_error
-    }
-
   }
 
   @Post('update')
   async update(@Body() updateDishDto: UpdateDishDto) {
-    try{
-      let data= await this.dishesService.update(updateDishDto);
+    try {
+      let data = await this.dishesService.update(updateDishDto);
       return {
-        statusCode:200,
-        status:"success",
-        data:data,
-        message:"Dish updated  successfully"
-     }
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Dish updated  successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-    catch(err){
-     return _500_error
-    }
-
   }
 
   @Post('/delete')
-  async remove(@Body() body:any) {
-    try{
-     let data =await this.dishesService.remove(body.dish_id);
-     return {
-      statusCode:200,
-      status:"success",
-      data:data,
-      message:"Dish deleted  successfully"
-   }
+  async remove(@Body() body: any) {
+    try {
+      let data = await this.dishesService.remove(body.dish_id);
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Dish deleted  successfully',
+      };
+    } catch (err) {
+      return _500_error;
     }
-    catch(err){
-     return _500_error
-    }
-
   }
 }

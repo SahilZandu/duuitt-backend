@@ -1072,30 +1072,30 @@ export class ParcelService {
         riderAcceptOrderDto.parcel_id,
       );
       const riderId = new mongoose.Types.ObjectId(user.id);
-      console.log('Step 1: Parsed parcel and rider IDs');
+      //   console.log('Step 1: Parsed parcel and rider IDs');
 
       const rinfo = await this.riderService.getLoggedInRiderInfo(user.id);
-      console.log('Step 2: Fetched rider info:', rinfo);
+      //  console.log('Step 2: Fetched rider info:', rinfo);
 
       const canAcceptViaWallet = await this.walletService.canAcceptRide(
         user.id,
         user,
       );
       if (!canAcceptViaWallet) {
-        console.log('Step 3: Wallet balance insufficient');
+        //  console.log('Step 3: Wallet balance insufficient');
         throw new BadRequestException({
           statusCode: 400,
           status: 'error',
           message: 'Insufficient balance. Please recharge your wallet.',
         });
       }
-      console.log('Step 3: Wallet balance check passed');
+      //    console.log('Step 3: Wallet balance check passed');
 
       if (rinfo.availability_status !== 'available' || !rinfo.is_online) {
-        console.log('Step 4: Rider unavailable');
+        //  console.log('Step 4: Rider unavailable');
         return 'UNAVAILABLE';
       }
-      console.log('Step 4: Rider availability confirmed');
+      // console.log('Step 4: Rider availability confirmed');
 
       const updatedOrder = await this.Order.findOneAndUpdate(
         {
@@ -1112,22 +1112,22 @@ export class ParcelService {
       );
 
       if (!updatedOrder) {
-        console.log('Step 5: Order already accepted by another rider');
+        //  console.log('Step 5: Order already accepted by another rider');
         return 'ALREADY_ACCEPTED';
       }
-      console.log('Step 5: Order accepted by this rider:', updatedOrder._id);
+      // console.log('Step 5: Order accepted by this rider:', updatedOrder._id);
 
       this.location.server.emit('remove-tracking-id', {
         user_id: updatedOrder.rider_id,
         order_id: updatedOrder._id,
       });
-      console.log('Step 6: Emitted remove-tracking-id event');
+      //   console.log('Step 6: Emitted remove-tracking-id event');
 
       await this.riderService.updateRiderAvailability(
         { availability_status: 'occupied' },
         user.id,
       );
-      console.log('Step 7: Rider marked as occupied');
+      //   console.log('Step 7: Rider marked as occupied');
 
       const data = await this.Order.aggregate([
         { $match: { _id: parcelId } },
@@ -1232,14 +1232,14 @@ export class ParcelService {
       ]);
 
       if (!data || !data[0]) {
-        console.error('Step 8: Aggregation failed or empty data');
+        //   console.error('Step 8: Aggregation failed or empty data');
         throw new InternalServerErrorException({
           statusCode: 500,
           status: 'error',
           message: 'Something went wrong while processing the order.',
         });
       }
-      console.log('Step 8: Aggregated data ready');
+      // console.log('Step 8: Aggregated data ready');
 
       const customer = await this.customerModel.findById(data[0].customer_id);
       const ndata = data[0];
@@ -1288,16 +1288,16 @@ export class ParcelService {
         };
 
         await this.firebaseCustomer.messaging().send(fcmMessage);
-        console.log('Step 10: FCM sent to customer');
+        //   console.log('Step 10: FCM sent to customer');
       } else {
-        console.warn(
-          `Customer ${customer._id} has no FCM token. Skipping FCM.`,
-        );
+        // console.warn(
+        //   `Customer ${customer._id} has no FCM token. Skipping FCM.`,
+        // );
       }
 
       const currentLocation = updatedOrder.sender_address?.geo_location;
       if (currentLocation) {
-        console.log('Step 11: Notifying nearby riders...');
+        //    console.log('Step 11: Notifying nearby riders...');
         const radius = 10000;
 
         const riders = await this.riderModel.find({
@@ -1376,7 +1376,7 @@ export class ParcelService {
 
               try {
                 await this.firebaseRider.messaging().send(message);
-                console.log(`Step 12: FCM sent to nearby rider ${rider._id}`);
+                //    console.log(`Step 12: FCM sent to nearby rider ${rider._id}`);
               } catch (err) {
                 console.error(
                   `Notification error for rider ${rider._id}: ${err.message}`,
@@ -1398,7 +1398,7 @@ export class ParcelService {
         }
       }
 
-      console.log('Step 13: Rider accepted order successfully');
+      //   console.log('Step 13: Rider accepted order successfully');
       return ndata;
     } catch (error) {
       console.error('Error in riderAcceptOrder:', error.message);
@@ -1455,10 +1455,10 @@ export class ParcelService {
       updateParcelOrderDto.status === 'pending'
     ) {
       try {
-        console.log(
-          '🔄 Attempting to update parcel order:',
-          updateParcelOrderDto.parcel_id,
-        );
+        // console.log(
+        //   '🔄 Attempting to update parcel order:',
+        //   updateParcelOrderDto.parcel_id,
+        // );
 
         const data = await this.Order.findOneAndUpdate(
           {
@@ -1496,7 +1496,7 @@ export class ParcelService {
           'current_location.lng': { $ne: null },
         });
 
-        console.log(`🧍‍♂️ Total online/available riders: ${totalRiders}`);
+        //  console.log(`🧍‍♂️ Total online/available riders: ${totalRiders}`);
 
         const riders = await this.riderModel.find({
           is_online: true,
@@ -1519,9 +1519,9 @@ export class ParcelService {
           return distance <= radiusInMeters;
         });
 
-        console.log(
-          `📍 Nearby riders within ${radiusInMeters}m: ${nearbyRiders.length}`,
-        );
+        // console.log(
+        //   `📍 Nearby riders within ${radiusInMeters}m: ${nearbyRiders.length}`,
+        // );
 
         for (const rider of nearbyRiders) {
           const title =
@@ -1631,9 +1631,9 @@ export class ParcelService {
             'current_location.lng': { $ne: null }, // Ensure the rider has a valid longitude
           });
 
-          console.log(
-            `Total number of available and online riders: ${totalRiders}`,
-          );
+          // console.log(
+          //   `Total number of available and online riders: ${totalRiders}`,
+          // );
 
           // Fetch all riders who are online and available (no geospatial filter yet)
           const riders = await this.riderModel.find({
@@ -1658,9 +1658,9 @@ export class ParcelService {
             return distance <= radiusInMeters; // Only riders within 1km
           });
 
-          console.log(
-            `Number of nearby riders within ${radiusInMeters} meters: ${nearbyRiders.length}`,
-          );
+          // console.log(
+          //   `Number of nearby riders within ${radiusInMeters} meters: ${nearbyRiders.length}`,
+          // );
 
           // Loop through the nearby riders and send them a notification
           for (let rider of nearbyRiders) {
@@ -1675,9 +1675,9 @@ export class ParcelService {
 
             if (rider.fcm_token) {
               // ✅ Add log before sending notification
-              console.log(
-                `Sending notification to Rider ID: ${rider._id}, Name: ${rider.name || 'N/A'}, Token: ${rider.fcm_token}`,
-              );
+              // console.log(
+              //   `Sending notification to Rider ID: ${rider._id}, Name: ${rider.name || 'N/A'}, Token: ${rider.fcm_token}`,
+              // );
               const message = {
                 notification: { title, body },
                 token: rider.fcm_token,
@@ -1706,7 +1706,7 @@ export class ParcelService {
               try {
                 // Send the notification
                 await this.firebaseRider.messaging().send(message);
-                console.log(`Notification sent to rider ${rider._id}`);
+                // console.log(`Notification sent to rider ${rider._id}`);
               } catch (err) {
                 console.error(
                   `Failed to notify rider ${rider._id}:`,
@@ -1735,7 +1735,7 @@ export class ParcelService {
     }
 
     // End of shivendra code of status deleted
-    console.log('Order Status:', updateParcelOrderDto.status);
+    // console.log('Order Status:', updateParcelOrderDto.status);
 
     if (
       user.user_type == 'rider' &&
@@ -1748,7 +1748,7 @@ export class ParcelService {
         riderAvailableDto,
         user.id,
       );
-      console.log('✅ Rider marked as available');
+      //  console.log('✅ Rider marked as available');
 
       // ✅ Fetch the completed order
       const order = await this.Order.findOne({
@@ -1757,7 +1757,7 @@ export class ParcelService {
       if (!order) {
         throw new HttpException('Order not found', HttpStatus.NOT_FOUND);
       }
-      console.log('✅ Parcel order fetched:', order);
+      //   console.log('✅ Parcel order fetched:', order);
 
       const billingDetail = order.billing_detail;
       const platformFee = billingDetail.platform_fee || 0;
@@ -1772,7 +1772,7 @@ export class ParcelService {
         return 'pay_' + randomBytes(10).toString('hex').substring(0, 14);
       };
       const paymentId = generatePaymentId();
-      console.log('✅ Generated payment ID:', paymentId);
+      // console.log('✅ Generated payment ID:', paymentId);
 
       const walletUpdateBody: UpdateWalletDto = {
         created_by: user.id,
@@ -1784,21 +1784,21 @@ export class ParcelService {
         currency: 'INR',
         payment_id: paymentId,
       };
-      console.log('💰 Wallet deduction payload:', walletUpdateBody);
+      // console.log('💰 Wallet deduction payload:', walletUpdateBody);
 
       // ✅ Count rider's completed/rejected orders
       const totalOrders = await this.Order.countDocuments({
         rider_id: user.id,
         status: { $in: ['completed', 'rejected'] },
       });
-      console.log('📦 Rider order count:', totalOrders);
+      //   console.log('📦 Rider order count:', totalOrders);
 
-      const skipWalletDeduction = totalOrders < 3;
+      const skipWalletDeduction = totalOrders < 15;
 
       const checkSufficientBalance = await this.walletModel.findOne({
         created_by: riderId,
       });
-      console.log('💰 Rider wallet found:', checkSufficientBalance);
+      //   console.log('💰 Rider wallet found:', checkSufficientBalance);
 
       if (!skipWalletDeduction) {
         if (
@@ -1861,7 +1861,7 @@ export class ParcelService {
         status: 'pending',
       });
       await PaymentOrder.save();
-      console.log('✅ Payment order created');
+      //  console.log('✅ Payment order created');
 
       const payment = new this.paymentModel({
         order_id: PaymentOrder.order_id,
@@ -1871,7 +1871,7 @@ export class ParcelService {
         status: 'completed',
       });
       await payment.save();
-      console.log('✅ Internal payment record saved');
+      //   console.log('✅ Internal payment record saved');
 
       const paymentOrder = await this.paymentOrderModel.findOne({
         order_id: payment.order_id,
@@ -1884,21 +1884,21 @@ export class ParcelService {
       paymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
       paymentOrder.status = 'completed';
       await paymentOrder.save();
-      console.log('✅ Razorpay order marked completed');
+      //   console.log('✅ Razorpay order marked completed');
 
       await this.walletService.updateBalance(AddTotalEarningBody, {
         ...user,
         parcel_id: parcel_id,
         payment_id: payment.razorpay_payment_id,
       });
-      console.log('✅ Rider earnings credited to wallet');
+      //   console.log('✅ Rider earnings credited to wallet');
 
       let data: any = await this.Order.findOneAndUpdate(
         { _id: parcel_id },
         { status: 'completed' },
         { new: true },
       );
-      console.log('✅ Order status updated to completed');
+      //  console.log('✅ Order status updated to completed');
 
       this.location.server.emit('remove-tracking-id', {
         user_id: data.rider_id,
@@ -2006,131 +2006,6 @@ export class ParcelService {
       { new: true },
     );
   }
-  //old-code
-  // async findRiderInRange(findRiderDto: FindRiderDto) {
-  //   // console.log("findRiderInRange : HITT")
-  //   let riders = await this.riderService.allRidersWithoutPagination();
-  //   // console.log("riders :",riders);
-  //   let order = await this.Order.findOneAndUpdate(
-  //     { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
-  //     {
-  //       $set: {
-  //         payment_mode: findRiderDto.payment_mode,
-  //         total_amount: findRiderDto.total_amount,
-  //       },
-  //     },
-  //     { new: true },
-  //   );
-  //   console.log("Order :",order);
-  //   const output = await Promise.all(
-  //     riders.map(async (data) => {
-  //       let dst = this.haversineDistance(
-  //         findRiderDto.geo_location.lat,
-  //         findRiderDto.geo_location.lng,
-  //         data?.current_location?.lat ? data.current_location.lat : '0',
-  //         data?.current_location?.lng ? data.current_location.lng : '0',
-  //       );
-  //       if (dst <= 5 && dst != null) {
-  //         return {
-  //           rider_id: data._id,
-  //           geo_location: data.current_location
-  //             ? data.current_location
-  //             : { lat: null, lng: null },
-  //           total_amount: order.total_amount,
-  //         };
-  //       }
-  //     }),
-  //   );
-  //   console.log("Output :",output);
-  //   const filteredResult = output.filter((data) => {
-  //     if (data) {
-  //       return data;
-  //     }
-  //   });
-  //   return filteredResult;
-  // }
-  //new-code
-  // async findRiderInRange(findRiderDto: FindRiderDto) {
-  //   const riders = await this.riderService.allRidersWithoutPagination();
-
-  //   const order = await this.Order.findOneAndUpdate(
-  //     { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
-  //     {
-  //       $set: {
-  //         payment_mode: findRiderDto.payment_mode,
-  //         total_amount: findRiderDto.total_amount,
-  //       },
-  //     },
-  //     { new: true },
-  //   );
-
-  //   let searchRadius = 5;
-  //   let searchDuration = 20000;
-  //   let foundRiders = [];
-
-  //   const startTime = Date.now();
-  //   while (Date.now() - startTime < searchDuration) {
-  //     foundRiders = await this.findRidersWithinRadius(
-  //       riders,
-  //       findRiderDto,
-  //       searchRadius,
-  //       order.total_amount,
-  //     );
-  //     if (foundRiders.length > 0) break;
-  //     await this.delay(2000);
-  //   }
-
-  //   if (foundRiders.length === 0) {
-  //     searchRadius = 10;
-  //     foundRiders = await this.findRidersWithinRadius(
-  //       riders,
-  //       findRiderDto,
-  //       searchRadius,
-  //       order.total_amount,
-  //     );
-  //   }
-
-  //   // Emit using LocationGateway
-
-  //   //  console.log('Found riders:', foundRiders); // Log the list of found riders
-
-  //   if (foundRiders.length > 0) {
-  //     const rider = foundRiders[0];
-  //     // Get location of the first rider
-  //     const userLat = parseFloat(rider?.geo_location?.lat) || 0;
-  //     const userLon = parseFloat(rider?.geo_location?.lng) || 0;
-  //     const userId = rider?.rider_id || 'default_user_id';
-
-  //     console.log('Sending data to handleFindNearbyRiders:', {
-  //       userLat,
-  //       userLon,
-  //       userId,
-  //     });
-
-  //     // Call the handler with the rider data
-  //     // this.locationGateway.handleFindNearbyRiders({
-  //     //   userLat,
-  //     //   userLon,
-  //     //   userId,
-  //     // });
-  //     this.locationGateway.emitNearbyRiders(
-  //       userId,
-  //       userLat,
-  //       userLon,
-  //       foundRiders,
-  //     );
-  //   } else {
-  //     // Handle case where no riders found
-  //     // this.locationGateway.handleFindNearbyRiders({
-  //     //   userLat: 0,
-  //     //   userLon: 0,
-  //     //   userId: 'no_riders',
-  //     // });
-  //     this.locationGateway.emitNearbyRiders('no_riders', 0, 0, []);
-  //   }
-
-  //   return foundRiders;
-  // }
 
   async findRiderInRange(findRiderDto: FindRiderDto) {
     const riders = await this.riderService.allRidersWithoutPagination();
@@ -2700,16 +2575,16 @@ export class ParcelService {
       rider_id: user.id,
       status: { $in: ['completed', 'rejected'] },
     });
-    console.log('📦 Rider order count:', totalOrders);
+    // console.log('📦 Rider order count:', totalOrders);
 
-    const skipWalletDeduction = totalOrders < 3;
+    const skipWalletDeduction = totalOrders < 15;
 
-    // 1. Handle wallet deduction (if not in first 3 orders)
+    // 1. Handle wallet deduction (if not in first 15 orders)
     if (!skipWalletDeduction) {
       const checkSufficientBalance = await this.walletModel.findOne({
         created_by: riderId,
       });
-      console.log('💰 Rider wallet found:', checkSufficientBalance);
+      //   console.log('💰 Rider wallet found:', checkSufficientBalance);
 
       if (
         !checkSufficientBalance ||
