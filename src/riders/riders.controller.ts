@@ -483,61 +483,174 @@ export class RidersController {
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)
   @Post('update-rider')
+  // @UseInterceptors(
+  //   FileFieldsInterceptor([{ name: 'front' }, { name: 'back' }], {
+  //     storage: diskStorage({
+  //       destination: (request: any, file, callback) => {
+  //         const { key, ...data } = request.body;
+  //         let uploadPath = '';
+  //         switch (key) {
+  //           case 'vehicle_license':
+  //             uploadPath = `./public/uploads/rider/${request.user.id}/documents/license/`;
+  //             break;
+  //           case 'profile_pic':
+  //             uploadPath = `./public/uploads/rider/${request.user.id}/profile/`;
+  //             break;
+  //           case 'aadhaar':
+  //             uploadPath = `./public/uploads/rider/${request.user.id}/documents/aadhar/`;
+  //             break;
+  //           case 'pan':
+  //             uploadPath = `./public/uploads/rider/${request.user.id}/documents/pan/`;
+  //             break;
+  //           case 'rc':
+  //             uploadPath = `./public/uploads/rider/${request.user.id}/documents/rc/`;
+  //             break;
+  //           case 'vehicle_insurance':
+  //             uploadPath = `./public/uploads/rider/${request.user.id}/documents/insurance/`;
+  //             break;
+  //           case 'pcc':
+  //             uploadPath = `./public/uploads/rider/${request.user.id}/documents/pcc/`;
+  //             break;
+  //           default:
+  //             uploadPath = `./public/uploads/rider/documents/${request.user.id}/`;
+  //         }
+  //         if (!existsSync(uploadPath)) {
+  //           mkdirSync(uploadPath, { recursive: true });
+  //         }
+  //         callback(null, uploadPath);
+  //       },
+  //       filename: (req, file, callback) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const filename = `${file.fieldname}-${uniqueSuffix}${extname(file.originalname)}`;
+  //         callback(null, filename);
+  //       },
+  //     }),
+  //     fileFilter: (req, file, callback) => {
+  //       const { key, ...data } = req.body;
+
+  //       if (!file) {
+  //         return callback(new BadRequestException('Image is required'), false);
+  //       }
+  //       if (
+  //         key == 'vehicle_insurance' ||
+  //         key == 'profile_pic' ||
+  //         key == 'pcc'
+  //       ) {
+  //       }
+  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //         return callback(
+  //           new BadRequestException('Only image files are allowed!'),
+  //           false,
+  //         );
+  //       }
+  //       callback(null, true);
+  //     },
+  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //   }),
+  // )
+  // async updateRider(
+  //   @UploadedFiles() files,
+  //   @Body() body: any,
+  //   @Req() request: any,
+  // ) {
+  //   try {
+  //     const { key, ...data } = body;
+  //     if (key == 'vehicle_insurance' || key == 'profile_pic' || key == 'pcc') {
+  //       if (!files.front) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: 'Image  is required',
+  //         };
+  //       }
+  //       key == 'profile_pic'
+  //         ? (data.profile_pic = files.front[0].path)
+  //         : (data.front = files.front[0].path);
+  //     }
+  //     if (
+  //       key == 'rc' ||
+  //       key == 'pan' ||
+  //       key == 'aadhar' ||
+  //       key == 'vehicle_license'
+  //     ) {
+  //       const { front, back } = files;
+
+  //       if (!front) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: 'Front image  is required',
+  //         };
+  //       }
+  //       if (!back) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: 'Back image  is required',
+  //         };
+  //       }
+  //       if (front && back) {
+  //         data.front = front[0].path;
+  //         data.back = back[0].path;
+  //       }
+  //     }
+
+  //     let dto: any = this.getDto(key);
+
+  //     if (!dto) {
+  //       let err = _500_error;
+  //       err.statusCode = 400;
+  //       return err;
+  //     }
+  //     let oWithKey: any = '';
+  //     if (key != 'profile_pic') {
+  //       oWithKey = { [key]: { ...data } };
+  //     } else {
+  //       oWithKey = { [key]: data[key] };
+  //     }
+  //     const dtoInstance = plainToInstance(dto, oWithKey);
+
+  //     const errors = await validate(dtoInstance);
+  //     if (errors && errors.length > 0) {
+  //       const firstConstraintKey = Object.keys(
+  //         errors[0].children[0].constraints,
+  //       )[0];
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: firstConstraintKey
+  //           ? errors[0].children[0].constraints[firstConstraintKey]
+  //           : null,
+  //         status: 'faliure',
+  //       };
+  //     }
+  //     let output = await this.ridersService.updateRider(
+  //       dtoInstance,
+  //       request.user.id,
+  //       key,
+  //     );
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       data: output,
+  //       message:
+  //         key === 'profile_pic'
+  //           ? 'Profile picture updated'
+  //           : 'Vehicle information updated',
+  //     };
+  //   } catch (error) {
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
   @UseInterceptors(
     FileFieldsInterceptor([{ name: 'front' }, { name: 'back' }], {
-      storage: diskStorage({
-        destination: (request: any, file, callback) => {
-          const { key, ...data } = request.body;
-          let uploadPath = '';
-          switch (key) {
-            case 'vehicle_license':
-              uploadPath = `./public/uploads/rider/${request.user.id}/documents/license/`;
-              break;
-            case 'profile_pic':
-              uploadPath = `./public/uploads/rider/${request.user.id}/profile/`;
-              break;
-            case 'aadhaar':
-              uploadPath = `./public/uploads/rider/${request.user.id}/documents/aadhar/`;
-              break;
-            case 'pan':
-              uploadPath = `./public/uploads/rider/${request.user.id}/documents/pan/`;
-              break;
-            case 'rc':
-              uploadPath = `./public/uploads/rider/${request.user.id}/documents/rc/`;
-              break;
-            case 'vehicle_insurance':
-              uploadPath = `./public/uploads/rider/${request.user.id}/documents/insurance/`;
-              break;
-            case 'pcc':
-              uploadPath = `./public/uploads/rider/${request.user.id}/documents/pcc/`;
-              break;
-            default:
-              uploadPath = `./public/uploads/rider/documents/${request.user.id}/`;
-          }
-          if (!existsSync(uploadPath)) {
-            mkdirSync(uploadPath, { recursive: true });
-          }
-          callback(null, uploadPath);
-        },
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const filename = `${file.fieldname}-${uniqueSuffix}${extname(file.originalname)}`;
-          callback(null, filename);
-        },
-      }),
+      storage: memoryStorage(), // 👈 keep files in memory
       fileFilter: (req, file, callback) => {
-        const { key, ...data } = req.body;
-
-        if (!file) {
-          return callback(new BadRequestException('Image is required'), false);
-        }
-        if (
-          key == 'vehicle_insurance' ||
-          key == 'profile_pic' ||
-          key == 'pcc'
-        ) {
-        }
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
           return callback(
             new BadRequestException('Only image files are allowed!'),
@@ -546,7 +659,7 @@ export class RidersController {
         }
         callback(null, true);
       },
-      limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+      limits: { fileSize: 5 * 1024 * 1024 },
     }),
   )
   async updateRider(
@@ -556,25 +669,29 @@ export class RidersController {
   ) {
     try {
       const { key, ...data } = body;
-      if (key == 'vehicle_insurance' || key == 'profile_pic' || key == 'pcc') {
+
+      if (
+        key === 'vehicle_insurance' ||
+        key === 'profile_pic' ||
+        key === 'pcc'
+      ) {
         if (!files.front) {
           return {
             statusCode: 400,
             status: 'failure',
             data: null,
-            message: 'Image  is required',
+            message: 'Image is required',
           };
         }
-        key == 'profile_pic'
-          ? (data.profile_pic = files.front[0].path)
-          : (data.front = files.front[0].path);
+
+        // 👇 Upload to S3 instead of saving locally
+        const uploaded = await this.s3Service.uploadFile(files.front[0]);
+        key === 'profile_pic'
+          ? (data.profile_pic = uploaded.url)
+          : (data.front = uploaded.url);
       }
-      if (
-        key == 'rc' ||
-        key == 'pan' ||
-        key == 'aadhar' ||
-        key == 'vehicle_license'
-      ) {
+
+      if (['rc', 'pan', 'aadhar', 'vehicle_license'].includes(key)) {
         const { front, back } = files;
 
         if (!front) {
@@ -582,7 +699,7 @@ export class RidersController {
             statusCode: 400,
             status: 'failure',
             data: null,
-            message: 'Front image  is required',
+            message: 'Front image is required',
           };
         }
         if (!back) {
@@ -590,24 +707,27 @@ export class RidersController {
             statusCode: 400,
             status: 'failure',
             data: null,
-            message: 'Back image  is required',
+            message: 'Back image is required',
           };
         }
-        if (front && back) {
-          data.front = front[0].path;
-          data.back = back[0].path;
-        }
+
+        const uploadedFront = await this.s3Service.uploadFile(front[0]);
+        const uploadedBack = await this.s3Service.uploadFile(back[0]);
+
+        data.front = uploadedFront.url;
+        data.back = uploadedBack.url;
       }
 
+      // ✅ Continue with DTO validation and DB update
       let dto: any = this.getDto(key);
-
       if (!dto) {
         let err = _500_error;
         err.statusCode = 400;
         return err;
       }
+
       let oWithKey: any = '';
-      if (key != 'profile_pic') {
+      if (key !== 'profile_pic') {
         oWithKey = { [key]: { ...data } };
       } else {
         oWithKey = { [key]: data[key] };
@@ -625,9 +745,10 @@ export class RidersController {
           message: firstConstraintKey
             ? errors[0].children[0].constraints[firstConstraintKey]
             : null,
-          status: 'faliure',
+          status: 'failure',
         };
       }
+
       let output = await this.ridersService.updateRider(
         dtoInstance,
         request.user.id,

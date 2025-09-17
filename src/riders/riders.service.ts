@@ -488,9 +488,9 @@ export class RidersService {
       };
     }
 
-    console.log(
-      `Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`,
-    );
+    // console.log(
+    //   `Sending notification to rider ${rider_id}, token: ${rider.fcm_token}`,
+    // );
 
     // Prepare FCM message
     const notificationMessage = {
@@ -534,7 +534,7 @@ export class RidersService {
     // Send notification
     try {
       await this.firebaseRider.messaging().send(notificationMessage);
-      console.log('Notification sent successfully.');
+      //  console.log('Notification sent successfully.');
     } catch (error) {
       console.error('Error sending notification:', error);
 
