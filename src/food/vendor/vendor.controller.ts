@@ -1403,7 +1403,6 @@ export class VendorController {
       };
     }
   }
-
   @Post('save-vendor-fcm-token')
   async saveVendorFCMToken(
     @Body() updateVendorDto: UpdateVendorDto,
