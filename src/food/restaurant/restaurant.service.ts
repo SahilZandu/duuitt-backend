@@ -357,8 +357,15 @@ export class RestaurantService {
       updateRestaurantDto.restaurant_id = getObjectId(
         updateRestaurantDto.restaurant_id,
       );
-
-      // ✅ Check for duplicate restaurant by name, phone, or email
+      // ✅ END FIX
+      // console.log('Duplicate Check Input:', {
+      //   restaurant_id: updateRestaurantDto.restaurant_id,
+      //   vendor_id: updateRestaurantDto.vendor_id,
+      //   name: updateRestaurantDto.name,
+      //   phone: updateRestaurantDto.phone,
+      //   email: updateRestaurantDto.email,
+      // });
+      // ✅ START FIX: Better duplicate check (ignore same restaurant)
       const duplicate = await this.restaurantModel.findOne({
         $and: [
           {
@@ -368,9 +375,12 @@ export class RestaurantService {
               { email: updateRestaurantDto.email },
             ],
           },
-          { _id: { $ne: updateRestaurantDto.restaurant_id } }, // Exclude self
+          { _id: { $ne: getObjectId(updateRestaurantDto.restaurant_id) } }, // exclude same restaurant
+          { vendor_id: getObjectId(updateRestaurantDto.vendor_id) }, // ✅ must be same vendor
         ],
       });
+
+      // ✅ END FIX
 
       if (duplicate) {
         return 'ALREADY_EXIST';
@@ -390,31 +400,16 @@ export class RestaurantService {
         }
       }
 
-      // ✅ Extract only fields to update
       const { restaurant_id, vendor_id, ...updateFields } = updateRestaurantDto;
 
-      // ✅ Log update fields for debugging
-      console.log('Updating restaurant with fields:', updateFields);
+      updateFields.is_online = true; // keep restaurant online
 
-      // ✅ START: Force is_online to true when updating any restaurant data
-      updateFields.is_online = true;
-      // ✅ END: Force is_online to true when updating any restaurant data
-
-      // ✅ Perform DB update
       const updatedRestaurant = await this.restaurantModel.findOneAndUpdate(
-        {
-          _id: restaurant_id,
-          vendor_id: vendor_id,
-        },
-        {
-          $set: updateFields,
-        },
-        {
-          new: true,
-        },
+        { _id: restaurant_id, vendor_id: vendor_id },
+        { $set: updateFields },
+        { new: true },
       );
 
-      // ✅ Re-fetch restaurant data with vendor info
       const freshData = await this.vendorModel.aggregate([
         { $match: { _id: getObjectId(user_id) } },
         {
@@ -425,9 +420,7 @@ export class RestaurantService {
             as: 'restaurant',
           },
         },
-        {
-          $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
-        },
+        { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
         { $limit: 10 },
       ]);
 
@@ -437,8 +430,15 @@ export class RestaurantService {
       updateRestaurantDto.restaurant_id = getObjectId(
         updateRestaurantDto.restaurant_id,
       );
-
-      // ✅ Duplicate check (name, phone, email) — only block if another vendor has same data
+      // ✅ END FIX
+      // console.log('Duplicate Check Input:', {
+      //   restaurant_id: updateRestaurantDto.restaurant_id,
+      //   vendor_id: updateRestaurantDto.vendor_id,
+      //   name: updateRestaurantDto.name,
+      //   phone: updateRestaurantDto.phone,
+      //   email: updateRestaurantDto.email,
+      // });
+      // ✅ START FIX: Better duplicate check (ignore same restaurant of same vendor)
       const duplicate = await this.restaurantModel.findOne({
         $and: [
           {
@@ -448,14 +448,13 @@ export class RestaurantService {
               { email: updateRestaurantDto.email },
             ],
           },
-          { _id: { $ne: updateRestaurantDto.restaurant_id } },
-          { vendor_id: { $ne: updateRestaurantDto.vendor_id } }, // ✅ Only check other vendors
+          { _id: { $ne: getObjectId(updateRestaurantDto.restaurant_id) } }, // exclude same restaurant
+          { vendor_id: getObjectId(updateRestaurantDto.vendor_id) }, // ✅ must be same vendor
         ],
       });
 
       if (duplicate) return 'ALREADY_EXIST';
 
-      // 🔁 Location JSON parse if string
       if (
         updateRestaurantDto.location &&
         typeof updateRestaurantDto.location === 'string'
@@ -471,18 +470,15 @@ export class RestaurantService {
 
       const { restaurant_id, vendor_id, ...updateFields } = updateRestaurantDto;
 
-      // 🔒 Policy: Control whether updates need approval
       const requireApproval = true;
 
       if (requireApproval) {
-        // 🔁 Get existing restaurant data
         const restaurantData = await this.restaurantModel
           .findOne({ _id: restaurant_id })
           .lean();
 
         if (!restaurantData) return 'RESTAURANT_NOT_FOUND';
 
-        // 🔁 Save to vendor request model for approval
         await this.vendorRequestModel.create({
           vendor_id,
           restaurant_id,
@@ -490,7 +486,6 @@ export class RestaurantService {
           status: 'pending',
           request: {
             ...updateFields,
-            // add current fields if needed
             name: updateRestaurantDto.name,
             phone: updateRestaurantDto.phone,
             email: updateRestaurantDto.email,
@@ -512,7 +507,6 @@ export class RestaurantService {
           },
         });
 
-        // 🔄 Update approval_request field on restaurant
         await this.restaurantModel.updateOne(
           { _id: restaurant_id },
           { $set: { approval_request: 'pending' } },
@@ -536,11 +530,10 @@ export class RestaurantService {
 
         return {
           statusFlag: 'REQUEST_CREATED_FOR_APPROVAL',
-          data: freshData[0], // 🔁 Renamed to "data" instead of "restaurant"
+          data: freshData[0],
         };
       }
 
-      // ✅ Direct update (if no approval needed)
       updateFields.is_online = true;
 
       const updatedRestaurant = await this.restaurantModel.findOneAndUpdate(
@@ -549,12 +542,10 @@ export class RestaurantService {
         { new: true },
       );
 
-      // 🧼 Final safety check
       if (!updatedRestaurant) {
         return 'RESTAURANT_NOT_FOUND';
       }
 
-      // 🔁 Fetch fresh vendor+restaurant data
       const freshData = await this.vendorModel.aggregate([
         { $match: { _id: getObjectId(user_id) } },
         {
@@ -565,15 +556,243 @@ export class RestaurantService {
             as: 'restaurant',
           },
         },
-        {
-          $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
-        },
+        { $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true } },
         { $limit: 10 },
       ]);
 
       return freshData[0];
     }
   }
+
+  // async update(
+  //   updateRestaurantDto: UpdateRestaurantDto,
+  //   user_id: string,
+  //   user_type: string,
+  // ) {
+  //   if (user_type === 'admin') {
+  //     updateRestaurantDto.vendor_id = getObjectId(
+  //       updateRestaurantDto.vendor_id,
+  //     );
+  //     updateRestaurantDto.restaurant_id = getObjectId(
+  //       updateRestaurantDto.restaurant_id,
+  //     );
+
+  //     // ✅ Check for duplicate restaurant by name, phone, or email
+  //     const duplicate = await this.restaurantModel.findOne({
+  //       $and: [
+  //         {
+  //           $or: [
+  //             { name: updateRestaurantDto.name },
+  //             { phone: updateRestaurantDto.phone },
+  //             { email: updateRestaurantDto.email },
+  //           ],
+  //         },
+  //         { _id: { $ne: updateRestaurantDto.restaurant_id } }, // Exclude self
+  //       ],
+  //     });
+
+  //     if (duplicate) {
+  //       return 'ALREADY_EXIST';
+  //     }
+
+  //     // ✅ Parse location JSON string if needed
+  //     if (
+  //       updateRestaurantDto.location &&
+  //       typeof updateRestaurantDto.location === 'string'
+  //     ) {
+  //       try {
+  //         updateRestaurantDto.location = JSON.parse(
+  //           updateRestaurantDto.location,
+  //         );
+  //       } catch (e) {
+  //         console.warn('Invalid location JSON:', e.message);
+  //       }
+  //     }
+
+  //     // ✅ Extract only fields to update
+  //     const { restaurant_id, vendor_id, ...updateFields } = updateRestaurantDto;
+
+  //     // ✅ Log update fields for debugging
+  //     console.log('Updating restaurant with fields:', updateFields);
+
+  //     // ✅ START: Force is_online to true when updating any restaurant data
+  //     updateFields.is_online = true;
+  //     // ✅ END: Force is_online to true when updating any restaurant data
+
+  //     // ✅ Perform DB update
+  //     const updatedRestaurant = await this.restaurantModel.findOneAndUpdate(
+  //       {
+  //         _id: restaurant_id,
+  //         vendor_id: vendor_id,
+  //       },
+  //       {
+  //         $set: updateFields,
+  //       },
+  //       {
+  //         new: true,
+  //       },
+  //     );
+
+  //     // ✅ Re-fetch restaurant data with vendor info
+  //     const freshData = await this.vendorModel.aggregate([
+  //       { $match: { _id: getObjectId(user_id) } },
+  //       {
+  //         $lookup: {
+  //           from: 'restaurants',
+  //           localField: '_id',
+  //           foreignField: 'vendor_id',
+  //           as: 'restaurant',
+  //         },
+  //       },
+  //       {
+  //         $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
+  //       },
+  //       { $limit: 10 },
+  //     ]);
+
+  //     return freshData[0];
+  //   } else {
+  //     updateRestaurantDto.vendor_id = getObjectId(user_id);
+  //     updateRestaurantDto.restaurant_id = getObjectId(
+  //       updateRestaurantDto.restaurant_id,
+  //     );
+
+  //     // ✅ Duplicate check (name, phone, email) — only block if another vendor has same data
+  //     const duplicate = await this.restaurantModel.findOne({
+  //       $and: [
+  //         {
+  //           $or: [
+  //             { name: updateRestaurantDto.name },
+  //             { phone: updateRestaurantDto.phone },
+  //             { email: updateRestaurantDto.email },
+  //           ],
+  //         },
+  //         { _id: { $ne: updateRestaurantDto.restaurant_id } },
+  //         { vendor_id: { $ne: updateRestaurantDto.vendor_id } }, // ✅ Only check other vendors
+  //       ],
+  //     });
+
+  //     if (duplicate) return 'ALREADY_EXIST';
+
+  //     // 🔁 Location JSON parse if string
+  //     if (
+  //       updateRestaurantDto.location &&
+  //       typeof updateRestaurantDto.location === 'string'
+  //     ) {
+  //       try {
+  //         updateRestaurantDto.location = JSON.parse(
+  //           updateRestaurantDto.location,
+  //         );
+  //       } catch (e) {
+  //         console.warn('Invalid location JSON:', e.message);
+  //       }
+  //     }
+
+  //     const { restaurant_id, vendor_id, ...updateFields } = updateRestaurantDto;
+
+  //     // 🔒 Policy: Control whether updates need approval
+  //     const requireApproval = true;
+
+  //     if (requireApproval) {
+  //       // 🔁 Get existing restaurant data
+  //       const restaurantData = await this.restaurantModel
+  //         .findOne({ _id: restaurant_id })
+  //         .lean();
+
+  //       if (!restaurantData) return 'RESTAURANT_NOT_FOUND';
+
+  //       // 🔁 Save to vendor request model for approval
+  //       await this.vendorRequestModel.create({
+  //         vendor_id,
+  //         restaurant_id,
+  //         type: 'restaurant_profile',
+  //         status: 'pending',
+  //         request: {
+  //           ...updateFields,
+  //           // add current fields if needed
+  //           name: updateRestaurantDto.name,
+  //           phone: updateRestaurantDto.phone,
+  //           email: updateRestaurantDto.email,
+  //           address: updateRestaurantDto.address,
+  //           veg_non_veg: updateRestaurantDto.veg_non_veg,
+  //           date_of_founding: updateRestaurantDto.date_of_founding,
+  //           minimum_order_value: updateRestaurantDto.minimum_order_value,
+  //           landmark: updateRestaurantDto.landmark,
+  //           gst_percentage: updateRestaurantDto.gst_percentage,
+  //           restaurant_charge: updateRestaurantDto.restaurant_charge,
+  //           minimum_order_preparation_time:
+  //             updateRestaurantDto.minimum_order_preparation_time,
+  //           location: updateRestaurantDto.location,
+  //           is_online: false,
+  //           assets: updateRestaurantDto.assets,
+  //           extras: updateRestaurantDto.extras,
+  //           banner: updateRestaurantDto.banner,
+  //           reason_to_offline: updateRestaurantDto.reason_to_offline,
+  //         },
+  //       });
+
+  //       // 🔄 Update approval_request field on restaurant
+  //       await this.restaurantModel.updateOne(
+  //         { _id: restaurant_id },
+  //         { $set: { approval_request: 'pending' } },
+  //       );
+
+  //       const freshData = await this.vendorModel.aggregate([
+  //         { $match: { _id: getObjectId(user_id) } },
+  //         {
+  //           $lookup: {
+  //             from: 'restaurants',
+  //             localField: '_id',
+  //             foreignField: 'vendor_id',
+  //             as: 'restaurant',
+  //           },
+  //         },
+  //         {
+  //           $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
+  //         },
+  //         { $limit: 1 },
+  //       ]);
+
+  //       return {
+  //         statusFlag: 'REQUEST_CREATED_FOR_APPROVAL',
+  //         data: freshData[0], // 🔁 Renamed to "data" instead of "restaurant"
+  //       };
+  //     }
+
+  //     // ✅ Direct update (if no approval needed)
+  //     updateFields.is_online = true;
+
+  //     const updatedRestaurant = await this.restaurantModel.findOneAndUpdate(
+  //       { _id: restaurant_id, vendor_id: vendor_id },
+  //       { $set: updateFields },
+  //       { new: true },
+  //     );
+
+  //     // 🧼 Final safety check
+  //     if (!updatedRestaurant) {
+  //       return 'RESTAURANT_NOT_FOUND';
+  //     }
+
+  //     // 🔁 Fetch fresh vendor+restaurant data
+  //     const freshData = await this.vendorModel.aggregate([
+  //       { $match: { _id: getObjectId(user_id) } },
+  //       {
+  //         $lookup: {
+  //           from: 'restaurants',
+  //           localField: '_id',
+  //           foreignField: 'vendor_id',
+  //           as: 'restaurant',
+  //         },
+  //       },
+  //       {
+  //         $unwind: { path: '$restaurant', preserveNullAndEmptyArrays: true },
+  //       },
+  //       { $limit: 10 },
+  //     ]);
+
+  //     return freshData[0];
+  //   }
+  // }
 
   remove(id: number) {
     return `This action removes a #${id} restaurant`;
