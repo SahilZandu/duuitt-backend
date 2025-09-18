@@ -31,9 +31,14 @@ import { existsSync, mkdirSync } from 'fs';
 import { extname } from 'path';
 import { CustomerAddressDto } from './dto/customer-address-dto';
 import { AuthGuard } from '@nestjs/passport';
+import { S3Service } from 'src/aws-s3/s3.service';
+import { memoryStorage } from 'multer';
 @Controller('customers')
 export class CustomerController {
-  constructor(private readonly customerService: CustomerService) {}
+  constructor(
+    private readonly customerService: CustomerService,
+    private readonly s3Service: S3Service,
+  ) {}
   @Public() // This route is accessible without authentication
   @Post()
   async create(
@@ -525,29 +530,82 @@ export class CustomerController {
       data: data,
     };
   }
+  // @Roles(Role.CUSTOMER)
+  // @UseGuards(RolesGuard)
+  // @Post('update-profile')
+  // @UseInterceptors(
+  //   FileInterceptor('profile_pic', {
+  //     storage: diskStorage({
+  //       destination: (req: any, file, callback) => {
+  //         const uploadPath =
+  //           './public/uploads/customer/' + req.user.id + '/profile';
+  //         if (!existsSync(uploadPath)) {
+  //           mkdirSync(uploadPath, { recursive: true });
+  //         }
+
+  //         callback(null, uploadPath);
+  //       },
+  //       filename: (req, file, callback) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const ext = extname(file.originalname);
+  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //         callback(null, filename);
+  //       },
+  //     }),
+  //     fileFilter: (req, file, callback) => {
+  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //         return callback(
+  //           new BadRequestException('Only image files are allowed!'),
+  //           false,
+  //         );
+  //       }
+  //       callback(null, true);
+  //     },
+  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //   }),
+  // )
+  // async updateProfile(
+  //   @UploadedFile() file: Express.Multer.File,
+  //   @Body() customerProfileDto: CustomerProfileDto,
+  //   @Req() request: any,
+  // ) {
+  //   try {
+  //     customerProfileDto.profile_pic = file ? file.path : null;
+  //     let data = await this.customerService.updateProfile(
+  //       customerProfileDto,
+  //       request.user.id,
+  //     );
+  //     let obj = {
+  //       statusCode: 400,
+  //       message: '',
+  //       status: 'success',
+  //       data: null,
+  //     };
+  //     if (data == 'EMAIL_EXIST') {
+  //       obj.message = 'Email already exist';
+  //       return obj;
+  //     }
+  //     if (data == 'PHONE_EXIST') {
+  //       obj.message = 'Phone already exist';
+  //       return obj;
+  //     }
+  //     obj.message = 'Profile updated succesfully';
+  //     obj.data = data;
+  //     obj.statusCode = 200;
+  //     return obj;
+  //   } catch (error) {
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
+
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
   @Post('update-profile')
   @UseInterceptors(
     FileInterceptor('profile_pic', {
-      storage: diskStorage({
-        destination: (req: any, file, callback) => {
-          const uploadPath =
-            './public/uploads/customer/' + req.user.id + '/profile';
-          if (!existsSync(uploadPath)) {
-            mkdirSync(uploadPath, { recursive: true });
-          }
-
-          callback(null, uploadPath);
-        },
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-          callback(null, filename);
-        },
-      }),
+      storage: memoryStorage(), // ✅ keep file in memory for S3 upload
       fileFilter: (req, file, callback) => {
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
           return callback(
@@ -566,57 +624,106 @@ export class CustomerController {
     @Req() request: any,
   ) {
     try {
-      customerProfileDto.profile_pic = file ? file.path : null;
+      // ✅ upload to S3 instead of saving locally
+      if (file) {
+        const uploadResult = await this.s3Service.uploadFile(file);
+        customerProfileDto.profile_pic = uploadResult.url; // save S3 URL
+      } else {
+        customerProfileDto.profile_pic = null;
+      }
+
       let data = await this.customerService.updateProfile(
         customerProfileDto,
         request.user.id,
       );
+
       let obj = {
         statusCode: 400,
         message: '',
         status: 'success',
         data: null,
       };
-      if (data == 'EMAIL_EXIST') {
+
+      if (data === 'EMAIL_EXIST') {
         obj.message = 'Email already exist';
         return obj;
       }
-      if (data == 'PHONE_EXIST') {
+      if (data === 'PHONE_EXIST') {
         obj.message = 'Phone already exist';
         return obj;
       }
-      obj.message = 'Profile updated succesfully';
+
+      obj.message = 'Profile updated successfully';
       obj.data = data;
       obj.statusCode = 200;
       return obj;
     } catch (error) {
-      console.log(error);
+      console.error(error);
       return _500_error;
     }
   }
+
+  // @Roles(Role.CUSTOMER)
+  // @UseGuards(RolesGuard)
+  // @Post('update-profile-image')
+  // @UseInterceptors(
+  //   FileInterceptor('profile_pic', {
+  //     storage: diskStorage({
+  //       destination: (req: any, file, callback) => {
+  //         const uploadPath = './uploads/customers/' + req.user.id + 'profile/';
+  //         if (!existsSync(uploadPath)) {
+  //           mkdirSync(uploadPath, { recursive: true });
+  //         }
+
+  //         callback(null, uploadPath);
+  //       },
+  //       filename: (req, file, callback) => {
+  //         const uniqueSuffix =
+  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
+  //         const ext = extname(file.originalname);
+  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
+  //         callback(null, filename);
+  //       },
+  //     }),
+  //     fileFilter: (req, file, callback) => {
+  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
+  //         return callback(
+  //           new BadRequestException('Only image files are allowed!'),
+  //           false,
+  //         );
+  //       }
+  //       callback(null, true);
+  //     },
+  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
+  //   }),
+  // )
+  // async updateProfileImage(@UploadedFile() file: Express.Multer.File) {
+  //   try {
+  //     if (!file) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'success',
+  //         data: null,
+  //         message: 'File not found',
+  //       };
+  //     }
+  //     return {
+  //       statusCode: 200,
+  //       data: { file: file.filename },
+  //       message: 'File uploaded successfully!',
+  //       status: 'success',
+  //     };
+  //   } catch (error) {
+  //     return _500_error;
+  //   }
+  // }
 
   @Roles(Role.CUSTOMER)
   @UseGuards(RolesGuard)
   @Post('update-profile-image')
   @UseInterceptors(
     FileInterceptor('profile_pic', {
-      storage: diskStorage({
-        destination: (req: any, file, callback) => {
-          const uploadPath = './uploads/customers/' + req.user.id + 'profile/';
-          if (!existsSync(uploadPath)) {
-            mkdirSync(uploadPath, { recursive: true });
-          }
-
-          callback(null, uploadPath);
-        },
-        filename: (req, file, callback) => {
-          const uniqueSuffix =
-            Date.now() + '-' + Math.round(Math.random() * 1e9);
-          const ext = extname(file.originalname);
-          const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-          callback(null, filename);
-        },
-      }),
+      storage: memoryStorage(), // ✅ store file in memory
       fileFilter: (req, file, callback) => {
         if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
           return callback(
@@ -629,23 +736,37 @@ export class CustomerController {
       limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
     }),
   )
-  async updateProfileImage(@UploadedFile() file: Express.Multer.File) {
+  async updateProfileImage(
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req: any,
+  ) {
     try {
       if (!file) {
         return {
           statusCode: 400,
-          status: 'success',
+          status: 'failure',
           data: null,
           message: 'File not found',
         };
       }
+
+      // ✅ Upload to S3
+      const uploaded = await this.s3Service.uploadFile(
+        file,
+        `customers/${req.user.id}/profile`, // 👈 folder path in S3
+      );
+
       return {
         statusCode: 200,
-        data: { file: file.filename },
-        message: 'File uploaded successfully!',
         status: 'success',
+        data: {
+          url: uploaded.url, // S3 file URL
+          key: uploaded.key, // S3 object key
+        },
+        message: 'File uploaded successfully!',
       };
     } catch (error) {
+      console.error(error);
       return _500_error;
     }
   }

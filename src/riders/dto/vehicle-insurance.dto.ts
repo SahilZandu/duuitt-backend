@@ -1,21 +1,27 @@
-import { IsNotEmpty, IsObject, IsOptional, Validate, ValidateNested } from "class-validator";
-import { GlobalValidation } from "src/common/validations/validations";
-import { Type } from "class-transformer";
-class Vehicle{
+import {
+  IsNotEmpty,
+  IsObject,
+  IsOptional,
+  Validate,
+  ValidateNested,
+} from 'class-validator';
+import { GlobalValidation } from 'src/common/validations/validations';
+import { Type } from 'class-transformer';
+class Vehicle {
+  @Validate(GlobalValidation, ['IsEmpty'], {
+    message: 'Expiry date is required',
+  })
+  expiry_date: string;
 
-    @Validate(GlobalValidation,['IsEmpty'],{"message":"Expiry date is required"})
-    expiry_date:string
-    
-    @IsOptional()
-    front:string
+  @IsOptional()
+  front: string;
 
-    @IsOptional()
-    status:string
-  
+  @IsOptional()
+  status: string;
 }
-export class VehicleInsuranceDto{
-@IsObject()
-@ValidateNested()
-@Type(()=>Vehicle)
-vehicle_insurance:Vehicle
+export class VehicleInsuranceDto {
+  @IsObject()
+  @ValidateNested()
+  @Type(() => Vehicle)
+  vehicle_insurance: Vehicle;
 }

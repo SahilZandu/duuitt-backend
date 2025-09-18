@@ -18,6 +18,7 @@ import { VendorService } from 'src/food/vendor/vendor.service';
 import { AdminSchema, Admin } from 'src/admin/entities/admin.entity';
 import { WalletModule } from 'src/wallet/wallet.module';
 import { HttpModule } from '@nestjs/axios';
+import { AwsS3Module } from 'src/aws-s3/aws-s3.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { HttpModule } from '@nestjs/axios';
     AuthModule,
     WalletModule,
     HttpModule, // ✅ Add this line
+    AwsS3Module,
   ],
   controllers: [CustomerController],
   providers: [CustomerService],
