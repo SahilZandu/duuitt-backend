@@ -5342,7 +5342,7 @@ export class FoodOrderService {
       return { statusCode: 400, status: 'error', message: 'rows is required' };
     }
 
-    const ALLOWED_STATUS = ['pending', 'paid', 'failed'];
+    const ALLOWED_STATUS = ['pending', 'paid', 'failed', 'success'];
 
     // map incoming rows
     const mapped = rows.map((r, index) => {
@@ -5357,12 +5357,28 @@ export class FoodOrderService {
         );
       }
 
+      // ✅ extract UTR & transaction id
+      const utr = String(r['UTR'] || '').trim();
+      const transactionId = String(r['Transaction Id'] || '').trim();
+
+      // ✅ validation: if success/paid then utr & transaction id must be present
+      if (
+        (status === 'success' || status === 'paid') &&
+        (!utr || !transactionId)
+      ) {
+        throw new Error(
+          `Row ${index + 2}: UTR and Transaction Id are required when status is "${status}"`,
+        );
+      }
+
       return {
         record_id: r['Record Id'],
         payout_date: new Date(
           String(r['Payout Date']).replace(/(\d+)(st|nd|rd|th)/, '$1'),
         ),
         status,
+        utr: utr || null,
+        transaction_id: transactionId || null,
         updated_at_source: new Date(
           String(r['Updated At']).replace(/(\d+)(st|nd|rd|th)/, '$1'),
         ),

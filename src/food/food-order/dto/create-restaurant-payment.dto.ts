@@ -28,6 +28,14 @@ export class CreateRestaurantPaymentDto {
   @IsNumber()
   payout_amt: number;
 
+  @IsOptional()
+  @IsString()
+  utr?: string;
+
+  @IsOptional()
+  @IsString()
+  transaction_id?: string;
+
   @IsEnum(['pending', 'paid'])
   status: string;
 

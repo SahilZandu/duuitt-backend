@@ -23,6 +23,12 @@ export class RestaurantPayment {
   @Prop({ default: 0 })
   payout_amt: number;
 
+  @Prop({ default: null })
+  utr: string; // Unique Transaction Reference
+
+  @Prop({ default: null })
+  transaction_id: string;
+
   @Prop({ default: 'pending', enum: ['pending', 'paid', 'failed'] })
   status: string;
 

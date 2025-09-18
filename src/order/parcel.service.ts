@@ -1763,7 +1763,7 @@ export class ParcelService {
       const platformFee = billingDetail.platform_fee || 0;
       const deliveryFee = billingDetail.delivery_fee || 0;
       const gstFee = billingDetail.gst_fee || 0;
-      const deductionAmount = deliveryFee + platformFee + gstFee;
+      const deductionAmount = platformFee + gstFee;
       const totalAmount = order.total_amount || 0;
       const riderId = order.rider_id;
 
@@ -1780,7 +1780,7 @@ export class ParcelService {
         amount: deductionAmount,
         type: 'debit',
         status: 'completed',
-        reason: 'deducted deliveryFee, platform_fee and gst',
+        reason: 'deducted  platform_fee and gst',
         currency: 'INR',
         payment_id: paymentId,
       };
