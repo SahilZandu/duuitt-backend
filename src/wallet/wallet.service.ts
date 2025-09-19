@@ -197,7 +197,15 @@ export class WalletService {
     dto: UpdateWalletDto,
     user_details: any,
   ): Promise<WalletDocument> {
-    const { created_by, amount, type, status, reason, payment_id } = dto;
+    const {
+      created_by,
+      amount,
+      admin_commission_amount,
+      type,
+      status,
+      reason,
+      payment_id,
+    } = dto;
 
     // Fetch wallet for the user
     const wallet = await this.getWallet(user_details, created_by);
@@ -229,6 +237,7 @@ export class WalletService {
         // Log the transaction
         wallet.transaction_history.push({
           amount,
+          admin_commission_amount: admin_commission_amount || 0,
           payment_id: payment_id || '',
           user_type: user_details.user_type,
           type,
@@ -281,6 +290,7 @@ export class WalletService {
 
         wallet.transaction_history.push({
           amount,
+          admin_commission_amount: admin_commission_amount || 0,
           payment_id,
           user_type: user_details.user_type,
           type,
@@ -294,30 +304,30 @@ export class WalletService {
       if (type === 'credit-earning') {
         //  console.log('Credit-earning request for Rider:', { amount, status });
 
-        let checkPaymentStatus = null;
+        // let checkPaymentStatus = null;
 
-        // Try payment_id from user_details
-        if (user_details.payment_id?.trim()) {
-          checkPaymentStatus = await this.paymentModel.findOne({
-            razorpay_payment_id: user_details.payment_id.trim(),
-          });
-        }
+        // // Try payment_id from user_details
+        // if (user_details.payment_id?.trim()) {
+        //   checkPaymentStatus = await this.paymentModel.findOne({
+        //     razorpay_payment_id: user_details.payment_id.trim(),
+        //   });
+        // }
 
-        // Fallback to dto payment_id
-        if (!checkPaymentStatus && payment_id?.trim()) {
-          checkPaymentStatus = await this.paymentModel.findOne({
-            razorpay_payment_id: payment_id.trim(),
-          });
-        }
+        // // Fallback to dto payment_id
+        // if (!checkPaymentStatus && payment_id?.trim()) {
+        //   checkPaymentStatus = await this.paymentModel.findOne({
+        //     razorpay_payment_id: payment_id.trim(),
+        //   });
+        // }
 
-        // console.log('Payment Status:', checkPaymentStatus);
+        // // console.log('Payment Status:', checkPaymentStatus);
 
-        if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
-          // console.log('Payment not completed for Rider');
-          throw new BadRequestException(
-            'Payment not completed. Rider cannot earn Wallet.',
-          );
-        }
+        // if (!checkPaymentStatus || checkPaymentStatus.status !== 'completed') {
+        //   // console.log('Payment not completed for Rider');
+        //   throw new BadRequestException(
+        //     'Payment not completed. Rider cannot earn Wallet.',
+        //   );
+        // }
 
         wallet.total_earnings_today += amount; // Increase today's earnings for credit-earning
         wallet.total_earnings += amount;
@@ -329,6 +339,7 @@ export class WalletService {
         // Log to earning_transaction_history for credit-earning type
         wallet.earning_transaction_history.push({
           amount,
+          admin_commission_amount: admin_commission_amount || 0,
           payment_id: payment_id || '',
           user_type: user_details.user_type, // Add user_type
           type: 'credit-earning', // Ensure this is logged as 'credit-earning'
@@ -361,6 +372,7 @@ export class WalletService {
 
         wallet.transaction_history.push({
           amount,
+          admin_commission_amount: admin_commission_amount || 0,
           payment_id: '',
           user_type: user_details.user_type,
           type,
@@ -405,6 +417,7 @@ export class WalletService {
 
         wallet.transaction_history.push({
           amount,
+          admin_commission_amount: admin_commission_amount || 0,
           payment_id,
           user_type: user_details.user_type,
           type,

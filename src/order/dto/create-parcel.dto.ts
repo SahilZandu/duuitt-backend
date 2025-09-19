@@ -118,6 +118,9 @@ export class CreateParcelDto {
   amount: number;
 
   @IsOptional()
+  admin_commission_amount?: number;
+
+  @IsOptional()
   distance?: number;
 
   @IsOptional()

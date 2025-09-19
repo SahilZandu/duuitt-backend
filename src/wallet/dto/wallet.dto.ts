@@ -16,6 +16,10 @@ export class UpdateWalletDto {
   amount: number;
 
   @IsOptional()
+  @IsNumber()
+  admin_commission_amount?: number;
+
+  @IsOptional()
   currency: string;
 
   @IsEnum(['rider', 'customer', 'vendor'])

@@ -17,6 +17,9 @@ export class EarningTransaction {
   @Prop({ required: true })
   amount: number;
 
+  @Prop({ type: Number, default: 0 })
+  admin_commission_amount: number;
+
   @Prop({
     required: true,
     enum: ['credit', 'debit', 'credit-earning', 'food-order-credit'],
@@ -78,6 +81,7 @@ export class Wallet {
   @Prop({ type: [Object], default: [] })
   transaction_history: {
     amount: number;
+    admin_commission_amount: number;
     payment_id?: string;
     user_type: 'rider' | 'customer' | 'vendor';
     type: 'credit' | 'debit' | 'credit-earning';

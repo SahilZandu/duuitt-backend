@@ -312,6 +312,7 @@ export class OrderController {
         data,
       };
     } catch (error) {
+      console.log('Error in UpdateOrderStatus:', error);
       return _500_error;
     }
   }
