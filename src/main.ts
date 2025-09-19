@@ -17,6 +17,7 @@ async function bootstrap() {
       'http://localhost:5173', // Any other allowed origin
       // 'https://duuitt.hsdevbox.com/',
       'https://duuitt.hashsoftware.com/',
+      'https://api.duuitt.com/',
     ];
     app.enableCors();
     // app.use(multer().any());
