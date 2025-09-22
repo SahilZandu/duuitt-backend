@@ -73,23 +73,15 @@ import { AwsS3Module } from './aws-s3/aws-s3.module';
     ]),
     ConfigModule.forRoot({ isGlobal: true }),
     AwsS3Module,
-    // MongooseModule.forRootAsync({
-    //   useFactory: async (configService: ConfigService) => ({
-    //     uri: configService.get<string>('DB_URL'),
-    //     useNewUrlParser: true,
-    //     useUnifiedTopology: true,
-    //     serverSelectionTimeoutMS: 30000, //
-    //   }),
-    //   inject: [ConfigService],
-    // }),
     MongooseModule.forRootAsync({
       useFactory: async (configService: ConfigService) => ({
         uri: configService.get<string>('DB_URL'),
-        serverSelectionTimeoutMS: 30000, // 30s timeout
+        useNewUrlParser: true,
+        useUnifiedTopology: true,
+        serverSelectionTimeoutMS: 30000, //
       }),
       inject: [ConfigService],
     }),
-
     MongooseModule.forFeature([
       { name: Customer.name, schema: CustomerSchema },
       { name: Rider.name, schema: RiderSchema },
