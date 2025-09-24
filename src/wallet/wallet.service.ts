@@ -484,78 +484,21 @@ export class WalletService {
     }
 
     // If orders are 15 or more, check wallet balance
-    //  const balance = Number(wallet.balance);
-    //   const minBalance = Number(this.MIN_BALANCE_REQUIRED);
+    const balance = Number(wallet.balance);
+    const minBalance = Number(this.MIN_BALANCE_REQUIRED);
 
     //  console.log(`💰 Wallet Balance: ${balance}`);
 
     // Balance check - only allow if balance is sufficient
-    //  const isAllowed = balance >= minBalance;
+    const isAllowed = balance >= minBalance;
     // console.log(
     //   isAllowed
     //     ? `✅ Wallet balance ${balance} is sufficient`
     //     : `❌ Wallet balance ${balance} is insufficient (Min required: ${minBalance})`,
     // );
-    // If orders are 15 or more, check wallet balance
-    const balance = Number(wallet.balance);
-    const minBalance = Number(this.MIN_BALANCE_REQUIRED);
-
-    // ✅ Extra check: enforce minimum ₹200
-    if (balance < 200) {
-      return false;
-    }
-
-    // Balance check - only allow if balance is sufficient
-    const isAllowed = balance >= minBalance;
 
     return isAllowed;
   }
-
-  // async canAcceptRide(rider_id: string, user_details: any): Promise<boolean> {
-  //   const wallet = await this.getWallet(user_details, rider_id);
-  //   const riderObjectId = new mongoose.Types.ObjectId(rider_id);
-
-  //   // Count the completed and rejected orders
-  //   const totalOrders = await this.Order.countDocuments({
-  //     rider_id: riderObjectId,
-  //     status: { $in: ['completed', 'rejected'] },
-  //   });
-
-  //   // Update free_rides_used based on order count
-  //   let newFreeRidesUsed = wallet.free_rides_used;
-
-  //   if (totalOrders < 15) {
-  //     newFreeRidesUsed = totalOrders;
-  //   } else {
-  //     newFreeRidesUsed = 15;
-  //   }
-
-  //   if (newFreeRidesUsed !== wallet.free_rides_used) {
-  //     await this.walletModel.findOneAndUpdate(
-  //       { created_by: rider_id },
-  //       { $set: { free_rides_used: newFreeRidesUsed } },
-  //       { new: true },
-  //     );
-  //     wallet.free_rides_used = newFreeRidesUsed;
-  //   }
-
-  //   // Allow ride automatically if total orders < 15 (free ride logic)
-  //   if (totalOrders < 15) {
-  //     return true;
-  //   }
-
-  //   // Minimum wallet balance check (new addition)
-  //   const balance = Number(wallet.balance);
-  //   const MIN_WALLET_BALANCE = 200; // minimum required balance
-
-  //   if (balance <= MIN_WALLET_BALANCE) {
-  //     // Insufficient balance, cannot accept ride
-  //     return false;
-  //   }
-
-  //   // If balance is sufficient, allow the ride
-  //   return true;
-  // }
 
   async getTotalEarnings(
     rider_id: string,
