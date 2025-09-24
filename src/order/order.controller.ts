@@ -577,6 +577,7 @@ export class OrderController {
         data: out,
       };
     } catch (err) {
+      console.error('❌ matchOtp Error:', err);
       return _500_error;
     }
   }

@@ -91,6 +91,10 @@ export class WalletService {
     return wallet;
   }
 
+  async getBalance(userId: string) {
+    const wallet = await this.walletModel.findOne({ user_id: userId });
+    return { balance: wallet?.balance || 0 };
+  }
   async getTransactionHistory(
     user_details: any,
     wallet: WalletDocument,
