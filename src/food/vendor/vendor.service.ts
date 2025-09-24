@@ -366,12 +366,67 @@ export class VendorService {
     };
   }
 
+  // async sendOtp(phone?: number, email?: string) {
+  //   let vendor: Vendor | null = null;
+  //   let teamMember: any = null;
+  //   //  let otp: number = 1234; // static or generate here
+  //   const otp: number = Math.floor(1000 + Math.random() * 9000);
+
+  //   const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+  //   if (phone) {
+  //     vendor = await this.findOneByPhone(phone);
+  //     if (!vendor) {
+  //       teamMember = await this.teamModel.findOne({ phone });
+  //     }
+  //     const smsRes = await this.sendSmsOtp(otp, phone);
+  //   } else if (email) {
+  //     vendor = await this.findOneByEmail(email);
+  //     if (!vendor) {
+  //       teamMember = await this.teamModel.findOne({ email });
+  //     }
+  //   }
+
+  //   if (vendor) {
+  //     vendor.otp = otp;
+  //     vendor.otp_expires_at = expiresAt;
+  //     await vendor.save();
+  //     return { otp };
+  //   } else if (teamMember) {
+  //     teamMember.otp = otp;
+  //     teamMember.otp_expires_at = expiresAt;
+  //     await teamMember.save();
+
+  //     if (email) {
+  //       await this.emailService.sendEmail(
+  //         email,
+  //         'Your OTP Code',
+  //         `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+  //       );
+  //     }
+
+  //     return { otp };
+  //   }
+
+  //   return false;
+  // }
+
   async sendOtp(phone?: number, email?: string) {
     let vendor: Vendor | null = null;
     let teamMember: any = null;
-    //  let otp: number = 1234; // static or generate here
-    const otp: number = Math.floor(1000 + Math.random() * 9000);
 
+    // 🚀 Dummy accounts (bypass real SMS/email)
+    const dummyAccounts: Record<string, number> = {
+      '9559178494': 1234,
+      '8006386138': 1234,
+      '8872616857': 1234,
+    };
+
+    // Use dummy OTP if phone is a dummy number
+    const otp: number =
+      phone && dummyAccounts[phone]
+        ? dummyAccounts[phone]
+        : Math.floor(1000 + Math.random() * 9000);
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
     if (phone) {
@@ -379,7 +434,11 @@ export class VendorService {
       if (!vendor) {
         teamMember = await this.teamModel.findOne({ phone });
       }
-      const smsRes = await this.sendSmsOtp(otp, phone);
+
+      // Only send SMS for non-dummy numbers
+      if (!(phone && dummyAccounts[phone])) {
+        await this.sendSmsOtp(otp, phone);
+      }
     } else if (email) {
       vendor = await this.findOneByEmail(email);
       if (!vendor) {
@@ -397,7 +456,8 @@ export class VendorService {
       teamMember.otp_expires_at = expiresAt;
       await teamMember.save();
 
-      if (email) {
+      // Only send email if it's not a dummy phone
+      if (email && !(phone && dummyAccounts[phone])) {
         await this.emailService.sendEmail(
           email,
           'Your OTP Code',

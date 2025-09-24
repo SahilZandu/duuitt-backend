@@ -691,10 +691,75 @@ export class RidersService {
     }
   }
 
+  // async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
+  //   //  const otp = 1234; // Or use a random generator
+  //   const otp = Math.floor(1000 + Math.random() * 9000); // generate 4-digit OTP
+  //   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes validity
+
+  //   if (phone) {
+  //     const customer = await this.findOneByPhone(phone);
+  //     if (customer) {
+  //       customer.otp = otp;
+  //       customer.otpExpiresAt = expiresAt;
+  //       await customer.save();
+  //     }
+  //     const smsRes = await this.sendSmsOtp(otp, phone);
+  //     return { otp };
+  //   }
+
+  //   if (email) {
+  //     const customer = await this.findOneByEmail(email);
+  //     if (customer) {
+  //       customer.otp = otp;
+  //       customer.otpExpiresAt = expiresAt;
+  //       await customer.save();
+  //     }
+
+  //     await this.emailService.sendEmail(
+  //       email,
+  //       'Your OTP Code',
+  //       `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+  //     );
+
+  //     return { otp };
+  //   }
+
+  //   throw new BadRequestException('Phone or email is required for OTP');
+  // }
   async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
-    //  const otp = 1234; // Or use a random generator
-    const otp = Math.floor(1000 + Math.random() * 9000); // generate 4-digit OTP
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes validity
+    // 🚀 Dummy accounts (bypass real SMS/email)
+    const dummyAccounts: Record<string, number> = {
+      9559178494: 1234,
+      8006386138: 1234,
+      8872616857: 1234,
+    };
+
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 min validity
+
+    // If phone is dummy, skip SMS
+    if (phone && dummyAccounts[phone]) {
+      const otp = dummyAccounts[phone];
+
+      // Update rider table
+      const rider = await this.findOneByPhone(phone);
+      if (rider) {
+        rider.otp = otp;
+        rider.otpExpiresAt = expiresAt;
+        await rider.save();
+      }
+
+      // Update tempOtpModel for verification
+      await this.tempOtpModel.findOneAndUpdate(
+        { phone, type: 'rider' },
+        { phone, otp, otpExpiresAt: expiresAt, type: 'rider' },
+        { upsert: true, new: true },
+      );
+
+      return { otp };
+    }
+
+    // Normal OTP generation for real numbers
+    const otp = Math.floor(1000 + Math.random() * 9000);
 
     if (phone) {
       const customer = await this.findOneByPhone(phone);
@@ -703,7 +768,10 @@ export class RidersService {
         customer.otpExpiresAt = expiresAt;
         await customer.save();
       }
-      const smsRes = await this.sendSmsOtp(otp, phone);
+
+      // ✅ Only send SMS if not dummy
+      await this.sendSmsOtp(otp, phone);
+
       return { otp };
     }
 
@@ -726,7 +794,6 @@ export class RidersService {
 
     throw new BadRequestException('Phone or email is required for OTP');
   }
-
   async sendSmsOtp(otp: number, mobile: number) {
     try {
       const key = process.env.SMS_API_KEY;
