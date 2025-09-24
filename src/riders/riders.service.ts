@@ -291,65 +291,124 @@ export class RidersService {
     }
   }
 
+  // async updateRider(dto, rider_id, key) {
+  //   if (typeof dto === 'string') {
+  //     dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
+  //   }
+  //   if (key != 'profile_pic') {
+  //     let data = new this.riderRequestModel({
+  //       rider_id: getObjectId(rider_id),
+  //       type: key,
+  //       status: 'pending',
+  //     });
+  //     await data.save();
+  //   }
+  //   const user = await this.riderModel.findOneAndUpdate(
+  //     {
+  //       _id: new mongoose.Types.ObjectId(rider_id),
+  //     },
+  //     {
+  //       $set: { ...dto },
+  //     },
+  //     {
+  //       new: true,
+  //       runValidators: true,
+  //     },
+  //   );
+  //   if (!user) {
+  //     console.log('No rider found with that ID.');
+  //     return null; // or handle accordingly
+  //   }
+  //   if (
+  //     user.profile_pic &&
+  //     user.vehicle_info &&
+  //     user.vehicle_info.vehicle_type &&
+  //     user.vehicle_license &&
+  //     user.vehicle_license.license_number &&
+  //     user.rc &&
+  //     user.rc.expiry_date &&
+  //     user.aadhar &&
+  //     user.aadhar.aadhar_number &&
+  //     user.pan &&
+  //     user.pan.pan_number &&
+  //     user.vehicle_insurance &&
+  //     user.vehicle_insurance.expiry_date &&
+  //     // user.pcc &&
+  //     // user.pcc.expiry_date &&
+  //     user.bank_detail &&
+  //     user.bank_detail.account_number //checking bank detail
+  //   ) {
+  //     let x = await this.riderModel.findOneAndUpdate(
+  //       { _id: new mongoose.Types.ObjectId(rider_id) },
+  //       {
+  //         $set: { is_profile_completed: true },
+  //       },
+  //       {
+  //         new: true,
+  //       },
+  //     );
+  //     return x;
+  //   }
+  //   return user;
+  // }
+
   async updateRider(dto, rider_id, key) {
     if (typeof dto === 'string') {
-      dto = { value: dto }; // Convert string to an object with a 'value' key (or another key as needed)
+      dto = { value: dto }; // Convert string to object if needed
     }
-    if (key != 'profile_pic') {
+
+    // If it's not profile_pic, log a request for verification
+    if (key !== 'profile_pic') {
       let data = new this.riderRequestModel({
         rider_id: getObjectId(rider_id),
         type: key,
-        status: 'pending',
+        status: 'pending', // initially pending
       });
       await data.save();
     }
+
+    // Update rider info
     const user = await this.riderModel.findOneAndUpdate(
-      {
-        _id: new mongoose.Types.ObjectId(rider_id),
-      },
-      {
-        $set: { ...dto },
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
+      { _id: new mongoose.Types.ObjectId(rider_id) },
+      { $set: { ...dto } },
+      { new: true, runValidators: true },
     );
+
     if (!user) {
       console.log('No rider found with that ID.');
-      return null; // or handle accordingly
+      return null;
     }
-    if (
+
+    // ✅ Check if all required fields exist
+    const hasAllFields =
       user.profile_pic &&
-      user.vehicle_info &&
-      user.vehicle_info.vehicle_type &&
-      user.vehicle_license &&
-      user.vehicle_license.license_number &&
-      user.rc &&
-      user.rc.expiry_date &&
-      user.aadhar &&
-      user.aadhar.aadhar_number &&
-      user.pan &&
-      user.pan.pan_number &&
-      user.vehicle_insurance &&
-      user.vehicle_insurance.expiry_date &&
-      // user.pcc &&
-      // user.pcc.expiry_date &&
-      user.bank_detail &&
-      user.bank_detail.account_number //checking bank detail
-    ) {
-      let x = await this.riderModel.findOneAndUpdate(
-        { _id: new mongoose.Types.ObjectId(rider_id) },
-        {
-          $set: { is_profile_completed: true },
-        },
-        {
-          new: true,
-        },
-      );
-      return x;
+      user.vehicle_info?.vehicle_type &&
+      user.vehicle_license?.license_number &&
+      user.rc?.expiry_date &&
+      user.aadhar?.aadhar_number &&
+      user.pan?.pan_number &&
+      user.vehicle_insurance?.expiry_date &&
+      user.bank_detail?.account_number;
+
+    if (hasAllFields) {
+      // ✅ Check if any verification request is still pending or rejected
+      const pendingOrRejected = await this.riderRequestModel.findOne({
+        rider_id: getObjectId(rider_id),
+        status: { $ne: 'approved' }, // anything not approved
+      });
+
+      if (!pendingOrRejected) {
+        // ✅ All fields uploaded + approved → mark profile as completed
+        const updated = await this.riderModel.findOneAndUpdate(
+          { _id: new mongoose.Types.ObjectId(rider_id) },
+          { $set: { is_profile_completed: true } },
+          { new: true },
+        );
+        return updated;
+      }
     }
-    return user;
+
+    return user; // still incomplete
   }
 
   async updateRiderStatus(
