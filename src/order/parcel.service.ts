@@ -3130,7 +3130,7 @@ export class ParcelService {
     if (matchOtpDto.type === 'receiver_otp') {
       const updatedOrder = await this.Order.findOneAndUpdate(
         { _id: parcelId, rider_id: riderId },
-        { $set: { status: 'delivered' } },
+        { $set: { status: 'completed' } },
         { new: true },
       ).select('-rejected_by_riders -parcel_otp');
 
