@@ -92,7 +92,7 @@ export class WalletService {
   }
 
   async getBalance(userId: string) {
-    const wallet = await this.walletModel.findOne({ user_id: userId });
+    const wallet = await this.walletModel.findOne({ created_by: userId });
     return { balance: wallet?.balance || 0 };
   }
   async getTransactionHistory(
