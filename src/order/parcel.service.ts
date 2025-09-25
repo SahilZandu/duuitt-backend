@@ -3416,9 +3416,8 @@ export class ParcelService {
     const riderId = order.rider_id;
     const parcel_id = new mongoose.Types.ObjectId(order._id);
 
-    const generatePaymentId = () => {
-      return 'pay_' + randomBytes(10).toString('hex').substring(0, 14);
-    };
+    const generatePaymentId = () =>
+      'pay_' + randomBytes(10).toString('hex').substring(0, 14);
 
     console.log('💰 Starting payment deduction and payout process');
     console.log('📦 Order details:', {
@@ -3435,14 +3434,20 @@ export class ParcelService {
     });
     console.log(`📊 Rider has completed/rejected orders: ${totalOrders}`);
 
-    const skipWalletDeduction = totalOrders < 15;
-
-    // Initialize deduction and admin commission
-    let riderDeduction = platformFee + gstFee;
+    // Initialize deductions
+    let riderDeduction = 0;
     let adminCommission = 0;
 
-    if (!skipWalletDeduction) {
-      // Fetch admin commission from DB
+    if (totalOrders < 15) {
+      // Case 1: Rider < 15 orders → deduct only GST + Platform Fee
+      riderDeduction = platformFee + gstFee;
+      console.log(
+        `🟡 Rider <15 orders: Deducting GST+Platform=${riderDeduction}, Admin Commission=0`,
+      );
+    } else {
+      // Case 2: Rider >= 15 orders → deduct GST + Platform + Admin Commission
+      riderDeduction = platformFee + gstFee;
+
       const getOrderWiseAdminCommission = await this.distanceRateModel
         .findOne({ distance_rate_type: order.order_type.toLowerCase() })
         .lean();
@@ -3460,55 +3465,53 @@ export class ParcelService {
           `🧾 Rider >=15 orders: Deduct GST+Platform=${riderDeduction}, Admin Commission=${adminCommission} (default 5%)`,
         );
       }
+    }
 
-      // Check rider wallet balance
-      const checkSufficientBalance = await this.walletModel.findOne({
-        created_by: riderId,
-      });
-      if (
-        !checkSufficientBalance ||
-        checkSufficientBalance.balance < riderDeduction
-      ) {
-        throw new HttpException(
-          'Insufficient balance in rider wallet for deduction',
-          HttpStatus.BAD_REQUEST,
-        );
-      }
-
-      // Deduct rider wallet
-      const walletUpdateBody: UpdateWalletDto = {
-        created_by: user.id,
-        user_type: 'rider',
-        amount: riderDeduction,
-        admin_commission_amount: adminCommission,
-        type: 'debit',
-        status: 'completed',
-        reason: 'deducted platform_fee and GST',
-        currency: 'INR',
-        payment_id: generatePaymentId(),
-      };
-
-      await this.walletService.updateBalance(walletUpdateBody, {
-        user_type: 'rider',
-        id: user.id,
-        payment_id: walletUpdateBody.payment_id,
-      });
-      console.log('✅ Rider wallet debited for platform fee + GST');
-    } else {
-      console.log(
-        `🟡 Rider <15 orders: Deduction skipped. RiderDeduction=${riderDeduction}`,
+    // ✅ Wallet Balance Check
+    const checkSufficientBalance = await this.walletModel.findOne({
+      created_by: riderId,
+    });
+    if (
+      !checkSufficientBalance ||
+      checkSufficientBalance.balance < riderDeduction
+    ) {
+      throw new HttpException(
+        'Insufficient balance in rider wallet for deduction',
+        HttpStatus.BAD_REQUEST,
       );
     }
 
-    // Calculate rider net earnings
-    const riderNetEarnings = skipWalletDeduction
-      ? totalAmount
-      : totalAmount - riderDeduction - adminCommission;
+    // ✅ Deduct rider wallet
+    const deductionPaymentId = generatePaymentId();
+    const walletUpdateBody: UpdateWalletDto = {
+      created_by: user.id,
+      user_type: 'rider',
+      amount: riderDeduction,
+      admin_commission_amount: adminCommission,
+      type: 'debit',
+      status: 'completed',
+      reason:
+        totalOrders < 15
+          ? 'deducted platform_fee and GST (first 15 orders)'
+          : 'deducted platform_fee + GST + admin commission',
+      currency: 'INR',
+      payment_id: deductionPaymentId,
+    };
+
+    await this.walletService.updateBalance(walletUpdateBody, {
+      user_type: 'rider',
+      id: user.id,
+      payment_id: deductionPaymentId,
+    });
+    console.log('✅ Rider wallet debited successfully');
+
+    // ✅ Rider Net Earnings
+    const riderNetEarnings = totalAmount - riderDeduction - adminCommission;
     console.log(
       `💰 Rider net earnings after deduction and admin commission: ${riderNetEarnings}`,
     );
 
-    // 1. Create internal payment record
+    // 1. Create internal payment order
     const PaymentOrder = new this.paymentOrderModel({
       order_id: generatePaymentId(),
       razorpay_payment_id: '',
@@ -3520,6 +3523,7 @@ export class ParcelService {
     await PaymentOrder.save();
     console.log(`✅ Payment order created: ${PaymentOrder.order_id}`);
 
+    // 2. Create internal payment record
     const earningPaymentId = generatePaymentId();
     const payment = new this.paymentModel({
       order_id: PaymentOrder.order_id,
@@ -3531,13 +3535,13 @@ export class ParcelService {
     await payment.save();
     console.log(`✅ Internal payment record saved: ${payment._id}`);
 
-    // Update payment order status
+    // Update payment order
     PaymentOrder.razorpay_payment_id = payment.razorpay_payment_id;
     PaymentOrder.status = 'completed';
     await PaymentOrder.save();
     console.log(`✅ Razorpay order marked completed: ${PaymentOrder.order_id}`);
 
-    // 2. Credit rider earnings
+    // 3. Credit rider earnings
     const AddTotalEarningBody: UpdateWalletDto = {
       created_by: user.id,
       user_type: 'rider',
@@ -3558,15 +3562,15 @@ export class ParcelService {
     });
     console.log('✅ Rider earnings credited to wallet');
 
-    // 3. Update order status
+    // 4. Update order status
     const data = await this.Order.findOneAndUpdate(
       { _id: parcel_id },
-      { status: 'completed' },
+      { status: 'completed', admin_commission_amount: adminCommission },
       { new: true },
     );
     console.log('✅ Order status updated to completed');
 
-    // 4. Emit socket event
+    // 5. Emit socket event
     this.location.server.emit('remove-tracking-id', {
       user_id: data.rider_id,
       order_id: data._id,
@@ -3578,10 +3582,10 @@ export class ParcelService {
     );
     console.log('💰 Final summary:', {
       totalAmount,
-      riderDeduction: skipWalletDeduction ? 0 : riderDeduction,
-      adminCommission: skipWalletDeduction ? 0 : adminCommission,
+      riderDeduction,
+      adminCommission,
       riderNetEarnings,
-      skipWalletDeduction,
+      totalOrders,
     });
   }
 
