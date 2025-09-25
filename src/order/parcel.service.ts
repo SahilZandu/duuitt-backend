@@ -3827,6 +3827,9 @@ export class ParcelService {
           $group: {
             _id: '$rider_id',
             totalEarnings: { $sum: '$total_amount' },
+            totalAdminCommission: {
+              $sum: { $ifNull: ['$admin_commission_amount', 0] },
+            },
             totalOrders: { $sum: 1 },
             orders: { $push: '$$ROOT' },
           },
@@ -3835,9 +3838,7 @@ export class ParcelService {
 
       // ✅ Fetch wallet earnings/debits for all riders
       const wallets = await this.walletModel.aggregate([
-        {
-          $match: { user_type: 'rider' },
-        },
+        { $match: { user_type: 'rider' } },
         {
           $project: {
             created_by: 1,
@@ -3855,15 +3856,29 @@ export class ParcelService {
               },
             },
             weeklyDebitEarning: {
-              $filter: {
-                input: { $ifNull: ['$transaction_history', []] },
+              $map: {
+                input: {
+                  $filter: {
+                    input: { $ifNull: ['$transaction_history', []] },
+                    as: 'txn',
+                    cond: {
+                      $and: [
+                        { $eq: ['$$txn.type', 'debit'] },
+                        { $gte: ['$$txn.timestamp', firstDayOfWeek] },
+                        { $lte: ['$$txn.timestamp', lastDayOfWeek] },
+                      ],
+                    },
+                  },
+                },
                 as: 'txn',
-                cond: {
-                  $and: [
-                    { $eq: ['$$txn.type', 'debit'] },
-                    { $gte: ['$$txn.timestamp', firstDayOfWeek] },
-                    { $lte: ['$$txn.timestamp', lastDayOfWeek] },
-                  ],
+                in: {
+                  amount: '$$txn.amount',
+                  timestamp: '$$txn.timestamp',
+                  reason: '$$txn.reason',
+                  type: '$$txn.type',
+                  admin_commission_amount: {
+                    $ifNull: ['$$txn.admin_commission_amount', 0],
+                  },
                 },
               },
             },
@@ -3887,11 +3902,17 @@ export class ParcelService {
           0,
         );
 
+        const totalAdminCommission = weeklyDebit.reduce(
+          (sum, txn) => sum + Number(txn.admin_commission_amount || 0),
+          0,
+        );
+
         walletMap.set(String(w.created_by), {
           weeklyCreditEarning: weeklyCredit,
           weeklyDebitEarning: weeklyDebit,
           totalRiderEarnings,
           totalRiderDebit,
+          totalAdminCommission,
         });
       }
 
@@ -3909,16 +3930,19 @@ export class ParcelService {
           weeklyDebitEarning: [],
           totalRiderEarnings: 0,
           totalRiderDebit: 0,
+          totalAdminCommission: 0,
         };
 
         return {
           rider_id: o._id,
           rider_name: rider?.name || 'Unknown',
           week,
+          totalOrders: o.totalOrders,
           totalEarnings: o.totalEarnings,
+          totalAdminCommission: o.totalAdminCommission || 0, // from orders
           totalRiderEarnings: wallet.totalRiderEarnings,
           totalRiderDebit: wallet.totalRiderDebit,
-          totalOrders: o.totalOrders,
+          totalWalletAdminCommission: wallet.totalAdminCommission, // from wallet transactions
           orders: o.orders,
           weeklyCreditEarning: wallet.weeklyCreditEarning,
           weeklyDebitEarning: wallet.weeklyDebitEarning,
@@ -3936,6 +3960,160 @@ export class ParcelService {
   // ===========================
   // Main function to fetch, generate PDFs & send emails
   // ===========================
+  // async SendMailRiderWeekWiseEarningInvoice(
+  //   week: string,
+  //   rider_ids?: string[],
+  // ) {
+  //   try {
+  //     const currentYear = new Date().getFullYear();
+  //     const firstDayOfWeek = this.getStartDateOfWeek(+week, currentYear);
+  //     const lastDayOfWeek = this.getEndDateOfWeek(+week, currentYear);
+
+  //     // Fetch orders
+  //     const matchCondition: any = {
+  //       status: 'completed',
+  //       createdAt: { $gte: firstDayOfWeek, $lte: lastDayOfWeek },
+  //     };
+  //     if (rider_ids?.length) {
+  //       matchCondition.rider_id = {
+  //         $in: rider_ids.map((id) => new Types.ObjectId(id)),
+  //       };
+  //     }
+
+  //     const orders = await this.Order.aggregate([
+  //       { $match: matchCondition },
+  //       {
+  //         $group: {
+  //           _id: '$rider_id',
+  //           totalEarnings: { $sum: '$total_amount' },
+  //           totalOrders: { $sum: 1 },
+  //           orders: { $push: '$$ROOT' },
+  //         },
+  //       },
+  //     ]);
+
+  //     // Fetch wallets & map them
+  //     const wallets = await this.walletModel.aggregate([
+  //       { $match: { user_type: 'rider' } },
+  //       {
+  //         $project: {
+  //           created_by: 1,
+  //           weeklyCreditEarning: {
+  //             $filter: {
+  //               input: { $ifNull: ['$earning_transaction_history', []] },
+  //               as: 'txn',
+  //               cond: {
+  //                 $and: [
+  //                   { $eq: ['$$txn.type', 'credit-earning'] },
+  //                   { $gte: ['$$txn.created_at', firstDayOfWeek] },
+  //                   { $lte: ['$$txn.created_at', lastDayOfWeek] },
+  //                 ],
+  //               },
+  //             },
+  //           },
+  //           weeklyDebitEarning: {
+  //             $filter: {
+  //               input: { $ifNull: ['$transaction_history', []] },
+  //               as: 'txn',
+  //               cond: {
+  //                 $and: [
+  //                   { $eq: ['$$txn.type', 'debit'] },
+  //                   { $gte: ['$$txn.timestamp', firstDayOfWeek] },
+  //                   { $lte: ['$$txn.timestamp', lastDayOfWeek] },
+  //                 ],
+  //               },
+  //             },
+  //           },
+  //         },
+  //       },
+  //     ]);
+
+  //     const walletMap = new Map();
+  //     for (const w of wallets) {
+  //       const totalRiderEarnings = (w.weeklyCreditEarning || []).reduce(
+  //         (sum, txn) => sum + Number(txn.amount || 0),
+  //         0,
+  //       );
+  //       const totalRiderDebit = (w.weeklyDebitEarning || []).reduce(
+  //         (sum, txn) => sum + Number(txn.amount || 0),
+  //         0,
+  //       );
+
+  //       walletMap.set(String(w.created_by), {
+  //         weeklyCreditEarning: w.weeklyCreditEarning || [],
+  //         weeklyDebitEarning: w.weeklyDebitEarning || [],
+  //         totalRiderEarnings,
+  //         totalRiderDebit,
+  //       });
+  //     }
+
+  //     const riders = await this.riderModel.find(
+  //       {},
+  //       '_id name email phone profile_pic',
+  //     );
+
+  //     const reports = [];
+
+  //     for (const o of orders) {
+  //       const rider = riders.find((r) => String(r._id) === String(o._id));
+  //       const wallet = walletMap.get(String(o._id)) || {
+  //         weeklyCreditEarning: [],
+  //         weeklyDebitEarning: [],
+  //         totalRiderEarnings: 0,
+  //         totalRiderDebit: 0,
+  //       };
+
+  //       const riderReport = {
+  //         rider_id: o._id,
+  //         rider_name: rider?.name || 'Unknown',
+  //         rider_email: rider?.email || '',
+  //         week,
+  //         totalEarnings: o.totalEarnings,
+  //         totalRiderEarnings: wallet.totalRiderEarnings,
+  //         totalRiderDebit: wallet.totalRiderDebit,
+  //         totalOrders: o.totalOrders,
+  //         orders: o.orders,
+  //         weeklyCreditEarning: wallet.weeklyCreditEarning,
+  //         weeklyDebitEarning: wallet.weeklyDebitEarning,
+  //         period: { from: firstDayOfWeek, to: lastDayOfWeek },
+  //       };
+
+  //       // Generate PDF
+  //       const pdfBuffer = await this.generateRiderInvoicePDF(riderReport);
+
+  //       // Send email using your existing method
+  //       if (rider?.email) {
+  //         const subject = `Week ${week} Earnings Invoice`;
+  //         const message = `<p>Hello ${rider.name},</p>
+  //         <p>Please find attached your earnings invoice for week ${week}.</p>`;
+
+  //         try {
+  //           await this.emailService.sendRdierEmailWithAttachment({
+  //             to: rider.email,
+  //             subject,
+  //             body: message,
+  //             attachment: pdfBuffer,
+  //             filename: `Week-${week}-Invoice.pdf`,
+  //             isHtml: true,
+  //           });
+  //           console.log(`Email sent successfully to ${rider.email}`);
+  //         } catch (err) {
+  //           console.error(
+  //             `Failed to send email to ${rider.email}:`,
+  //             err.message || err,
+  //           );
+  //         }
+  //       }
+
+  //       reports.push(riderReport);
+  //     }
+
+  //     return reports;
+  //   } catch (error) {
+  //     console.error('Error in SendMailRiderWeekWiseEarningInvoice:', error);
+  //     throw error;
+  //   }
+  // }
   async SendMailRiderWeekWiseEarningInvoice(
     week: string,
     rider_ids?: string[],
@@ -3962,6 +4140,9 @@ export class ParcelService {
           $group: {
             _id: '$rider_id',
             totalEarnings: { $sum: '$total_amount' },
+            totalAdminCommission: {
+              $sum: { $ifNull: ['$admin_commission_amount', 0] },
+            },
             totalOrders: { $sum: 1 },
             orders: { $push: '$$ROOT' },
           },
@@ -3988,15 +4169,29 @@ export class ParcelService {
               },
             },
             weeklyDebitEarning: {
-              $filter: {
-                input: { $ifNull: ['$transaction_history', []] },
+              $map: {
+                input: {
+                  $filter: {
+                    input: { $ifNull: ['$transaction_history', []] },
+                    as: 'txn',
+                    cond: {
+                      $and: [
+                        { $eq: ['$$txn.type', 'debit'] },
+                        { $gte: ['$$txn.timestamp', firstDayOfWeek] },
+                        { $lte: ['$$txn.timestamp', lastDayOfWeek] },
+                      ],
+                    },
+                  },
+                },
                 as: 'txn',
-                cond: {
-                  $and: [
-                    { $eq: ['$$txn.type', 'debit'] },
-                    { $gte: ['$$txn.timestamp', firstDayOfWeek] },
-                    { $lte: ['$$txn.timestamp', lastDayOfWeek] },
-                  ],
+                in: {
+                  amount: '$$txn.amount',
+                  timestamp: '$$txn.timestamp',
+                  reason: '$$txn.reason',
+                  type: '$$txn.type',
+                  admin_commission_amount: {
+                    $ifNull: ['$$txn.admin_commission_amount', 0],
+                  },
                 },
               },
             },
@@ -4014,12 +4209,17 @@ export class ParcelService {
           (sum, txn) => sum + Number(txn.amount || 0),
           0,
         );
+        const totalAdminCommission = (w.weeklyDebitEarning || []).reduce(
+          (sum, txn) => sum + Number(txn.admin_commission_amount || 0),
+          0,
+        );
 
         walletMap.set(String(w.created_by), {
           weeklyCreditEarning: w.weeklyCreditEarning || [],
           weeklyDebitEarning: w.weeklyDebitEarning || [],
           totalRiderEarnings,
           totalRiderDebit,
+          totalAdminCommission,
         });
       }
 
@@ -4037,6 +4237,7 @@ export class ParcelService {
           weeklyDebitEarning: [],
           totalRiderEarnings: 0,
           totalRiderDebit: 0,
+          totalAdminCommission: 0,
         };
 
         const riderReport = {
@@ -4045,8 +4246,10 @@ export class ParcelService {
           rider_email: rider?.email || '',
           week,
           totalEarnings: o.totalEarnings,
+          totalAdminCommission: o.totalAdminCommission || 0, // from orders
           totalRiderEarnings: wallet.totalRiderEarnings,
           totalRiderDebit: wallet.totalRiderDebit,
+          totalWalletAdminCommission: wallet.totalAdminCommission, // from wallet transactions
           totalOrders: o.totalOrders,
           orders: o.orders,
           weeklyCreditEarning: wallet.weeklyCreditEarning,
@@ -4057,11 +4260,11 @@ export class ParcelService {
         // Generate PDF
         const pdfBuffer = await this.generateRiderInvoicePDF(riderReport);
 
-        // Send email using your existing method
+        // Send email
         if (rider?.email) {
           const subject = `Week ${week} Earnings Invoice`;
           const message = `<p>Hello ${rider.name},</p>
-          <p>Please find attached your earnings invoice for week ${week}.</p>`;
+        <p>Please find attached your earnings invoice for week ${week}.</p>`;
 
           try {
             await this.emailService.sendRdierEmailWithAttachment({
@@ -4130,13 +4333,16 @@ export class ParcelService {
     // RIDER INFO (highlighted box)
     // ---------------------------
     doc
-      .rect(40, doc.y, 520, 70)
+      .rect(40, doc.y, 520, 80) // increased height for extra spacing
       .fill('#f2f2f2')
       .stroke()
       .fillColor('#000')
       .fontSize(12);
 
     const riderInfoY = doc.y + 10;
+    const infoGap = 20; // vertical gap between rows
+
+    // Left column
     doc
       .font('Helvetica-Bold')
       .text(`Rider:`, 50, riderInfoY)
@@ -4144,19 +4350,38 @@ export class ParcelService {
       .text(riderReport.rider_name, 120, riderInfoY)
 
       .font('Helvetica-Bold')
-      .text(`Total Earnings:`, 300, riderInfoY)
+      .text(`Total Earnings:`, 50, riderInfoY + infoGap)
       .font('Helvetica')
-      .text(riderReport.totalRiderEarnings.toFixed(2), 420, riderInfoY)
+      .text(
+        riderReport.totalRiderEarnings.toFixed(2),
+        150,
+        riderInfoY + infoGap,
+      )
 
       .font('Helvetica-Bold')
-      .text(`Total Debit:`, 50, riderInfoY + 20)
+      .text(`Total Debit:`, 50, riderInfoY + 2 * infoGap)
       .font('Helvetica')
-      .text(riderReport.totalRiderDebit.toFixed(2), 120, riderInfoY + 20)
+      .text(
+        riderReport.totalRiderDebit.toFixed(2),
+        150,
+        riderInfoY + 2 * infoGap,
+      );
+
+    // Right column
+    doc
+      .font('Helvetica-Bold')
+      .text(`Total Orders:`, 300, riderInfoY)
+      .font('Helvetica')
+      .text(riderReport.totalOrders, 400, riderInfoY)
 
       .font('Helvetica-Bold')
-      .text(`Total Orders:`, 300, riderInfoY + 20)
+      .text(`Total Duuitt Commission:`, 300, riderInfoY + infoGap)
       .font('Helvetica')
-      .text(riderReport.totalOrders, 420, riderInfoY + 20);
+      .text(
+        riderReport.totalWalletAdminCommission.toFixed(2),
+        450,
+        riderInfoY + infoGap,
+      );
 
     doc.moveDown(5);
 
@@ -4236,6 +4461,226 @@ export class ParcelService {
     return end;
   }
 
+  // async riderActivityReport(params: {
+  //   filterType: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
+  //   date?: string;
+  //   startDate?: string;
+  //   endDate?: string;
+  // }) {
+  //   const { filterType, date, startDate, endDate } = params;
+
+  //   let start: Date;
+  //   let end: Date;
+  //   const inputDate = date ? new Date(date) : null;
+
+  //   // ----- Date Range Setup -----
+  //   switch (filterType) {
+  //     case 'daily':
+  //       if (!inputDate) {
+  //         return {
+  //           statusCode: 400,
+  //           message: 'Date is required for daily filter',
+  //           status: 'error',
+  //         };
+  //       }
+  //       start = new Date(inputDate);
+  //       start.setHours(0, 0, 0, 0);
+  //       end = new Date(inputDate);
+  //       end.setHours(23, 59, 59, 999);
+  //       break;
+
+  //     case 'weekly':
+  //       if (!inputDate) {
+  //         return {
+  //           statusCode: 400,
+  //           message: 'Date is required for weekly filter',
+  //           status: 'error',
+  //         };
+  //       }
+  //       const dayOfWeek = inputDate.getDay();
+  //       const diffToMonday = (dayOfWeek + 6) % 7;
+  //       start = new Date(inputDate);
+  //       start.setDate(start.getDate() - diffToMonday);
+  //       start.setHours(0, 0, 0, 0);
+
+  //       end = new Date(start);
+  //       end.setDate(start.getDate() + 6);
+  //       end.setHours(23, 59, 59, 999);
+  //       break;
+
+  //     case 'monthly':
+  //       if (!inputDate) {
+  //         return {
+  //           statusCode: 400,
+  //           message: 'Date is required for monthly filter',
+  //           status: 'error',
+  //         };
+  //       }
+  //       start = new Date(inputDate.getFullYear(), inputDate.getMonth(), 1);
+  //       end = new Date(
+  //         inputDate.getFullYear(),
+  //         inputDate.getMonth() + 1,
+  //         0,
+  //         23,
+  //         59,
+  //         59,
+  //         999,
+  //       );
+  //       break;
+
+  //     case 'yearly':
+  //       if (!inputDate) {
+  //         return {
+  //           statusCode: 400,
+  //           message: 'Date is required for yearly filter',
+  //           status: 'error',
+  //         };
+  //       }
+  //       start = new Date(inputDate.getFullYear(), 0, 1);
+  //       end = new Date(inputDate.getFullYear(), 11, 31, 23, 59, 59, 999);
+  //       break;
+
+  //     case 'custom':
+  //       if (!startDate || !endDate) {
+  //         return {
+  //           statusCode: 400,
+  //           message: 'StartDate and EndDate are required for custom filter',
+  //           status: 'error',
+  //         };
+  //       }
+  //       start = new Date(startDate);
+  //       start.setHours(0, 0, 0, 0);
+
+  //       end = new Date(endDate);
+  //       end.setHours(23, 59, 59, 999);
+  //       break;
+
+  //     default:
+  //       return {
+  //         statusCode: 400,
+  //         message: 'Invalid filter type',
+  //         status: 'error',
+  //       };
+  //   }
+
+  //   // ----- Fetch Completed Orders in Range -----
+  //   const orders = await this.Order.find({
+  //     status: 'completed',
+  //     createdAt: { $gte: start, $lte: end },
+  //   });
+
+  //   // ----- Fetch Wallet Transactions in Range -----
+  //   const wallets = await this.walletModel.aggregate([
+  //     { $match: { user_type: 'rider' } },
+  //     {
+  //       $project: {
+  //         created_by: 1,
+  //         creditEarning: {
+  //           $filter: {
+  //             input: { $ifNull: ['$earning_transaction_history', []] },
+  //             as: 'txn',
+  //             cond: {
+  //               $and: [
+  //                 { $eq: ['$$txn.type', 'credit-earning'] },
+  //                 { $gte: ['$$txn.created_at', start] },
+  //                 { $lte: ['$$txn.created_at', end] },
+  //               ],
+  //             },
+  //           },
+  //         },
+  //         debitEarning: {
+  //           $filter: {
+  //             input: { $ifNull: ['$transaction_history', []] },
+  //             as: 'txn',
+  //             cond: {
+  //               $and: [
+  //                 { $eq: ['$$txn.type', 'debit'] },
+  //                 { $gte: ['$$txn.timestamp', start] },
+  //                 { $lte: ['$$txn.timestamp', end] },
+  //               ],
+  //             },
+  //           },
+  //         },
+  //       },
+  //     },
+  //   ]);
+
+  //   // ----- Build Wallet Map -----
+  //   const walletMap = new Map();
+  //   for (const w of wallets) {
+  //     const totalRiderEarnings = (w.creditEarning || []).reduce(
+  //       (sum, txn) => sum + Number(txn.amount || 0),
+  //       0,
+  //     );
+  //     const totalRiderDebit = (w.debitEarning || []).reduce(
+  //       (sum, txn) => sum + Number(txn.amount || 0),
+  //       0,
+  //     );
+
+  //     walletMap.set(String(w.created_by), {
+  //       totalRiderEarnings,
+  //       totalRiderDebit,
+  //       creditEarning: w.creditEarning || [],
+  //       debitEarning: w.debitEarning || [],
+  //     });
+  //   }
+
+  //   // ----- Get Rider Info -----
+  //   const riders = await this.riderModel.find(
+  //     {},
+  //     '_id name email phone profile_pic',
+  //   );
+
+  //   // ----- Combine Orders + Wallets Per Rider -----
+  //   let riderReports = riders.map((r) => {
+  //     const riderOrders = orders.filter(
+  //       (o) => String(o.rider_id) === String(r._id),
+  //     );
+  //     const wallet = walletMap.get(String(r._id)) || {
+  //       totalRiderEarnings: 0,
+  //       totalRiderDebit: 0,
+  //       creditEarning: [],
+  //       debitEarning: [],
+  //     };
+
+  //     return {
+  //       rider: r,
+  //       totalOrders: riderOrders.length,
+  //       totalEarnings: riderOrders.reduce(
+  //         (sum, o) => sum + Number(o.total_amount || 0),
+  //         0,
+  //       ),
+  //       orders: riderOrders,
+  //       wallet,
+  //     };
+  //   });
+
+  //   // 🚨 Filter out riders with no data (no orders + no wallet txns)
+  //   riderReports = riderReports.filter(
+  //     (r) =>
+  //       r.totalOrders > 0 ||
+  //       r.wallet.totalRiderEarnings > 0 ||
+  //       r.wallet.totalRiderDebit > 0,
+  //   );
+
+  //   // If nothing left after filtering → return no data
+  //   if (riderReports.length === 0) {
+  //     return {
+  //       statusCode: 404,
+  //       status: 'error',
+  //       message: 'No data found for the selected period',
+  //     };
+  //   }
+
+  //   return {
+  //     statusCode: 200,
+  //     status: 'success',
+  //     data: {
+  //       dateRange: { start, end },
+  //       riderReports,
+  //     },
+  //   };
+  // }
   async riderActivityReport(params: {
     filterType: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
     date?: string;
@@ -4277,7 +4722,6 @@ export class ParcelService {
         start = new Date(inputDate);
         start.setDate(start.getDate() - diffToMonday);
         start.setHours(0, 0, 0, 0);
-
         end = new Date(start);
         end.setDate(start.getDate() + 6);
         end.setHours(23, 59, 59, 999);
@@ -4325,7 +4769,6 @@ export class ParcelService {
         }
         start = new Date(startDate);
         start.setHours(0, 0, 0, 0);
-
         end = new Date(endDate);
         end.setHours(23, 59, 59, 999);
         break;
@@ -4344,7 +4787,7 @@ export class ParcelService {
       createdAt: { $gte: start, $lte: end },
     });
 
-    // ----- Fetch Wallet Transactions in Range -----
+    // ----- Fetch Wallet Transactions in Range (including admin_commission_amount) -----
     const wallets = await this.walletModel.aggregate([
       { $match: { user_type: 'rider' } },
       {
@@ -4364,15 +4807,29 @@ export class ParcelService {
             },
           },
           debitEarning: {
-            $filter: {
-              input: { $ifNull: ['$transaction_history', []] },
+            $map: {
+              input: {
+                $filter: {
+                  input: { $ifNull: ['$transaction_history', []] },
+                  as: 'txn',
+                  cond: {
+                    $and: [
+                      { $eq: ['$$txn.type', 'debit'] },
+                      { $gte: ['$$txn.timestamp', start] },
+                      { $lte: ['$$txn.timestamp', end] },
+                    ],
+                  },
+                },
+              },
               as: 'txn',
-              cond: {
-                $and: [
-                  { $eq: ['$$txn.type', 'debit'] },
-                  { $gte: ['$$txn.timestamp', start] },
-                  { $lte: ['$$txn.timestamp', end] },
-                ],
+              in: {
+                amount: '$$txn.amount',
+                timestamp: '$$txn.timestamp',
+                reason: '$$txn.reason',
+                type: '$$txn.type',
+                admin_commission_amount: {
+                  $ifNull: ['$$txn.admin_commission_amount', 0],
+                },
               },
             },
           },
@@ -4391,10 +4848,15 @@ export class ParcelService {
         (sum, txn) => sum + Number(txn.amount || 0),
         0,
       );
+      const totalAdminCommission = (w.debitEarning || []).reduce(
+        (sum, txn) => sum + Number(txn.admin_commission_amount || 0),
+        0,
+      );
 
       walletMap.set(String(w.created_by), {
         totalRiderEarnings,
         totalRiderDebit,
+        totalAdminCommission,
         creditEarning: w.creditEarning || [],
         debitEarning: w.debitEarning || [],
       });
@@ -4414,6 +4876,7 @@ export class ParcelService {
       const wallet = walletMap.get(String(r._id)) || {
         totalRiderEarnings: 0,
         totalRiderDebit: 0,
+        totalAdminCommission: 0,
         creditEarning: [],
         debitEarning: [],
       };
@@ -4425,12 +4888,13 @@ export class ParcelService {
           (sum, o) => sum + Number(o.total_amount || 0),
           0,
         ),
+        totalAdminCommission: wallet.totalAdminCommission,
         orders: riderOrders,
         wallet,
       };
     });
 
-    // 🚨 Filter out riders with no data (no orders + no wallet txns)
+    // 🚨 Filter out riders with no data
     riderReports = riderReports.filter(
       (r) =>
         r.totalOrders > 0 ||
@@ -4438,7 +4902,6 @@ export class ParcelService {
         r.wallet.totalRiderDebit > 0,
     );
 
-    // If nothing left after filtering → return no data
     if (riderReports.length === 0) {
       return {
         statusCode: 404,
