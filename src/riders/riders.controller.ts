@@ -1307,35 +1307,93 @@ export class RidersController {
     }
   }
 
-  //   Check Device Id after login
+  // //   Check Device Id after login
+  // @Post('check-device-id')
+  // @Roles(Role.RIDER)
+  // @UseGuards(RolesGuard)
+  // @UsePipes(new ValidationPipe({ whitelist: true })) // Validate the incoming data
+  // async checkDeviceId(@Body() body: CheckDeviceIdDto, @Req() request: any) {
+  //   const { device_id } = body;
+
+  //   const response = await this.ridersService.checkDeviceId(
+  //     request.user.id,
+  //     device_id,
+  //   );
+
+  //   if (response.status === 'failure') {
+  //     return {
+  //       statusCode: 401,
+  //       message: response.message,
+  //       status: 'failure',
+  //       data: response.rider_info,
+  //     };
+  //   }
+
+  //   return {
+  //     statusCode: HttpStatus.OK,
+  //     data: response,
+  //     status: 'success',
+  //     message: response.message,
+  //     rider_info: response.rider_info,
+  //   };
+  // }
   @Post('check-device-id')
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)
-  @UsePipes(new ValidationPipe({ whitelist: true })) // Validate the incoming data
+  @UsePipes(new ValidationPipe({ whitelist: true }))
   async checkDeviceId(@Body() body: CheckDeviceIdDto, @Req() request: any) {
-    const { device_id } = body;
+    try {
+      const { device_id } = body;
 
-    const response = await this.ridersService.checkDeviceId(
-      request.user.id,
-      device_id,
-    );
+      const response = await this.ridersService.checkDeviceId(
+        request.user.id,
+        device_id,
+      );
 
-    if (response.status === 'failure') {
+      if (response.status === 'failure') {
+        // Wrap the failure response in `data` as requested
+        return {
+          statusCode: HttpStatus.UNAUTHORIZED,
+          status: 'failure',
+          message: response.message,
+          data: {
+            statusCode: HttpStatus.UNAUTHORIZED,
+            status: 'failure',
+            message: response.message,
+            data: response.rider_info || null,
+          },
+        };
+      }
+
+      // Success response
       return {
-        statusCode: 401,
+        statusCode: HttpStatus.OK,
+        status: 'success',
         message: response.message,
+        rider_info: response.rider_info || null,
+        data: {
+          statusCode: HttpStatus.OK,
+          status: 'success',
+          message: response.message,
+          data: response.data || null,
+          rider_info: response.rider_info || null,
+        },
+      };
+    } catch (error) {
+      // Unexpected error wrapped in the same structure
+      const message = error?.message || 'Something went wrong';
+      return {
+        statusCode: HttpStatus.UNAUTHORIZED,
         status: 'failure',
-        data: response.rider_info,
+        message,
+        data: {
+          statusCode: HttpStatus.UNAUTHORIZED,
+          status: 'failure',
+          message,
+          data: null,
+        },
       };
     }
-
-    return {
-      statusCode: HttpStatus.OK,
-      data: response,
-      status: 'success',
-      message: response.message,
-      rider_info: response.rider_info,
-    };
   }
 
   @Post('/logout')
