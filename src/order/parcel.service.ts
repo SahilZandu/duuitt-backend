@@ -2846,13 +2846,17 @@ export class ParcelService {
         },
         android: {
           priority: 'high',
+          ttl: 60 * 1000, // 1 minute in milliseconds
           notification: {
             icon: 'ic_launcher',
             color: '#FF5733', // Optional, sets the color of the icon
           },
         },
         apns: {
-          headers: { 'apns-priority': '10' },
+          headers: {
+            'apns-priority': '10',
+            'apns-expiration': `${Math.floor(Date.now() / 1000) + 60}`,
+          },
           payload: {
             aps: {
               alert: { title, body },
