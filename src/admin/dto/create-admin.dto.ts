@@ -1,19 +1,20 @@
-
-import {
-    IsEmail,
-    IsNotEmpty,
-
-  } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional } from 'class-validator';
 export class CreateAdminDto {
+  @IsNotEmpty({ message: 'Name is required' })
+  name: string;
 
-@IsNotEmpty()    
-@IsEmail()
-email:string
+  @IsEmail({}, { message: 'Valid email is required' })
+  email: string;
 
-@IsNotEmpty()
-password:string
+  @IsNotEmpty({ message: 'Password is required' })
+  password: string;
 
-@IsNotEmpty()
-phone:number
+  @IsNotEmpty({ message: 'Phone number is required' })
+  phone: string;
 
+  @IsOptional()
+  role?: string; // optional now
+
+  @IsOptional()
+  isActive?: boolean;
 }

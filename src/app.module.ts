@@ -58,6 +58,8 @@ import { AboutModule } from './about/about.module';
 import { DistanceRateModule } from './distance-rate/distance-rate.module';
 import { H3PolygonModule } from './h3Polygon/h3Polygon.module';
 import { AwsS3Module } from './aws-s3/aws-s3.module';
+import { RoleModule } from './adminRolePermission/role/role.module';
+import { PermissionModule } from './adminRolePermission/permission/permission.module';
 
 @Module({
   imports: [
@@ -147,6 +149,8 @@ import { AwsS3Module } from './aws-s3/aws-s3.module';
     AboutModule,
     DistanceRateModule,
     H3PolygonModule,
+    RoleModule,
+    PermissionModule,
   ],
   providers: [
     {

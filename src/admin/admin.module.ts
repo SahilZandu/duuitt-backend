@@ -17,6 +17,14 @@ import {
   FoodOrderSchema,
 } from 'src/food/food-order/entities/food-order.entity';
 import { AwsS3Module } from 'src/aws-s3/aws-s3.module';
+import {
+  Role,
+  RoleSchema,
+} from 'src/adminRolePermission/role/entities/role.entity';
+import {
+  Permission,
+  PermissionSchema,
+} from 'src/adminRolePermission/permission/entities/permission.entity';
 
 @Module({
   imports: [
@@ -28,6 +36,8 @@ import { AwsS3Module } from 'src/aws-s3/aws-s3.module';
       { name: Payment.name, schema: PaymentSchema },
       { name: Banner.name, schema: BannerSchema }, // ✅ schema registration
       { name: FoodOrder.name, schema: FoodOrderSchema },
+      { name: Role.name, schema: RoleSchema },
+      { name: Permission.name, schema: PermissionSchema },
     ]),
     AuthModule,
     AwsS3Module,

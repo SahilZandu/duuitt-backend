@@ -557,4 +557,42 @@ export class AdminController {
 
     return this.adminService.updateBanner(body.id, bannerDto);
   }
+
+  //   Admin  Role and Permission Management    Start Here
+
+  @Post('create-admin-team-member')
+  async createAdminTeamMember(
+    @Body() createAdminDto: CreateAdminDto,
+    @Req() req: any,
+  ) {
+    return this.adminService.createAdminTeamMember(createAdminDto, req);
+  }
+
+  @Post('update-admin-team-member/:id')
+  async UpdateAdminTeamMember(
+    @Param('id') id: string,
+    @Body() updateAdminDto: UpdateAdminDto,
+  ) {
+    return this.adminService.UpdateAdminTeamMember(id, updateAdminDto);
+  }
+
+  @Get('get-admin-team-members')
+  async getAdminTeamMembers() {
+    return this.adminService.getAdminTeamMembers();
+  }
+
+  @Get('edit-admin-team-member/:id')
+  async editAdminTeamMember(@Param('id') id: string) {
+    return this.adminService.editAdminTeamMember(id);
+  }
+
+  @Delete('delete-admin-team-member/:id')
+  async deleteAdminTeamMember(@Param('id') id: string) {
+    return this.adminService.deleteAdminTeamMember(id);
+  }
+
+  @Get('change-admin-team-member-status/:id')
+  async changeAdminTeamMemberStatus(@Param('id') id: string) {
+    return this.adminService.changeAdminTeamMemberStatus(id);
+  }
 }

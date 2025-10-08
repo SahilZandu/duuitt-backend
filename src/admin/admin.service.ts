@@ -17,6 +17,8 @@ import { Payment } from 'src/payment/schemas/payment.schema';
 import { BannerDto } from 'src/food/vendor/dto/banner.dto';
 import { Banner } from 'src/food/vendor/entities/banner.schema';
 import { FoodOrder } from 'src/food/food-order/entities/food-order.entity';
+import { Role } from 'src/adminRolePermission/role/entities/role.entity';
+import { Permission } from 'src/adminRolePermission/permission/entities/permission.entity';
 
 @Injectable()
 export class AdminService {
@@ -28,6 +30,9 @@ export class AdminService {
     @InjectModel(Payment.name) private readonly PaymentModel: Model<Payment>,
     @InjectModel(Banner.name) private readonly BannerModel: Model<Banner>,
     @InjectModel('FoodOrder') private readonly foodOrderModel: Model<FoodOrder>,
+    @InjectModel(Role.name) private readonly roleModel: Model<Role>,
+    @InjectModel(Permission.name)
+    private readonly permissionModel: Model<Permission>,
 
     private readonly authService: AuthService,
   ) {}
@@ -39,11 +44,23 @@ export class AdminService {
     if (admin) {
       return 'ALREADY_EXIST';
     } else {
+      // Get role name if role is provided
+      let roleName = 'admin'; // default type
+      if (createAdminDto.role) {
+        const role = await this.roleModel.findById(createAdminDto.role);
+        if (role) {
+          roleName = role.name;
+        }
+      }
+
       let enc = await encryptPassword(createAdminDto.password);
       let admin = new this.adminModel({
+        name: createAdminDto.name,
         email: createAdminDto.email,
         password: enc,
         phone: createAdminDto.phone,
+        type: roleName, // Set type based on role name
+        role: createAdminDto.role,
       });
       admin = await admin.save();
       request.user = admin;
@@ -55,7 +72,21 @@ export class AdminService {
   }
 
   async login(email, password, request) {
-    let data = await this.adminModel.findOne({ email: email }).exec();
+    let data = await this.adminModel
+      .findOne({ email })
+      .select('_id name email phone type role password createdAt updatedAt')
+      .populate({
+        path: 'role',
+        select: 'name permissions',
+        populate: {
+          path: 'permissions',
+          model: 'Permission',
+          select: 'name _id type',
+        },
+      })
+      .exec();
+
+    console.log(data, ' this is the data');
 
     if (!data) {
       return 'NOT_FOUND';
@@ -68,8 +99,36 @@ export class AdminService {
     request.body.type = 'admin';
     let user = await this.authService.login(request);
     user.access_token = request.user.token;
-    return user;
-    return data;
+
+    // Group permissions by type
+    if (data.role && (data.role as any).permissions) {
+      const groupedPermissions = (data.role as any).permissions.reduce(
+        (acc, permission) => {
+          if (!acc[permission.type]) {
+            acc[permission.type] = [];
+          }
+          acc[permission.type].push(permission);
+          return acc;
+        },
+        {},
+      );
+
+      (data.role as any).permissions = groupedPermissions;
+    }
+
+    return {
+      ...user,
+      adminData: {
+        _id: data._id,
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        type: data.type,
+        role: data.role,
+        createdAt: (data as any).createdAt,
+        updatedAt: (data as any).updatedAt,
+      },
+    };
   }
 
   findAll() {
@@ -346,5 +405,281 @@ export class AdminService {
   // Helper method to get banner by ID (add this to your service)
   async getBannerById(id: string): Promise<Banner | null> {
     return await this.BannerModel.findById(id);
+  }
+
+  //   Admin  Role and Permission Management    Start Here
+
+  async createAdminTeamMember(createAdminDto: CreateAdminDto, request) {
+    // ✅ Check if email already exists
+    const existing = await this.adminModel
+      .findOne({ email: createAdminDto.email })
+      .exec();
+    if (existing) {
+      return {
+        statusCode: 400,
+        status: 'failure',
+        message: 'Email already exists',
+      };
+    }
+
+    // Get role name if role is provided
+    let roleName = 'admin'; // default type
+    if (createAdminDto.role) {
+      const role = await this.roleModel.findById(createAdminDto.role);
+      if (role) {
+        roleName = role.name;
+      }
+    }
+
+    // Encrypt password
+    const enc = await encryptPassword(createAdminDto.password);
+
+    let admin = new this.adminModel({
+      name: createAdminDto.name,
+      email: createAdminDto.email,
+      password: enc,
+      phone: createAdminDto.phone,
+      type: roleName, // Set type based on role name
+      role: createAdminDto.role,
+      isActive: createAdminDto.isActive ?? true,
+    });
+
+    admin = await admin.save();
+
+    // Exclude password from response
+    const { password, ...result } = admin.toObject();
+
+    return {
+      statusCode: 201,
+      status: 'success',
+      message: 'Admin team member created successfully',
+      data: result,
+    };
+  }
+
+  async UpdateAdminTeamMember(id: string, updateAdminDto: UpdateAdminDto) {
+    // Find the admin team member by ID
+    const admin = await this.adminModel.findById(id);
+    if (!admin) {
+      return {
+        statusCode: 404,
+        status: 'failure',
+        message: 'Admin team member not found',
+      };
+    }
+
+    // Check if email is being updated and if it already exists
+    if (updateAdminDto.email) {
+      const existing = await this.adminModel.findOne({
+        email: updateAdminDto.email,
+        _id: { $ne: id },
+      });
+      if (existing) {
+        return {
+          statusCode: 400,
+          status: 'failure',
+          message: 'Email already in use by another admin',
+        };
+      }
+    }
+
+    // Update fields dynamically (exclude password)
+    Object.keys(updateAdminDto).forEach((key) => {
+      if (key !== 'password') {
+        admin[key] = updateAdminDto[key];
+      }
+    });
+
+    // Update type based on role if role is being updated
+    if (updateAdminDto.role) {
+      const role = await this.roleModel.findById(updateAdminDto.role);
+      if (role) {
+        admin.type = role.name;
+      }
+    }
+
+    // Save the updated admin
+    await admin.save();
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Admin team member updated successfully',
+      data: admin,
+    };
+  }
+
+  async getAdminTeamMembers() {
+    try {
+      // Fetch admins, no need to filter role because null is fine
+      const admins = await this.adminModel
+        .find()
+        .select('_id name email phone isActive type role createdAt updatedAt')
+        .populate({
+          path: 'role',
+          select: '_id name permissions',
+          populate: {
+            path: 'permissions',
+            model: 'Permission',
+            select: 'name _id type',
+          },
+        })
+        .lean();
+
+      // Process admins and group permissions by type
+      const adminsWithGroupedPermissions = admins.map((admin) => {
+        // Assert that role is populated as a Role document
+        const role = admin.role as any; // or define a Role interface for strong typing
+
+        if (role && Array.isArray(role.permissions)) {
+          const groupedPermissions = role.permissions.reduce(
+            (acc, permission) => {
+              if (!acc[permission.type]) acc[permission.type] = [];
+              acc[permission.type].push(permission);
+              return acc;
+            },
+            {} as Record<string, any[]>,
+          );
+
+          return {
+            ...admin,
+            role: {
+              ...role,
+              permissions: groupedPermissions,
+            },
+          };
+        }
+
+        return {
+          ...admin,
+          role: null,
+        };
+      });
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: adminsWithGroupedPermissions,
+      };
+    } catch (error) {
+      console.error('Get Admin Team Members Error:', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        message: 'Something went wrong while fetching admin team members.',
+      };
+    }
+  }
+
+  async editAdminTeamMember(id: string) {
+    try {
+      const admin = await this.adminModel
+        .findById(id)
+        .select('_id name email phone type role createdAt updatedAt')
+        .populate({
+          path: 'role',
+          select: 'name permissions',
+          populate: {
+            path: 'permissions',
+            model: 'Permission',
+            select: 'name _id type',
+          },
+        })
+        .lean();
+
+      if (!admin) {
+        return {
+          statusCode: 404,
+          status: 'failure',
+          message: 'Admin team member not found',
+        };
+      }
+
+      // Group permissions by type
+      if (admin.role && (admin.role as any).permissions) {
+        const groupedPermissions = (admin.role as any).permissions.reduce(
+          (acc, permission) => {
+            if (!acc[permission.type]) {
+              acc[permission.type] = [];
+            }
+            acc[permission.type].push(permission);
+            return acc;
+          },
+          {},
+        );
+
+        (admin.role as any).permissions = groupedPermissions;
+      }
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: admin,
+      };
+    } catch (error) {
+      console.error('Edit Admin Team Member Error:', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        message: 'Something went wrong while fetching admin team member',
+      };
+    }
+  }
+
+  async deleteAdminTeamMember(id: string) {
+    try {
+      const admin = await this.adminModel.findById(id);
+      if (!admin) {
+        return {
+          statusCode: 404,
+          status: 'failure',
+          message: 'Admin team member not found',
+        };
+      }
+      await this.adminModel.findByIdAndDelete(id);
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: 'Admin team member deleted successfully',
+      };
+    } catch (error) {
+      console.error('Delete Admin Team Member Error:', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        message: 'Something went wrong while deleting admin team member',
+      };
+    }
+  }
+
+  async changeAdminTeamMemberStatus(id: string) {
+    try {
+      const admin = await this.adminModel.findById(id);
+      if (!admin) {
+        return {
+          statusCode: 404,
+          status: 'failure',
+          message: 'Admin team member not found',
+        };
+      }
+      admin.isActive = !admin.isActive;
+      await admin.save();
+      const updatedAdmin = await this.adminModel.findById(id);
+      return {
+        statusCode: 200,
+        status: 'success',
+        message: `Admin team member ${
+          admin.isActive ? 'activated' : 'deactivated'
+        } successfully`,
+        data: updatedAdmin,
+      };
+    } catch (error) {
+      console.error('Change Admin Team Member Status Error:', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        message: 'Something went wrong while changing status',
+      };
+    }
   }
 }
