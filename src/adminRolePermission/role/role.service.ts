@@ -5,12 +5,14 @@ import { Role } from './entities/role.entity';
 import { Permission } from '../permission/entities/permission.entity';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { UpdateRoleDto } from './dto/update-role.dto';
+import { Admin } from 'src/admin/entities/admin.entity';
 
 @Injectable()
 export class RoleService {
   constructor(
     @InjectModel(Role.name) private roleModel: Model<Role>,
     @InjectModel(Permission.name) private permissionModel: Model<Permission>,
+    @InjectModel(Admin.name) private readonly adminModel: Model<Admin>,
   ) {}
 
   async create(createRoleDto: CreateRoleDto): Promise<Role> {
@@ -38,24 +40,27 @@ export class RoleService {
     const roles = await this.roleModel.find().populate({
       path: 'permissions',
       model: 'Permission',
-      select: 'name _id type'
+      select: 'name _id type',
     });
 
     // Group permissions by type for each role
-    const rolesWithGroupedPermissions = roles.map(role => {
+    const rolesWithGroupedPermissions = roles.map((role) => {
       if (role.permissions && role.permissions.length > 0) {
-        const groupedPermissions = role.permissions.reduce((acc, permission) => {
-          const type = permission.type || 'general'; // fallback to 'general' if type is undefined
-          if (!acc[type]) {
-            acc[type] = [];
-          }
-          acc[type].push(permission);
-          return acc;
-        }, {});
+        const groupedPermissions = role.permissions.reduce(
+          (acc, permission) => {
+            const type = permission.type || 'general'; // fallback to 'general' if type is undefined
+            if (!acc[type]) {
+              acc[type] = [];
+            }
+            acc[type].push(permission);
+            return acc;
+          },
+          {},
+        );
 
         return {
           ...role.toObject(),
-          permissions: groupedPermissions
+          permissions: groupedPermissions,
         };
       }
       return role;
@@ -68,7 +73,7 @@ export class RoleService {
     const role = await this.roleModel.findById(id).populate({
       path: 'permissions',
       model: 'Permission',
-      select: 'name _id type'
+      select: 'name _id type',
     });
 
     if (!role) {
@@ -95,7 +100,7 @@ export class RoleService {
         status: 'success',
         data: {
           ...role.toObject(),
-          permissions: groupedPermissions
+          permissions: groupedPermissions,
         },
         message: 'Role fetched successfully',
       };
@@ -154,6 +159,33 @@ export class RoleService {
       status: 'success',
       message: 'Role updated successfully',
       data: role,
+    };
+  }
+
+  async remove(id: string) {
+    const role = await this.roleModel.findById(id);
+
+    if (!role) {
+      return {
+        statusCode: 404,
+        status: 'failure',
+        message: 'Role not found',
+      };
+    }
+
+    // 🔹 Empty the role field for all admins having this role
+    await this.adminModel.updateMany(
+      { role: id }, // assuming 'role' field stores role ID
+      { $unset: { role: null, type: null } }, // remove the role reference
+    );
+
+    // 🔹 Delete the role itself
+    await this.roleModel.deleteOne({ _id: id });
+
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Role deleted successfully and role field cleared in admins',
     };
   }
 }

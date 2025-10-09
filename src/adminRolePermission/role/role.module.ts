@@ -7,12 +7,14 @@ import {
 } from '../permission/entities/permission.entity';
 import { RoleService } from './role.service';
 import { RoleController } from './role.controller';
+import { AdminSchema } from 'src/admin/entities/admin.entity';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Role.name, schema: RoleSchema },
       { name: Permission.name, schema: PermissionSchema },
+      { name: 'Admin', schema: AdminSchema },
     ]),
   ],
   controllers: [RoleController],
