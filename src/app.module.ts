@@ -57,6 +57,8 @@ import { ContactModule } from './contact/contact.module';
 import { AboutModule } from './about/about.module';
 import { DistanceRateModule } from './distance-rate/distance-rate.module';
 import { H3PolygonModule } from './h3Polygon/h3Polygon.module';
+import { ScheduleModule } from '@nestjs/schedule';
+import { SchedulerModule } from './scheduler/scheduler.module';
 import { AwsS3Module } from './aws-s3/aws-s3.module';
 import { RoleModule } from './adminRolePermission/role/role.module';
 import { PermissionModule } from './adminRolePermission/permission/permission.module';
@@ -73,6 +75,7 @@ import { PermissionModule } from './adminRolePermission/permission/permission.mo
         limit: 100,
       },
     ]),
+    ScheduleModule.forRoot(),
     ConfigModule.forRoot({ isGlobal: true }),
     AwsS3Module,
     // MongooseModule.forRootAsync({
@@ -151,6 +154,7 @@ import { PermissionModule } from './adminRolePermission/permission/permission.mo
     H3PolygonModule,
     RoleModule,
     PermissionModule,
+    SchedulerModule,
   ],
   providers: [
     {

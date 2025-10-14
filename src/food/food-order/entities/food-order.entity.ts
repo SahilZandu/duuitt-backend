@@ -281,6 +281,9 @@ export class FoodOrder extends Document {
 
   @Prop({ type: String })
   razorpay_refund_id: string;
+
+  @Prop({ type: String, enum: ['customer', 'vendor', 'rider', 'admin', 'cron_job'], default: null })
+  order_cancel_by?: string;
 }
 
 export const FoodOrderSchema = SchemaFactory.createForClass(FoodOrder);

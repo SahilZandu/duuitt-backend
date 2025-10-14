@@ -136,6 +136,9 @@ export class Order extends Document {
   arrival_time?: string;
   @Prop({ type: String, default: null })
   eta_minutes?: string;
+
+  @Prop({ type: String, enum: ['customer', 'vendor', 'rider', 'admin', 'cron_job'], default: null })
+  order_cancel_by?: string;
 }
 
 // Create a Mongoose schema from the Parcel class

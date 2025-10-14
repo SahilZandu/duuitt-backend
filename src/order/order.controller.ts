@@ -988,4 +988,15 @@ export class OrderController {
   async getParcelOrderSummary(@Param('id') id: string, @Res() res: Response) {
     await this.parcelService.generateParcelOrderSummary(id, res);
   }
+
+  @Get('get-order-cancel-24hrs-automatically')
+  async getOrderCancel24hrsAutomatically() {
+    const result = await this.parcelService.getOrderCancel24hrsAutomatically();
+    return {
+      statusCode: 200,
+      data: result,
+      message: 'Orders cancelled successfully',
+      status: 'success',
+    };
+  }
 }
