@@ -24,6 +24,9 @@ export class RequestLog extends Document {
   @Prop({ type: Object })
   body?: Record<string, any>;
 
+  @Prop({ type: Object })
+  responseData?: any; // can store the full response body or message
+
   @Prop()
   ip?: string;
 
