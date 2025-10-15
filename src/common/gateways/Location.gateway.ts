@@ -26,6 +26,7 @@ import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
 @WebSocketGateway({
   cors: true,
   transports: ['websocket', 'polling'],
+  allowEIO3: true,
   pingInterval: 25000,
   pingTimeout: 20000,
   connectionStateRecovery: { maxDisconnectionDuration: 2 * 60 * 1000 },
@@ -54,14 +55,6 @@ export class LocationGateway
   afterInit(server: Server) {}
   async handleConnection(client: Socket) {
     const token = client.handshake.auth.token;
-    try {
-      client.on('disconnect', (reason) => {
-        console.error('❌ Client disconnected:', client.id, reason);
-      });
-      client.on('connect_error', (err: any) => {
-        console.error('Socket connect_error:', err?.message || err);
-      });
-    } catch {}
 
     if (!token) {
       // const newData = new this.testModel({
