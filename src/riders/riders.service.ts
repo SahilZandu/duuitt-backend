@@ -1540,4 +1540,17 @@ export class RidersService {
       data: rider,
     };
   }
+
+  async updateRiderLatLng(rider_id: string, lat: number, lng: number) {
+    return await this.riderModel.findOneAndUpdate(
+      { _id: new mongoose.Types.ObjectId(rider_id) },
+      {
+        $set: {
+          'current_location.lat': lat,
+          'current_location.lng': lng,
+        },
+      },
+      { new: true },
+    );
+  }
 }

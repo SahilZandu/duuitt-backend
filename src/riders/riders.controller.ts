@@ -1406,4 +1406,33 @@ export class RidersController {
   async changeRiderStatus(@Body() statusDto: UpdateRiderStatusDto) {
     return this.ridersService.changeRiderStatus(statusDto);
   }
+
+  @Post('update-rider-lat-lng')
+  async updateRiderLatLng(
+    @Body() body: { rider_id: string; lat: number; lng: number },
+  ) {
+    try {
+      const { rider_id, lat, lng } = body;
+      const data = await this.ridersService.updateRiderLatLng(
+        rider_id,
+        lat,
+        lng,
+      );
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Rider latitude and longitude updated successfully',
+      };
+    } catch (error) {
+      console.log('error', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message:
+          'An error occurred while updating rider latitude and longitude',
+      };
+    }
+  }
 }

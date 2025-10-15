@@ -6233,4 +6233,57 @@ export class ParcelService {
 
     return mergedOrders;
   }
+
+  async getCustomerWiseOrderRiderDetails(order_id: string) {
+    const order = await this.Order.aggregate([
+      {
+        $match: { _id: new mongoose.Types.ObjectId(order_id) },
+      },
+      {
+        $lookup: {
+          from: 'riders',
+          localField: 'rider_id',
+          foreignField: '_id',
+          as: 'rider',
+        },
+      },
+      {
+        $lookup: {
+          from: 'customers',
+          localField: 'customer_id',
+          foreignField: '_id',
+          as: 'customer',
+        },
+      },
+      {
+        $unwind: { path: '$rider', preserveNullAndEmptyArrays: true },
+      },
+      {
+        $unwind: { path: '$customer', preserveNullAndEmptyArrays: true },
+      },
+      {
+        $project: {
+          _id: 1,
+          order_number: 1,
+          status: 1,
+          createdAt: 1,
+          'customer._id': 1,
+          'customer.name': 1,
+          'customer.phone': 1,
+          'customer.email': 1,
+          'rider._id': 1,
+          'rider.name': 1,
+          'rider.phone': 1,
+          'rider.email': 1,
+          'rider.current_location': 1,
+        },
+      },
+    ]);
+
+    if (!order || order.length === 0) {
+      throw new Error('Order not found');
+    }
+
+    return order[0];
+  }
 }

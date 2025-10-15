@@ -999,4 +999,36 @@ export class OrderController {
       status: 'success',
     };
   }
+
+  @Post('get-customer-wise-order-rider-detail')
+  async getCustomerWiseOrderRiderDetails(@Body() body: { order_id: string }) {
+    try {
+      if (!body.order_id) {
+        return {
+          statusCode: 400,
+          status: 'failure',
+          message: 'order_id is required',
+        };
+      }
+
+      const data = await this.parcelService.getCustomerWiseOrderRiderDetails(
+        body.order_id,
+      );
+
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Customer and rider details fetched successfully',
+      };
+    } catch (error) {
+      console.error('error', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'An error occurred while fetching order rider details',
+      };
+    }
+  }
 }
