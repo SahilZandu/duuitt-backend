@@ -23,7 +23,12 @@ import axios from 'axios';
 import { Customer } from 'src/customer/schemas/customer.schema';
 import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
 @Injectable()
-@WebSocketGateway({ cors: true })
+@WebSocketGateway({
+  cors: true,
+  transports: ['websocket', 'polling'],
+  pingInterval: 25000,
+  pingTimeout: 20000,
+})
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
@@ -42,6 +47,8 @@ export class LocationGateway
     private readonly jwtService: JwtService,
   ) {}
   private users = new Map();
+  private clientToUser = new Map<string, string>();
+  private lastUpdateAt = new Map<string, number>();
   private socket: Socket;
   afterInit(server: Server) {}
   async handleConnection(client: Socket) {
@@ -86,8 +93,19 @@ export class LocationGateway
         client.disconnect();
       }
     }
+    // Join a per-user room if user id is known later via update-location
   }
-  handleDisconnect(client: Socket) {}
+  handleDisconnect(client: Socket) {
+    const userId = this.clientToUser.get(client.id);
+    if (userId) {
+      this.users.delete(userId);
+      this.clientToUser.delete(client.id);
+      this.server.emit('testevent', {
+        data: 0,
+        users: Array.from(this.users.values()),
+      });
+    }
+  }
   @SubscribeMessage('update-location')
   async handleUpdateLocation(
     @MessageBody()
@@ -101,6 +119,14 @@ export class LocationGateway
     },
     @ConnectedSocket() client: Socket,
   ) {
+    // Simple rate-limit: drop updates faster than every 800ms per user
+    const now = Date.now();
+    const last = this.lastUpdateAt.get(data.user_id) || 0;
+    if (now - last < 800) {
+      return; // ignore burst
+    }
+    this.lastUpdateAt.set(data.user_id, now);
+
     const newData = new this.testModel({
       feedback: { 'data from frontend ': data }, //rider.toString(),
     });
@@ -142,6 +168,11 @@ export class LocationGateway
       });
       await newData.save();
     }
+    this.clientToUser.set(client.id, data.user_id);
+    // Ensure client is in a stable per-user room for emits
+    try {
+      await client.join(data.user_id);
+    } catch {}
     try {
       this.server.emit('testevent', {
         data: 0,
@@ -204,7 +235,7 @@ export class LocationGateway
         rider_id: item.user_id,
       }));
       let riders = await this.server
-        .to(this.users.get(user_id).client_id)
+        .to(user_id)
         .emit('near-by-riders', { data: transformedData });
       await this.sendNotificationsToRiders(nearbyRiders);
     } else {
@@ -241,7 +272,7 @@ export class LocationGateway
             };
           });
           let riders = await this.server
-            .to(this.users.get(user_id).client_id)
+            .to(user_id)
             .emit('near-by-riders', { data: transformedData });
           const newData2 = new this.testModel({
             feedback: {
@@ -256,7 +287,7 @@ export class LocationGateway
           await this.sendNotificationsToRiders(send_notification_to);
         } else {
           let riders = await this.server
-            .to(this.users.get(user_id).client_id)
+            .to(user_id)
             .emit('near-by-riders', { data: null });
           //    const newData3 = new this.testModel({
           //     feedback:{"nearby ":nearbyRiders}//rider.toString()
@@ -461,7 +492,7 @@ export class LocationGateway
         lng2 = this.users.get(data.customer_id).lng;
         let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
         this.server
-          .to(this.users.get(data.rider_id).client_id)
+          .to(data.rider_id)
           .emit('getremainingdistance', {
             data: remaining_distance / 1000,
             location: { lat: lat2, lng: lng2 },
@@ -489,7 +520,7 @@ export class LocationGateway
         //  });
         //  newData.save();
         let d = this.server
-          .to(this.users.get(data.customer_id).client_id)
+          .to(data.customer_id)
           .emit('getremainingdistance', {
             data: remaining_distance / 1000,
             location: { lat: lat2, lng: lng2 },
@@ -531,22 +562,25 @@ export class LocationGateway
     };
     switch (body.order_status) {
       case 'accepted':
-        this.users.set(body.user_id, { status: 'occupied' });
+        {
+          const existing = this.users.get(body.user_id) || {};
+          this.users.set(body.user_id, { ...existing, status: 'occupied' });
+        }
         message.notification.title = 'Order accepted';
         message.notification.body = 'Your order have been accepted';
-        message.token = this.users.get(body.user_id).fcm_token;
+        message.token = this.users.get(body.user_id)?.fcm_token;
         this.firebaseCustomer.messaging().send(message);
         break;
       case 'picked':
         message.notification.title = 'Order picked';
         message.notification.body = 'Your order have been picked';
-        message.token = this.users.get(body.user_id).fcm_token;
+        message.token = this.users.get(body.user_id)?.fcm_token;
         this.firebaseCustomer.messaging().send(message);
         break;
       case 'arrived_to_destination':
         message.notification.title = 'Order arrived to destination';
         message.notification.body = 'Your order reached at destination';
-        message.token = this.users.get(body.user_id).fcm_token;
+        message.token = this.users.get(body.user_id)?.fcm_token;
         this.firebaseCustomer.messaging().send(message);
         break;
 
@@ -555,7 +589,7 @@ export class LocationGateway
       case 'completed':
         message.notification.title = 'Order completed';
         message.notification.body = 'Your order is completed';
-        message.token = this.users.get(body.user_id).fcm_token;
+        message.token = this.users.get(body.user_id)?.fcm_token;
         this.firebaseCustomer.messaging().send(message);
         break;
     }
@@ -570,7 +604,7 @@ export class LocationGateway
     },
   ) {
     let user = this.users.get(body.customer_id);
-    let output = user.trackng_id.find(
+    let output = user.tracking_id?.find(
       (order) => order.order_id === body.order_id,
     );
     if (output) {
@@ -586,9 +620,11 @@ export class LocationGateway
       user_type: string;
     },
   ) {
+    const existing = this.users.get(data.user_id) || {};
     this.users.set(data.user_id, {
+      ...existing,
       fcm_token: data.fcm_token,
-      type: data.user_type,
+      type: data.user_type ?? existing.type,
     });
   }
   @SubscribeMessage('update-rider-status')
@@ -601,6 +637,7 @@ export class LocationGateway
     } else {
       user.status = 'occupied';
     }
+    this.users.set(data.user_id, user);
   }
   @SubscribeMessage('remove-tracking-id')
   removeTrackingId(
