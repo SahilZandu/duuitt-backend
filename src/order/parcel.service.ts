@@ -6074,22 +6074,7 @@ export class ParcelService {
       },
       { $unwind: { path: '$rider', preserveNullAndEmptyArrays: true } },
       { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
-      {
-        $addFields: {
-          rider: {
-            name: '$rider.name',
-            email: '$rider.email',
-            phone: '$rider.phone',
-            profile_pic: '$rider.profile_pic',
-            gender: '$rider.gender',
-          },
-          customer: {
-            name: '$customer.name',
-            email: '$customer.email',
-            phone: '$customer.phone',
-          },
-        },
-      },
+
       {
         $project: {
           _id: 1,
@@ -6108,9 +6093,22 @@ export class ParcelService {
           payment_mode: 1,
           order_type: 1,
           createdAt: 1,
+          updatedAt: 1,
           tracking_id: 1,
           order_id: 1,
           order_cancel_by: 1,
+          customer: {
+            name: '$customer.name',
+            email: '$customer.email',
+            phone: '$customer.phone',
+          },
+          rider: {
+            name: '$rider.name',
+            email: '$rider.email',
+            phone: '$rider.phone',
+            profile_pic: '$rider.profile_pic',
+            gender: '$rider.gender',
+          },
         },
       },
     ]);
@@ -6122,14 +6120,17 @@ export class ParcelService {
 
     const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
     const restaurantIds = [...new Set(foodOrders.map((o) => o.restaurant_id))];
+    const riderIds = [...new Set(foodOrders.map((o) => o.rider_id))];
 
-    const [customers, restaurants] = await Promise.all([
+    const [customers, restaurants, riders] = await Promise.all([
       this.customerModel.find({ _id: { $in: customerIds } }).lean(),
       this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
+      this.riderModel.find({ _id: { $in: riderIds } }).lean(),
     ]);
 
     const customerMap = new Map(customers.map((c) => [String(c._id), c]));
     const restaurantMap = new Map(restaurants.map((r) => [String(r._id), r]));
+    const riderMap = new Map(riders.map((r) => [String(r._id), r]));
 
     // Enrich cart items with food item info
     const allFoodItemIds = new Set<string>();
@@ -6161,6 +6162,12 @@ export class ParcelService {
           name: customerMap.get(String(order.customer_id))?.name ?? '',
           email: customerMap.get(String(order.customer_id))?.email ?? '',
           phone: customerMap.get(String(order.customer_id))?.phone ?? '',
+        },
+        rider: {
+          name: riderMap.get(String(order.rider_id))?.name ?? '',
+          email: riderMap.get(String(order.rider_id))?.email ?? '',
+          phone: riderMap.get(String(order.rider_id))?.phone ?? '',
+          profile_pic: riderMap.get(String(order.rider_id))?.profile_pic ?? '',
         },
         status: order.status,
         payment_mode: order.payment_method_id,
@@ -6218,11 +6225,6 @@ export class ParcelService {
           geo_location: coordinates,
           banner: restaurant?.banner ?? '',
         },
-        food_rating: order.food_rating ?? 0,
-        food_review: order.food_review ?? '',
-        packaging_rating: order.packaging_rating ?? 0,
-        taste_rating: order.taste_rating ?? 0,
-        value_rating: order.value_rating ?? 0,
       };
     });
 
