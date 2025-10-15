@@ -1617,7 +1617,7 @@ export class RestaurantService {
         .sort({ createdAt: -1 })
         .lean();
 
-      return banners;
+      return banners as Banner[];
     } catch (error) {
       console.error('Error in getBanners:', error);
       throw new Error('Failed to fetch banners');

@@ -30,7 +30,10 @@ export class H3PolygonService {
   }
 
   async getAllPolygons(): Promise<IH3Polygon[]> {
-    return this.h3PolygonModel.find().sort({ createdAt: -1 }).lean();
+    return (await this.h3PolygonModel
+      .find()
+      .sort({ createdAt: -1 })
+      .lean()) as IH3Polygon[];
   }
 
   getH3Index(lat: number, lng: number, resolution: number): string {
@@ -42,7 +45,7 @@ export class H3PolygonService {
   }
 
   async getPolygonById(id: string): Promise<IH3Polygon | null> {
-    return this.h3PolygonModel.findById(id).lean();
+    return (await this.h3PolygonModel.findById(id).lean()) as IH3Polygon | null;
   }
 
   async deletePolygon(id: string) {
