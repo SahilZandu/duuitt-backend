@@ -342,18 +342,20 @@ export class AdminService {
   // admin.service.ts
   async getBanners(): Promise<Banner[]> {
     try {
-      const now = new Date();
+      //  const now = new Date();
 
-      const banners = await this.BannerModel.find({
-        $or: [
-          { expireAt: { $gt: now } }, // not expired
-          { expireAt: { $exists: false } }, // no expiry set
-        ],
-      })
-        .sort({ createdAt: -1 })
-        .lean();
+      // const banners = await this.BannerModel.find({
+      //   $or: [
+      //     { expireAt: { $gt: now } }, // not expired
+      //     { expireAt: { $exists: false } }, // no expiry set
+      //   ],
+      // })
+      //   .sort({ createdAt: -1 })
+      //   .lean();
+      const banners = await this.BannerModel.find().lean();
 
-      return banners as Banner[];
+      // return banners as Banner[];
+      return banners as unknown as Banner[];
     } catch (error) {
       //   console.error('Error in getBanners:', error);
       throw new Error('Failed to fetch banners');

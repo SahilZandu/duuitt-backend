@@ -1613,11 +1613,13 @@ export class RestaurantService {
   }
   async getBanners(): Promise<Banner[]> {
     try {
-      const banners = await this.BannerModel.find()
-        .sort({ createdAt: -1 })
-        .lean();
+      // const banners = await this.BannerModel.find()
+      //   .sort({ createdAt: -1 })
+      //   .lean();
+      const banners = await this.BannerModel.find().lean();
 
-      return banners as Banner[];
+      //return banners as Banner[];
+      return banners as unknown as Banner[];
     } catch (error) {
       console.error('Error in getBanners:', error);
       throw new Error('Failed to fetch banners');
