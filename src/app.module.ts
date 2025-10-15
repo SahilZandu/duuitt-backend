@@ -62,6 +62,7 @@ import { SchedulerModule } from './scheduler/scheduler.module';
 import { AwsS3Module } from './aws-s3/aws-s3.module';
 import { RoleModule } from './adminRolePermission/role/role.module';
 import { PermissionModule } from './adminRolePermission/permission/permission.module';
+import { RequestLoggingModule } from './common/request-logging.module';
 
 @Module({
   imports: [
@@ -155,6 +156,7 @@ import { PermissionModule } from './adminRolePermission/permission/permission.mo
     RoleModule,
     PermissionModule,
     SchedulerModule,
+    RequestLoggingModule,
   ],
   providers: [
     {
