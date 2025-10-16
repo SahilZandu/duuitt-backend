@@ -172,4 +172,7 @@ export class CreateParcelDto {
   @IsOptional()
   @IsDateString() // validates that input is a proper ISO date string
   customer_pickup_time?: Date;
+
+  @IsOptional()
+  cancellation_reason?: string;
 }

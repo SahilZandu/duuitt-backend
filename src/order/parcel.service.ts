@@ -6286,4 +6286,240 @@ export class ParcelService {
 
     return order[0];
   }
+
+  async getNotCompletedOrders() {
+    // ------------------ Logistics Orders ------------------
+    const logisticsOrders = await this.Order.aggregate([
+      {
+        $match: {
+          status: { $nin: ['completed', 'cancelled', 'deleted', 'rejected'] }, // ❌ exclude these
+        },
+      },
+      {
+        $lookup: {
+          from: 'riders',
+          localField: 'rider_id',
+          foreignField: '_id',
+          as: 'rider',
+        },
+      },
+      {
+        $lookup: {
+          from: 'customers',
+          localField: 'customer_id',
+          foreignField: '_id',
+          as: 'customer',
+        },
+      },
+      { $unwind: { path: '$rider', preserveNullAndEmptyArrays: true } },
+      { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
+      {
+        $project: {
+          _id: 1,
+          rider_id: 1,
+          customer_id: 1,
+          sender_address: 1,
+          receiver_address: 1,
+          billing_detail: 1,
+          status: 1,
+          total_amount: 1,
+          distance: 1,
+          rating_to_rider: 1,
+          rating_review: 1,
+          rider_feedback: 1,
+          secure: 1,
+          payment_mode: 1,
+          order_type: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          tracking_id: 1,
+          order_id: 1,
+          order_cancel_by: 1,
+          customer: {
+            name: '$customer.name',
+            email: '$customer.email',
+            phone: '$customer.phone',
+          },
+          rider: {
+            name: '$rider.name',
+            email: '$rider.email',
+            phone: '$rider.phone',
+            profile_pic: '$rider.profile_pic',
+            gender: '$rider.gender',
+          },
+        },
+      },
+    ]);
+
+    // ------------------ Food Orders ------------------
+    const foodOrders = await this.foodOrderModel
+      .find({
+        status: {
+          $nin: ['declined', 'completed', 'cancelled'], // ❌ exclude these
+        },
+      })
+      .lean();
+
+    // The rest of your logic remains the same 👇
+    const customerIds = [...new Set(foodOrders.map((o) => o.customer_id))];
+    const restaurantIds = [...new Set(foodOrders.map((o) => o.restaurant_id))];
+    const riderIds = [...new Set(foodOrders.map((o) => o.rider_id))];
+
+    const [customers, restaurants, riders] = await Promise.all([
+      this.customerModel.find({ _id: { $in: customerIds } }).lean(),
+      this.restaurantModel.find({ _id: { $in: restaurantIds } }).lean(),
+      this.riderModel.find({ _id: { $in: riderIds } }).lean(),
+    ]);
+
+    const customerMap = new Map(customers.map((c) => [String(c._id), c]));
+    const restaurantMap = new Map(restaurants.map((r) => [String(r._id), r]));
+    const riderMap = new Map(riders.map((r) => [String(r._id), r]));
+
+    const allFoodItemIds = new Set<string>();
+    foodOrders.forEach((order) => {
+      ((order.cart_items || []) as any[]).forEach((ci) => {
+        if (ci.food_item_id) allFoodItemIds.add(ci.food_item_id.toString());
+      });
+    });
+
+    const foodItems = await this.dishItemModel
+      .find({ _id: { $in: Array.from(allFoodItemIds) } })
+      .select('_id name image veg_nonveg selling_price')
+      .lean();
+
+    const foodItemMap = new Map(
+      foodItems.map((item) => [item._id.toString(), item]),
+    );
+
+    const enrichedFoodOrders = foodOrders.map((order) => {
+      const restaurant = restaurantMap.get(String(order.restaurant_id));
+      const coordinates = Array.isArray(restaurant?.location?.coordinates)
+        ? restaurant.location.coordinates
+        : [];
+
+      return {
+        _id: order._id,
+        order_type: 'food',
+        customer: {
+          name: customerMap.get(String(order.customer_id))?.name ?? '',
+          email: customerMap.get(String(order.customer_id))?.email ?? '',
+          phone: customerMap.get(String(order.customer_id))?.phone ?? '',
+        },
+        rider: {
+          name: riderMap.get(String(order.rider_id))?.name ?? '',
+          email: riderMap.get(String(order.rider_id))?.email ?? '',
+          phone: riderMap.get(String(order.rider_id))?.phone ?? '',
+          profile_pic: riderMap.get(String(order.rider_id))?.profile_pic ?? '',
+        },
+        status: order.status,
+        payment_mode: order.payment_method_id,
+        total_amount: order.total_amount,
+        refund_amt: order.refund_amt ?? 0,
+        refund_status: order.refund_status ?? '',
+        cartItems: (order.cart_items || []).map((ci) => {
+          const foodItem = foodItemMap.get(ci.food_item_id?.toString()) || {};
+          return {
+            ...ci,
+            food_item_name: (foodItem as any).name || null,
+            veg_nonveg: (foodItem as any).veg_nonveg || null,
+            selling_price: (foodItem as any)?.selling_price || null,
+          };
+        }),
+        order_id: order.order_id,
+        invoice_no: order.invoice_no,
+        createdAt: order.createdAt ?? null,
+        updatedAt: order.updatedAt ?? null,
+        order_cancel_by: order.order_cancel_by ?? null,
+        sender_address: {
+          note: 'Restaurant Details',
+          name: restaurant?.name ?? '',
+          phone: restaurant?.phone ?? '',
+          address: restaurant?.address ?? '',
+          geo_location: {
+            lat: coordinates[1] ?? null,
+            lng: coordinates[0] ?? null,
+          },
+        },
+        receiver_address: order.delivery_address ?? null,
+        billing_detail: {
+          delivery_fee: order.delivery_fee ?? 0,
+          discount: order.coupon_amount ?? 0,
+          distance_fee: order.distance_from_customer ?? 0,
+          gst_fee: order.tax_amount ?? 0,
+          platform_fee: order.packing_fee ?? 0,
+          item_sub_total_amount: order.item_sub_total_amount ?? 0,
+          after_discount_sub_amt: order.after_discount_sub_amt ?? 0,
+          total_amount: order.total_amount ?? 0,
+          coupon_code: order.coupon_code ?? '',
+          coupon_amount: order.coupon_amount ?? 0,
+          restaurant_charge_amount: order.restaurant_charge_amount ?? 0,
+          payment_method_id: order.payment_method_id ?? '',
+          transaction_id: order.transaction_id ?? '',
+          payment_status: order.payment_status ?? '',
+          invoice_no: order.invoice_no ?? '',
+          tax_amount: order.tax_amount ?? 0,
+        },
+        restaurant: {
+          _id: restaurant?._id ?? null,
+          name: restaurant?.name ?? '',
+          phone: restaurant?.phone ?? '',
+          address: restaurant?.address ?? '',
+          geo_location: coordinates,
+          banner: restaurant?.banner ?? '',
+        },
+      };
+    });
+
+    // ------------------ Merge Both Orders ------------------
+    const mergedOrders = [...logisticsOrders, ...enrichedFoodOrders];
+
+    return mergedOrders;
+  }
+
+  async cancelNotCompletedOrderByAdmin(orderId: string, reason: string) {
+    const order = await this.Order.findById(orderId);
+
+    // 🟠 1. Check if order exists
+    if (!order) {
+      return {
+        statusCode: 404,
+        status: 'failure',
+        message: 'Order not found',
+      };
+    }
+
+    // 🟠 2. Check if order is already finalized
+    if (
+      ['completed', 'cancelled', 'deleted', 'rejected'].includes(order.status)
+    ) {
+      return {
+        statusCode: 400,
+        status: 'failure',
+        message: 'Only pending orders can be cancelled',
+      };
+    }
+
+    // 🟢 3. Update order details
+    order.status = 'cancelled';
+    order.order_cancel_by = 'admin';
+    order.cancellation_reason = reason;
+    await order.save();
+
+    // 🟢 4. Make rider available again (if assigned)
+    if (order.rider_id) {
+      await this.riderModel.findByIdAndUpdate(
+        order.rider_id,
+        { $set: { availability_status: 'available' } },
+        { new: true },
+      );
+    }
+
+    // 🟢 5. Return standardized response
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Order cancelled successfully',
+      data: order,
+    };
+  }
 }

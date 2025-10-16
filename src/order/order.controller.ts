@@ -1031,4 +1031,45 @@ export class OrderController {
       };
     }
   }
+
+  @Get('get-not-completed-orders')
+  async getNotCompletedOrders() {
+    try {
+      const data = await this.parcelService.getNotCompletedOrders();
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Not completed orders fetched successfully',
+      };
+    } catch (error) {
+      console.error('error', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'An error occurred while fetching not completed orders',
+      };
+    }
+  }
+
+  @Post('cancel-not-completed-order-admin')
+  async cancelNotCompletedOrderByAdmin(
+    @Body() body: { order_id: string; reason: string },
+  ) {
+    if (!body.order_id || !body.reason) {
+      return {
+        statusCode: 400,
+        status: 'failure',
+        message: 'order_id and reason are required',
+      };
+    }
+
+    const result = await this.parcelService.cancelNotCompletedOrderByAdmin(
+      body.order_id,
+      body.reason,
+    );
+    // The service already handles response structure (statusCode, status, message)
+    return result;
+  }
 }

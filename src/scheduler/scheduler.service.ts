@@ -24,10 +24,11 @@ export class SchedulerService {
     private readonly restaurantModel: Model<Restaurant>,
   ) {}
 
-  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+  @Cron(CronExpression.EVERY_MINUTE)
   async autoCancelStaleOrders(): Promise<void> {
     const now = new Date();
-    const cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    // Orders older than 4 hours
+    const cutoff = new Date(now.getTime() - 4 * 60 * 60 * 1000);
 
     try {
       const orderResult = await this.orderModel.updateMany(
