@@ -27,9 +27,14 @@ import { Restaurant } from 'src/food/restaurant/entities/restaurant.entity';
   cors: true,
   transports: ['websocket', 'polling'],
   allowEIO3: true,
-  pingInterval: 25000,
-  pingTimeout: 20000,
-  connectionStateRecovery: { maxDisconnectionDuration: 2 * 60 * 1000 },
+  pingInterval: 30000, // 30 seconds
+  pingTimeout: 60000, // 60 seconds (should be > pingInterval)
+  connectionStateRecovery: {
+    maxDisconnectionDuration: 5 * 60 * 1000, // 5 minutes
+    skipMiddlewares: true,
+  },
+  upgradeTimeout: 10000, // 10 seconds
+  maxHttpBufferSize: 1e6, // 1MB
 })
 export class LocationGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
@@ -52,61 +57,128 @@ export class LocationGateway
   private clientToUser = new Map<string, string>();
   private lastUpdateAt = new Map<string, number>();
   private socket: Socket;
-  afterInit(server: Server) {}
+  private connectionHealth = new Map<
+    string,
+    { lastPing: number; disconnectCount: number }
+  >();
+  afterInit(server: Server) {
+    console.log('[Socket] Location Gateway initialized');
+
+    // Monitor connection health every 30 seconds
+    setInterval(() => {
+      this.monitorConnectionHealth();
+    }, 30000);
+  }
+
+  private monitorConnectionHealth() {
+    const now = Date.now();
+    const unhealthyConnections = [];
+
+    this.connectionHealth.forEach((health, clientId) => {
+      const timeSinceLastPing = now - health.lastPing;
+
+      // If no ping for more than 2 minutes, mark as unhealthy
+      if (timeSinceLastPing > 120000) {
+        unhealthyConnections.push(clientId);
+      }
+    });
+
+    if (unhealthyConnections.length > 0) {
+      console.log(
+        `[Socket] Found ${unhealthyConnections.length} unhealthy connections`,
+      );
+    }
+  }
   async handleConnection(client: Socket) {
+    console.log(`[Socket] New connection attempt from ${client.id}`);
+
     const token = client.handshake.auth.token;
 
     if (!token) {
-      // const newData = new this.testModel({
-      //     feedback:{" token does not  exists ":"token does not  exist"}//rider.toString(),
-      //  });
-      //   newData.save();
-      //  client.disconnect();
-    } else {
-      {
-        //   const newData = new this.testModel({
-        //     feedback:{" token exists ":"token exist"}//rider.toString(),
-        //  });
-        //   newData.save();
-      }
-      try {
-        let dtoken = await decryptToken(token);
-        //   const newData1 = await new this.testModel({
-        //     feedback:{"decrypted token":dtoken}//rider.toString(),
-        //  });
-        //   newData1.save();
-        let payload = await this.jwtService.decode(dtoken);
-        //    const newData = new this.testModel({
-        //     feedback:{"payload":payload}//rider.toString(),
-        //  });
-        //   newData.save();
-        if (!payload.email || !payload.user_type) {
-          //   const newData =  new this.testModel({
-          //     feedback:{"wrong payload":payload}//rider.toString(),
-          //  });
-          //   newData.save();
-          // client.disconnect()
-        }
-      } catch (err) {
-        //   const newData = new this.testModel({
-        //     feedback:{"err":err}//rider.toString(),
-        //  });
-        //   newData.save();
-        client.disconnect();
-      }
+      console.log(`[Socket] No token provided for client ${client.id}`);
+      // Allow connection but mark as unauthenticated
+      client.data.authenticated = false;
+      return;
     }
-    // Join a per-user room if user id is known later via update-location
+
+    try {
+      const dtoken = await decryptToken(token);
+      const payload = await this.jwtService.decode(dtoken);
+
+      if (!payload?.email || !payload?.user_type) {
+        console.log(
+          `[Socket] Invalid payload for client ${client.id}:`,
+          payload,
+        );
+        client.data.authenticated = false;
+        return;
+      }
+
+      // Store user info in client data
+      client.data.authenticated = true;
+      client.data.userId = payload.user_id || payload.sub;
+      client.data.userType = payload.user_type;
+      client.data.email = payload.email;
+
+      console.log(
+        `[Socket] Client ${client.id} authenticated as ${payload.user_type}`,
+      );
+
+      // Initialize connection health tracking
+      this.connectionHealth.set(client.id, {
+        lastPing: Date.now(),
+        disconnectCount: 0,
+      });
+    } catch (err) {
+      console.error(
+        `[Socket] Authentication error for client ${client.id}:`,
+        err.message,
+      );
+      client.data.authenticated = false;
+      // Don't disconnect immediately - let them try to authenticate later
+    }
   }
   handleDisconnect(client: Socket) {
+    console.log(`[Socket] Client ${client.id} disconnected`);
+
     const userId = this.clientToUser.get(client.id);
     if (userId) {
+      console.log(`[Socket] Removing user ${userId} from active users`);
       this.users.delete(userId);
       this.clientToUser.delete(client.id);
+
+      // Clean up tracking IDs
+      const user = this.users.get(userId);
+      if (user?.tracking_id) {
+        user.tracking_id = [];
+      }
+
       this.server.emit('testevent', {
         data: 0,
         users: Array.from(this.users.values()),
       });
     }
+
+    // Clean up client data
+    delete client.data.authenticated;
+    delete client.data.userId;
+    delete client.data.userType;
+    delete client.data.email;
+
+    // Clean up connection health
+    this.connectionHealth.delete(client.id);
+  }
+
+  @SubscribeMessage('ping')
+  handlePing(@ConnectedSocket() client: Socket) {
+    // Update last ping time
+    const health = this.connectionHealth.get(client.id);
+    if (health) {
+      health.lastPing = Date.now();
+    }
+
+    // Respond with pong
+    client.emit('pong', { timestamp: Date.now() });
   }
   @SubscribeMessage('update-location')
   async handleUpdateLocation(
@@ -493,12 +565,10 @@ export class LocationGateway
         lat2 = this.users.get(data.customer_id).lat;
         lng2 = this.users.get(data.customer_id).lng;
         let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
-        this.server
-          .to(data.rider_id)
-          .emit('getremainingdistance', {
-            data: remaining_distance / 1000,
-            location: { lat: lat2, lng: lng2 },
-          });
+        this.server.to(data.rider_id).emit('getremainingdistance', {
+          data: remaining_distance / 1000,
+          location: { lat: lat2, lng: lng2 },
+        });
         //   const newData = new this.testModel({
         //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
         //  });
@@ -521,12 +591,10 @@ export class LocationGateway
         //     feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
         //  });
         //  newData.save();
-        let d = this.server
-          .to(data.customer_id)
-          .emit('getremainingdistance', {
-            data: remaining_distance / 1000,
-            location: { lat: lat2, lng: lng2 },
-          });
+        let d = this.server.to(data.customer_id).emit('getremainingdistance', {
+          data: remaining_distance / 1000,
+          location: { lat: lat2, lng: lng2 },
+        });
         //    const newData1 = new this.testModel({
         //     feedback:"output for customer-----"+d//rider.toString(),
         //  });
