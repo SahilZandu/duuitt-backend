@@ -1018,4 +1018,236 @@ export class LocationGateway
       hour12: true,
     });
   }
+
+  @SubscribeMessage('rider-location-by-order')
+  async handleRiderLocationByOrder(
+    @MessageBody()
+    data: { order_id: string; type?: 'food' | 'parcel' | 'ride' },
+    @ConnectedSocket() client: Socket,
+  ) {
+    try {
+      const orderId = data?.order_id;
+      if (!orderId) {
+        return client.emit('rider-location-by-order-response', {
+          error: 'order_id is required',
+        });
+      }
+
+      // Resolve order from specified type or probe both
+      let order: any = null;
+      let collection: 'food' | 'parcel' | 'ride' | null = null;
+
+      if (data?.type === 'food') {
+        order = await this.foodOrderModel.findById(orderId).lean();
+        collection = order ? 'food' : null;
+      } else if (data?.type === 'parcel' || data?.type === 'ride') {
+        // In current setup, ride orders share the same collection/model as parcel
+        order = await this.Order.findById(orderId).lean();
+        collection = order ? (data?.type === 'ride' ? 'ride' : 'parcel') : null;
+      } else {
+        order = await this.foodOrderModel.findById(orderId).lean();
+        collection = order ? 'food' : null;
+        if (!order) {
+          order = await this.Order.findById(orderId).lean();
+          collection = order ? 'parcel' : null;
+        }
+      }
+
+      if (!order) {
+        return client.emit('rider-location-by-order-response', {
+          error: 'Order not found',
+        });
+      }
+
+      const riderId = order?.rider_id?.toString?.();
+      if (!riderId) {
+        return client.emit('rider-location-by-order-response', {
+          order_id: orderId,
+          collection,
+          rider: null,
+          rider_location: null,
+          online: false,
+          message: 'No rider assigned yet',
+        });
+      }
+
+      // Fetch rider location only when rider is assigned
+      const rider = await this.riderModel
+        .findOne({ _id: new Types.ObjectId(riderId) })
+        .select({ _id: 1, current_location: 1 })
+        .lean();
+
+      const lat = rider?.current_location?.lat
+        ? parseFloat(rider.current_location.lat)
+        : null;
+      const lng = rider?.current_location?.lng
+        ? parseFloat(rider.current_location.lng)
+        : null;
+
+      const onlineEntry = this.users.get(riderId);
+      const onlineLocation = onlineEntry
+        ? { lat: onlineEntry.lat, lng: onlineEntry.lng }
+        : null;
+
+      client.emit('rider-location-by-order-response', {
+        order_id: orderId,
+        collection,
+        rider: riderId,
+        rider_location: lat != null && lng != null ? { lat, lng } : null,
+        online: Boolean(onlineEntry),
+        online_location: onlineLocation,
+        status: order?.status,
+      });
+    } catch (error) {
+      console.error('[rider-location-by-order] error:', error?.message || error);
+      try {
+        const log = new this.testModel({
+          feedback: {
+            scope: 'rider-location-by-order',
+            error: error?.message || error,
+          },
+        });
+        await log.save();
+      } catch {}
+
+      client.emit('rider-location-by-order-response', {
+        error: 'Failed to resolve rider location for order',
+      });
+    }
+  }
+
+  @SubscribeMessage('request-rider-location')
+  async handleRequestRiderLocation(
+    @MessageBody()
+    data: { customer_id: string; rider_id: string; order_id?: string },
+    @ConnectedSocket() client: Socket,
+  ) {
+    try {
+      const { customer_id, rider_id, order_id } = data || ({} as any);
+      if (!customer_id || !rider_id) {
+        return client.emit('rider-location-update', {
+          error: 'customer_id and rider_id are required',
+        });
+      }
+
+      // If rider is connected via socket, forward a live request
+      const riderClient = this.users.get(rider_id);
+      if (riderClient?.client_id) {
+        this.server.to(riderClient.client_id).emit('rider-location-request', {
+          rider_id,
+          customer_id,
+          order_id: order_id || null,
+        });
+        // Optionally inform customer that request was forwarded
+        const customerClient = this.users.get(customer_id);
+        if (customerClient?.client_id) {
+          this.server.to(customerClient.client_id).emit('rider-location-update', {
+            rider_id,
+            forwarded: true,
+            online: true,
+            source: 'forwarded',
+          });
+        } else {
+          client.emit('rider-location-update', {
+            rider_id,
+            forwarded: true,
+            online: true,
+            source: 'forwarded',
+          });
+        }
+        return;
+      }
+
+      // Fallback: rider not online -> use in-memory or DB
+      let fallbackLocation: { lat: number | string; lng: number | string } | null = null;
+      if (riderClient?.lat && riderClient?.lng) {
+        fallbackLocation = { lat: riderClient.lat, lng: riderClient.lng };
+      } else {
+        const rider = await this.riderModel
+          .findOne({ _id: new Types.ObjectId(rider_id) })
+          .select({ current_location: 1 })
+          .lean();
+        if (rider?.current_location?.lat && rider?.current_location?.lng) {
+          fallbackLocation = {
+            lat: rider.current_location.lat,
+            lng: rider.current_location.lng,
+          };
+        }
+      }
+
+      const payload = {
+        rider_id,
+        online: false,
+        source: 'fallback',
+        location:
+          fallbackLocation && fallbackLocation.lat != null && fallbackLocation.lng != null
+            ? {
+                lat: typeof fallbackLocation.lat === 'string' ? parseFloat(fallbackLocation.lat) : fallbackLocation.lat,
+                lng: typeof fallbackLocation.lng === 'string' ? parseFloat(fallbackLocation.lng) : fallbackLocation.lng,
+              }
+            : null,
+      };
+
+      const customerClient = this.users.get(customer_id);
+      if (customerClient?.client_id) {
+        this.server.to(customerClient.client_id).emit('rider-location-update', payload);
+      } else {
+        client.emit('rider-location-update', payload);
+      }
+    } catch (error) {
+      console.error('[request-rider-location] error:', error?.message || error);
+      try {
+        const log = new this.testModel({
+          feedback: { scope: 'request-rider-location', error: error?.message || error },
+        });
+        await log.save();
+      } catch {}
+      client.emit('rider-location-update', {
+        error: 'Failed to handle rider location request',
+      });
+    }
+  }
+
+  @SubscribeMessage('rider-location-response')
+  async handleRiderLocationResponse(
+    @MessageBody()
+    data: { rider_id: string; customer_id: string; lat: number | string; lng: number | string; order_id?: string },
+  ) {
+    try {
+      const { rider_id, customer_id, lat, lng, order_id } = data || ({} as any);
+      if (!rider_id || !customer_id) {
+        return;
+      }
+
+      const normalized = {
+        lat: typeof lat === 'string' ? parseFloat(lat) : lat,
+        lng: typeof lng === 'string' ? parseFloat(lng) : lng,
+      };
+
+      const payload = {
+        rider_id,
+        customer_id,
+        order_id: order_id || null,
+        online: true,
+        source: 'rider',
+        location:
+          normalized.lat != null && normalized.lng != null ? { lat: normalized.lat, lng: normalized.lng } : null,
+      };
+
+      const customerClient = this.users.get(customer_id);
+      if (customerClient?.client_id) {
+        this.server.to(customerClient.client_id).emit('rider-location-update', payload);
+      }
+    } catch (error) {
+      console.error('[rider-location-response] error:', error?.message || error);
+      try {
+        const log = new this.testModel({
+          feedback: { scope: 'rider-location-response', error: error?.message || error },
+        });
+        await log.save();
+      } catch {}
+    }
+  }
+
+ 
 }
