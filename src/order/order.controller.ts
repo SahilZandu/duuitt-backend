@@ -1072,4 +1072,45 @@ export class OrderController {
     // The service already handles response structure (statusCode, status, message)
     return result;
   }
+
+  @Get('get-all-completed-cancelled-orders')
+  async GetAllCompletedAndCancelledOrders() {
+    try {
+      const data = await this.parcelService.GetAllCompletedAndCancelledOrders();
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Completed and cancelled orders fetched successfully',
+      };
+    } catch (error) {
+      console.error('error', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'An error occurred while fetching orders',
+      };
+    }
+  }
+  @Get('view-completed-cancelled-order/:id')
+  async ViewCompletedAndCancelledOrder(@Param('id') id: string) {
+    try {
+      const data = await this.parcelService.ViewCompletedAndCancelledOrder(id);
+      return {
+        statusCode: 200,
+        status: 'success',
+        data: data,
+        message: 'Order details fetched successfully',
+      };
+    } catch (error) {
+      console.error('error', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        data: null,
+        message: 'An error occurred while fetching order details',
+      };
+    }
+  }
 }
