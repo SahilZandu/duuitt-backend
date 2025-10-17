@@ -84,290 +84,23 @@ export class ParcelService {
   ) {}
 
   ///  Created order
-  // async create(createParcelDto: any, request: any) {
-  //   try {
-  //     const { sender_address, receiver_address, billing_detail, order_type } =
-  //       createParcelDto;
-  //     const customerId = new mongoose.Types.ObjectId(request.user.id);
-
-  //     // Check if a pending order exists for the same customer and order type
-  //     const pendingOrder = await this.Order.findOne({
-  //       customer_id: customerId,
-  //       status: 'pending',
-  //       order_type: order_type,
-  //     })
-  //       .populate(
-  //         'customer_id',
-  //         'name email phone current_location profile_pic',
-  //       )
-  //       .lean();
-
-  //     if (pendingOrder) {
-  //       return {
-  //         statusCode: 409,
-  //         data: pendingOrder,
-  //         message: 'A pending order of this type already exists.',
-  //         status: 'failure',
-  //       };
-  //     }
-
-  //     // Calculate distance in km
-  //     const distance =
-  //       (await this.getRemainingDistence(
-  //         sender_address.geo_location.lat,
-  //         sender_address.geo_location.lng,
-  //         receiver_address.geo_location.lat,
-  //         receiver_address.geo_location.lng,
-  //       )) / 1000;
-
-  //     // Check if distance exceeds max service range
-  //     const maxDistance = parseFloat(
-  //       process.env.MAX_DELIVERY_DISTANCE_KM || '30',
-  //     );
-  //     if (distance > maxDistance) {
-  //       return {
-  //         statusCode: 400,
-  //         data: null,
-  //         message:
-  //           'We currently operate within a 30 kilometer service range. Please ensure the pickup and drop-off locations are within this distance',
-  //         status: 'failure',
-  //       };
-  //     }
-
-  //     // ===============================
-  //     // DISTANCE FEE & BILLING LOGIC START HERE
-  //     // ===============================
-
-  //     // Fetch distance rate config from DB based on order_type (Ride or Parcel)
-  //     const rateConfig = await this.distanceRateModel
-  //       .findOne({
-  //         distance_rate_type: order_type.toLowerCase(),
-  //       })
-  //       .lean();
-
-  //     if (!rateConfig) {
-  //       return {
-  //         statusCode: 400,
-  //         data: null,
-  //         message: 'Rate configuration not found for this order type',
-  //         status: 'failure',
-  //       };
-  //     }
-
-  //     // Find correct slab for the distance
-  //     const slab = rateConfig.slabs.find(
-  //       (s) => distance >= s.min_distance && distance <= s.max_distance,
-  //     );
-
-  //     let delivery_fee = rateConfig.base_fare || 0;
-  //     let distance_fee = 0;
-  //     let time_fee = 0;
-  //     let wait_fee = 0;
-  //     let cancellation_fee = 0;
-  //     let gst_percentage = rateConfig.gst_percentage || 0;
-
-  //     // Distance fee from slab
-  //     if (slab) {
-  //       distance_fee = slab.rate_per_km * distance;
-  //     }
-
-  //     // Time fare (if ride/parcel has ride_minutes)
-  //     if (rateConfig.time_fare_per_min && createParcelDto.ride_minutes) {
-  //       time_fee = rateConfig.time_fare_per_min * createParcelDto.ride_minutes;
-  //     }
-
-  //     // Wait fee (capped by wait_max)
-  //     if (rateConfig.wait_time_per_min && createParcelDto.wait_minutes) {
-  //       const effectiveWait = Math.min(
-  //         createParcelDto.wait_minutes,
-  //         rateConfig.wait_time_max || 0,
-  //       );
-  //       wait_fee = rateConfig.wait_time_per_min * effectiveWait;
-  //     }
-
-  //     // Cancellation fee (if order cancelled later, handled separately)
-  //     if (createParcelDto.is_cancelled) {
-  //       cancellation_fee = Math.min(
-  //         Math.max(
-  //           rateConfig.cancellation_min || 0,
-  //           createParcelDto.cancel_reason_fee || 0,
-  //         ),
-  //         rateConfig.cancellation_max || 0,
-  //       );
-  //     }
-
-  //     // Night charges check
-  //     const now = new Date();
-  //     const hours = now.getHours();
-  //     const nightStart = Number(rateConfig.night_start);
-  //     const nightEnd = Number(rateConfig.night_end);
-  //     const isNight = hours >= nightStart || hours < nightEnd;
-
-  //     if (isNight && rateConfig.night_increase_percent) {
-  //       const nightIncrease = rateConfig.night_increase_percent;
-  //       delivery_fee += (delivery_fee * nightIncrease) / 100;
-  //       distance_fee += (distance_fee * nightIncrease) / 100;
-  //       time_fee += (time_fee * nightIncrease) / 100;
-  //       wait_fee += (wait_fee * nightIncrease) / 100;
-  //     }
-
-  //     // ===============================
-  //     // DISTANCE FEE & BILLING LOGIC END HERE
-  //     // ===============================
-
-  //     // ✅ Platform fee (default to 5, GST default to 18)
-  //     const getPlateFormFee = await this.contactModel.findOne({
-  //       platform_fees: { $elemMatch: { type: 'rider_parcel' } },
-  //     });
-
-  //     let platform_fee = 5; // default
-  //     //  let gst = 18; // default
-
-  //     if (getPlateFormFee?.platform_fees?.length) {
-  //       const matchedFee = getPlateFormFee.platform_fees.find(
-  //         (f) => f.type === 'rider_parcel',
-  //       );
-
-  //       if (matchedFee) {
-  //         platform_fee =
-  //           matchedFee.fee + (matchedFee.fee * matchedFee.gst) / 100;
-  //         // platform_fee = Number(matchedFee.fee) || 5;
-  //         // gst = Number(matchedFee.gst) || 18;
-  //       }
-  //     }
-
-  //     const discount = 0;
-
-  //     // Total calculation
-  //     let amount =
-  //       delivery_fee +
-  //       distance_fee +
-  //       time_fee +
-  //       wait_fee +
-  //       cancellation_fee +
-  //       platform_fee -
-  //       discount;
-
-  //     const gst_fee = (amount * gst_percentage) / 100; // GST applied on subtotal
-  //     amount += gst_fee; // Add GST to total amount
-
-  //     // Assign to DTO
-  //     createParcelDto.billing_detail = {
-  //       delivery_fee: Math.round(delivery_fee),
-  //       distance_fee: Math.round(distance_fee),
-  //       time_fee: Math.round(time_fee),
-  //       wait_fee: Math.round(wait_fee),
-  //       cancellation_fee: Math.round(cancellation_fee),
-  //       platform_fee,
-  //       discount,
-  //       gst_fee,
-  //     };
-
-  //     createParcelDto.total_amount = Math.round(amount);
-  //     createParcelDto.distance = distance;
-
-  //     // Generate unique order ID
-  //     createParcelDto.order_id =
-  //       'ORD-' +
-  //       crypto
-  //         .createHash('sha256')
-  //         .update(uuidv4() + Date.now().toString())
-  //         .digest('hex')
-  //         .substring(0, 16);
-
-  //     // Save order
-  //     const order = await new this.Order({
-  //       ...createParcelDto,
-  //       customer_id: customerId,
-  //     }).save();
-
-  //     // Fetch saved order with customer details
-  //     const parcel = await this.Order.aggregate([
-  //       { $match: { _id: order._id } },
-  //       {
-  //         $lookup: {
-  //           from: 'customers',
-  //           localField: 'customer_id',
-  //           foreignField: '_id',
-  //           as: 'customer',
-  //         },
-  //       },
-  //       { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
-  //       {
-  //         $project: {
-  //           _id: 1,
-  //           customer_id: 1,
-  //           sender_address: 1,
-  //           receiver_address: 1,
-  //           billing_detail: 1,
-  //           weight: 1,
-  //           type: 1,
-  //           order_type: 1,
-  //           status: 1,
-  //           total_amount: 1,
-  //           distance: 1,
-  //           order_id: 1,
-  //           payment_mode: 1,
-  //           secure: 1,
-  //           createdAt: 1,
-  //           currentTimestamp: new Date(),
-  //           customer: {
-  //             _id: '$customer._id',
-  //             name: '$customer.name',
-  //             email: '$customer.email',
-  //             phone: '$customer.phone',
-  //             geo_location: '$customer.current_location',
-  //             profile_pic: '$customer.profile_pic',
-  //           },
-  //         },
-  //       },
-  //     ]).exec();
-
-  //     const successMessage = `${order_type || 'Order'} created successfully`;
-  //     return {
-  //       statusCode: 200,
-  //       data: parcel.length ? parcel[0] : order,
-  //       message:
-  //         successMessage.charAt(0).toUpperCase() + successMessage.slice(1),
-  //       status: 'success',
-  //     };
-  //   } catch (error) {
-  //     console.error('Order Creation Error:', error);
-  //     return {
-  //       statusCode: 500,
-  //       data: null,
-  //       message: 'Internal Server Error',
-  //       status: 'failure',
-  //     };
-  //   }
-  // }
   async create(createParcelDto: any, request: any) {
     try {
-      const { sender_address, receiver_address, order_type } = createParcelDto;
+      const { sender_address, receiver_address, billing_detail, order_type } =
+        createParcelDto;
       const customerId = new mongoose.Types.ObjectId(request.user.id);
 
-      // ==================== NEW CODE START: Parallel DB calls ====================
-      const [pendingOrder, rateConfig, getPlateFormFee] = await Promise.all([
-        this.Order.findOne({
-          customer_id: customerId,
-          status: 'pending',
-          order_type,
-        })
-          .populate(
-            'customer_id',
-            'name email phone current_location profile_pic',
-          )
-          .lean(),
-        this.distanceRateModel
-          .findOne({
-            distance_rate_type: order_type.toLowerCase(),
-          })
-          .lean(),
-        this.contactModel.findOne({
-          platform_fees: { $elemMatch: { type: 'rider_parcel' } },
-        }),
-      ]);
-      // ==================== NEW CODE END ====================
+      // Check if a pending order exists for the same customer and order type
+      const pendingOrder = await this.Order.findOne({
+        customer_id: customerId,
+        status: 'pending',
+        order_type: order_type,
+      })
+        .populate(
+          'customer_id',
+          'name email phone current_location profile_pic',
+        )
+        .lean();
 
       if (pendingOrder) {
         return {
@@ -378,7 +111,162 @@ export class ParcelService {
         };
       }
 
-      // ==================== NEW CODE START: Generate unique order ID and save immediately ====================
+      // Calculate distance in km
+      const distance =
+        (await this.getRemainingDistence(
+          sender_address.geo_location.lat,
+          sender_address.geo_location.lng,
+          receiver_address.geo_location.lat,
+          receiver_address.geo_location.lng,
+        )) / 1000;
+
+      // Check if distance exceeds max service range
+      const maxDistance = parseFloat(
+        process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+      );
+      if (distance > maxDistance) {
+        return {
+          statusCode: 400,
+          data: null,
+          message:
+            'We currently operate within a 30 kilometer service range. Please ensure the pickup and drop-off locations are within this distance',
+          status: 'failure',
+        };
+      }
+
+      // ===============================
+      // DISTANCE FEE & BILLING LOGIC START HERE
+      // ===============================
+
+      // Fetch distance rate config from DB based on order_type (Ride or Parcel)
+      const rateConfig = await this.distanceRateModel
+        .findOne({
+          distance_rate_type: order_type.toLowerCase(),
+        })
+        .lean();
+
+      if (!rateConfig) {
+        return {
+          statusCode: 400,
+          data: null,
+          message: 'Rate configuration not found for this order type',
+          status: 'failure',
+        };
+      }
+
+      // Find correct slab for the distance
+      const slab = rateConfig.slabs.find(
+        (s) => distance >= s.min_distance && distance <= s.max_distance,
+      );
+
+      let delivery_fee = rateConfig.base_fare || 0;
+      let distance_fee = 0;
+      let time_fee = 0;
+      let wait_fee = 0;
+      let cancellation_fee = 0;
+      let gst_percentage = rateConfig.gst_percentage || 0;
+
+      // Distance fee from slab
+      if (slab) {
+        distance_fee = slab.rate_per_km * distance;
+      }
+
+      // Time fare (if ride/parcel has ride_minutes)
+      if (rateConfig.time_fare_per_min && createParcelDto.ride_minutes) {
+        time_fee = rateConfig.time_fare_per_min * createParcelDto.ride_minutes;
+      }
+
+      // Wait fee (capped by wait_max)
+      if (rateConfig.wait_time_per_min && createParcelDto.wait_minutes) {
+        const effectiveWait = Math.min(
+          createParcelDto.wait_minutes,
+          rateConfig.wait_time_max || 0,
+        );
+        wait_fee = rateConfig.wait_time_per_min * effectiveWait;
+      }
+
+      // Cancellation fee (if order cancelled later, handled separately)
+      if (createParcelDto.is_cancelled) {
+        cancellation_fee = Math.min(
+          Math.max(
+            rateConfig.cancellation_min || 0,
+            createParcelDto.cancel_reason_fee || 0,
+          ),
+          rateConfig.cancellation_max || 0,
+        );
+      }
+
+      // Night charges check
+      const now = new Date();
+      const hours = now.getHours();
+      const nightStart = Number(rateConfig.night_start);
+      const nightEnd = Number(rateConfig.night_end);
+      const isNight = hours >= nightStart || hours < nightEnd;
+
+      if (isNight && rateConfig.night_increase_percent) {
+        const nightIncrease = rateConfig.night_increase_percent;
+        delivery_fee += (delivery_fee * nightIncrease) / 100;
+        distance_fee += (distance_fee * nightIncrease) / 100;
+        time_fee += (time_fee * nightIncrease) / 100;
+        wait_fee += (wait_fee * nightIncrease) / 100;
+      }
+
+      // ===============================
+      // DISTANCE FEE & BILLING LOGIC END HERE
+      // ===============================
+
+      // ✅ Platform fee (default to 5, GST default to 18)
+      const getPlateFormFee = await this.contactModel.findOne({
+        platform_fees: { $elemMatch: { type: 'rider_parcel' } },
+      });
+
+      let platform_fee = 5; // default
+      //  let gst = 18; // default
+
+      if (getPlateFormFee?.platform_fees?.length) {
+        const matchedFee = getPlateFormFee.platform_fees.find(
+          (f) => f.type === 'rider_parcel',
+        );
+
+        if (matchedFee) {
+          platform_fee =
+            matchedFee.fee + (matchedFee.fee * matchedFee.gst) / 100;
+          // platform_fee = Number(matchedFee.fee) || 5;
+          // gst = Number(matchedFee.gst) || 18;
+        }
+      }
+
+      const discount = 0;
+
+      // Total calculation
+      let amount =
+        delivery_fee +
+        distance_fee +
+        time_fee +
+        wait_fee +
+        cancellation_fee +
+        platform_fee -
+        discount;
+
+      const gst_fee = (amount * gst_percentage) / 100; // GST applied on subtotal
+      amount += gst_fee; // Add GST to total amount
+
+      // Assign to DTO
+      createParcelDto.billing_detail = {
+        delivery_fee: Math.round(delivery_fee),
+        distance_fee: Math.round(distance_fee),
+        time_fee: Math.round(time_fee),
+        wait_fee: Math.round(wait_fee),
+        cancellation_fee: Math.round(cancellation_fee),
+        platform_fee,
+        discount,
+        gst_fee,
+      };
+
+      createParcelDto.total_amount = Math.round(amount);
+      createParcelDto.distance = distance;
+
+      // Generate unique order ID
       createParcelDto.order_id =
         'ORD-' +
         crypto
@@ -387,27 +275,60 @@ export class ParcelService {
           .digest('hex')
           .substring(0, 16);
 
+      // Save order
       const order = await new this.Order({
         ...createParcelDto,
         customer_id: customerId,
-        total_amount: 0, // temporary, will update after async calculation
       }).save();
-      // ==================== NEW CODE END ====================
 
-      // ==================== NEW CODE START: Async billing calculation ====================
-      this.calculateBillingAsync(
-        order._id,
-        createParcelDto,
-        rateConfig,
-        getPlateFormFee,
-      );
-      // ==================== NEW CODE END ====================
+      // Fetch saved order with customer details
+      const parcel = await this.Order.aggregate([
+        { $match: { _id: order._id } },
+        {
+          $lookup: {
+            from: 'customers',
+            localField: 'customer_id',
+            foreignField: '_id',
+            as: 'customer',
+          },
+        },
+        { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
+        {
+          $project: {
+            _id: 1,
+            customer_id: 1,
+            sender_address: 1,
+            receiver_address: 1,
+            billing_detail: 1,
+            weight: 1,
+            type: 1,
+            order_type: 1,
+            status: 1,
+            total_amount: 1,
+            distance: 1,
+            order_id: 1,
+            payment_mode: 1,
+            secure: 1,
+            createdAt: 1,
+            currentTimestamp: new Date(),
+            customer: {
+              _id: '$customer._id',
+              name: '$customer.name',
+              email: '$customer.email',
+              phone: '$customer.phone',
+              geo_location: '$customer.current_location',
+              profile_pic: '$customer.profile_pic',
+            },
+          },
+        },
+      ]).exec();
 
-      // Return order immediately
+      const successMessage = `${order_type || 'Order'} created successfully`;
       return {
         statusCode: 200,
-        data: order,
-        message: `${order_type || 'Order'} created successfully`,
+        data: parcel.length ? parcel[0] : order,
+        message:
+          successMessage.charAt(0).toUpperCase() + successMessage.slice(1),
         status: 'success',
       };
     } catch (error) {
@@ -420,123 +341,6 @@ export class ParcelService {
       };
     }
   }
-
-  // ==================== NEW FUNCTION START: Async billing calculation ====================
-  async calculateBillingAsync(
-    orderId: any,
-    createParcelDto: any,
-    rateConfig: any,
-    getPlateFormFee: any,
-  ) {
-    try {
-      // Calculate distance (can also cache if needed)
-      const distance =
-        (await this.getRemainingDistence(
-          createParcelDto.sender_address.geo_location.lat,
-          createParcelDto.sender_address.geo_location.lng,
-          createParcelDto.receiver_address.geo_location.lat,
-          createParcelDto.receiver_address.geo_location.lng,
-        )) / 1000;
-
-      // Check max distance
-      const maxDistance = parseFloat(
-        process.env.MAX_DELIVERY_DISTANCE_KM || '30',
-      );
-      if (distance > maxDistance)
-        throw new Error('Distance exceeds max service range');
-
-      // Billing logic
-      const slab = rateConfig.slabs.find(
-        (s) => distance >= s.min_distance && distance <= s.max_distance,
-      );
-
-      let delivery_fee = rateConfig.base_fare || 0;
-      let distance_fee = slab ? slab.rate_per_km * distance : 0;
-      let time_fee =
-        createParcelDto.ride_minutes && rateConfig.time_fare_per_min
-          ? rateConfig.time_fare_per_min * createParcelDto.ride_minutes
-          : 0;
-      let wait_fee = 0;
-      if (createParcelDto.wait_minutes && rateConfig.wait_time_per_min) {
-        const effectiveWait = Math.min(
-          createParcelDto.wait_minutes,
-          rateConfig.wait_time_max || 0,
-        );
-        wait_fee = rateConfig.wait_time_per_min * effectiveWait;
-      }
-      let cancellation_fee = 0;
-      if (createParcelDto.is_cancelled) {
-        cancellation_fee = Math.min(
-          Math.max(
-            rateConfig.cancellation_min || 0,
-            createParcelDto.cancel_reason_fee || 0,
-          ),
-          rateConfig.cancellation_max || 0,
-        );
-      }
-
-      // Night charges
-      const now = new Date();
-      const hours = now.getHours();
-      const nightStart = Number(rateConfig.night_start);
-      const nightEnd = Number(rateConfig.night_end);
-      const isNight = hours >= nightStart || hours < nightEnd;
-      if (isNight && rateConfig.night_increase_percent) {
-        const nightIncrease = rateConfig.night_increase_percent;
-        delivery_fee += (delivery_fee * nightIncrease) / 100;
-        distance_fee += (distance_fee * nightIncrease) / 100;
-        time_fee += (time_fee * nightIncrease) / 100;
-        wait_fee += (wait_fee * nightIncrease) / 100;
-      }
-
-      // Platform fee
-      let platform_fee = 5; // default
-      if (getPlateFormFee?.platform_fees?.length) {
-        const matchedFee = getPlateFormFee.platform_fees.find(
-          (f) => f.type === 'rider_parcel',
-        );
-        if (matchedFee) {
-          platform_fee =
-            matchedFee.fee + (matchedFee.fee * matchedFee.gst) / 100;
-        }
-      }
-
-      const discount = 0;
-      const gst_percentage = rateConfig.gst_percentage || 0;
-
-      let amount =
-        delivery_fee +
-        distance_fee +
-        time_fee +
-        wait_fee +
-        cancellation_fee +
-        platform_fee -
-        discount;
-      const gst_fee = (amount * gst_percentage) / 100;
-      amount += gst_fee;
-
-      // Update order with billing info
-      await this.Order.findByIdAndUpdate(orderId, {
-        $set: {
-          billing_detail: {
-            delivery_fee: Math.round(delivery_fee),
-            distance_fee: Math.round(distance_fee),
-            time_fee: Math.round(time_fee),
-            wait_fee: Math.round(wait_fee),
-            cancellation_fee: Math.round(cancellation_fee),
-            platform_fee,
-            discount,
-            gst_fee,
-          },
-          total_amount: Math.round(amount),
-          distance,
-        },
-      });
-    } catch (error) {
-      console.error('Async Billing Calculation Error:', error);
-    }
-  }
-  // ==================== NEW FUNCTION END ====================
 
   async updateOrderById(id: string, createParcelDto: any, user: any) {
     try {
@@ -2884,245 +2688,34 @@ export class ParcelService {
     );
   }
 
-  // async findRiderInRange(findRiderDto: FindRiderDto) {
-  //   const riders = await this.riderService.allRidersWithoutPagination();
-
-  //   const order = await this.Order.findOneAndUpdate(
-  //     { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
-  //     {
-  //       $set: {
-  //         payment_mode: findRiderDto.payment_mode,
-  //         total_amount: findRiderDto.total_amount,
-  //         createdAt: new Date(), // ⚠️ Dangerous in prod
-  //         updatedAt: new Date(),
-  //       },
-  //     },
-  //     { new: true },
-  //   );
-
-  //   if (!order) {
-  //     throw new Error('Order not found');
-  //   }
-
-  //   let searchRadius = 5; // in KM
-  //   let searchDuration = 20000; // 20 seconds
-  //   let foundRiders = [];
-  //   const startTime = Date.now();
-
-  //   while (Date.now() - startTime < searchDuration) {
-  //     foundRiders = await this.findRidersWithinRadius(
-  //       riders,
-  //       findRiderDto,
-  //       searchRadius,
-  //       order.total_amount,
-  //     );
-  //     if (foundRiders.length > 0) break;
-  //     await this.delay(2000); // wait before expanding
-  //   }
-
-  //   if (foundRiders.length === 0) {
-  //     searchRadius = 10;
-  //     foundRiders = await this.findRidersWithinRadius(
-  //       riders,
-  //       findRiderDto,
-  //       searchRadius,
-  //       order.total_amount,
-  //     );
-  //   }
-
-  //   if (foundRiders.length > 0) {
-  //     const firstRider = foundRiders[0];
-  //     const userLat = parseFloat(firstRider?.geo_location?.lat) || 0;
-  //     const userLon = parseFloat(firstRider?.geo_location?.lng) || 0;
-  //     const userId = firstRider?.rider_id || 'default_user_id';
-
-  //     this.locationGateway.emitNearbyRiders(
-  //       userId,
-  //       userLat,
-  //       userLon,
-  //       foundRiders,
-  //     );
-  //   } else {
-  //     this.locationGateway.emitNearbyRiders('no_riders', 0, 0, []);
-  //   }
-
-  //   // 🔽 Shivendra’s logic – rider FCM notifications
-  //   const orderData = await this.Order.findById(findRiderDto.parcel_id);
-
-  //   if (!orderData) {
-  //     throw new Error('Order not found or not eligible for update');
-  //   }
-
-  //   const senderLocation = orderData.sender_address?.geo_location;
-  //   if (!senderLocation) {
-  //     console.log(
-  //       '⚠️ No sender location available, skipping rider notifications.',
-  //     );
-  //     return foundRiders;
-  //   }
-
-  //   // Haversine formula to calculate distance between coordinates (in meters)
-  //   function haversine(
-  //     lat1: number,
-  //     lon1: number,
-  //     lat2: number,
-  //     lon2: number,
-  //   ): number {
-  //     const R = 6371000; // Earth radius in meters
-  //     const toRad = (val: number) => (val * Math.PI) / 180;
-  //     const dLat = toRad(lat2 - lat1);
-  //     const dLon = toRad(lon2 - lon1);
-  //     const a =
-  //       Math.sin(dLat / 2) ** 2 +
-  //       Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  //     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  //   }
-
-  //   const onlineRiders = await this.riderModel.find({
-  //     is_online: true,
-  //     availability_status: 'available',
-  //     is_deleted: false,
-  //     is_blocked: false,
-  //     is_suspended: false,
-  //     fcm_token: { $ne: null },
-  //     'current_location.lat': { $ne: null },
-  //     'current_location.lng': { $ne: null },
-  //   });
-
-  //   const radiusInMeters = 1000;
-  //   const nearbyRiders = onlineRiders.filter((rider) => {
-  //     const riderLat = Number(rider.current_location.lat);
-  //     const riderLng = Number(rider.current_location.lng);
-  //     const senderLat = Number(senderLocation.lat);
-  //     const senderLng = Number(senderLocation.lng);
-
-  //     if (
-  //       isNaN(riderLat) ||
-  //       isNaN(riderLng) ||
-  //       isNaN(senderLat) ||
-  //       isNaN(senderLng)
-  //     )
-  //       return false;
-
-  //     const distance = haversine(senderLat, senderLng, riderLat, riderLng);
-  //     return distance <= radiusInMeters;
-  //   });
-
-  //   function getNotificationContent(orderType: string) {
-  //     switch (orderType) {
-  //       case 'parcel':
-  //         return {
-  //           title: '📦 New Parcel Order Request',
-  //           body: 'A new parcel order is pending and needs a rider.',
-  //         };
-  //       case 'ride':
-  //         return {
-  //           title: '🚕 New Ride Request',
-  //           body: 'A new ride request is waiting for a nearby rider.',
-  //         };
-  //       default:
-  //         return {
-  //           title: '📢 New Order Request',
-  //           body: 'A new order is waiting for your response.',
-  //         };
-  //     }
-  //   }
-
-  //   const { title, body } = getNotificationContent(orderData.order_type);
-  //   const getorderData = await this.Order.findById(
-  //     findRiderDto.parcel_id,
-  //   ).lean();
-  //   for (const rider of nearbyRiders) {
-  //     const message = {
-  //       notification: { title, body },
-  //       token: rider.fcm_token,
-  //       data: {
-  //         notification_data: JSON.stringify(getorderData),
-  //         route: 'homeRefresh',
-  //       },
-  //       android: {
-  //         priority: 'high',
-  //         ttl: 60 * 1000, // 1 minute in milliseconds
-  //         notification: {
-  //           icon: 'ic_launcher',
-  //           color: '#FF5733', // Optional, sets the color of the icon
-  //         },
-  //       },
-  //       apns: {
-  //         headers: {
-  //           'apns-priority': '10',
-  //           'apns-expiration': `${Math.floor(Date.now() / 1000) + 60}`,
-  //         },
-  //         payload: {
-  //           aps: {
-  //             alert: { title, body },
-  //             'content-available': 1,
-  //           },
-  //         },
-  //       },
-  //     };
-
-  //     try {
-  //       //   console.log('📤 Sending FCM to customer (picked):', message);
-  //       await this.firebaseRider.messaging().send(message);
-  //       //  console.log(`✅ Notification sent to rider ${rider._id}`);
-  //     } catch (err: any) {
-  //       //  console.error(`❌ Error for rider ${rider._id}:`, err.message);
-  //       if (err.code === 'messaging/registration-token-not-registered') {
-  //         await this.riderModel.findByIdAndUpdate(rider._id, {
-  //           $unset: { fcm_token: '' },
-  //         });
-  //         // console.log(`🧹 Removed invalid FCM token for rider ${rider._id}`);
-  //       }
-  //     }
-  //   }
-
-  //   return foundRiders;
-  // }
-
-  // Helper function to filter riders within a radius
-
   async findRiderInRange(findRiderDto: FindRiderDto) {
-    const parcelId = new mongoose.Types.ObjectId(findRiderDto.parcel_id);
+    const riders = await this.riderService.allRidersWithoutPagination();
 
-    // ==================== NEW CODE START: Fetch order and update in one step ====================
     const order = await this.Order.findOneAndUpdate(
-      { _id: parcelId },
+      { _id: new mongoose.Types.ObjectId(findRiderDto.parcel_id) },
       {
         $set: {
           payment_mode: findRiderDto.payment_mode,
           total_amount: findRiderDto.total_amount,
+          createdAt: new Date(), // ⚠️ Dangerous in prod
           updatedAt: new Date(),
         },
       },
       { new: true },
-    ).lean();
+    );
 
-    if (!order) throw new Error('Order not found');
-    // ==================== NEW CODE END ====================
+    if (!order) {
+      throw new Error('Order not found');
+    }
 
     let searchRadius = 5; // in KM
     let searchDuration = 20000; // 20 seconds
     let foundRiders = [];
     const startTime = Date.now();
 
-    // ==================== NEW CODE START: Filter riders in DB instead of JS ====================
-    const onlineRidersQuery = {
-      is_online: true,
-      availability_status: 'available',
-      is_deleted: false,
-      is_blocked: false,
-      is_suspended: false,
-      fcm_token: { $ne: null },
-      'current_location.lat': { $ne: null },
-      'current_location.lng': { $ne: null },
-    };
-    const onlineRiders = await this.riderModel.find(onlineRidersQuery).lean();
-    // ==================== NEW CODE END ====================
-
     while (Date.now() - startTime < searchDuration) {
       foundRiders = await this.findRidersWithinRadius(
-        onlineRiders, // use filtered DB riders
+        riders,
         findRiderDto,
         searchRadius,
         order.total_amount,
@@ -3134,7 +2727,7 @@ export class ParcelService {
     if (foundRiders.length === 0) {
       searchRadius = 10;
       foundRiders = await this.findRidersWithinRadius(
-        onlineRiders,
+        riders,
         findRiderDto,
         searchRadius,
         order.total_amount,
@@ -3157,29 +2750,65 @@ export class ParcelService {
       this.locationGateway.emitNearbyRiders('no_riders', 0, 0, []);
     }
 
-    // ==================== NEW CODE START: Send FCM notifications in parallel ====================
-    const senderLocation = order.sender_address?.geo_location;
-    if (!senderLocation) return foundRiders;
+    // 🔽 Shivendra’s logic – rider FCM notifications
+    const orderData = await this.Order.findById(findRiderDto.parcel_id);
+
+    if (!orderData) {
+      throw new Error('Order not found or not eligible for update');
+    }
+
+    const senderLocation = orderData.sender_address?.geo_location;
+    if (!senderLocation) {
+      console.log(
+        '⚠️ No sender location available, skipping rider notifications.',
+      );
+      return foundRiders;
+    }
+
+    // Haversine formula to calculate distance between coordinates (in meters)
+    function haversine(
+      lat1: number,
+      lon1: number,
+      lat2: number,
+      lon2: number,
+    ): number {
+      const R = 6371000; // Earth radius in meters
+      const toRad = (val: number) => (val * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    const onlineRiders = await this.riderModel.find({
+      is_online: true,
+      availability_status: 'available',
+      is_deleted: false,
+      is_blocked: false,
+      is_suspended: false,
+      fcm_token: { $ne: null },
+      'current_location.lat': { $ne: null },
+      'current_location.lng': { $ne: null },
+    });
 
     const radiusInMeters = 1000;
-
     const nearbyRiders = onlineRiders.filter((rider) => {
       const riderLat = Number(rider.current_location.lat);
       const riderLng = Number(rider.current_location.lng);
       const senderLat = Number(senderLocation.lat);
       const senderLng = Number(senderLocation.lng);
-      if ([riderLat, riderLng, senderLat, senderLng].some(isNaN)) return false;
 
-      const R = 6371000;
-      const toRad = (val: number) => (val * Math.PI) / 180;
-      const dLat = toRad(senderLat - riderLat);
-      const dLon = toRad(senderLng - riderLng);
-      const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(riderLat)) *
-          Math.cos(toRad(senderLat)) *
-          Math.sin(dLon / 2) ** 2;
-      const distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      if (
+        isNaN(riderLat) ||
+        isNaN(riderLng) ||
+        isNaN(senderLat) ||
+        isNaN(senderLng)
+      )
+        return false;
+
+      const distance = haversine(senderLat, senderLng, riderLat, riderLng);
       return distance <= radiusInMeters;
     });
 
@@ -3203,48 +2832,59 @@ export class ParcelService {
       }
     }
 
-    const { title, body } = getNotificationContent(order.order_type);
-
-    const notificationPromises = nearbyRiders.map((rider) => {
+    const { title, body } = getNotificationContent(orderData.order_type);
+    const getorderData = await this.Order.findById(
+      findRiderDto.parcel_id,
+    ).lean();
+    for (const rider of nearbyRiders) {
       const message = {
         notification: { title, body },
         token: rider.fcm_token,
         data: {
-          notification_data: JSON.stringify(order),
+          notification_data: JSON.stringify(getorderData),
           route: 'homeRefresh',
         },
         android: {
           priority: 'high',
-          ttl: 60000,
-          notification: { icon: 'ic_launcher', color: '#FF5733' },
+          ttl: 60 * 1000, // 1 minute in milliseconds
+          notification: {
+            icon: 'ic_launcher',
+            color: '#FF5733', // Optional, sets the color of the icon
+          },
         },
         apns: {
           headers: {
             'apns-priority': '10',
             'apns-expiration': `${Math.floor(Date.now() / 1000) + 60}`,
           },
-          payload: { aps: { alert: { title, body }, 'content-available': 1 } },
+          payload: {
+            aps: {
+              alert: { title, body },
+              'content-available': 1,
+            },
+          },
         },
       };
 
-      return this.firebaseRider
-        .messaging()
-        .send(message)
-        .catch(async (err: any) => {
-          if (err.code === 'messaging/registration-token-not-registered') {
-            await this.riderModel.findByIdAndUpdate(rider._id, {
-              $unset: { fcm_token: '' },
-            });
-          }
-        });
-    });
-
-    await Promise.all(notificationPromises); // send all FCM in parallel
-    // ==================== NEW CODE END ====================
+      try {
+        //   console.log('📤 Sending FCM to customer (picked):', message);
+        await this.firebaseRider.messaging().send(message);
+        //  console.log(`✅ Notification sent to rider ${rider._id}`);
+      } catch (err: any) {
+        //  console.error(`❌ Error for rider ${rider._id}:`, err.message);
+        if (err.code === 'messaging/registration-token-not-registered') {
+          await this.riderModel.findByIdAndUpdate(rider._id, {
+            $unset: { fcm_token: '' },
+          });
+          // console.log(`🧹 Removed invalid FCM token for rider ${rider._id}`);
+        }
+      }
+    }
 
     return foundRiders;
   }
 
+  // Helper function to filter riders within a radius
   private async findRidersWithinRadius(
     riders,
     findRiderDto,
