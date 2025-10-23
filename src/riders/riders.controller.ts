@@ -1353,11 +1353,11 @@ export class RidersController {
       if (response.status === 'failure') {
         // Wrap the failure response in `data` as requested
         return {
-          statusCode: HttpStatus.UNAUTHORIZED,
+          statusCode: 401,
           status: 'failure',
           message: response.message,
           data: {
-            statusCode: HttpStatus.UNAUTHORIZED,
+            statusCode: 401,
             status: 'failure',
             message: response.message,
             data: response.rider_info || null,
@@ -1383,11 +1383,11 @@ export class RidersController {
       // Unexpected error wrapped in the same structure
       const message = error?.message || 'Something went wrong';
       return {
-        statusCode: HttpStatus.UNAUTHORIZED,
+        statusCode: 401,
         status: 'failure',
         message,
         data: {
-          statusCode: HttpStatus.UNAUTHORIZED,
+          statusCode: 401,
           status: 'failure',
           message,
           data: null,

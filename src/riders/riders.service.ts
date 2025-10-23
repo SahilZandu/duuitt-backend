@@ -1308,7 +1308,7 @@ export class RidersService {
       if (!riderDoc) {
         //   console.log('Rider not found');
         return {
-          statusCode: 404,
+          statusCode: 401,
           status: 'error',
           message: 'Rider not found',
         };
@@ -1334,7 +1334,7 @@ export class RidersService {
     } catch (error) {
       // console.error('Logout failed:', error);
       return {
-        statusCode: 500,
+        statusCode: 401,
         status: 'error',
         message: 'Logout failed',
       };
