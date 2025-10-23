@@ -1775,21 +1775,22 @@ export class ParcelService {
   // }
 
   async riderAcceptOrder(riderAcceptOrderDto, user) {
-    const startTime = Date.now();
     try {
       const parcelId = new mongoose.Types.ObjectId(
         riderAcceptOrderDto.parcel_id,
       );
       const riderId = new mongoose.Types.ObjectId(user.id);
 
-      // ✅ Parallelize independent queries
-      const [rinfo, checkSufficientBalance] = await Promise.all([
-        this.riderService.getLoggedInRiderInfo(user.id),
+      // Step 1: Fetch rider info
+      const rinfo = await this.riderService.getLoggedInRiderInfo(user.id);
+
+      // Step 2: Wallet checks in parallel
+      const [balanceData, canAcceptViaWallet] = await Promise.all([
         this.walletService.getBalance(user.id),
+        this.walletService.canAcceptRide(user.id, user),
       ]);
 
-      // ✅ Check wallet balance
-      if (!checkSufficientBalance || checkSufficientBalance.balance < 200) {
+      if (!balanceData || balanceData.balance < 200 || !canAcceptViaWallet) {
         throw new BadRequestException({
           statusCode: 400,
           status: 'error',
@@ -1797,59 +1798,79 @@ export class ParcelService {
         });
       }
 
-      const canAcceptViaWallet = await this.walletService.canAcceptRide(
-        user.id,
-        user,
-      );
-      if (!canAcceptViaWallet) {
-        throw new BadRequestException({
-          statusCode: 400,
-          status: 'error',
-          message: 'Insufficient balance. Please recharge your wallet.',
-        });
-      }
-
-      // ✅ Early exit if rider unavailable
+      // Step 3: Check rider availability
       if (rinfo.availability_status !== 'available' || !rinfo.is_online) {
         return 'UNAVAILABLE';
       }
 
-      // ✅ Use findOneAndUpdate with projection to reduce DB load
+      // Step 4: Accept the order atomically
       const updatedOrder = await this.Order.findOneAndUpdate(
         { _id: parcelId, status: { $in: ['find-rider', 'pending'] } },
         { $set: { rider_id: riderId, status: 'accepted' } },
-        {
-          new: true,
-          projection: { customer_id: 1, sender_address: 1, order_type: 1 },
-        },
+        { new: true },
       );
 
       if (!updatedOrder) return 'ALREADY_ACCEPTED';
 
-      // ✅ Emit + Update availability in parallel (no dependency)
+      // Step 5: Emit remove-tracking-id event
       this.location.server.emit('remove-tracking-id', {
         user_id: updatedOrder.rider_id,
         order_id: updatedOrder._id,
       });
-      this.riderService.updateRiderAvailability(
+
+      // Step 6: Mark rider as occupied
+      await this.riderService.updateRiderAvailability(
         { availability_status: 'occupied' },
         user.id,
       );
 
-      // ✅ Combine all related lookups into one lean aggregation
-      const [orderData] = await this.Order.aggregate([
+      // Step 7: Aggregate order + rider + customer + reviews
+      const [ndata] = await this.Order.aggregate([
         { $match: { _id: parcelId } },
+        {
+          $lookup: {
+            from: 'riders',
+            localField: 'rider_id',
+            foreignField: '_id',
+            as: 'rider',
+          },
+        },
         {
           $lookup: {
             from: 'customers',
             localField: 'customer_id',
             foreignField: '_id',
             as: 'customer',
-            pipeline: [
-              { $project: { fcm_token: 1, name: 1, phone: 1, email: 1 } },
-            ],
           },
         },
+        {
+          $lookup: {
+            from: 'reviews',
+            let: { riderId: '$rider_id' },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ['$rider_id', '$$riderId'] },
+                      { $eq: ['$review_to_rider', true] },
+                      { $in: ['$type', ['RIDE', 'PARCEL']] },
+                    ],
+                  },
+                },
+              },
+              {
+                $group: {
+                  _id: null,
+                  averageRating: { $avg: '$rating' },
+                  totalReviews: { $sum: 1 },
+                },
+              },
+            ],
+            as: 'riderReviews',
+          },
+        },
+        { $unwind: { path: '$rider', preserveNullAndEmptyArrays: true } },
         { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
         {
           $project: {
@@ -1857,54 +1878,151 @@ export class ParcelService {
             customer_id: 1,
             rider_id: 1,
             sender_address: 1,
+            receiver_address: 1,
+            billing_detail: 1,
+            weight: 1,
+            type: 1,
             order_type: 1,
+            payment_mode: 1,
             status: 1,
-            customer: 1,
+            total_amount: 1,
+            distance: 1,
+            parcel_otp: 1,
+            secure: 1,
+            rider: {
+              _id: '$rider._id',
+              name: '$rider.name',
+              email: '$rider.email',
+              phone: '$rider.phone',
+              profile_pic: '$rider.profile_pic',
+              geo_location: '$rider.current_location',
+              vehicle_info: '$rider.vehicle_info',
+            },
+            customer: {
+              _id: '$customer._id',
+              name: '$customer.name',
+              email: '$customer.email',
+              phone: '$customer.phone',
+              profile_pic: '$customer.profile_pic',
+              geo_location: '$customer.current_location',
+            },
+            riderReviews: {
+              $cond: {
+                if: { $gt: [{ $size: '$riderReviews' }, 0] },
+                then: {
+                  averageRating: {
+                    $round: [
+                      { $arrayElemAt: ['$riderReviews.averageRating', 0] },
+                      2,
+                    ],
+                  },
+                  totalReviews: {
+                    $arrayElemAt: ['$riderReviews.totalReviews', 0],
+                  },
+                },
+                else: { averageRating: 0, totalReviews: 0 },
+              },
+            },
           },
         },
       ]);
 
-      if (!orderData) {
-        throw new InternalServerErrorException({
-          statusCode: 500,
-          status: 'error',
-          message: 'Something went wrong while processing the order.',
+      if (!ndata)
+        throw new InternalServerErrorException('Failed to fetch order data');
+
+      ndata.route = 'searchingRide';
+
+      // Step 8: Prepare FCM for customer
+      const fcmTasks = [];
+      const customer = await this.customerModel
+        .findById(ndata.customer_id)
+        .lean();
+
+      if (customer?.fcm_token) {
+        fcmTasks.push(
+          this.firebaseCustomer.messaging().send({
+            notification: {
+              title:
+                ndata.order_type === 'ride'
+                  ? 'Ride request accepted'
+                  : 'Parcel delivery request accepted',
+              body:
+                ndata.order_type === 'ride'
+                  ? 'Your ride request has been accepted. The ride is on the way.'
+                  : 'Your parcel delivery has been accepted. The ride is on its way.',
+            },
+            data: {
+              notification_data: JSON.stringify(ndata),
+              route: 'searchingRide',
+            },
+            token: customer.fcm_token,
+            android: {
+              priority: 'high',
+              notification: { icon: 'ic_launcher', color: '#FF5733' },
+            },
+            apns: {
+              headers: { 'apns-priority': '10' },
+              payload: {
+                aps: { alert: { title: '', body: '' }, 'content-available': 1 },
+              },
+            },
+          }),
+        );
+      }
+
+      // Step 9: Notify nearby riders (excluding current rider)
+      const currentLocation = updatedOrder.sender_address?.geo_location;
+      if (currentLocation) {
+        const radius = 10 / 6371; // 10 km in radians
+        const nearbyRiders = await this.riderModel.find({
+          is_online: true,
+          availability_status: 'available',
+          fcm_token: { $ne: null },
+          current_location: {
+            $geoWithin: {
+              $centerSphere: [
+                [currentLocation.lng, currentLocation.lat],
+                radius,
+              ],
+            },
+          },
+          _id: { $ne: rinfo.id },
+        });
+
+        nearbyRiders.forEach((rider) => {
+          fcmTasks.push(
+            this.firebaseRider.messaging().send({
+              notification: {
+                title:
+                  ndata.order_type === 'parcel'
+                    ? 'Parcel order accepted'
+                    : 'Ride accepted',
+                body:
+                  ndata.order_type === 'parcel'
+                    ? 'This parcel order has been accepted by another rider.'
+                    : 'This ride request has been accepted by another rider.',
+              },
+              data: {
+                notification_data: JSON.stringify(ndata),
+                route: 'homeRefresh',
+              },
+              token: rider.fcm_token,
+              android: { priority: 'high' },
+              apns: {
+                headers: { 'apns-priority': '10' },
+                payload: { aps: { alert: {}, 'content-available': 1 } },
+              },
+            }),
+          );
         });
       }
 
-      const ndata = { ...orderData, route: 'searchingRide' };
+      // Step 10: Send all FCM messages in parallel
+      await Promise.allSettled(fcmTasks);
 
-      // ✅ Send FCM to customer (non-blocking async)
-      if (orderData.customer?.fcm_token) {
-        const fcmMessage = {
-          notification: {
-            title:
-              orderData.order_type === 'ride'
-                ? 'Ride request accepted'
-                : 'Parcel delivery request accepted',
-            body:
-              orderData.order_type === 'ride'
-                ? 'Your ride request has been accepted. The ride is on the way.'
-                : 'Your parcel delivery has been accepted. The ride is on its way.',
-          },
-          data: {
-            notification_data: JSON.stringify(ndata),
-            route: 'searchingRide',
-          },
-          token: orderData.customer.fcm_token,
-        };
-        this.firebaseCustomer.messaging().send(fcmMessage).catch(console.error);
-      }
-
-      // ✅ Notify nearby riders asynchronously (don’t block response)
-      this.notifyNearbyRiders(updatedOrder, rinfo.id, ndata);
-
-      console.log(
-        `✅ riderAcceptOrder completed in ${Date.now() - startTime}ms`,
-      );
       return ndata;
     } catch (error) {
-      console.error('Error in riderAcceptOrder:', error.message);
+      console.error('Error in riderAcceptOrder:', error);
       throw new InternalServerErrorException({
         statusCode: 500,
         status: 'error',
