@@ -1351,7 +1351,7 @@ export class RidersController {
       );
 
       if (response.status === 'failure') {
-        // Wrap the failure response in `data` as requested
+        // Return 401 for failure
         return {
           statusCode: 401,
           status: 'failure',
@@ -1360,27 +1360,26 @@ export class RidersController {
             statusCode: 401,
             status: 'failure',
             message: response.message,
-            data: response.rider_info || null,
+            rider_info: response.rider_info || null,
           },
         };
       }
 
       // Success response
       return {
-        statusCode: HttpStatus.OK,
+        statusCode: 200,
         status: 'success',
         message: response.message,
-        rider_info: response.rider_info || null,
         data: {
-          statusCode: HttpStatus.OK,
+          statusCode: 200,
           status: 'success',
           message: response.message,
-          data: response.data || null,
           rider_info: response.rider_info || null,
+          approved_docs: response.data || null,
         },
       };
     } catch (error) {
-      // Unexpected error wrapped in the same structure
+      // Always return 401 for errors, not 500
       const message = error?.message || 'Something went wrong';
       return {
         statusCode: 401,
@@ -1390,7 +1389,7 @@ export class RidersController {
           statusCode: 401,
           status: 'failure',
           message,
-          data: null,
+          rider_info: null,
         },
       };
     }

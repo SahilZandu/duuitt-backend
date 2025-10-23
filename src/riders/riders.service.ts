@@ -1251,53 +1251,119 @@ export class RidersService {
     return result;
   }
 
+  // async checkDeviceId(rider_id: string, device_id: string) {
+  //   const rider = await this.riderModel
+  //     .findOne({ _id: new mongoose.Types.ObjectId(rider_id) })
+  //     .lean();
+
+  //   if (!rider || rider.device_id !== device_id) {
+  //     return {
+  //       status: 'failure',
+  //       message: 'Device ID mismatch or rider not found',
+  //     };
+  //   }
+
+  //   // Update the rider's online status or other fields if needed
+  //   await this.riderModel.updateOne(
+  //     { _id: new mongoose.Types.ObjectId(rider_id) },
+  //     { is_online: true },
+  //   );
+
+  //   // Check if all documents are valid
+  //   const allDocsValid = this.areAllRequiredDocsValid(rider);
+
+  //   // Update the profile completion status
+  //   await this.riderModel.updateOne(
+  //     { _id: new mongoose.Types.ObjectId(rider_id) },
+  //     { is_profile_completed: allDocsValid },
+  //   );
+
+  //   // Prepare the response data (including rider info)
+  //   const riderInfo = {
+  //     rider_id: rider._id.toString(), // Ensure it's converted to string
+  //     device_id: rider.device_id,
+  //   };
+
+  //   if (!allDocsValid) {
+  //     return {
+  //       status: 'failure',
+  //       message: 'Some documents are missing, not approved, or expired',
+  //       rider_info: riderInfo,
+  //     };
+  //   }
+
+  //   return {
+  //     status: 'success',
+  //     message: 'All documents approved and valid',
+  //     data: this.getFilteredApprovedDocs(rider),
+  //     rider_info: riderInfo,
+  //   };
+  // }
+
   async checkDeviceId(rider_id: string, device_id: string) {
-    const rider = await this.riderModel
-      .findOne({ _id: new mongoose.Types.ObjectId(rider_id) })
-      .lean();
+    try {
+      const rider = await this.riderModel
+        .findOne({
+          _id: new mongoose.Types.ObjectId(rider_id),
+          device_id: device_id,
+        })
+        .lean();
 
-    if (!rider || rider.device_id !== device_id) {
-      return {
-        status: 'failure',
-        message: 'Device ID mismatch or rider not found',
+      if (!rider) {
+        return {
+          status: 'failure',
+          message: 'Device ID mismatch or rider not found',
+        };
+      }
+
+      if (!rider || rider.device_id !== device_id) {
+        return {
+          status: 'failure',
+          message: 'Device ID mismatch or rider not found',
+        };
+      }
+
+      // Update the rider's online status
+      await this.riderModel.updateOne(
+        { _id: new mongoose.Types.ObjectId(rider_id) },
+        { is_online: true },
+      );
+
+      // Check if all documents are valid
+      const allDocsValid = this.areAllRequiredDocsValid(rider);
+
+      // Update the profile completion status
+      await this.riderModel.updateOne(
+        { _id: new mongoose.Types.ObjectId(rider_id) },
+        { is_profile_completed: allDocsValid },
+      );
+
+      // Prepare the response data
+      const riderInfo = {
+        rider_id: rider._id.toString(),
+        device_id: rider.device_id,
       };
-    }
 
-    // Update the rider's online status or other fields if needed
-    await this.riderModel.updateOne(
-      { _id: new mongoose.Types.ObjectId(rider_id) },
-      { is_online: true },
-    );
+      if (!allDocsValid) {
+        return {
+          status: 'failure',
+          message: 'Some documents are missing, not approved, or expired',
+          rider_info: riderInfo,
+        };
+      }
 
-    // Check if all documents are valid
-    const allDocsValid = this.areAllRequiredDocsValid(rider);
-
-    // Update the profile completion status
-    await this.riderModel.updateOne(
-      { _id: new mongoose.Types.ObjectId(rider_id) },
-      { is_profile_completed: allDocsValid },
-    );
-
-    // Prepare the response data (including rider info)
-    const riderInfo = {
-      rider_id: rider._id.toString(), // Ensure it's converted to string
-      device_id: rider.device_id,
-    };
-
-    if (!allDocsValid) {
       return {
-        status: 'failure',
-        message: 'Some documents are missing, not approved, or expired',
+        status: 'success',
+        message: 'All documents approved and valid',
+        data: this.getFilteredApprovedDocs(rider),
         rider_info: riderInfo,
       };
+    } catch (error) {
+      // Catch service-level errors and return them as failure
+      throw new BadRequestException(
+        error?.message || 'Failed to check device ID',
+      );
     }
-
-    return {
-      status: 'success',
-      message: 'All documents approved and valid',
-      data: this.getFilteredApprovedDocs(rider),
-      rider_info: riderInfo,
-    };
   }
 
   // 👉 [FINAL FIXED LOGOUT FUNCTION START]
