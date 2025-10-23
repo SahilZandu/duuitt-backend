@@ -138,67 +138,135 @@ export class OrderController {
   findAll() {
     return this.parcelService.findAll();
   }
+  // @Post('ofuser')
+  // async Parcels(@Req() request: any, @Body() body: any) {
+  //   // console.log(request, ' this is the request');
+  //   try {
+  //     if (!body.type) {
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message: 'Type should be customer or rider',
+  //         status: 'success',
+  //       };
+  //     } else {
+  //       if (body.type != 'customer' && body.type != 'rider') {
+  //         return {
+  //           statusCode: 400,
+  //           data: null,
+  //           message: 'Type should be customer or rider',
+  //           status: 'success',
+  //         };
+  //       }
+  //       if (
+  //         body.order_type != 'food' &&
+  //         body.order_type != 'ride' &&
+  //         body.order_type != 'parcel' &&
+  //         body.order_type != 'all'
+  //       ) {
+  //         return {
+  //           statusCode: 400,
+  //           data: null,
+  //           status: 'success',
+  //           message: 'order type can be parcel , food , ride , all',
+  //         };
+  //       }
+  //     }
+  //     let userID = request.user.id;
+  //     if (request.user.user_type === 'admin') {
+  //       if (body.type === 'customer') {
+  //         userID = body.customer_id;
+  //       } else {
+  //         userID = body.rider_id;
+  //       }
+  //     }
+  //     // console.log(body, 'hi this is the body');
+  //     // console.log(userID, 'this is the user id');
+  //     let data = await this.parcelService.ParcelsOfUser(
+  //       userID,
+  //       body.type,
+  //       body.order_type,
+  //       body.limit,
+  //     );
+  //     //  console.log('Data:', data); // Debugging line
+
+  //     return {
+  //       statusCode: HttpStatus.OK,
+  //       data: data,
+  //       status: 'success',
+  //       code: 200,
+  //       message: 'Order listing fetched successfully',
+  //     };
+  //   } catch (error) {
+  //     return error;
+  //   }
+  // }
   @Post('ofuser')
   async Parcels(@Req() request: any, @Body() body: any) {
-    // console.log(request, ' this is the request');
     try {
-      if (!body.type) {
+      // --- Step 1: Validate request ---
+      const validTypes = ['customer', 'rider'];
+      const validOrderTypes = ['food', 'ride', 'parcel', 'all'];
+
+      if (!body.type || !validTypes.includes(body.type)) {
         return {
           statusCode: 400,
           data: null,
+          status: 'error',
           message: 'Type should be customer or rider',
-          status: 'success',
         };
-      } else {
-        if (body.type != 'customer' && body.type != 'rider') {
-          return {
-            statusCode: 400,
-            data: null,
-            message: 'Type should be customer or rider',
-            status: 'success',
-          };
-        }
-        if (
-          body.order_type != 'food' &&
-          body.order_type != 'ride' &&
-          body.order_type != 'parcel' &&
-          body.order_type != 'all'
-        ) {
-          return {
-            statusCode: 400,
-            data: null,
-            status: 'success',
-            message: 'order type can be parcel , food , ride , all',
-          };
-        }
       }
+      if (!body.order_type || !validOrderTypes.includes(body.order_type)) {
+        return {
+          statusCode: 400,
+          data: null,
+          status: 'error',
+          message: 'Order type can be parcel, food, ride, all',
+        };
+      }
+
+      const limit = parseInt(body.limit) || 10;
+      const page = parseInt(body.page) || 1;
+      const skip = (page - 1) * limit;
+
+      // --- Step 2: Determine user ID ---
       let userID = request.user.id;
       if (request.user.user_type === 'admin') {
-        if (body.type === 'customer') {
-          userID = body.customer_id;
-        } else {
-          userID = body.rider_id;
-        }
+        userID = body.type === 'customer' ? body.customer_id : body.rider_id;
       }
-      // console.log(body, 'hi this is the body');
-      // console.log(userID, 'this is the user id');
-      let data = await this.parcelService.ParcelsOfUser(
+
+      // --- Step 3: Fetch orders ---
+      const orders = await this.parcelService.getOrdersOfUser(
         userID,
         body.type,
         body.order_type,
-        body.limit,
+        skip,
+        limit,
       );
-      //  console.log('Data:', data); // Debugging line
 
       return {
-        statusCode: HttpStatus.OK,
-        data: data,
+        statusCode: 200,
         status: 'success',
-        code: 200,
         message: 'Order listing fetched successfully',
+        data: {
+          totalRecords: orders.totalRecords,
+          totalPages: Math.ceil(orders.totalRecords / limit),
+          currentPage: page,
+          nextPage:
+            page < Math.ceil(orders.totalRecords / limit) ? page + 1 : null,
+          prevPage: page > 1 ? page - 1 : null,
+          limit,
+          orders: orders.data,
+        },
       };
     } catch (error) {
-      return error;
+      console.error(error);
+      return {
+        statusCode: 500,
+        data: null,
+        status: 'error',
+        message: 'Internal server error',
+      };
     }
   }
 
