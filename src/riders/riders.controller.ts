@@ -766,6 +766,8 @@ export class RidersController {
       const errors = await validate(dtoInstance as object);
 
       if (errors.length > 0) {
+        // 🔍 Log the complete error object for debugging
+        console.log('Validation Errors:', JSON.stringify(errors, null, 2));
         const firstConstraintKey = Object.keys(
           errors[0].children?.[0]?.constraints || {},
         )[0];
