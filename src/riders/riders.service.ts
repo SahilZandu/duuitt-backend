@@ -407,7 +407,6 @@ export class RidersService {
         return updated;
       }
     }
-
     return user; // still incomplete
   }
 

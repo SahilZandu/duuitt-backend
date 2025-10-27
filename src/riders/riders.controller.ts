@@ -713,7 +713,6 @@ export class RidersController {
           data.front = uploaded.url;
         }
       }
-
       // --- Dual image fields ---
       if (['rc', 'pan', 'aadhar', 'vehicle_license'].includes(key)) {
         const front = files.front?.[0];
