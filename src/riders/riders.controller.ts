@@ -675,6 +675,137 @@ export class RidersController {
       },
     ),
   )
+  // async updateRider(
+  //   @UploadedFiles()
+  //   files: {
+  //     front?: Express.Multer.File[];
+  //     back?: Express.Multer.File[];
+  //     profile_pic?: Express.Multer.File[];
+  //     vehicle_insurance?: Express.Multer.File[];
+  //     pcc?: Express.Multer.File[];
+  //   },
+  //   @Body() body: any,
+  //   @Req() request: any,
+  // ) {
+  //   try {
+  //     const { key, ...data } = body;
+
+  //     // --- Single image fields ---
+  //     if (['profile_pic', 'vehicle_insurance', 'pcc'].includes(key)) {
+  //       const file = files[key]?.[0];
+  //       if (!file) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: `${key} image is required`,
+  //         };
+  //       }
+
+  //       const uploaded = await this.s3Service.uploadFile(
+  //         file,
+  //         `rider/${request.user.id}/${key}`,
+  //       );
+
+  //       if (key === 'profile_pic') {
+  //         data.profile_pic = uploaded.url;
+  //       } else {
+  //         data.front = uploaded.url;
+  //       }
+  //     }
+
+  //     // --- Dual image fields ---
+  //     if (['rc', 'pan', 'aadhar', 'vehicle_license'].includes(key)) {
+  //       const front = files.front?.[0];
+  //       const back = files.back?.[0];
+
+  //       if (!front) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: 'Front image is required',
+  //         };
+  //       }
+  //       if (!back) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: 'Back image is required',
+  //         };
+  //       }
+
+  //       const uploadedFront = await this.s3Service.uploadFile(
+  //         front,
+  //         `rider/${request.user.id}/${key}`,
+  //       );
+  //       const uploadedBack = await this.s3Service.uploadFile(
+  //         back,
+  //         `rider/${request.user.id}/${key}`,
+  //       );
+
+  //       data.front = uploadedFront.url;
+  //       data.back = uploadedBack.url;
+  //     }
+
+  //     // --- DTO Validation ---
+  //     const dto = this.getDto(key);
+  //     if (!dto) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'failure',
+  //         data: null,
+  //         message: 'Invalid key',
+  //       };
+  //     }
+
+  //     const oWithKey =
+  //       key !== 'profile_pic' ? { [key]: { ...data } } : { [key]: data[key] };
+
+  //     const dtoInstance: object = plainToInstance(dto as any, oWithKey);
+  //     const errors = await validate(dtoInstance as object);
+
+  //     if (errors.length > 0) {
+  //       const firstConstraintKey = Object.keys(
+  //         errors[0].children?.[0]?.constraints || {},
+  //       )[0];
+  //       return {
+  //         statusCode: 400,
+  //         data: null,
+  //         message:
+  //           errors[0].children?.[0]?.constraints?.[firstConstraintKey] ||
+  //           'Validation failed',
+  //         status: 'failure',
+  //       };
+  //     }
+
+  //     // --- Save to DB ---
+  //     const output = await this.ridersService.updateRider(
+  //       dtoInstance,
+  //       request.user.id,
+  //       key,
+  //     );
+
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       data: output,
+  //       message:
+  //         key === 'profile_pic'
+  //           ? 'Profile picture updated'
+  //           : 'Vehicle information updated',
+  //     };
+  //   } catch (error) {
+  //     console.error(error);
+  //     return {
+  //       statusCode: 500,
+  //       status: 'failure',
+  //       data: null,
+  //       message: 'Internal server error',
+  //     };
+  //   }
+  // }
   async updateRider(
     @UploadedFiles()
     files: {
@@ -690,6 +821,17 @@ export class RidersController {
     try {
       const { key, ...data } = body;
 
+      // 🆕 Early validation before S3 upload (save time if invalid)
+      const dto = this.getDto(key);
+      if (!dto) {
+        return {
+          statusCode: 400,
+          status: 'failure',
+          data: null,
+          message: 'Invalid key',
+        };
+      }
+
       // --- Single image fields ---
       if (['profile_pic', 'vehicle_insurance', 'pcc'].includes(key)) {
         const file = files[key]?.[0];
@@ -702,6 +844,7 @@ export class RidersController {
           };
         }
 
+        // 🆕 Upload S3 (this is the bottleneck - consider background job)
         const uploaded = await this.s3Service.uploadFile(
           file,
           `rider/${request.user.id}/${key}`,
@@ -719,47 +862,28 @@ export class RidersController {
         const front = files.front?.[0];
         const back = files.back?.[0];
 
-        if (!front) {
+        if (!front || !back) {
           return {
             statusCode: 400,
             status: 'failure',
             data: null,
-            message: 'Front image is required',
-          };
-        }
-        if (!back) {
-          return {
-            statusCode: 400,
-            status: 'failure',
-            data: null,
-            message: 'Back image is required',
+            message: !front
+              ? 'Front image is required'
+              : 'Back image is required',
           };
         }
 
-        const uploadedFront = await this.s3Service.uploadFile(
-          front,
-          `rider/${request.user.id}/${key}`,
-        );
-        const uploadedBack = await this.s3Service.uploadFile(
-          back,
-          `rider/${request.user.id}/${key}`,
-        );
+        // 🆕 Upload both in parallel (saves ~50% time)
+        const [uploadedFront, uploadedBack] = await Promise.all([
+          this.s3Service.uploadFile(front, `rider/${request.user.id}/${key}`),
+          this.s3Service.uploadFile(back, `rider/${request.user.id}/${key}`),
+        ]);
 
         data.front = uploadedFront.url;
         data.back = uploadedBack.url;
       }
 
       // --- DTO Validation ---
-      const dto = this.getDto(key);
-      if (!dto) {
-        return {
-          statusCode: 400,
-          status: 'failure',
-          data: null,
-          message: 'Invalid key',
-        };
-      }
-
       const oWithKey =
         key !== 'profile_pic' ? { [key]: { ...data } } : { [key]: data[key] };
 
@@ -767,15 +891,15 @@ export class RidersController {
       const errors = await validate(dtoInstance as object);
 
       if (errors.length > 0) {
-        const firstConstraintKey = Object.keys(
-          errors[0].children?.[0]?.constraints || {},
-        )[0];
+        // 🆕 Simplified error extraction (faster)
+        const firstError = errors[0].children?.[0];
+        const constraints = firstError?.constraints || {};
+        const firstConstraintKey = Object.keys(constraints)[0];
+
         return {
           statusCode: 400,
           data: null,
-          message:
-            errors[0].children?.[0]?.constraints?.[firstConstraintKey] ||
-            'Validation failed',
+          message: constraints[firstConstraintKey] || 'Validation failed',
           status: 'failure',
         };
       }
