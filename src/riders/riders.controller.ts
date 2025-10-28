@@ -1300,10 +1300,15 @@ export class RidersController {
   //   return this.ridersService.logout(request.user);
   // }
   @Post('/logout')
-  @UseGuards(AuthGuard('jwt')) // protect with JWT guard
-  logout(@Req() request: any) {
-    // no await -> non-blocking response
-    return this.ridersService.logout(request.user);
+  @UseGuards(AuthGuard('jwt'))
+  async logout(@Req() request: any) {
+    // Call service but don't await (fire-and-forget)
+    this.ridersService.logout(request.user);
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Logged out successfully',
+    };
   }
 
   @Post('/change-rider-status')

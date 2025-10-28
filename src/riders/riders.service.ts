@@ -1571,31 +1571,17 @@ export class RidersService {
 
   async logout(rider: any) {
     try {
-      // Run DB update asynchronously
-      setImmediate(async () => {
-        try {
-          await this.riderModel.updateOne(
+      // Use process.nextTick instead of setImmediate (faster scheduling)
+      process.nextTick(() => {
+        this.riderModel
+          .updateOne(
             { _id: rider.id },
             { $set: { device_id: null, fcm_token: null } },
-          );
-        } catch (err) {
-          console.error('Async logout DB update failed:', err);
-        }
+          )
+          .catch((err) => console.error('Logout DB update failed:', err));
       });
-
-      // Respond instantly to user
-      return {
-        statusCode: 200,
-        status: 'success',
-        message: 'Logged out successfully',
-      };
     } catch (error) {
       console.error('Logout error:', error);
-      return {
-        statusCode: 500,
-        status: 'error',
-        message: 'Logout failed',
-      };
     }
   }
 
