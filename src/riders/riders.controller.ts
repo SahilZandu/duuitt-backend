@@ -759,31 +759,39 @@ export class RidersController {
         };
       }
 
-      const oWithKey =
-        key !== 'profile_pic' ? { [key]: { ...data } } : { [key]: data[key] };
+      // Prepare validation data efficiently
+      const validationData = key === 'profile_pic' 
+        ? { profile_pic: data.profile_pic } 
+        : { [key]: { ...data } };
 
-      const dtoInstance: object = plainToInstance(dto as any, oWithKey);
+      const dtoInstance: object = plainToInstance(dto as any, validationData);
       const errors = await validate(dtoInstance as object);
 
       if (errors.length > 0) {
-        // 🔍 Log the complete error object for debugging
-        console.log('Validation Errors:', JSON.stringify(errors, null, 2));
-        const firstConstraintKey = Object.keys(
-          errors[0].children?.[0]?.constraints || {},
-        )[0];
+        // Extract error message efficiently
+        const firstError = errors[0];
+        let errorMessage = 'Validation failed';
+        
+        if (firstError.children?.length > 0) {
+          const childConstraints = firstError.children[0].constraints;
+          if (childConstraints) {
+            errorMessage = Object.values(childConstraints)[0] as string;
+          }
+        } else if (firstError.constraints) {
+          errorMessage = Object.values(firstError.constraints)[0] as string;
+        }
+
         return {
           statusCode: 400,
           data: null,
-          message:
-            errors[0].children?.[0]?.constraints?.[firstConstraintKey] ||
-            'Validation failed',
+          message: errorMessage,
           status: 'failure',
         };
       }
 
       // --- Save to DB ---
       const output = await this.ridersService.updateRider(
-        dtoInstance,
+        data,
         request.user.id,
         key,
       );

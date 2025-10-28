@@ -6,6 +6,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { GlobalValidation } from 'src/common/validations/validations';
+import { Type } from 'class-transformer';
 
 class Aadhar {
   @Validate(GlobalValidation, ['IsEmpty'], {
@@ -25,5 +26,6 @@ class Aadhar {
 export class AadharDto {
   @IsObject()
   @ValidateNested()
+  @Type(() => Aadhar)
   aadhar: Aadhar;
 }

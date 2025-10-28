@@ -357,20 +357,24 @@ export class RidersService {
       dto = { value: dto }; // Convert string to object if needed
     }
 
-    // If it's not profile_pic, log a request for verification
-    if (key !== 'profile_pic') {
-      let data = new this.riderRequestModel({
-        rider_id: getObjectId(rider_id),
-        type: key,
-        status: 'pending', // initially pending
-      });
-      await data.save();
-    }
+    // Prepare update data efficiently
+    const updateData = key === 'profile_pic' 
+      ? { profile_pic: dto.profile_pic } 
+      : { [key]: { ...dto } };
+
+    // Create verification request if needed (non-blocking for performance)
+    const verificationPromise = key !== 'profile_pic' 
+      ? this.riderRequestModel.create({
+          rider_id: getObjectId(rider_id),
+          type: key,
+          status: 'pending',
+        })
+      : Promise.resolve();
 
     // Update rider info
     const user = await this.riderModel.findOneAndUpdate(
       { _id: new mongoose.Types.ObjectId(rider_id) },
-      { $set: { ...dto } },
+      { $set: updateData },
       { new: true, runValidators: true },
     );
 
@@ -379,7 +383,10 @@ export class RidersService {
       return null;
     }
 
-    // ✅ Check if all required fields exist
+    // Wait for verification request to complete
+    await verificationPromise;
+
+    // Check if all required fields exist
     const hasAllFields =
       user.profile_pic &&
       user.vehicle_info?.vehicle_type &&
@@ -391,14 +398,14 @@ export class RidersService {
       user.bank_detail?.account_number;
 
     if (hasAllFields) {
-      // ✅ Check if any verification request is still pending or rejected
+      // Check if any verification request is still pending or rejected
       const pendingOrRejected = await this.riderRequestModel.findOne({
         rider_id: getObjectId(rider_id),
-        status: { $ne: 'approved' }, // anything not approved
+        status: { $ne: 'approved' },
       });
 
       if (!pendingOrRejected) {
-        // ✅ All fields uploaded + approved → mark profile as completed
+        // All fields uploaded + approved → mark profile as completed
         const updated = await this.riderModel.findOneAndUpdate(
           { _id: new mongoose.Types.ObjectId(rider_id) },
           { $set: { is_profile_completed: true } },
