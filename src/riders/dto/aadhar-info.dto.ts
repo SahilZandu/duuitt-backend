@@ -11,7 +11,7 @@ class Aadhar {
   @Validate(GlobalValidation, ['IsEmpty'], {
     message: 'Aadhar number is required',
   })
-  license_number: string;
+  aadhar_number: string;
 
   @IsOptional()
   front: string;
