@@ -105,6 +105,128 @@ export class RidersController {
     });
   }
 
+  // @Public()
+  // @Post()
+  // async create(
+  //   @Body() createRiderDto: CreateRiderDto,
+  //   @Req() request: Request,
+  // ) {
+  //   try {
+  //     let obj = {
+  //       statusCode: 400,
+  //       data: null,
+  //       status: 'failure',
+  //       message: '',
+  //     };
+
+  //     // Check if either email or phone is provided
+  //     if (!createRiderDto.email && !createRiderDto.phone) {
+  //       return {
+  //         statusCode: 400,
+  //         status: 'failure',
+  //         data: null,
+  //         message: 'Email/Phone is required',
+  //       };
+  //     }
+
+  //     // Check if password is required (only for email login)
+  //     if (createRiderDto.email && !createRiderDto.password) {
+  //       obj.message = 'Password is required';
+  //       return obj;
+  //     }
+
+  //     // Check if phone or email is already registered (login process)
+  //     const existingRider =
+  //       await this.ridersService.checkIfExists(createRiderDto);
+
+  //     if (existingRider) {
+  //       // 🔒 Blocked account check
+  //       if (existingRider?.is_blocked === true) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: 'Your account is blocked.',
+  //         };
+  //       }
+
+  //       // ⏸️ Suspended account check
+  //       if (existingRider?.is_suspended === true) {
+  //         return {
+  //           statusCode: 400,
+  //           status: 'failure',
+  //           data: null,
+  //           message: `Your account is suspended.`,
+  //         };
+  //       }
+
+  //       // If account is deactivated
+  //       if (existingRider.is_deleted) {
+  //         return {
+  //           statusCode: 403,
+  //           data: null,
+  //           status: 'failure',
+  //           message: 'Your account is deactivated',
+  //         };
+  //       }
+
+  //       // Set `is_online` to true for existing riders
+  //       // existingRider.is_online = true;
+  //       await existingRider.save();
+
+  //       // If email is provided, decrypt and compare the password
+  //       if (createRiderDto.email && createRiderDto.password) {
+  //         const decryptedPassword = await decryptPassword(
+  //           existingRider.password,
+  //           createRiderDto.password, // Use the password from the DTO
+  //         );
+  //         if (decryptedPassword !== createRiderDto.password) {
+  //           return {
+  //             statusCode: 400,
+  //             status: 'failure',
+  //             message: 'INVALID_PASSWORD',
+  //             data: null,
+  //           };
+  //         }
+  //       }
+
+  //       // Return OTP if account exists
+  //       const otp = await this.ridersService.sendOtp(
+  //         existingRider.phone,
+  //         existingRider.email,
+  //       );
+  //       return {
+  //         statusCode: 200,
+  //         status: 'success',
+  //         message: 'OTP has been sent successfully',
+  //         data: otp,
+  //       };
+  //     }
+
+  //     // Create a new rider if no existing rider
+  //     const data = await this.ridersService.create(createRiderDto, request);
+  //     if (data === 'ACCOUNT_DEACTIVATED') {
+  //       return {
+  //         statusCode: 403,
+  //         data: null,
+  //         status: 'failure',
+  //         message: 'Your account is deactivated',
+  //       };
+  //     }
+
+  //     // Send OTP for new rider creation
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'OTP has been sent successfully',
+  //       data: data,
+  //     };
+  //   } catch (error) {
+  //     console.log(error);
+  //     return _500_error;
+  //   }
+  // }
+
   @Public()
   @Post()
   async create(
@@ -112,118 +234,41 @@ export class RidersController {
     @Req() request: Request,
   ) {
     try {
-      let obj = {
-        statusCode: 400,
-        data: null,
-        status: 'failure',
-        message: '',
-      };
+      const { email, phone, password } = createRiderDto;
 
-      // Check if either email or phone is provided
-      if (!createRiderDto.email && !createRiderDto.phone) {
+      if (!email && !phone)
         return {
           statusCode: 400,
           status: 'failure',
-          data: null,
           message: 'Email/Phone is required',
         };
-      }
 
-      // Check if password is required (only for email login)
-      if (createRiderDto.email && !createRiderDto.password) {
-        obj.message = 'Password is required';
-        return obj;
-      }
-
-      // Check if phone or email is already registered (login process)
-      const existingRider =
-        await this.ridersService.checkIfExists(createRiderDto);
-
-      if (existingRider) {
-        // 🔒 Blocked account check
-        if (existingRider?.is_blocked === true) {
-          return {
-            statusCode: 400,
-            status: 'failure',
-            data: null,
-            message: 'Your account is blocked.',
-          };
-        }
-
-        // ⏸️ Suspended account check
-        if (existingRider?.is_suspended === true) {
-          return {
-            statusCode: 400,
-            status: 'failure',
-            data: null,
-            message: `Your account is suspended.`,
-          };
-        }
-
-        // If account is deactivated
-        if (existingRider.is_deleted) {
-          return {
-            statusCode: 403,
-            data: null,
-            status: 'failure',
-            message: 'Your account is deactivated',
-          };
-        }
-
-        // Set `is_online` to true for existing riders
-        // existingRider.is_online = true;
-        await existingRider.save();
-
-        // If email is provided, decrypt and compare the password
-        if (createRiderDto.email && createRiderDto.password) {
-          const decryptedPassword = await decryptPassword(
-            existingRider.password,
-            createRiderDto.password, // Use the password from the DTO
-          );
-          if (decryptedPassword !== createRiderDto.password) {
-            return {
-              statusCode: 400,
-              status: 'failure',
-              message: 'INVALID_PASSWORD',
-              data: null,
-            };
-          }
-        }
-
-        // Return OTP if account exists
-        const otp = await this.ridersService.sendOtp(
-          existingRider.phone,
-          existingRider.email,
-        );
+      if (email && !password)
         return {
-          statusCode: 200,
-          status: 'success',
-          message: 'OTP has been sent successfully',
-          data: otp,
-        };
-      }
-
-      // Create a new rider if no existing rider
-      const data = await this.ridersService.create(createRiderDto, request);
-      if (data === 'ACCOUNT_DEACTIVATED') {
-        return {
-          statusCode: 403,
-          data: null,
+          statusCode: 400,
           status: 'failure',
-          message: 'Your account is deactivated',
+          message: 'Password is required',
         };
-      }
 
-      // Send OTP for new rider creation
+      // 🔥 Use a single optimized service call
+      const response = await this.ridersService.createOrLoginRider(
+        createRiderDto,
+        request,
+      );
+
       return {
         statusCode: 200,
-        status: 'success',
-        message: 'OTP has been sent successfully',
-        data: data,
+        status: response.status,
+        message: response.message,
+        data: response.data || null,
       };
     } catch (error) {
-      console.log(error);
-      return _500_error;
+      console.error('Rider create error:', error);
+      return {
+        statusCode: 500,
+        status: 'failure',
+        message: 'Internal Server Error',
+      };
     }
   }
 

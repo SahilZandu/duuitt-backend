@@ -199,6 +199,82 @@ export class RidersService {
     return 'INVALID_REQUEST';
   }
 
+  async createOrLoginRider(createRiderDto: CreateRiderDto, request: any) {
+    const { phone, email, password } = createRiderDto;
+
+    const filter = phone ? { phone } : { email };
+    const rider = await this.riderModel.findOne(filter).lean();
+
+    // 🧱 Handle blocked/suspended/deleted
+    if (rider?.is_deleted)
+      return { status: 'failure', message: 'Your account is deactivated' };
+    if (rider?.is_blocked)
+      return { status: 'failure', message: 'Your account is blocked' };
+    if (rider?.is_suspended)
+      return { status: 'failure', message: 'Your account is suspended' };
+
+    // 🔥 Handle existing rider (email-based)
+    if (rider && email) {
+      const isPasswordMatch = await decryptPassword(rider.password, password);
+      if (isPasswordMatch !== password) {
+        return { status: 'failure', message: 'INVALID_PASSWORD' };
+      }
+    }
+
+    // 🔥 Send OTP fast (parallel updates)
+    const otpData = await this.sendOtp(phone, email);
+
+    // 🔥 Upsert OTP in tempOtpModel + rider (parallelized)
+    const updatePromises = [];
+
+    const otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    if (phone) {
+      updatePromises.push(
+        this.tempOtpModel.updateOne(
+          { phone, type: 'rider' },
+          {
+            $set: {
+              phone,
+              email,
+              otp: otpData.otp,
+              otpExpiresAt,
+              type: 'rider',
+            },
+          },
+          { upsert: true },
+        ),
+      );
+    } else if (email) {
+      const encryptedPassword = rider
+        ? rider.password
+        : await encryptPassword(password);
+      updatePromises.push(
+        this.tempOtpModel.updateOne(
+          { email, type: 'rider' },
+          {
+            $set: {
+              email,
+              phone,
+              otp: otpData.otp,
+              otpExpiresAt,
+              password: encryptedPassword,
+              type: 'rider',
+            },
+          },
+          { upsert: true },
+        ),
+      );
+    }
+
+    await Promise.all(updatePromises); // ⚡ both operations async
+
+    return {
+      status: 'success',
+      message: 'OTP has been sent successfully',
+      data: otpData,
+    };
+  }
+
   async updateBasicInfo(basicInfoDto, rider_id) {
     // Handle email uniqueness check
     if (basicInfoDto.email && basicInfoDto.email.trim() !== '') {
@@ -734,74 +810,136 @@ export class RidersService {
 
   //   throw new BadRequestException('Phone or email is required for OTP');
   // }
+
   async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
-    // 🚀 Dummy accounts (bypass real SMS/email)
-    const dummyAccounts: Record<string, number> = {
-      9559178494: 1234,
-      8006386138: 1234,
-      8872616857: 1234,
-    };
+    const dummyAccounts = new Set(['9559178494', '8006386138', '8872616857']);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 min validity
-
-    // If phone is dummy, skip SMS
-    if (phone && dummyAccounts[phone]) {
-      const otp = dummyAccounts[phone];
-
-      // Update rider table
-      const rider = await this.findOneByPhone(phone);
-      if (rider) {
-        rider.otp = otp;
-        rider.otpExpiresAt = expiresAt;
-        await rider.save();
-      }
-
-      // Update tempOtpModel for verification
-      await this.tempOtpModel.findOneAndUpdate(
-        { phone, type: 'rider' },
-        { phone, otp, otpExpiresAt: expiresAt, type: 'rider' },
-        { upsert: true, new: true },
-      );
-
+    // 🧠 Dummy OTP: skip DB + skip SMS for test numbers
+    if (phone && dummyAccounts.has(String(phone))) {
+      const otp = 1234;
+      await Promise.all([
+        this.tempOtpModel.updateOne(
+          { phone, type: 'rider' },
+          { $set: { phone, otp, otpExpiresAt: expiresAt, type: 'rider' } },
+          { upsert: true },
+        ),
+        this.riderModel.updateOne(
+          { phone },
+          { $set: { otp, otpExpiresAt: expiresAt } },
+        ),
+      ]);
       return { otp };
     }
 
-    // Normal OTP generation for real numbers
+    // 🔥 Generate new OTP
     const otp = Math.floor(1000 + Math.random() * 9000);
+    const updateOps = [];
 
     if (phone) {
-      const customer = await this.findOneByPhone(phone);
-      if (customer) {
-        customer.otp = otp;
-        customer.otpExpiresAt = expiresAt;
-        await customer.save();
-      }
-
-      // ✅ Only send SMS if not dummy
-      await this.sendSmsOtp(otp, phone);
-
-      return { otp };
-    }
-
-    if (email) {
-      const customer = await this.findOneByEmail(email);
-      if (customer) {
-        customer.otp = otp;
-        customer.otpExpiresAt = expiresAt;
-        await customer.save();
-      }
-
-      await this.emailService.sendEmail(
-        email,
-        'Your OTP Code',
-        `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+      updateOps.push(
+        this.riderModel.updateOne(
+          { phone },
+          { $set: { otp, otpExpiresAt: expiresAt } },
+        ),
+        this.tempOtpModel.updateOne(
+          { phone, type: 'rider' },
+          { $set: { phone, otp, otpExpiresAt: expiresAt, type: 'rider' } },
+          { upsert: true },
+        ),
+        this.sendSmsOtp(otp, phone),
       );
-
-      return { otp };
+    } else if (email) {
+      updateOps.push(
+        this.riderModel.updateOne(
+          { email },
+          { $set: { otp, otpExpiresAt: expiresAt } },
+        ),
+        this.tempOtpModel.updateOne(
+          { email, type: 'rider' },
+          { $set: { email, otp, otpExpiresAt: expiresAt, type: 'rider' } },
+          { upsert: true },
+        ),
+        this.emailService.sendEmail(
+          email,
+          'Your OTP Code',
+          `Your OTP is ${otp}`,
+        ),
+      );
     }
 
-    throw new BadRequestException('Phone or email is required for OTP');
+    await Promise.all(updateOps); // ⚡ parallel updates + sending
+    return { otp };
   }
+
+  // async sendOtp(phone?: number, email?: string): Promise<{ otp: number }> {
+  //   // 🚀 Dummy accounts (bypass real SMS/email)
+  //   const dummyAccounts: Record<string, number> = {
+  //     9559178494: 1234,
+  //     8006386138: 1234,
+  //     8872616857: 1234,
+  //   };
+
+  //   const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 min validity
+
+  //   // If phone is dummy, skip SMS
+  //   if (phone && dummyAccounts[phone]) {
+  //     const otp = dummyAccounts[phone];
+
+  //     // Update rider table
+  //     const rider = await this.findOneByPhone(phone);
+  //     if (rider) {
+  //       rider.otp = otp;
+  //       rider.otpExpiresAt = expiresAt;
+  //       await rider.save();
+  //     }
+
+  //     // Update tempOtpModel for verification
+  //     await this.tempOtpModel.findOneAndUpdate(
+  //       { phone, type: 'rider' },
+  //       { phone, otp, otpExpiresAt: expiresAt, type: 'rider' },
+  //       { upsert: true, new: true },
+  //     );
+
+  //     return { otp };
+  //   }
+
+  //   // Normal OTP generation for real numbers
+  //   const otp = Math.floor(1000 + Math.random() * 9000);
+
+  //   if (phone) {
+  //     const customer = await this.findOneByPhone(phone);
+  //     if (customer) {
+  //       customer.otp = otp;
+  //       customer.otpExpiresAt = expiresAt;
+  //       await customer.save();
+  //     }
+
+  //     // ✅ Only send SMS if not dummy
+  //     await this.sendSmsOtp(otp, phone);
+
+  //     return { otp };
+  //   }
+
+  //   if (email) {
+  //     const customer = await this.findOneByEmail(email);
+  //     if (customer) {
+  //       customer.otp = otp;
+  //       customer.otpExpiresAt = expiresAt;
+  //       await customer.save();
+  //     }
+
+  //     await this.emailService.sendEmail(
+  //       email,
+  //       'Your OTP Code',
+  //       `Your OTP code is ${otp}. It is valid for 15 minutes.`,
+  //     );
+
+  //     return { otp };
+  //   }
+
+  //   throw new BadRequestException('Phone or email is required for OTP');
+  // }
   async sendSmsOtp(otp: number, mobile: number) {
     try {
       const key = process.env.SMS_API_KEY;
@@ -1260,61 +1398,86 @@ export class RidersService {
   }
 
   // async checkDeviceId(rider_id: string, device_id: string) {
-  //   const rider = await this.riderModel
-  //     .findOne({ _id: new mongoose.Types.ObjectId(rider_id) })
-  //     .lean();
+  //   try {
+  //     const rider = await this.riderModel
+  //       .findOne({
+  //         _id: new mongoose.Types.ObjectId(rider_id),
+  //         device_id: device_id,
+  //       })
+  //       .lean();
 
-  //   if (!rider || rider.device_id !== device_id) {
-  //     return {
-  //       status: 'failure',
-  //       message: 'Device ID mismatch or rider not found',
+  //     if (!rider) {
+  //       return {
+  //         status: 'failure',
+  //         message: 'Device ID mismatch or rider not found',
+  //       };
+  //     }
+
+  //     if (!rider || rider.device_id !== device_id) {
+  //       return {
+  //         status: 'failure',
+  //         message: 'Device ID mismatch or rider not found',
+  //       };
+  //     }
+
+  //     // Update the rider's online status
+  //     await this.riderModel.updateOne(
+  //       { _id: new mongoose.Types.ObjectId(rider_id) },
+  //       { is_online: true },
+  //     );
+
+  //     // Check if all documents are valid
+  //     const allDocsValid = this.areAllRequiredDocsValid(rider);
+
+  //     // Update the profile completion status
+  //     await this.riderModel.updateOne(
+  //       { _id: new mongoose.Types.ObjectId(rider_id) },
+  //       { is_profile_completed: allDocsValid },
+  //     );
+
+  //     // Prepare the response data
+  //     const riderInfo = {
+  //       rider_id: rider._id.toString(),
+  //       device_id: rider.device_id,
   //     };
-  //   }
 
-  //   // Update the rider's online status or other fields if needed
-  //   await this.riderModel.updateOne(
-  //     { _id: new mongoose.Types.ObjectId(rider_id) },
-  //     { is_online: true },
-  //   );
+  //     if (!allDocsValid) {
+  //       return {
+  //         status: 'failure',
+  //         message: 'Some documents are missing, not approved, or expired',
+  //         rider_info: riderInfo,
+  //       };
+  //     }
 
-  //   // Check if all documents are valid
-  //   const allDocsValid = this.areAllRequiredDocsValid(rider);
-
-  //   // Update the profile completion status
-  //   await this.riderModel.updateOne(
-  //     { _id: new mongoose.Types.ObjectId(rider_id) },
-  //     { is_profile_completed: allDocsValid },
-  //   );
-
-  //   // Prepare the response data (including rider info)
-  //   const riderInfo = {
-  //     rider_id: rider._id.toString(), // Ensure it's converted to string
-  //     device_id: rider.device_id,
-  //   };
-
-  //   if (!allDocsValid) {
   //     return {
-  //       status: 'failure',
-  //       message: 'Some documents are missing, not approved, or expired',
+  //       status: 'success',
+  //       message: 'All documents approved and valid',
+  //       data: this.getFilteredApprovedDocs(rider),
   //       rider_info: riderInfo,
   //     };
+  //   } catch (error) {
+  //     // Catch service-level errors and return them as failure
+  //     throw new BadRequestException(
+  //       error?.message || 'Failed to check device ID',
+  //     );
   //   }
-
-  //   return {
-  //     status: 'success',
-  //     message: 'All documents approved and valid',
-  //     data: this.getFilteredApprovedDocs(rider),
-  //     rider_info: riderInfo,
-  //   };
   // }
 
   async checkDeviceId(rider_id: string, device_id: string) {
     try {
+      const riderObjectId = new mongoose.Types.ObjectId(rider_id);
+
+      // 🟢 Step 1: Fetch only the required fields using lean() for speed
       const rider = await this.riderModel
-        .findOne({
-          _id: new mongoose.Types.ObjectId(rider_id),
-          device_id: device_id,
-        })
+        .findOne(
+          { _id: riderObjectId, device_id },
+          {
+            device_id: 1,
+            is_online: 1,
+            documents: 1,
+            is_profile_completed: 1,
+          },
+        )
         .lean();
 
       if (!rider) {
@@ -1324,31 +1487,23 @@ export class RidersService {
         };
       }
 
-      if (!rider || rider.device_id !== device_id) {
-        return {
-          status: 'failure',
-          message: 'Device ID mismatch or rider not found',
-        };
-      }
-
-      // Update the rider's online status
-      await this.riderModel.updateOne(
-        { _id: new mongoose.Types.ObjectId(rider_id) },
-        { is_online: true },
-      );
-
-      // Check if all documents are valid
+      // 🟢 Step 2: Validate docs directly (in-memory check, no DB hits)
       const allDocsValid = this.areAllRequiredDocsValid(rider);
 
-      // Update the profile completion status
+      // 🟢 Step 3: Update both fields (`is_online` and `is_profile_completed`) in one DB operation
       await this.riderModel.updateOne(
-        { _id: new mongoose.Types.ObjectId(rider_id) },
-        { is_profile_completed: allDocsValid },
+        { _id: riderObjectId },
+        {
+          $set: {
+            is_online: true,
+            is_profile_completed: allDocsValid,
+          },
+        },
       );
 
-      // Prepare the response data
+      // 🟢 Step 4: Prepare a light response object
       const riderInfo = {
-        rider_id: rider._id.toString(),
+        rider_id: riderObjectId.toString(),
         device_id: rider.device_id,
       };
 
@@ -1367,7 +1522,6 @@ export class RidersService {
         rider_info: riderInfo,
       };
     } catch (error) {
-      // Catch service-level errors and return them as failure
       throw new BadRequestException(
         error?.message || 'Failed to check device ID',
       );
