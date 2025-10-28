@@ -358,18 +358,20 @@ export class RidersService {
     }
 
     // Prepare update data efficiently
-    const updateData = key === 'profile_pic' 
-      ? { profile_pic: dto.profile_pic } 
-      : { [key]: { ...dto } };
+    const updateData =
+      key === 'profile_pic'
+        ? { profile_pic: dto.profile_pic }
+        : { [key]: { ...dto } };
 
     // Create verification request if needed (non-blocking for performance)
-    const verificationPromise = key !== 'profile_pic' 
-      ? this.riderRequestModel.create({
-          rider_id: getObjectId(rider_id),
-          type: key,
-          status: 'pending',
-        })
-      : Promise.resolve();
+    const verificationPromise =
+      key !== 'profile_pic'
+        ? this.riderRequestModel.create({
+            rider_id: getObjectId(rider_id),
+            type: key,
+            status: 'pending',
+          })
+        : Promise.resolve();
 
     // Update rider info
     const user = await this.riderModel.findOneAndUpdate(
@@ -685,7 +687,7 @@ export class RidersService {
   }
 
   async getLoggedInRiderInfo(riderId) {
-    return this.riderModel.findById(riderId).exec();
+    return this.riderModel.findById(riderId).lean().exec();
   }
   async forgetPassword({ email }) {
     let data = await this.findOneByEmail(email);
@@ -1373,45 +1375,76 @@ export class RidersService {
   }
 
   // 👉 [FINAL FIXED LOGOUT FUNCTION START]
+  // async logout(rider: any) {
+  //   try {
+  //     const riderDoc = await this.riderModel.findById(rider.id); // 👈 fetch from DB
+
+  //     if (!riderDoc) {
+  //       //   console.log('Rider not found');
+  //       return {
+  //         statusCode: 401,
+  //         status: 'error',
+  //         message: 'Rider not found',
+  //       };
+  //     }
+
+  //     // Clear session info
+  //     riderDoc.device_id = null;
+  //     riderDoc.fcm_token = null;
+  //     // riderDoc.token = null; // Optional
+  //     await riderDoc.save();
+
+  //     // console.log('After logout:', {
+  //     //   rider_id: riderDoc._id,
+  //     //   device_id: riderDoc.device_id,
+  //     //   fcm_token: riderDoc.fcm_token,
+  //     // });
+
+  //     return {
+  //       statusCode: 200,
+  //       status: 'success',
+  //       message: 'Logged out successfully',
+  //     };
+  //   } catch (error) {
+  //     // console.error('Logout failed:', error);
+  //     return {
+  //       statusCode: 401,
+  //       status: 'error',
+  //       message: 'Logout failed',
+  //     };
+  //   }
+  // }
+
   async logout(rider: any) {
     try {
-      const riderDoc = await this.riderModel.findById(rider.id); // 👈 fetch from DB
+      // Run DB update asynchronously
+      setImmediate(async () => {
+        try {
+          await this.riderModel.updateOne(
+            { _id: rider.id },
+            { $set: { device_id: null, fcm_token: null } },
+          );
+        } catch (err) {
+          console.error('Async logout DB update failed:', err);
+        }
+      });
 
-      if (!riderDoc) {
-        //   console.log('Rider not found');
-        return {
-          statusCode: 401,
-          status: 'error',
-          message: 'Rider not found',
-        };
-      }
-
-      // Clear session info
-      riderDoc.device_id = null;
-      riderDoc.fcm_token = null;
-      // riderDoc.token = null; // Optional
-      await riderDoc.save();
-
-      // console.log('After logout:', {
-      //   rider_id: riderDoc._id,
-      //   device_id: riderDoc.device_id,
-      //   fcm_token: riderDoc.fcm_token,
-      // });
-
+      // Respond instantly to user
       return {
         statusCode: 200,
         status: 'success',
         message: 'Logged out successfully',
       };
     } catch (error) {
-      // console.error('Logout failed:', error);
+      console.error('Logout error:', error);
       return {
-        statusCode: 401,
+        statusCode: 500,
         status: 'error',
         message: 'Logout failed',
       };
     }
   }
+
   // 👉 [FINAL FIXED LOGOUT FUNCTION END]
   async changeRiderStatus(statusDto: UpdateRiderStatusDto) {
     const {

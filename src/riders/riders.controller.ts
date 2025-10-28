@@ -760,9 +760,10 @@ export class RidersController {
       }
 
       // Prepare validation data efficiently
-      const validationData = key === 'profile_pic' 
-        ? { profile_pic: data.profile_pic } 
-        : { [key]: { ...data } };
+      const validationData =
+        key === 'profile_pic'
+          ? { profile_pic: data.profile_pic }
+          : { [key]: { ...data } };
 
       const dtoInstance: object = plainToInstance(dto as any, validationData);
       const errors = await validate(dtoInstance as object);
@@ -771,7 +772,7 @@ export class RidersController {
         // Extract error message efficiently
         const firstError = errors[0];
         let errorMessage = 'Validation failed';
-        
+
         if (firstError.children?.length > 0) {
           const childConstraints = firstError.children[0].constraints;
           if (childConstraints) {
@@ -953,62 +954,6 @@ export class RidersController {
     }
   }
 
-  // @Post('documents/:riderId')
-  // @UseInterceptors(
-  //   FileInterceptor('file', {
-  //     storage: diskStorage({
-  //       destination: (req, file, callback) => {
-  //         const uploadPath = './uploads/documents';
-
-  //         // Check if the directory exists
-  //         if (!existsSync(uploadPath)) {
-  //           // Create the directory if it doesn't exist
-  //           mkdirSync(uploadPath, { recursive: true });
-  //         }
-
-  //         callback(null, uploadPath);
-  //       },
-  //       filename: (req, file, callback) => {
-  //         const uniqueSuffix =
-  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
-  //         const ext = extname(file.originalname);
-  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-  //         callback(null, filename);
-  //       },
-  //     }),
-  //     fileFilter: (req, file, callback) => {
-  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-  //         return callback(
-  //           new BadRequestException('Only image files are allowed!'),
-  //           false,
-  //         );
-  //       }
-  //       callback(null, true);
-  //     },
-  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
-  //   }),
-  // )
-  // async uploadDocument(
-  //   @Param('riderId') riderId: string,
-  //   @Query('documentType') documentType: string,
-  //   @Query('fileType') fileType: 'front' | 'back' | 'single',
-  //   @UploadedFile() file: Express.Multer.File,
-  // ) {
-  //   if (!file) {
-  //     throw new BadRequestException('File is required');
-  //   }
-
-  //   return {
-  //     statusCode: 200,
-  //     data: await this.ridersService.uploadDocumentFile(
-  //       riderId,
-  //       documentType,
-  //       fileType,
-  //       file,
-  //     ),
-  //   };
-  // }
-
   @Post('documents/:riderId')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -1114,75 +1059,6 @@ export class RidersController {
       };
     }
   }
-
-  // @Roles(Role.RIDER)
-  // @UseGuards(RolesGuard)
-  // @Post('update-profile')
-  // @UseInterceptors(
-  //   FileInterceptor('profile_pic', {
-  //     storage: diskStorage({
-  //       destination: (req: any, file, callback) => {
-  //         const uploadPath =
-  //           './public/uploads/rider/' + req.user.id + '/profile';
-  //         if (!existsSync(uploadPath)) {
-  //           mkdirSync(uploadPath, { recursive: true });
-  //         }
-
-  //         callback(null, uploadPath);
-  //       },
-  //       filename: (req, file, callback) => {
-  //         const uniqueSuffix =
-  //           Date.now() + '-' + Math.round(Math.random() * 1e9);
-  //         const ext = extname(file.originalname);
-  //         const filename = `${file.fieldname}-${uniqueSuffix}${ext}`;
-  //         callback(null, filename);
-  //       },
-  //     }),
-  //     fileFilter: (req, file, callback) => {
-  //       if (!file.mimetype.match(/\/(jpg|jpeg|png|gif|svg\+xml)$/)) {
-  //         return callback(
-  //           new BadRequestException('Only image files are allowed!'),
-  //           false,
-  //         );
-  //       }
-  //       callback(null, true);
-  //     },
-  //     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB file size limit
-  //   }),
-  // )
-  // async updateProfile(
-  //   @Body() riderProfileDto: RiderProfileDto,
-  //   @Req() request: any,
-  //   @UploadedFile() file: Express.Multer.File,
-  // ) {
-  //   try {
-  //     riderProfileDto.profile_pic = file ? file.path : null;
-  //     let data = await this.ridersService.updateProfile(
-  //       riderProfileDto,
-  //       request.user.id,
-  //     );
-  //     let obj = {
-  //       statusCode: 400,
-  //       message: '',
-  //       status: 'success',
-  //       data: null,
-  //     };
-  //     if (data == 'EMAIL_EXIST') {
-  //       obj.message = 'Email already exist';
-  //       return obj;
-  //     }
-  //     if (data == 'PHONE_EXIST') {
-  //       obj.message = 'Phone already exist';
-  //       return obj;
-  //     }
-  //     obj.message = 'Profile updated succesfully';
-  //     obj.data = data;
-  //     obj.statusCode = 200;
-  //     return obj;
-  //   } catch (error) {
-  //     return _500_error;
-  //   }
-  // }
 
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)
@@ -1315,37 +1191,6 @@ export class RidersController {
       return _500_error;
     }
   }
-
-  // //   Check Device Id after login
-  // @Post('check-device-id')
-  // @Roles(Role.RIDER)
-  // @UseGuards(RolesGuard)
-  // @UsePipes(new ValidationPipe({ whitelist: true })) // Validate the incoming data
-  // async checkDeviceId(@Body() body: CheckDeviceIdDto, @Req() request: any) {
-  //   const { device_id } = body;
-
-  //   const response = await this.ridersService.checkDeviceId(
-  //     request.user.id,
-  //     device_id,
-  //   );
-
-  //   if (response.status === 'failure') {
-  //     return {
-  //       statusCode: 401,
-  //       message: response.message,
-  //       status: 'failure',
-  //       data: response.rider_info,
-  //     };
-  //   }
-
-  //   return {
-  //     statusCode: HttpStatus.OK,
-  //     data: response,
-  //     status: 'success',
-  //     message: response.message,
-  //     rider_info: response.rider_info,
-  //   };
-  // }
   @Post('check-device-id')
   @Roles(Role.RIDER)
   @UseGuards(RolesGuard)
@@ -1404,9 +1249,15 @@ export class RidersController {
     }
   }
 
+  // @Post('/logout')
+  // @UseGuards(AuthGuard('jwt')) // If you're using JWT AuthGuard
+  // async logout(@Req() request: any) {
+  //   return this.ridersService.logout(request.user);
+  // }
   @Post('/logout')
-  @UseGuards(AuthGuard('jwt')) // If you're using JWT AuthGuard
-  async logout(@Req() request: any) {
+  @UseGuards(AuthGuard('jwt')) // protect with JWT guard
+  logout(@Req() request: any) {
+    // no await -> non-blocking response
     return this.ridersService.logout(request.user);
   }
 
