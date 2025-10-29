@@ -12,6 +12,7 @@ import { RiderRequest, RiderRequestSchema } from './entities/rider-request';
 import { FirebaseModule } from 'src/firebase/firebase-module.module';
 import { HttpModule } from '@nestjs/axios'; // ✅ Add this import
 import { AwsS3Module } from 'src/aws-s3/aws-s3.module';
+import { Wallet, WalletSchema } from 'src/wallet/entities/wallet.schema';
 @Module({
   imports: [
     MongooseModule.forFeature([
@@ -21,6 +22,7 @@ import { AwsS3Module } from 'src/aws-s3/aws-s3.module';
       { name: Vendor.name, schema: VendorSchema },
       { name: Admin.name, schema: AdminSchema },
       { name: RiderRequest.name, schema: RiderRequestSchema },
+      { name: Wallet.name, schema: WalletSchema },
     ]),
     FirebaseModule.forRoot(
       {

@@ -25,6 +25,7 @@ import { TempOtp } from 'src/customer/schemas/temp-otp.schema';
 import { lastValueFrom } from 'rxjs';
 import { HttpService } from '@nestjs/axios';
 import { UpdateRiderStatusDto } from './dto/update-rider-status.dto';
+import { Wallet, WalletDocument } from 'src/wallet/entities/wallet.schema';
 @Injectable()
 export class RidersService {
   constructor(
@@ -37,6 +38,8 @@ export class RidersService {
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
     // ✅ Add this line:
     private readonly httpService: HttpService,
+    @InjectModel(Wallet.name)
+    private readonly walletModel: Model<WalletDocument>,
   ) {}
 
   async checkIfExists(createRiderDto: CreateRiderDto): Promise<Rider | null> {
@@ -338,8 +341,25 @@ export class RidersService {
       this.riderModel.countDocuments().exec(),
     ]);
 
+    // Fetch wallets for all riders
+    const riderIds = riders.map((rider) => rider._id);
+    const wallets = await this.walletModel
+      .find({ created_by: { $in: riderIds } })
+      .exec();
+
+    // Create a map of riderId to wallet for quick lookup
+    const walletMap = new Map(
+      wallets.map((wallet) => [wallet.created_by.toString(), wallet]),
+    );
+
+    // Attach wallet to each rider
+    const ridersWithWallets = riders.map((rider) => ({
+      ...rider.toObject(),
+      wallet: walletMap.get(rider._id.toString()) || null,
+    }));
+
     return {
-      riders,
+      riders: ridersWithWallets,
       total,
       page,
       totalPages: Math.ceil(total / limit),
