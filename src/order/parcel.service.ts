@@ -2046,15 +2046,19 @@ export class ParcelService {
   }
 
   // Simple in-memory cache for rider reviews
-  private riderReviewsCache = new Map<string, { averageRating: number; totalReviews: number; timestamp: number }>();
-  private readonly CACHE_TTL = 1 * 60 * 1000; // 5 minutes
+  private riderReviewsCache = new Map<
+    string,
+    { averageRating: number; totalReviews: number; timestamp: number }
+  >();
+  // private readonly CACHE_TTL = 1 * 60 * 1000; // 5 minute
+  private readonly CACHE_TTL = 20 * 1000; // 20 seconds
 
   // Get cached rider reviews or fetch from database
   private async getRiderReviews(riderId: string) {
     const cacheKey = `rider_${riderId}`;
     const cached = this.riderReviewsCache.get(cacheKey);
-    
-    if (cached && (Date.now() - cached.timestamp) < this.CACHE_TTL) {
+
+    if (cached && Date.now() - cached.timestamp < this.CACHE_TTL) {
       return cached;
     }
 
@@ -2076,13 +2080,14 @@ export class ParcelService {
       },
     ]);
 
-    const result = reviews.length > 0 
-      ? {
-          averageRating: Math.round(reviews[0].averageRating * 100) / 100,
-          totalReviews: reviews[0].totalReviews,
-          timestamp: Date.now(),
-        }
-      : { averageRating: 0, totalReviews: 0, timestamp: Date.now() };
+    const result =
+      reviews.length > 0
+        ? {
+            averageRating: Math.round(reviews[0].averageRating * 100) / 100,
+            totalReviews: reviews[0].totalReviews,
+            timestamp: Date.now(),
+          }
+        : { averageRating: 0, totalReviews: 0, timestamp: Date.now() };
 
     this.riderReviewsCache.set(cacheKey, result);
     return result;
@@ -2179,8 +2184,10 @@ export class ParcelService {
     }
 
     // Get rider reviews from cache or database
-    const riderReviews = await this.getRiderReviews(orderData.rider_id.toString());
-    
+    const riderReviews = await this.getRiderReviews(
+      orderData.rider_id.toString(),
+    );
+
     // Add reviews to order data
     orderData.riderReviews = {
       averageRating: riderReviews.averageRating,
