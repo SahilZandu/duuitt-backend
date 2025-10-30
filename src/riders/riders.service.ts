@@ -1485,19 +1485,11 @@ export class RidersService {
 
   async checkDeviceId(rider_id: string, device_id: string) {
     try {
-      const riderObjectId = new mongoose.Types.ObjectId(rider_id);
-
-      // 🟢 Step 1: Fetch only the required fields using lean() for speed
       const rider = await this.riderModel
-        .findOne(
-          { _id: riderObjectId, device_id },
-          {
-            device_id: 1,
-            is_online: 1,
-            documents: 1,
-            is_profile_completed: 1,
-          },
-        )
+        .findOne({
+          _id: new mongoose.Types.ObjectId(rider_id),
+          device_id: device_id,
+        })
         .lean();
 
       if (!rider) {
@@ -1507,23 +1499,31 @@ export class RidersService {
         };
       }
 
-      // 🟢 Step 2: Validate docs directly (in-memory check, no DB hits)
-      const allDocsValid = this.areAllRequiredDocsValid(rider);
+      if (!rider || rider.device_id !== device_id) {
+        return {
+          status: 'failure',
+          message: 'Device ID mismatch or rider not found',
+        };
+      }
 
-      // 🟢 Step 3: Update both fields (`is_online` and `is_profile_completed`) in one DB operation
+      // Update the rider's online status
       await this.riderModel.updateOne(
-        { _id: riderObjectId },
-        {
-          $set: {
-            is_online: true,
-            is_profile_completed: allDocsValid,
-          },
-        },
+        { _id: new mongoose.Types.ObjectId(rider_id) },
+        { is_online: true },
       );
 
-      // 🟢 Step 4: Prepare a light response object
+      // Check if all documents are valid
+      const allDocsValid = this.areAllRequiredDocsValid(rider);
+
+      // Update the profile completion status
+      await this.riderModel.updateOne(
+        { _id: new mongoose.Types.ObjectId(rider_id) },
+        { is_profile_completed: allDocsValid },
+      );
+
+      // Prepare the response data
       const riderInfo = {
-        rider_id: riderObjectId.toString(),
+        rider_id: rider._id.toString(),
         device_id: rider.device_id,
       };
 
@@ -1542,6 +1542,7 @@ export class RidersService {
         rider_info: riderInfo,
       };
     } catch (error) {
+      // Catch service-level errors and return them as failure
       throw new BadRequestException(
         error?.message || 'Failed to check device ID',
       );
