@@ -445,6 +445,216 @@ export class CommonService {
   }
 
   /******Incomplete orders for customer****** */
+  // async pendingOrderOfCustomrList(user_id, body) {
+  //   if (body.type == 'parcel') {
+  //     return await this.Order.aggregate([
+  //       {
+  //         $match: {
+  //           customer_id: new mongoose.Types.ObjectId(user_id),
+  //           status: { $in: ['pending', 'find-rider', 'accepted'] },
+  //           order_type: 'parcel',
+  //         },
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'customers',
+  //           localField: 'customer_id',
+  //           foreignField: '_id',
+  //           as: 'customer',
+  //         },
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'riders',
+  //           localField: 'rider_id',
+  //           foreignField: '_id',
+  //           as: 'rider',
+  //         },
+  //       },
+  //       {
+  //         $sort: { createdAt: -1 }, // Sort by createdAt field in descending order
+  //       },
+  //       {
+  //         $limit: 1, // Limit to the latest order only
+  //       },
+
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           weight: 1,
+  //           type: 1,
+  //           quanity: 1,
+  //           sender_address: 1,
+  //           receiver_address: 1,
+  //           billing_detail: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           status: 1,
+  //           payment_mode: 1,
+  //           parcel_otp: 1,
+  //           order_type: 1,
+  //           secure: 1,
+  //           rating_to_rider: 1,
+  //           rating_review: 1,
+  //           customer: { $arrayElemAt: ['$customer', 0] },
+  //           rider: { $arrayElemAt: ['$rider', 0] },
+  //         },
+  //       },
+
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           weight: 1,
+  //           type: 1,
+  //           quanity: 1,
+  //           sender_address: 1,
+  //           receiver_address: 1,
+  //           billing_detail: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           status: 1,
+  //           payment_mode: 1,
+  //           order_type: 1,
+  //           parcel_otp: 1,
+  //           rating_to_rider: 1,
+  //           rating_review: 1,
+  //           customer: {
+  //             _id: '$customer._id',
+  //             name: '$customer.name',
+  //             email: '$customer.email',
+  //             phone: '$customer.phone',
+  //             profile_pic: '$customer.profile_pic',
+  //             geo_location: '$customer.current_location',
+  //           },
+  //           rider: {
+  //             _id: '$rider._id',
+  //             name: '$rider.name',
+  //             email: '$rider.email',
+  //             phone: '$rider.phone',
+  //             geo_location: '$rider.current_location',
+  //             profile_pic: '$rider.profile_pic',
+  //             vehicle_info: '$rider.vehicle_info',
+  //             average_rating: '$rider.average_rating',
+  //             review_count: '$rider.review_count',
+  //           },
+  //         },
+  //       },
+  //       {
+  //         $sort: {
+  //           createdAt: -1, // Sort by createdAt in descending order
+  //         },
+  //       },
+  //     ]);
+  //   }
+  //   if (body.type == 'ride') {
+  //     return await this.Order.aggregate([
+  //       {
+  //         $match: {
+  //           customer_id: new mongoose.Types.ObjectId(user_id),
+  //           status: {
+  //             $in: [
+  //               'pending',
+  //               'find-rider',
+  //               'accepted',
+  //               'arrive_to_pick',
+  //               'picked',
+  //             ],
+  //           },
+  //           order_type: 'ride',
+  //         },
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'customers',
+  //           localField: 'customer_id',
+  //           foreignField: '_id',
+  //           as: 'customer',
+  //         },
+  //       },
+  //       {
+  //         $lookup: {
+  //           from: 'riders',
+  //           localField: 'rider_id',
+  //           foreignField: '_id',
+  //           as: 'rider',
+  //         },
+  //       },
+  //       {
+  //         $sort: { createdAt: -1 }, // Sort by createdAt field in descending order
+  //       },
+  //       {
+  //         $limit: 1, // Limit to the latest order only
+  //       },
+
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           weight: 1,
+  //           type: 1,
+  //           quanity: 1,
+  //           sender_address: 1,
+  //           receiver_address: 1,
+  //           billing_detail: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           status: 1,
+  //           payment_mode: 1,
+  //           parcel_otp: 1,
+  //           order_type: 1,
+  //           secure: 1,
+  //           rating_to_rider: 1,
+  //           rating_review: 1,
+  //           customer: { $arrayElemAt: ['$customer', 0] },
+  //           rider: { $arrayElemAt: ['$rider', 0] },
+  //         },
+  //       },
+
+  //       {
+  //         $project: {
+  //           _id: 1,
+  //           weight: 1,
+  //           type: 1,
+  //           quanity: 1,
+  //           sender_address: 1,
+  //           receiver_address: 1,
+  //           billing_detail: 1,
+  //           total_amount: 1,
+  //           distance: 1,
+  //           status: 1,
+  //           payment_mode: 1,
+  //           order_type: 1,
+  //           parcel_otp: 1,
+  //           rating_to_rider: 1,
+  //           rating_review: 1,
+  //           customer: {
+  //             _id: '$customer._id',
+  //             name: '$customer.name',
+  //             email: '$customer.email',
+  //             phone: '$customer.phone',
+  //             profile_pic: '$customer.profile_pic',
+  //             geo_location: '$customer.current_location',
+  //           },
+  //           rider: {
+  //             _id: '$rider._id',
+  //             name: '$rider.name',
+  //             email: '$rider.email',
+  //             phone: '$rider.phone',
+  //             geo_location: '$rider.current_location',
+  //             profile_pic: '$rider.profile_pic',
+  //             vehicle_info: '$rider.vehicle_info',
+  //             average_rating: '$rider.average_rating',
+  //             review_count: '$rider.review_count',
+  //           },
+  //         },
+  //       },
+  //       {
+  //         $sort: {
+  //           createdAt: -1, // Sort by createdAt in descending order
+  //         },
+  //       },
+  //     ]);
+  //   }
+  // }
   async pendingOrderOfCustomrList(user_id, body) {
     if (body.type == 'parcel') {
       return await this.Order.aggregate([
@@ -455,36 +665,76 @@ export class CommonService {
             order_type: 'parcel',
           },
         },
+        { $sort: { createdAt: -1 } },
+        { $limit: 1 },
         {
           $lookup: {
             from: 'customers',
-            localField: 'customer_id',
-            foreignField: '_id',
+            let: { cid: '$customer_id' },
+            pipeline: [
+              { $match: { $expr: { $eq: ['$_id', '$$cid'] } } },
+              {
+                $project: {
+                  _id: 1,
+                  name: 1,
+                  email: 1,
+                  phone: 1,
+                  profile_pic: 1,
+                  current_location: 1,
+                },
+              },
+            ],
             as: 'customer',
           },
         },
+        { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
         {
           $lookup: {
             from: 'riders',
-            localField: 'rider_id',
-            foreignField: '_id',
+            let: { rid: '$rider_id' },
+            pipeline: [
+              { $match: { $expr: { $eq: ['$_id', '$$rid'] } } },
+              {
+                $project: {
+                  _id: 1,
+                  name: 1,
+                  email: 1,
+                  phone: 1,
+                  current_location: 1,
+                  profile_pic: 1,
+                  vehicle_info: 1,
+                  average_rating: 1,
+                  review_count: 1,
+                },
+              },
+            ],
             as: 'rider',
           },
         },
-        {
-          $sort: { createdAt: -1 }, // Sort by createdAt field in descending order
-        },
-        {
-          $limit: 1, // Limit to the latest order only
-        },
-
+        { $unwind: { path: '$rider', preserveNullAndEmptyArrays: true } },
         {
           $project: {
             _id: 1,
             weight: 1,
             type: 1,
             quanity: 1,
-            sender_address: 1,
+            sender_address: {
+              $cond: [
+                { $eq: ['$status', 'picked'] },
+                {
+                  $mergeObjects: [
+                    '$sender_address',
+                    {
+                      geo_location: {
+                        lat: '$rider.current_location.lat',
+                        lng: '$rider.current_location.lng',
+                      },
+                    },
+                  ],
+                },
+                '$sender_address',
+              ],
+            },
             receiver_address: 1,
             billing_detail: 1,
             total_amount: 1,
@@ -496,28 +746,7 @@ export class CommonService {
             secure: 1,
             rating_to_rider: 1,
             rating_review: 1,
-            customer: { $arrayElemAt: ['$customer', 0] },
-            rider: { $arrayElemAt: ['$rider', 0] },
-          },
-        },
-
-        {
-          $project: {
-            _id: 1,
-            weight: 1,
-            type: 1,
-            quanity: 1,
-            sender_address: 1,
-            receiver_address: 1,
-            billing_detail: 1,
-            total_amount: 1,
-            distance: 1,
-            status: 1,
-            payment_mode: 1,
-            order_type: 1,
-            parcel_otp: 1,
-            rating_to_rider: 1,
-            rating_review: 1,
+            createdAt: 1,
             customer: {
               _id: '$customer._id',
               name: '$customer.name',
@@ -539,12 +768,7 @@ export class CommonService {
             },
           },
         },
-        {
-          $sort: {
-            createdAt: -1, // Sort by createdAt in descending order
-          },
-        },
-      ]);
+      ]).hint({ customer_id: 1, order_type: 1, status: 1, createdAt: -1 });
     }
     if (body.type == 'ride') {
       return await this.Order.aggregate([
@@ -563,36 +787,76 @@ export class CommonService {
             order_type: 'ride',
           },
         },
+        { $sort: { createdAt: -1 } },
+        { $limit: 1 },
         {
           $lookup: {
             from: 'customers',
-            localField: 'customer_id',
-            foreignField: '_id',
+            let: { cid: '$customer_id' },
+            pipeline: [
+              { $match: { $expr: { $eq: ['$_id', '$$cid'] } } },
+              {
+                $project: {
+                  _id: 1,
+                  name: 1,
+                  email: 1,
+                  phone: 1,
+                  profile_pic: 1,
+                  current_location: 1,
+                },
+              },
+            ],
             as: 'customer',
           },
         },
+        { $unwind: { path: '$customer', preserveNullAndEmptyArrays: true } },
         {
           $lookup: {
             from: 'riders',
-            localField: 'rider_id',
-            foreignField: '_id',
+            let: { rid: '$rider_id' },
+            pipeline: [
+              { $match: { $expr: { $eq: ['$_id', '$$rid'] } } },
+              {
+                $project: {
+                  _id: 1,
+                  name: 1,
+                  email: 1,
+                  phone: 1,
+                  current_location: 1,
+                  profile_pic: 1,
+                  vehicle_info: 1,
+                  average_rating: 1,
+                  review_count: 1,
+                },
+              },
+            ],
             as: 'rider',
           },
         },
-        {
-          $sort: { createdAt: -1 }, // Sort by createdAt field in descending order
-        },
-        {
-          $limit: 1, // Limit to the latest order only
-        },
-
+        { $unwind: { path: '$rider', preserveNullAndEmptyArrays: true } },
         {
           $project: {
             _id: 1,
             weight: 1,
             type: 1,
             quanity: 1,
-            sender_address: 1,
+            sender_address: {
+              $cond: [
+                { $eq: ['$status', 'picked'] },
+                {
+                  $mergeObjects: [
+                    '$sender_address',
+                    {
+                      geo_location: {
+                        lat: '$rider.current_location.lat',
+                        lng: '$rider.current_location.lng',
+                      },
+                    },
+                  ],
+                },
+                '$sender_address',
+              ],
+            },
             receiver_address: 1,
             billing_detail: 1,
             total_amount: 1,
@@ -604,28 +868,7 @@ export class CommonService {
             secure: 1,
             rating_to_rider: 1,
             rating_review: 1,
-            customer: { $arrayElemAt: ['$customer', 0] },
-            rider: { $arrayElemAt: ['$rider', 0] },
-          },
-        },
-
-        {
-          $project: {
-            _id: 1,
-            weight: 1,
-            type: 1,
-            quanity: 1,
-            sender_address: 1,
-            receiver_address: 1,
-            billing_detail: 1,
-            total_amount: 1,
-            distance: 1,
-            status: 1,
-            payment_mode: 1,
-            order_type: 1,
-            parcel_otp: 1,
-            rating_to_rider: 1,
-            rating_review: 1,
+            createdAt: 1,
             customer: {
               _id: '$customer._id',
               name: '$customer.name',
@@ -647,12 +890,7 @@ export class CommonService {
             },
           },
         },
-        {
-          $sort: {
-            createdAt: -1, // Sort by createdAt in descending order
-          },
-        },
-      ]);
+      ]).hint({ customer_id: 1, order_type: 1, status: 1, createdAt: -1 });
     }
   }
 

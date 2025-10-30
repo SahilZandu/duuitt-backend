@@ -150,3 +150,7 @@ export class Order extends Document {
 
 // Create a Mongoose schema from the Parcel class
 export const OrderSchema = SchemaFactory.createForClass(Order);
+// Performance indexes for frequent queries
+OrderSchema.index({ customer_id: 1, order_type: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ rider_id: 1, status: 1, createdAt: -1 });
+OrderSchema.index({ createdAt: -1 });
