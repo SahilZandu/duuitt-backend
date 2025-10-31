@@ -535,7 +535,6 @@ export class OrderController {
       return _500_error;
     }
   }
-
   @Get('/pending-list')
   async PendingOrderOfRiderList(@Req() request: any) {
     try {
