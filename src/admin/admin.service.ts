@@ -403,7 +403,7 @@ export class AdminService {
   }
 
   // Helper method to get banner by ID (add this to your service)
-  async getBannerById(id: string): Promise<Banner | null> {
+  async getBannerById(id: string): Promise<any> {
     return await this.BannerModel.findById(id).lean();
   }
 
