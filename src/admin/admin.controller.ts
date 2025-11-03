@@ -33,12 +33,102 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { S3Service } from 'src/aws-s3/s3.service';
 import { memoryStorage } from 'multer';
+import sharp from 'sharp';
+
 @Controller('admin')
 export class AdminController {
   constructor(
     private readonly adminService: AdminService,
     private readonly s3Service: S3Service,
   ) {}
+
+  /**
+   * Resize image based on image_size dimensions
+   */
+  private async resizeImage(
+    file: Express.Multer.File,
+    imageSize: { height?: string; width?: string },
+  ): Promise<Buffer> {
+    try {
+      // Validate file buffer
+      if (!file || !file.buffer || file.buffer.length === 0) {
+        throw new Error('Invalid file buffer');
+      }
+
+      // Ensure imageSize is a plain object (avoid circular references)
+      const sizeObj = imageSize && typeof imageSize === 'object' 
+        ? { height: imageSize.height, width: imageSize.width }
+        : { height: '100%', width: '22%' };
+
+      const baseWidth = 1200; // Base width for percentage calculations
+      const baseHeight = 1080; // Base height for percentage calculations
+
+      let targetWidth: number | null = null;
+      let targetHeight: number | null = null;
+
+      // Parse width
+      if (sizeObj.width && typeof sizeObj.width === 'string') {
+        if (sizeObj.width.endsWith('%')) {
+          const percent = parseFloat(sizeObj.width);
+          if (!isNaN(percent)) {
+            targetWidth = Math.round((baseWidth * percent) / 100);
+          }
+        } else {
+          const parsed = parseInt(sizeObj.width, 10);
+          if (!isNaN(parsed)) {
+            targetWidth = parsed;
+          }
+        }
+      }
+
+      // Parse height
+      if (sizeObj.height && typeof sizeObj.height === 'string') {
+        if (sizeObj.height.endsWith('%')) {
+          const percent = parseFloat(sizeObj.height);
+          if (!isNaN(percent)) {
+            targetHeight = Math.round((baseHeight * percent) / 100);
+          }
+        } else {
+          const parsed = parseInt(sizeObj.height, 10);
+          if (!isNaN(parsed)) {
+            targetHeight = parsed;
+          }
+        }
+      }
+
+      // Resize image maintaining aspect ratio
+      const image = sharp(file.buffer);
+
+      // Calculate dimensions maintaining aspect ratio
+      if (targetWidth && targetHeight) {
+        // If both dimensions specified, fit within while maintaining aspect ratio
+        const resizeOptions: sharp.ResizeOptions = {
+          fit: 'inside',
+          withoutEnlargement: true,
+        };
+        return await image
+          .resize(targetWidth, targetHeight, resizeOptions)
+          .toBuffer();
+      } else if (targetWidth) {
+        // If only width specified
+        return await image
+          .resize(targetWidth, null, { withoutEnlargement: true })
+          .toBuffer();
+      } else if (targetHeight) {
+        // If only height specified
+        return await image
+          .resize(null, targetHeight, { withoutEnlargement: true })
+          .toBuffer();
+      }
+
+      // If no dimensions specified, return original
+      return file.buffer;
+    } catch (error) {
+      console.error('Error resizing image:', error);
+      // Return original buffer if resize fails
+      return file.buffer;
+    }
+  }
 
   @Public()
   @Post()
@@ -227,12 +317,24 @@ export class AdminController {
     @UploadedFiles() files: Express.Multer.File[],
     @Body() body: any,
   ) {
-    // Upload all banner images to S3
+    // Set default image_size if not provided
+    const image_size = body.image_size || { height: '100%', width: '22%' };
+
+    // Upload all banner images to S3 with resizing
     const bannerImages: string[] = [];
     const bannerFiles = files.filter((f) => f.fieldname === 'banner_images');
 
     for (const file of bannerFiles) {
-      const uploaded = await this.s3Service.uploadFile(file);
+      // Resize image according to image_size
+      const resizedBuffer = await this.resizeImage(file, image_size);
+
+      // Create a new file object with resized buffer
+      const resizedFile: Express.Multer.File = {
+        ...file,
+        buffer: resizedBuffer,
+      };
+
+      const uploaded = await this.s3Service.uploadFile(resizedFile);
       bannerImages.push(uploaded.url); // full S3 URL
     }
 
@@ -245,13 +347,19 @@ export class AdminController {
           : body.additional_details;
     }
 
-    // Attach uploaded detail images to S3 URLs
+    // Attach uploaded detail images to S3 URLs (also resize them)
     additional_details = await Promise.all(
       additional_details.map(async (d) => {
         if (d.image) {
           const file = files.find((f) => f.fieldname === d.image);
           if (file) {
-            const uploaded = await this.s3Service.uploadFile(file);
+            // Resize detail images according to image_size
+            const resizedBuffer = await this.resizeImage(file, image_size);
+            const resizedFile: Express.Multer.File = {
+              ...file,
+              buffer: resizedBuffer,
+            };
+            const uploaded = await this.s3Service.uploadFile(resizedFile);
             d.image = uploaded.url; // full S3 URL
           } else {
             d.image = null;
@@ -261,10 +369,20 @@ export class AdminController {
       }),
     );
 
+    // Handle expireAt - default to null if not provided or empty
+    const expireAt = body.expireAt
+      ? typeof body.expireAt === 'string' && body.expireAt.trim() === ''
+        ? null
+        : body.expireAt
+      : null;
+
     const bannerDto = plainToInstance(BannerDto, {
       ...body,
       image_urls: bannerImages,
       additional_details,
+      image_size,
+      status: body.status || 'active',
+      expireAt,
     });
 
     const errors = await validate(bannerDto);
@@ -490,11 +608,40 @@ export class AdminController {
       };
     }
 
-    // Upload new banner images to S3
+    // Set image_size - use provided or existing or default
+    // Safely extract image_size from Mongoose document
+    let image_size: { height?: string; width?: string };
+    if (body.image_size) {
+      // Use provided image_size
+      image_size = typeof body.image_size === 'string' 
+        ? JSON.parse(body.image_size) 
+        : body.image_size;
+    } else if (existingBanner.image_size) {
+      // Safely extract from Mongoose document (now plain object due to .lean())
+      const existingSize = existingBanner.image_size as any;
+      image_size = {
+        height: existingSize?.height || '100%',
+        width: existingSize?.width || '22%',
+      };
+    } else {
+      // Use default
+      image_size = { height: '100%', width: '22%' };
+    }
+
+    // Upload new banner images to S3 with resizing
     const newBannerImages: string[] = [];
     const bannerFiles = files.filter((f) => f.fieldname === 'banner_images');
     for (const file of bannerFiles) {
-      const uploaded = await this.s3Service.uploadFile(file);
+      // Resize image according to image_size
+      const resizedBuffer = await this.resizeImage(file, image_size);
+
+      // Create a new file object with resized buffer
+      const resizedFile: Express.Multer.File = {
+        ...file,
+        buffer: resizedBuffer,
+      };
+
+      const uploaded = await this.s3Service.uploadFile(resizedFile);
       newBannerImages.push(uploaded.url); // full S3 URL
     }
 
@@ -513,13 +660,19 @@ export class AdminController {
       additional_details = existingBanner.additional_details || [];
     }
 
-    // Upload new images for additional_details
+    // Upload new images for additional_details (also resize them)
     additional_details = await Promise.all(
       additional_details.map(async (d, index) => {
         if (d.image) {
           const file = files.find((f) => f.fieldname === d.image);
           if (file) {
-            const uploaded = await this.s3Service.uploadFile(file);
+            // Resize detail images according to image_size
+            const resizedBuffer = await this.resizeImage(file, image_size);
+            const resizedFile: Express.Multer.File = {
+              ...file,
+              buffer: resizedBuffer,
+            };
+            const uploaded = await this.s3Service.uploadFile(resizedFile);
             d.image = uploaded.url; // full S3 URL
           } else if (
             typeof d.image === 'string' &&
@@ -537,12 +690,25 @@ export class AdminController {
       }),
     );
 
+    // Handle expireAt - default to null if not provided or empty
+    const expireAt = body.expireAt
+      ? typeof body.expireAt === 'string' && body.expireAt.trim() === ''
+        ? null
+        : body.expireAt
+      : existingBanner.expireAt || null;
+
+    // Handle status - use provided or existing or default
+    const status = body.status || existingBanner.status || 'active';
+
     // Prepare DTO excluding ID
     const { id, ...updateData } = body;
     const bannerDto = plainToInstance(BannerDto, {
       ...updateData,
       image_urls: bannerImages,
       additional_details,
+      image_size,
+      status,
+      expireAt,
     });
 
     const errors = await validate(bannerDto);
@@ -558,6 +724,29 @@ export class AdminController {
     return this.adminService.updateBanner(body.id, bannerDto);
   }
 
+  @Post('change-banner-status/:id')
+  async changeBannerStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    const updatedBanner = await this.adminService.changeBannerStatus(
+      id,
+      status,
+    );
+
+    if (!updatedBanner) {
+      return {
+        success: false,
+        message: 'Banner not found or status update failed',
+      };
+    }
+
+    return {
+      success: true,
+      message: 'Banner status updated successfully',
+      data: updatedBanner,
+    };
+  }
   //   Admin  Role and Permission Management    Start Here
 
   @Post('create-admin-team-member')

@@ -324,6 +324,8 @@ export class AdminService {
       backgroundColorText,
       expireAt,
       additional_details,
+      image_size,
+      status,
     } = bannerDto;
 
     const newBanner = new this.BannerModel({
@@ -332,8 +334,10 @@ export class AdminService {
       description,
       backgroundColor,
       backgroundColorText,
-      expireAt,
+      expireAt: expireAt || null,
       additional_details,
+      image_size: image_size || { height: '100%', width: '22%' },
+      status: status || 'active',
     });
 
     return await newBanner.save();
@@ -342,22 +346,12 @@ export class AdminService {
   // admin.service.ts
   async getBanners(): Promise<Banner[]> {
     try {
-      //  const now = new Date();
+      const banners = await this.BannerModel.find()
+        .sort({ createdAt: -1 }) // 👈 latest data first
+        .lean();
 
-      // const banners = await this.BannerModel.find({
-      //   $or: [
-      //     { expireAt: { $gt: now } }, // not expired
-      //     { expireAt: { $exists: false } }, // no expiry set
-      //   ],
-      // })
-      //   .sort({ createdAt: -1 })
-      //   .lean();
-      const banners = await this.BannerModel.find().lean();
-
-      // return banners as Banner[];
       return banners as unknown as Banner[];
     } catch (error) {
-      //   console.error('Error in getBanners:', error);
       throw new Error('Failed to fetch banners');
     }
   }
@@ -381,6 +375,8 @@ export class AdminService {
       backgroundColorText,
       expireAt,
       additional_details,
+      image_size,
+      status,
     } = bannerDto;
 
     const updatedBanner = await this.BannerModel.findByIdAndUpdate(
@@ -391,8 +387,10 @@ export class AdminService {
         description,
         backgroundColor,
         backgroundColorText,
-        expireAt,
+        expireAt: expireAt || null,
         additional_details,
+        image_size: image_size || { height: '100%', width: '22%' },
+        status: status || 'active',
       },
       { new: true }, // Return the updated document
     );
@@ -406,9 +404,22 @@ export class AdminService {
 
   // Helper method to get banner by ID (add this to your service)
   async getBannerById(id: string): Promise<Banner | null> {
-    return await this.BannerModel.findById(id);
+    return await this.BannerModel.findById(id).lean();
   }
 
+  async changeBannerStatus(id: string, status: string) {
+    const updatedBanner = await this.BannerModel.findByIdAndUpdate(
+      id,
+      { status },
+      { new: true },
+    );
+
+    if (!updatedBanner) {
+      return null; // or return { success: false, message: 'Banner not found' }
+    }
+
+    return updatedBanner;
+  }
   //   Admin  Role and Permission Management    Start Here
 
   async createAdminTeamMember(createAdminDto: CreateAdminDto, request) {

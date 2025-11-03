@@ -5,6 +5,7 @@ import {
   IsString,
   IsDateString,
   ValidateNested,
+  IsObject,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -57,4 +58,15 @@ export class BannerDto {
   @ValidateNested({ each: true })
   @Type(() => AdditionalDetailDto)
   additional_details?: AdditionalDetailDto[];
+
+  @IsOptional()
+  @IsObject()
+  image_size?: {
+    height?: string;
+    width?: string;
+  };
+
+  @IsOptional()
+  @IsString()
+  status?: string;
 }

@@ -37,6 +37,21 @@ export class Banner extends Document {
 
   @Prop({ type: Date, default: null, index: { expireAfterSeconds: 0 } })
   expireAt: Date | null;
+
+  @Prop({
+    type: {
+      height: { type: String, default: '100%' },
+      width: { type: String, default: '22%' },
+    },
+    default: { height: '100%', width: '22%' },
+  })
+  image_size: {
+    height: string;
+    width: string;
+  };
+
+  @Prop({ type: String, default: 'active' })
+  status: string;
 }
 
 export const BannerSchema = SchemaFactory.createForClass(Banner);
