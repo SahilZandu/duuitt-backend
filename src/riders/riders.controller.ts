@@ -55,6 +55,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { UpdateRiderStatusDto } from './dto/update-rider-status.dto';
 import { S3Service } from 'src/aws-s3/s3.service';
 import { memoryStorage } from 'multer';
+import { UpdateRiderLatLngDto } from './dto/update-rider-lat-lng.dto';
 
 @Controller('riders')
 export class RidersController {
@@ -1317,16 +1318,34 @@ export class RidersController {
   }
 
   @Post('update-rider-lat-lng')
-  async updateRiderLatLng(
-    @Body() body: { rider_id: string; lat: number; lng: number },
-  ) {
+  async updateRiderLatLng(@Body() body: UpdateRiderLatLngDto) {
     try {
-      const { rider_id, lat, lng } = body;
+      // Validate DTO
+      const dtoInstance = plainToInstance(UpdateRiderLatLngDto, body);
+      const errors = await validate(dtoInstance);
+
+      if (errors.length > 0) {
+        const firstError = errors[0];
+        const errorMessage = firstError.constraints
+          ? Object.values(firstError.constraints)[0]
+          : 'Validation failed';
+
+        return {
+          statusCode: 400,
+          status: 'failure',
+          data: null,
+          message: errorMessage,
+        };
+      }
+
+      const { rider_id, lat, lng, rider_moment } = body;
       const data = await this.ridersService.updateRiderLatLng(
         rider_id,
         lat,
         lng,
+        rider_moment,
       );
+
       return {
         statusCode: 200,
         status: 'success',
@@ -1334,13 +1353,18 @@ export class RidersController {
         message: 'Rider latitude and longitude updated successfully',
       };
     } catch (error) {
-      console.log('error', error);
+      console.error('Update rider location error:', error);
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error occurred';
+
       return {
-        statusCode: 500,
+        statusCode: errorMessage.includes('not found') ? 404 : 500,
         status: 'failure',
         data: null,
         message:
-          'An error occurred while updating rider latitude and longitude',
+          errorMessage.includes('Invalid') || errorMessage.includes('not found')
+            ? errorMessage
+            : 'An error occurred while updating rider latitude and longitude',
       };
     }
   }

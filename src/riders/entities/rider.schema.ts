@@ -131,11 +131,11 @@ export class Rider extends Document {
   documents?: any;
 
   @Prop({
-    type: { lat: String, lng: String },
-    default: { lat: null, lng: null },
+    type: { lat: String, lng: String, rider_moment: String },
+    default: { lat: null, lng: null, rider_moment: null },
     _id: false,
   })
-  current_location: { lat: string; lng: string };
+  current_location: { lat: string; lng: string; rider_moment?: string };
 
   @Prop({ type: String, required: false })
   availability_status?: string;

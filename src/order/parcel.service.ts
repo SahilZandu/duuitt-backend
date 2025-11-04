@@ -7097,6 +7097,7 @@ export class ParcelService {
           createdAt: 1,
           updatedAt: 1,
           tracking_id: 1,
+          customer_pickup_time: 1,
           order_id: 1,
           order_cancel_by: 1,
           customer: {
@@ -7294,6 +7295,8 @@ export class ParcelService {
           createdAt: 1,
           updatedAt: 1,
           tracking_id: 1,
+          customer_pickup_time: 1,
+          admin_commission_amount: 1,
           order_id: 1,
           order_cancel_by: 1,
           customer: {

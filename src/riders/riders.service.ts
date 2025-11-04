@@ -1807,16 +1807,39 @@ export class RidersService {
     };
   }
 
-  async updateRiderLatLng(rider_id: string, lat: number, lng: number) {
-    return await this.riderModel.findOneAndUpdate(
-      { _id: new mongoose.Types.ObjectId(rider_id) },
-      {
-        $set: {
-          'current_location.lat': lat,
-          'current_location.lng': lng,
+  async updateRiderLatLng(
+    rider_id: string,
+    lat: number,
+    lng: number,
+    rider_moment?: string,
+  ) {
+    // Build update data efficiently
+    const updateData: any = {
+      'current_location.lat': String(lat),
+      'current_location.lng': String(lng),
+    };
+
+    if (rider_moment) {
+      updateData['current_location.rider_moment'] = rider_moment;
+    }
+
+    // Use lean() for faster query, projection to only return needed fields
+    const updatedRider = await this.riderModel
+      .findOneAndUpdate(
+        { _id: new mongoose.Types.ObjectId(rider_id) },
+        { $set: updateData },
+        {
+          new: true,
+          lean: true,
+          projection: { current_location: 1, _id: 1 },
         },
-      },
-      { new: true },
-    );
+      )
+      .exec();
+
+    if (!updatedRider) {
+      throw new Error('Rider not found');
+    }
+
+    return updatedRider;
   }
 }
