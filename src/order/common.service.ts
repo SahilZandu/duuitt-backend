@@ -1122,7 +1122,6 @@ export class CommonService {
         // ✅ Delivery address as receiver
         receiver_address: foodOrder.delivery_address || null,
         //  createdAt: foodOrder.createdAt,
-
         rider: {
           _id: rider._id,
           phone: rider.phone,
@@ -1350,7 +1349,7 @@ export class CommonService {
             };
 
             try {
-              console.log('📤 Sending FCM to rider:', message);
+              // console.log('📤 Sending FCM to rider:', message);
               await this.firebaseRider.messaging().send(message);
               console.log(`✅ Notification sent to rider ${rider._id}`);
             } catch (err) {
@@ -1386,7 +1385,7 @@ export class CommonService {
           { new: true },
         );
 
-        console.log('Order update result (rider):', data);
+        //  console.log('Order update result (rider):', data);
         if (!data) {
           console.warn('Order not found during rider cancel flow.');
           return null;
@@ -1431,7 +1430,7 @@ export class CommonService {
           },
         };
 
-        console.log('Firebase message to customer:', message);
+        //    console.log('Firebase message to customer:', message);
         await this.firebaseCustomer.messaging().send(message);
 
         return data;

@@ -548,7 +548,7 @@ export class LocationGateway
     return R * c; // Distance in km
   }
   @SubscribeMessage('remaining-distance')
-  remainingDistance(
+  async remainingDistance(
     @MessageBody()
     data: {
       lat: string;
@@ -556,6 +556,7 @@ export class LocationGateway
       rider_id: string;
       customer_id;
       user_type: string;
+      rider_moment?: string;
     },
   ) {
     let lat2 = '',
@@ -565,9 +566,21 @@ export class LocationGateway
         lat2 = this.users.get(data.customer_id).lat;
         lng2 = this.users.get(data.customer_id).lng;
         let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
+
+        // Get rider_moment from request or fetch from database
+        let rider_moment = data.rider_moment;
+        if (!rider_moment) {
+          const rider = await this.riderModel
+            .findById(data.rider_id)
+            .select('current_location.rider_moment')
+            .lean();
+          rider_moment = rider?.current_location?.rider_moment || null;
+        }
+
         this.server.to(data.rider_id).emit('getremainingdistance', {
           data: remaining_distance / 1000,
           location: { lat: lat2, lng: lng2 },
+          rider_moment: rider_moment,
         });
         //   const newData = new this.testModel({
         //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
@@ -587,6 +600,17 @@ export class LocationGateway
           remaining_distance,
           this.users.get(data.customer_id),
         );
+
+        // Get rider_moment from request or fetch from database
+        let rider_moment = data.rider_moment;
+        if (!rider_moment) {
+          const rider = await this.riderModel
+            .findById(data.rider_id)
+            .select('current_location.rider_moment')
+            .lean();
+          rider_moment = rider?.current_location?.rider_moment || null;
+        }
+
         //   const newData = new this.testModel({
         //     feedback:"remaining-diatance for customer-----"+remaining_distance//rider.toString(),
         //  });
@@ -594,6 +618,7 @@ export class LocationGateway
         let d = this.server.to(data.customer_id).emit('getremainingdistance', {
           data: remaining_distance / 1000,
           location: { lat: lat2, lng: lng2 },
+          rider_moment: rider_moment,
         });
         //    const newData1 = new this.testModel({
         //     feedback:"output for customer-----"+d//rider.toString(),
@@ -1099,7 +1124,10 @@ export class LocationGateway
         status: order?.status,
       });
     } catch (error) {
-      console.error('[rider-location-by-order] error:', error?.message || error);
+      console.error(
+        '[rider-location-by-order] error:',
+        error?.message || error,
+      );
       try {
         const log = new this.testModel({
           feedback: {
@@ -1141,12 +1169,14 @@ export class LocationGateway
         // Optionally inform customer that request was forwarded
         const customerClient = this.users.get(customer_id);
         if (customerClient?.client_id) {
-          this.server.to(customerClient.client_id).emit('rider-location-update', {
-            rider_id,
-            forwarded: true,
-            online: true,
-            source: 'forwarded',
-          });
+          this.server
+            .to(customerClient.client_id)
+            .emit('rider-location-update', {
+              rider_id,
+              forwarded: true,
+              online: true,
+              source: 'forwarded',
+            });
         } else {
           client.emit('rider-location-update', {
             rider_id,
@@ -1159,7 +1189,10 @@ export class LocationGateway
       }
 
       // Fallback: rider not online -> use in-memory or DB
-      let fallbackLocation: { lat: number | string; lng: number | string } | null = null;
+      let fallbackLocation: {
+        lat: number | string;
+        lng: number | string;
+      } | null = null;
       if (riderClient?.lat && riderClient?.lng) {
         fallbackLocation = { lat: riderClient.lat, lng: riderClient.lng };
       } else {
@@ -1180,17 +1213,27 @@ export class LocationGateway
         online: false,
         source: 'fallback',
         location:
-          fallbackLocation && fallbackLocation.lat != null && fallbackLocation.lng != null
+          fallbackLocation &&
+          fallbackLocation.lat != null &&
+          fallbackLocation.lng != null
             ? {
-                lat: typeof fallbackLocation.lat === 'string' ? parseFloat(fallbackLocation.lat) : fallbackLocation.lat,
-                lng: typeof fallbackLocation.lng === 'string' ? parseFloat(fallbackLocation.lng) : fallbackLocation.lng,
+                lat:
+                  typeof fallbackLocation.lat === 'string'
+                    ? parseFloat(fallbackLocation.lat)
+                    : fallbackLocation.lat,
+                lng:
+                  typeof fallbackLocation.lng === 'string'
+                    ? parseFloat(fallbackLocation.lng)
+                    : fallbackLocation.lng,
               }
             : null,
       };
 
       const customerClient = this.users.get(customer_id);
       if (customerClient?.client_id) {
-        this.server.to(customerClient.client_id).emit('rider-location-update', payload);
+        this.server
+          .to(customerClient.client_id)
+          .emit('rider-location-update', payload);
       } else {
         client.emit('rider-location-update', payload);
       }
@@ -1198,7 +1241,10 @@ export class LocationGateway
       console.error('[request-rider-location] error:', error?.message || error);
       try {
         const log = new this.testModel({
-          feedback: { scope: 'request-rider-location', error: error?.message || error },
+          feedback: {
+            scope: 'request-rider-location',
+            error: error?.message || error,
+          },
         });
         await log.save();
       } catch {}
@@ -1211,7 +1257,13 @@ export class LocationGateway
   @SubscribeMessage('rider-location-response')
   async handleRiderLocationResponse(
     @MessageBody()
-    data: { rider_id: string; customer_id: string; lat: number | string; lng: number | string; order_id?: string },
+    data: {
+      rider_id: string;
+      customer_id: string;
+      lat: number | string;
+      lng: number | string;
+      order_id?: string;
+    },
   ) {
     try {
       const { rider_id, customer_id, lat, lng, order_id } = data || ({} as any);
@@ -1231,23 +1283,31 @@ export class LocationGateway
         online: true,
         source: 'rider',
         location:
-          normalized.lat != null && normalized.lng != null ? { lat: normalized.lat, lng: normalized.lng } : null,
+          normalized.lat != null && normalized.lng != null
+            ? { lat: normalized.lat, lng: normalized.lng }
+            : null,
       };
 
       const customerClient = this.users.get(customer_id);
       if (customerClient?.client_id) {
-        this.server.to(customerClient.client_id).emit('rider-location-update', payload);
+        this.server
+          .to(customerClient.client_id)
+          .emit('rider-location-update', payload);
       }
     } catch (error) {
-      console.error('[rider-location-response] error:', error?.message || error);
+      console.error(
+        '[rider-location-response] error:',
+        error?.message || error,
+      );
       try {
         const log = new this.testModel({
-          feedback: { scope: 'rider-location-response', error: error?.message || error },
+          feedback: {
+            scope: 'rider-location-response',
+            error: error?.message || error,
+          },
         });
         await log.save();
       } catch {}
     }
   }
-
- 
 }
