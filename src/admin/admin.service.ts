@@ -182,6 +182,8 @@ export class AdminService {
         foodOrderRevenueAgg,
         orderDailyRevenueAgg,
         foodOrderDailyRevenueAgg,
+        orderDailyCountAgg,
+        foodOrderDailyCountAgg,
       ] = await Promise.all([
         // Orders count
         this.OrderModel.countDocuments(completedOrderFilter),
@@ -250,6 +252,34 @@ export class AdminService {
           },
           { $sort: { _id: 1 } },
         ]),
+
+        // Daily order count from OrderModel
+        this.OrderModel.aggregate([
+          { $match: completedOrderFilter },
+          {
+            $group: {
+              _id: {
+                $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
+              },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ]),
+
+        // Daily order count from foodOrderModel
+        this.foodOrderModel.aggregate([
+          { $match: completedOrderFilter },
+          {
+            $group: {
+              _id: {
+                $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
+              },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { _id: 1 } },
+        ]),
       ]);
 
       // ✅ Merge total orders count
@@ -284,20 +314,45 @@ export class AdminService {
       const totalRevenue =
         (orderRevenueAgg[0]?.total || 0) + (foodOrderRevenueAgg[0]?.total || 0);
 
-      // ✅ Merge daily revenue for weekly_sales
-      const dailyRevenueMap = new Map();
-      const mergeDaily = (list) => {
+      // ✅ Merge daily revenue and order counts for weekly_sales
+      const dailyDataMap = new Map();
+
+      // Merge daily revenue
+      const mergeDailyRevenue = (list) => {
         list.forEach((item) => {
-          const current = dailyRevenueMap.get(item._id) || 0;
-          dailyRevenueMap.set(item._id, current + item.total);
+          const existing = dailyDataMap.get(item._id) || {
+            sales: 0,
+            orders: 0,
+          };
+          dailyDataMap.set(item._id, {
+            ...existing,
+            sales: existing.sales + item.total,
+          });
         });
       };
-      mergeDaily(orderDailyRevenueAgg);
-      mergeDaily(foodOrderDailyRevenueAgg);
+      mergeDailyRevenue(orderDailyRevenueAgg);
+      mergeDailyRevenue(foodOrderDailyRevenueAgg);
 
-      const weekly_sales = Array.from(dailyRevenueMap, ([date, total]) => ({
+      // Merge daily order counts
+      const mergeDailyCount = (list) => {
+        list.forEach((item) => {
+          const existing = dailyDataMap.get(item._id) || {
+            sales: 0,
+            orders: 0,
+          };
+          dailyDataMap.set(item._id, {
+            ...existing,
+            orders: existing.orders + item.count,
+          });
+        });
+      };
+      mergeDailyCount(orderDailyCountAgg);
+      mergeDailyCount(foodOrderDailyCountAgg);
+
+      const weekly_sales = Array.from(dailyDataMap, ([date, data]) => ({
         name: date,
-        sales: total,
+        sales: data.sales,
+        orders: data.orders,
       })).sort((a, b) => a.name.localeCompare(b.name));
 
       return {
