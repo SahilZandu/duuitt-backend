@@ -37,64 +37,115 @@ export class WalletService {
     @InjectModel('Order') private readonly Order: Model<Order>,
   ) {} // Schedule the reset when service starts
 
-  async getWallet(
-    user_details: any,
-    created_by: string,
-  ): Promise<WalletDocument> {
-    // console.log('User_Details', user_details);
+  // async getWallet(
+  //   user_details: any,
+  //   created_by: string,
+  // ): Promise<WalletDocument> {
+  //   // console.log('User_Details', user_details);
 
-    let wallet = await this.walletModel
-      .findOne({ created_by, user_type: user_details.user_type })
+  //   let wallet = await this.walletModel
+  //     .findOne({ created_by, user_type: user_details.user_type })
+  //     .exec();
+
+  //   if (!wallet) {
+  //     // Create wallet based on user type
+  //     const walletData: Partial<Wallet> = {
+  //       created_by,
+  //       user_type: user_details.user_type,
+  //       balance: 0,
+  //     };
+
+  //     if (user_details.user_type === 'rider') {
+  //       walletData.free_rides_used = 0;
+  //       walletData.total_earnings_today = 0;
+  //       walletData.total_earnings = 0;
+  //       // walletData.total_earnings_today_without_fair = 0
+  //       // walletData.total_earnings_without_fair = 0;
+  //     }
+  //     //  console.log('type:', user_details.user_type);
+
+  //     if (user_details.user_type === 'customer') {
+  //       walletData.deposits = 0;
+  //       walletData.duuitt_credits = 0;
+  //     }
+
+  //     wallet = new this.walletModel(walletData);
+  //     await wallet.save();
+  //   }
+
+  //   // Only reset earnings for riders at the start of a new day
+  //   if (user_details.user_type === 'rider') {
+  //     const today = new Date();
+  //     const lastUpdatedDate = new Date(wallet.last_updated);
+
+  //     if (today.toDateString() !== lastUpdatedDate.toDateString()) {
+  //       wallet.total_earnings += wallet.total_earnings_today;
+  //       wallet.total_earnings_today = 0;
+  //       // wallet.total_earnings_without_fair += wallet.total_earnings_today_without_fair;
+  //       // wallet.total_earnings_today_without_fair = 0;
+  //       wallet.last_updated = today;
+  //       await wallet.save();
+  //     }
+  //   }
+
+  //   return wallet;
+  // }
+
+  async getWallet(user_details: any, created_by: string): Promise<any> {
+    const { user_type } = user_details;
+
+    // Only include the fields you want in the API response
+    const wallet = await this.walletModel
+      .findOne({ created_by, user_type })
+      .select(
+        ' -total_earnings -food_order_earnings -last_updated -createdAt -updatedAt ',
+      )
       .exec();
 
     if (!wallet) {
-      // Create wallet based on user type
       const walletData: Partial<Wallet> = {
         created_by,
-        user_type: user_details.user_type,
+        user_type,
         balance: 0,
+        last_updated: new Date(),
+        ...(user_type === 'rider' && {
+          free_rides_used: 0,
+          total_earnings_today: 0,
+          total_earnings: 0,
+        }),
+        ...(user_type === 'customer' && {
+          deposits: 0,
+          duuitt_credits: 0,
+        }),
       };
 
-      if (user_details.user_type === 'rider') {
-        walletData.free_rides_used = 0;
-        walletData.total_earnings_today = 0;
-        walletData.total_earnings = 0;
-        // walletData.total_earnings_today_without_fair = 0
-        // walletData.total_earnings_without_fair = 0;
-      }
-      //  console.log('type:', user_details.user_type);
-
-      if (user_details.user_type === 'customer') {
-        walletData.deposits = 0;
-        walletData.duuitt_credits = 0;
-      }
-
-      wallet = new this.walletModel(walletData);
-      await wallet.save();
-    }
-
-    // Only reset earnings for riders at the start of a new day
-    if (user_details.user_type === 'rider') {
-      const today = new Date();
-      const lastUpdatedDate = new Date(wallet.last_updated);
-
-      if (today.toDateString() !== lastUpdatedDate.toDateString()) {
-        wallet.total_earnings += wallet.total_earnings_today;
-        wallet.total_earnings_today = 0;
-        // wallet.total_earnings_without_fair += wallet.total_earnings_today_without_fair;
-        // wallet.total_earnings_today_without_fair = 0;
-        wallet.last_updated = today;
-        await wallet.save();
-      }
+      const newWallet = await this.walletModel.create(walletData);
+      // Return only selected fields for new wallet as well
+      return {
+        _id: newWallet._id,
+        created_by: newWallet.created_by,
+        user_type: newWallet.user_type,
+        balance: newWallet.balance,
+      };
     }
 
     return wallet;
   }
 
   async getBalance(userId: string) {
-    const wallet = await this.walletModel.findOne({ created_by: userId });
-    return { balance: wallet?.balance || 0 };
+    // ✅ 1. Use projection to fetch only the required field — reduces DB load
+    const wallet = await this.walletModel
+      .findOne({ created_by: userId }, { balance: 1, _id: 0 })
+      .lean();
+
+    // ✅ 2. Return immediately, avoiding mongoose document overhead
+    return { balance: wallet?.balance ?? 0 };
   }
+
+  // async getBalance(userId: string) {
+  //   const wallet = await this.walletModel.findOne({ created_by: userId });
+  //   return { balance: wallet?.balance || 0 };
+  // }
   async getTransactionHistory(
     user_details: any,
     wallet: WalletDocument,

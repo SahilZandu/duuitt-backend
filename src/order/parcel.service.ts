@@ -1434,6 +1434,30 @@ export class ParcelService {
     if (!isAll) match.order_type = order_type;
 
     // --- 1. Parcel / Ride orders aggregation ---
+    // const parcelOrdersPromise = this.Order.aggregate([
+    //   { $match: match },
+    //   {
+    //     $lookup: {
+    //       from: type === 'customer' ? 'riders' : 'customers',
+    //       localField: type === 'customer' ? 'rider_id' : 'customer_id',
+    //       foreignField: '_id',
+    //       as: type === 'customer' ? 'rider' : 'customer',
+    //     },
+    //   },
+    //   {
+    //     $addFields: {
+    //       customer:
+    //         type === 'rider' ? { $arrayElemAt: ['$customer', 0] } : '$customer',
+    //       rider:
+    //         type === 'customer' ? { $arrayElemAt: ['$rider', 0] } : '$rider',
+    //       source: 'ride',
+    //     },
+    //   },
+    //   { $sort: { createdAt: -1 } },
+    //   { $skip: skip },
+    //   { $limit: limit },
+    // ]);
+    // --- 1. Parcel / Ride orders aggregation ---
     const parcelOrdersPromise = this.Order.aggregate([
       { $match: match },
       {
@@ -1442,6 +1466,19 @@ export class ParcelService {
           localField: type === 'customer' ? 'rider_id' : 'customer_id',
           foreignField: '_id',
           as: type === 'customer' ? 'rider' : 'customer',
+          pipeline: [
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                phone: 1,
+                email: 1,
+                profile_image: 1,
+                vehicle_info: 1,
+                rating: 1,
+              },
+            },
+          ],
         },
       },
       {
