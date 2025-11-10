@@ -97,9 +97,7 @@ export class WalletService {
     // Only include the fields you want in the API response
     const wallet = await this.walletModel
       .findOne({ created_by, user_type })
-      .select(
-        ' -total_earnings -food_order_earnings -last_updated -createdAt -updatedAt ',
-      )
+      .select('  -food_order_earnings -last_updated -createdAt -updatedAt ')
       .exec();
 
     if (!wallet) {
