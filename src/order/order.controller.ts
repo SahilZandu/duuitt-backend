@@ -1180,4 +1180,10 @@ export class OrderController {
       };
     }
   }
+
+  @Post('direction-googlemap-logs-hit')
+  async directionGoogleMapLogsHit(@Body() body: any) {
+    // Fast response - service handles async logging internally
+    return await this.parcelService.directionGoogleMapLogsHit(body);
+  }
 }

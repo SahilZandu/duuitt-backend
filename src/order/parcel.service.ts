@@ -48,6 +48,7 @@ import PDFDocument from 'pdfkit';
 import * as path from 'path';
 import { DistanceRate } from 'src/distance-rate/schemas/distance-rate.schema';
 import { Review } from 'src/reviews/schemas/review.schema';
+import { GoogleMapDirectionLog } from './schema/googlemap-direction-logs.schema';
 
 import * as fs from 'fs';
 //const { nanoid } = require('nanoid');
@@ -84,6 +85,8 @@ export class ParcelService {
     private readonly distanceRateModel: Model<DistanceRate>,
     @InjectModel(Review.name)
     private readonly reviewModel: Model<Review>,
+    @InjectModel(GoogleMapDirectionLog.name)
+    private readonly googleMapDirectionLogModel: Model<GoogleMapDirectionLog>,
   ) {}
 
   ///  Created order
@@ -7347,5 +7350,41 @@ export class ParcelService {
     // ------------------ Merge Both Orders ------------------
     const mergedOrders = [...logisticsOrders, ...enrichedFoodOrders];
     return mergedOrders;
+  }
+
+  /**
+   * Fast Google Maps direction logs - saves asynchronously (fire and forget)
+   * Returns immediately without waiting for database save
+   */
+  async directionGoogleMapLogsHit(body: any) {
+    const { orderId, type, apiName } = body;
+
+    // Validate required fields
+    if (!orderId || !type || !apiName) {
+      return {
+        statusCode: 400,
+        status: 'failure',
+        message: 'Missing required fields: orderId, type, or apiName',
+      };
+    }
+
+    // Fire and forget - save to database asynchronously without blocking
+    this.googleMapDirectionLogModel
+      .create({
+        orderId,
+        type,
+        apiName,
+      })
+      .catch((error) => {
+        // Log error but don't throw - this is fire and forget
+        console.error('Error saving Google Maps direction log:', error);
+      });
+
+    // Return immediately for fast response
+    return {
+      statusCode: 200,
+      status: 'success',
+      message: 'Google Maps direction log queued for saving',
+    };
   }
 }

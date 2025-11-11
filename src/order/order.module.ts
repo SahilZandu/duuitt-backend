@@ -36,6 +36,10 @@ import { Contact, ContactSchema } from 'src/contact/entities/contact.entity';
 import { EmailService } from 'src/common/utilities/send_emails';
 import { DistanceRateSchema } from 'src/distance-rate/schemas/distance-rate.schema';
 import { Review, ReviewSchema } from 'src/reviews/schemas/review.schema';
+import {
+  GoogleMapDirectionLog,
+  GoogleMapDirectionLogSchema,
+} from './schema/googlemap-direction-logs.schema';
 
 @Module({
   controllers: [OrderController],
@@ -68,6 +72,10 @@ import { Review, ReviewSchema } from 'src/reviews/schemas/review.schema';
       { name: Contact.name, schema: ContactSchema },
       { name: 'DistanceRate', schema: DistanceRateSchema },
       { name: Review.name, schema: ReviewSchema },
+      {
+        name: GoogleMapDirectionLog.name,
+        schema: GoogleMapDirectionLogSchema,
+      },
     ]),
     FirebaseModule.forRoot(
       {
