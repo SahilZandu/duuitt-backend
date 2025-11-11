@@ -1186,4 +1186,14 @@ export class OrderController {
     // Fast response - service handles async logging internally
     return await this.parcelService.directionGoogleMapLogsHit(body);
   }
+
+  @Get('direction-googlemap-logs-fetch/:order_id')
+  async directionGoogleMapLogsFetch(@Param('order_id') order_id: string) {
+    return await this.parcelService.directionGoogleMapLogsFetch(order_id);
+  }
+
+  @Get('direction-googlemap-logs-without-order-id')
+  async directionGoogleMapLogsWithoutOrderId() {
+    return await this.parcelService.directionGoogleMapLogsWithoutOrderId();
+  }
 }

@@ -7387,4 +7387,16 @@ export class ParcelService {
       message: 'Google Maps direction log queued for saving',
     };
   }
+
+  async directionGoogleMapLogsFetch(orderId: string) {
+    return this.googleMapDirectionLogModel.find({ orderId }).lean();
+  }
+
+  async directionGoogleMapLogsWithoutOrderId() {
+    return await this.googleMapDirectionLogModel
+      .find({ orderId: 'Without Order Id' })
+      .sort({ createdAt: -1 }) // latest first
+      .limit(100) // limit to last 100 logs
+      .lean();
+  }
 }
