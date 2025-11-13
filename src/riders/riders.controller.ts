@@ -1318,11 +1318,45 @@ export class RidersController {
   }
 
   @Post('update-rider-lat-lng')
-  async updateRiderLatLng(@Body() body: UpdateRiderLatLngDto) {
+  async updateRiderLatLng(@Body() body: any) {
     try {
-      // Validate DTO
-      const dtoInstance = plainToInstance(UpdateRiderLatLngDto, body);
-      const errors = await validate(dtoInstance);
+      // Transform root_coordinates from latitude/longitude to lat/lng BEFORE validation
+      let transformedRootCoordinates: Array<{ lat: number; lng: number }> | undefined = undefined;
+      
+      if (body.root_coordinates && Array.isArray(body.root_coordinates)) {
+        transformedRootCoordinates = body.root_coordinates.map((coord: any) => {
+          // Convert latitude/longitude to lat/lng format
+          const lat = coord.latitude !== undefined 
+            ? parseFloat(coord.latitude) 
+            : (coord.lat !== undefined ? parseFloat(coord.lat) : undefined);
+          
+          const lng = coord.longitude !== undefined 
+            ? parseFloat(coord.longitude) 
+            : (coord.lng !== undefined ? parseFloat(coord.lng) : undefined);
+          
+          // Only include if both lat and lng are valid
+          if (lat !== undefined && lng !== undefined && !isNaN(lat) && !isNaN(lng)) {
+            return { lat, lng };
+          }
+          return null;
+        }).filter((coord: any) => coord !== null) as Array<{ lat: number; lng: number }>;
+      }
+
+      // Create transformed body for validation (without latitude/longitude properties)
+      const transformedBody = {
+        ...body,
+        root_coordinates: transformedRootCoordinates,
+      };
+
+      // Validate DTO with transformed data
+      const dtoInstance = plainToInstance(UpdateRiderLatLngDto, transformedBody, {
+        excludeExtraneousValues: false,
+      });
+      const errors = await validate(dtoInstance, {
+        skipMissingProperties: false,
+        whitelist: true,
+        forbidNonWhitelisted: false,
+      });
 
       if (errors.length > 0) {
         const firstError = errors[0];
@@ -1338,13 +1372,14 @@ export class RidersController {
         };
       }
 
-      const { rider_id, lat, lng, rider_moment, root_coordinates, distancekm, eta } = body;
+      const { rider_id, lat, lng, rider_moment, distancekm, eta } = transformedBody;
+      
       const data = await this.ridersService.updateRiderLatLng(
         rider_id,
         lat,
         lng,
         rider_moment,
-        root_coordinates || null,
+        transformedRootCoordinates || null,
         distancekm !== undefined ? distancekm : null,
         eta || null,
       );

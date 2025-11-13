@@ -9,13 +9,15 @@ import {
 import { Transform, Type } from 'class-transformer';
 
 class CoordinateDto {
+  @IsOptional()
   @IsNumber({}, { message: 'Latitude must be a number' })
-  @Transform(({ value }) => parseFloat(value))
-  lat: number;
+  @Transform(({ value }) => value !== undefined ? parseFloat(value) : undefined)
+  lat?: number;
 
+  @IsOptional()
   @IsNumber({}, { message: 'Longitude must be a number' })
-  @Transform(({ value }) => parseFloat(value))
-  lng: number;
+  @Transform(({ value }) => value !== undefined ? parseFloat(value) : undefined)
+  lng?: number;
 }
 
 export class UpdateRiderLatLngDto {
