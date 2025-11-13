@@ -2076,8 +2076,21 @@ export class ParcelService {
         this.walletService.canAcceptRide(user.id, user),
       ]);
 
+      const getServiceConfig = await this.contactModel
+        .findOne()
+        .select('_id max_delivery_distance_km min_balance_required')
+        .lean()
+        .exec();
+
       // Step 2: Quick validation checks
-      if (!balanceData || balanceData.balance < 200 || !canAcceptViaWallet) {
+      const minBalanceRequired = getServiceConfig?.min_balance_required ?? 200;
+
+      // Step 2: Quick validation checks
+      if (
+        !balanceData ||
+        balanceData.balance < minBalanceRequired ||
+        !canAcceptViaWallet
+      ) {
         throw new BadRequestException({
           statusCode: 400,
           status: 'error',
