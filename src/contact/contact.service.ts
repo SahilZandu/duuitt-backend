@@ -6,6 +6,7 @@ import { Contact, ContactDocument } from './entities/contact.entity';
 import { UpdateContactDto } from './dto/update-contact.dto';
 import { SetupSmallFoodOrderFeeDto } from './dto/setup-small-food-order-fee.dto';
 import { SetupPlatformFreeGstDto } from './dto/setup-platform-fee-gst.dto';
+import { SetupConfigDto } from './dto/setup-config.dto';
 
 @Injectable()
 export class ContactService {
@@ -92,6 +93,36 @@ export class ContactService {
     } catch (error) {
       throw new BadRequestException(
         error.message || 'Failed to setup small order fee',
+      );
+    }
+  }
+
+  async setupConfig(dto: SetupConfigDto) {
+    try {
+      const {
+        contact_id,
+        max_free_rides,
+        min_balance_required,
+        max_delivery_distance_km,
+      } = dto;
+
+      // Update if exists, else create (upsert)
+      const result = await this.contactModel.findOneAndUpdate(
+        { _id: contact_id },
+        {
+          $set: {
+            max_free_rides,
+            min_balance_required,
+            max_delivery_distance_km,
+          },
+        },
+        { new: true, upsert: true }, // return updated doc, create if not found
+      );
+
+      return result;
+    } catch (error) {
+      throw new BadRequestException(
+        error.message || 'Failed to setup configuration',
       );
     }
   }

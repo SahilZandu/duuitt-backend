@@ -5,6 +5,7 @@ import { UpdateContactDto } from './dto/update-contact.dto';
 import { Public } from 'src/common/decorators/public.decorator';
 import { SetupSmallFoodOrderFeeDto } from './dto/setup-small-food-order-fee.dto';
 import { SetupPlatformFreeGstDto } from './dto/setup-platform-fee-gst.dto';
+import { SetupConfigDto } from './dto/setup-config.dto';
 
 @Controller('contact')
 export class ContactController {
@@ -88,6 +89,27 @@ export class ContactController {
         data: null,
         message:
           error?.message || 'Failed to setup small order fee & minimum amount',
+        status: 'error',
+      };
+    }
+  }
+
+  @Post('setup-config')
+  async setupConfig(@Body() dto: SetupConfigDto) {
+    try {
+      const result = await this.service.setupConfig(dto);
+      return {
+        statusCode: HttpStatus.CREATED,
+        data: result,
+        message:
+          'Configuration (MAX_FREE_RIDES, MIN_BALANCE_REQUIRED, MAX_DELIVERY_DISTANCE_KM) setup successfully',
+        status: 'success',
+      };
+    } catch (error) {
+      return {
+        statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
+        data: null,
+        message: error?.message || 'Failed to setup configuration',
         status: 'error',
       };
     }

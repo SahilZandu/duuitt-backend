@@ -1338,12 +1338,15 @@ export class RidersController {
         };
       }
 
-      const { rider_id, lat, lng, rider_moment } = body;
+      const { rider_id, lat, lng, rider_moment, root_coordinates, distancekm, eta } = body;
       const data = await this.ridersService.updateRiderLatLng(
         rider_id,
         lat,
         lng,
         rider_moment,
+        root_coordinates || null,
+        distancekm !== undefined ? distancekm : null,
+        eta || null,
       );
 
       return {

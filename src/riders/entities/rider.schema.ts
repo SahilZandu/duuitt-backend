@@ -131,11 +131,32 @@ export class Rider extends Document {
   documents?: any;
 
   @Prop({
-    type: { lat: String, lng: String, rider_moment: String },
-    default: { lat: null, lng: null, rider_moment: null },
+    type: {
+      lat: String,
+      lng: String,
+      rider_moment: String,
+      root_coordinates: Array,
+      distancekm: String,
+      eta: String,
+    },
+    default: {
+      lat: null,
+      lng: null,
+      rider_moment: null,
+      root_coordinates: null,
+      distancekm: null,
+      eta: null,
+    },
     _id: false,
   })
-  current_location: { lat: string; lng: string; rider_moment?: string };
+  current_location: {
+    lat: string;
+    lng: string;
+    rider_moment?: string;
+    root_coordinates?: Array<{ lat: number; lng: number }> | null;
+    distancekm?: string | null;
+    eta?: string | null;
+  };
 
   @Prop({ type: String, required: false })
   availability_status?: string;

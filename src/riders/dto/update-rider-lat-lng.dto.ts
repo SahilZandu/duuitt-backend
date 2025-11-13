@@ -3,8 +3,20 @@ import {
   IsNotEmpty,
   IsNumber,
   IsOptional,
+  IsArray,
+  ValidateNested,
 } from 'class-validator';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+
+class CoordinateDto {
+  @IsNumber({}, { message: 'Latitude must be a number' })
+  @Transform(({ value }) => parseFloat(value))
+  lat: number;
+
+  @IsNumber({}, { message: 'Longitude must be a number' })
+  @Transform(({ value }) => parseFloat(value))
+  lng: number;
+}
 
 export class UpdateRiderLatLngDto {
   @IsNotEmpty({ message: 'Rider ID is required' })
@@ -24,5 +36,20 @@ export class UpdateRiderLatLngDto {
   @IsOptional()
   @IsString({ message: 'Rider moment must be a string' })
   rider_moment?: string;
+
+  @IsOptional()
+  @IsArray({ message: 'Root coordinates must be an array' })
+  @ValidateNested({ each: true })
+  @Type(() => CoordinateDto)
+  root_coordinates?: CoordinateDto[] | null;
+
+  @IsOptional()
+  @IsNumber({}, { message: 'Distance in km must be a number' })
+  @Transform(({ value }) => value !== null && value !== undefined ? parseFloat(value) : null)
+  distancekm?: number | null;
+
+  @IsOptional()
+  @IsString({ message: 'ETA must be a string' })
+  eta?: string | null;
 }
 

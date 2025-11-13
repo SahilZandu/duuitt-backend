@@ -557,6 +557,9 @@ export class LocationGateway
       customer_id;
       user_type: string;
       rider_moment?: string;
+      root_coordinates?: Array<{ lat: number; lng: number }> | null;
+      distancekm?: number | null;
+      eta?: string | null;
     },
   ) {
     let lat2 = '',
@@ -567,20 +570,39 @@ export class LocationGateway
         lng2 = this.users.get(data.customer_id).lng;
         let remaining_distance = getDistance(data.lat, data.lng, lat2, lng2);
 
-        // Get rider_moment from request or fetch from database
+        // Get rider_moment, root_coordinates, distancekm, and eta from request or fetch from database
         let rider_moment = data.rider_moment;
-        if (!rider_moment) {
+        let root_coordinates = data.root_coordinates;
+        let distancekm = data.distancekm;
+        let eta = data.eta;
+
+        if (!rider_moment || root_coordinates === undefined || distancekm === undefined || eta === undefined) {
           const rider = await this.riderModel
             .findById(data.rider_id)
-            .select('current_location.rider_moment')
-            .lean();
-          rider_moment = rider?.current_location?.rider_moment || null;
+            .select('current_location.rider_moment current_location.root_coordinates current_location.distancekm current_location.eta')
+            .lean() as any;
+          
+          if (!rider_moment) {
+            rider_moment = rider?.current_location?.rider_moment || null;
+          }
+          if (root_coordinates === undefined) {
+            root_coordinates = rider?.current_location?.root_coordinates || null;
+          }
+          if (distancekm === undefined) {
+            distancekm = rider?.current_location?.distancekm ? parseFloat(rider.current_location.distancekm) : null;
+          }
+          if (eta === undefined) {
+            eta = rider?.current_location?.eta || null;
+          }
         }
 
         this.server.to(data.rider_id).emit('getremainingdistance', {
           data: remaining_distance / 1000,
           location: { lat: lat2, lng: lng2 },
           rider_moment: rider_moment,
+          root_coordinates: root_coordinates,
+          distancekm: distancekm,
+          eta: eta,
         });
         //   const newData = new this.testModel({
         //     feedback:"remaining-diatance for rider-----"+remaining_distance//rider.toString(),
@@ -601,14 +623,30 @@ export class LocationGateway
           this.users.get(data.customer_id),
         );
 
-        // Get rider_moment from request or fetch from database
+        // Get rider_moment, root_coordinates, distancekm, and eta from request or fetch from database
         let rider_moment = data.rider_moment;
-        if (!rider_moment) {
+        let root_coordinates = data.root_coordinates;
+        let distancekm = data.distancekm;
+        let eta = data.eta;
+
+        if (!rider_moment || root_coordinates === undefined || distancekm === undefined || eta === undefined) {
           const rider = await this.riderModel
             .findById(data.rider_id)
-            .select('current_location.rider_moment')
-            .lean();
-          rider_moment = rider?.current_location?.rider_moment || null;
+            .select('current_location.rider_moment current_location.root_coordinates current_location.distancekm current_location.eta')
+            .lean() as any;
+          
+          if (!rider_moment) {
+            rider_moment = rider?.current_location?.rider_moment || null;
+          }
+          if (root_coordinates === undefined) {
+            root_coordinates = rider?.current_location?.root_coordinates || null;
+          }
+          if (distancekm === undefined) {
+            distancekm = rider?.current_location?.distancekm ? parseFloat(rider.current_location.distancekm) : null;
+          }
+          if (eta === undefined) {
+            eta = rider?.current_location?.eta || null;
+          }
         }
 
         //   const newData = new this.testModel({
@@ -619,6 +657,9 @@ export class LocationGateway
           data: remaining_distance / 1000,
           location: { lat: lat2, lng: lng2 },
           rider_moment: rider_moment,
+          root_coordinates: root_coordinates,
+          distancekm: distancekm,
+          eta: eta,
         });
         //    const newData1 = new this.testModel({
         //     feedback:"output for customer-----"+d//rider.toString(),

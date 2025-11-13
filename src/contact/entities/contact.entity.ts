@@ -59,6 +59,17 @@ export class Contact {
 
   @Prop({ required: false, default: 0 })
   small_order_min_amount: number; // threshold amount for small order fee
+
+  // 🆕 Wallet Service settings
+  @Prop({ required: false, default: 15 })
+  max_free_rides: number; // MAX_FREE_RIDES – Wallet Service
+
+  @Prop({ required: false, default: 200 })
+  min_balance_required: number; // MIN_BALANCE_REQUIRED – Wallet Service
+
+  // 🆕 Delivery distance settings
+  @Prop({ required: false, default: 30 })
+  max_delivery_distance_km: number; // MAX_DELIVERY_DISTANCE_KM – for Ride, Parcel, and Food
 }
 
 export const ContactSchema = SchemaFactory.createForClass(Contact);

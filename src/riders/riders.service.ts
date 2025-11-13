@@ -1812,6 +1812,9 @@ export class RidersService {
     lat: number,
     lng: number,
     rider_moment?: string,
+    root_coordinates?: Array<{ lat: number; lng: number }> | null,
+    distancekm?: number | null,
+    eta?: string | null,
   ) {
     // Build update data efficiently
     const updateData: any = {
@@ -1822,6 +1825,15 @@ export class RidersService {
     if (rider_moment) {
       updateData['current_location.rider_moment'] = rider_moment;
     }
+
+    // Add root_coordinates (default null if not provided)
+    updateData['current_location.root_coordinates'] = root_coordinates !== undefined ? root_coordinates : null;
+
+    // Add distancekm (default null if not provided)
+    updateData['current_location.distancekm'] = distancekm !== undefined ? (distancekm !== null ? String(distancekm) : null) : null;
+
+    // Add eta (default null if not provided)
+    updateData['current_location.eta'] = eta !== undefined ? eta : null;
 
     // Use lean() for faster query, projection to only return needed fields
     const updatedRider = await this.riderModel

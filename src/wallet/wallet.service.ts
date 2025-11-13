@@ -19,6 +19,7 @@ import {
 import { ParcelService } from 'src/order/parcel.service';
 import { RiderAcceptOrderDto } from 'src/order/dto/rider-accept-order.dto';
 import { Order } from 'src/order/schema/order.schema';
+import { Contact, ContactDocument } from 'src/contact/entities/contact.entity';
 
 @Injectable()
 export class WalletService {
@@ -35,6 +36,7 @@ export class WalletService {
     @Inject(forwardRef(() => ParcelService))
     private readonly parcelService: ParcelService,
     @InjectModel('Order') private readonly Order: Model<Order>,
+    @InjectModel(Contact.name) private contactModel: Model<ContactDocument>,
   ) {} // Schedule the reset when service starts
 
   // async getWallet(
@@ -265,6 +267,20 @@ export class WalletService {
     // console.log('User Details:', user_details);
     // console.log('Wallet Fetched:', wallet);
 
+    const getServiceConfig = await this.contactModel
+      .findOne()
+      .select(
+        '_id max_delivery_distance_km min_balance_required max_free_rides',
+      )
+      .lean() // Add .lean() for even better performance if you don't need Mongoose document methods
+      .exec();
+
+    // Use config values with fallback to constants
+    const MAX_FREE_RIDES =
+      getServiceConfig?.max_free_rides ?? this.MAX_FREE_RIDES;
+    const MIN_BALANCE_REQUIRED =
+      getServiceConfig?.min_balance_required ?? this.MIN_BALANCE_REQUIRED;
+
     // Process wallet update for RIDER
     if (user_details.user_type === 'rider') {
       //  console.log('Processing wallet update for Rider');
@@ -273,11 +289,11 @@ export class WalletService {
       if (type === 'debit') {
         //    console.log('Debit request for Rider:', { amount, reason });
 
-        if (wallet.free_rides_used < this.MAX_FREE_RIDES) {
+        if (wallet.free_rides_used < MAX_FREE_RIDES) {
           wallet.free_rides_used++;
           wallet.balance -= amount;
           //  console.log('Free ride used, updated balance:', wallet.balance);
-        } else if (wallet.balance - amount < -this.MIN_BALANCE_REQUIRED) {
+        } else if (wallet.balance - amount < -MIN_BALANCE_REQUIRED) {
           //  console.log('Insufficient balance for Rider');
           throw new BadRequestException(
             `Insufficient balance. Maintain at least ₹${this.MIN_BALANCE_REQUIRED} to accept more rides.`,

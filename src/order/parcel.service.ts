@@ -402,9 +402,25 @@ export class ParcelService {
           receiver_address.geo_location.lng,
         )) / 1000;
 
+      const getServiceConfig = await this.contactModel
+        .findOne()
+        .select(
+          '_id max_delivery_distance_km min_balance_required max_free_rides',
+        )
+        .lean()
+        .exec();
+
       const maxDistance = parseFloat(
-        process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+        String(
+          getServiceConfig?.max_delivery_distance_km ??
+            process.env.MAX_DELIVERY_DISTANCE_KM ??
+            '30',
+        ),
       );
+
+      // const maxDistance = parseFloat(
+      //   process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+      // );
       if (distance > maxDistance) {
         return {
           statusCode: 400,
@@ -597,9 +613,24 @@ export class ParcelService {
         )) / 1000;
 
       // Check max distance
+      const getServiceConfig = await this.contactModel
+        .findOne()
+        .select(
+          '_id max_delivery_distance_km min_balance_required max_free_rides',
+        )
+        .lean()
+        .exec();
+
       const maxDistance = parseFloat(
-        process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+        String(
+          getServiceConfig?.max_delivery_distance_km ??
+            process.env.MAX_DELIVERY_DISTANCE_KM ??
+            '30',
+        ),
       );
+      // const maxDistance = parseFloat(
+      //   process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+      // );
       if (distance > maxDistance)
         throw new Error('Distance exceeds max service range');
 
@@ -728,9 +759,25 @@ export class ParcelService {
           createParcelDto.receiver_address.geo_location.lng,
         )) / 1000;
 
+      const getServiceConfig = await this.contactModel
+        .findOne()
+        .select(
+          '_id max_delivery_distance_km min_balance_required max_free_rides',
+        )
+        .lean()
+        .exec();
+
       const maxDistance = parseFloat(
-        process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+        String(
+          getServiceConfig?.max_delivery_distance_km ??
+            process.env.MAX_DELIVERY_DISTANCE_KM ??
+            '30',
+        ),
       );
+
+      // const maxDistance = parseFloat(
+      //   process.env.MAX_DELIVERY_DISTANCE_KM || '30',
+      // );
       if (distance > maxDistance) {
         return {
           statusCode: 400,
@@ -2780,7 +2827,18 @@ export class ParcelService {
       let riderDeduction = platformFee + gstFee;
       let adminCommission = 0;
 
-      if (totalOrders >= 15) {
+      const getServiceConfig = await this.contactModel
+        .findOne()
+        .select(
+          '_id max_delivery_distance_km min_balance_required max_free_rides',
+        )
+        .lean()
+        .exec();
+
+      // Extract max_free_rides with fallback
+      const maxFreeRides = getServiceConfig?.max_free_rides || 15;
+
+      if (totalOrders >= maxFreeRides) {
         // START: Admin Commission Logic
         const getOrderWiseAdminCommission = await this.distanceRateModel
           .findOne({
@@ -3884,7 +3942,18 @@ export class ParcelService {
     let riderDeduction = 0;
     let adminCommission = 0;
 
-    if (totalOrders < 15) {
+    const getServiceConfig = await this.contactModel
+      .findOne()
+      .select(
+        '_id max_delivery_distance_km min_balance_required max_free_rides',
+      )
+      .lean()
+      .exec();
+
+    // Extract max_free_rides with fallback
+    const maxFreeRides = getServiceConfig?.max_free_rides || 15;
+
+    if (totalOrders < maxFreeRides) {
       // Case 1: Rider < 15 orders → deduct only GST + Platform Fee
       riderDeduction = platformFee + gstFee;
       console.log(
@@ -3937,7 +4006,7 @@ export class ParcelService {
       type: 'debit',
       status: 'completed',
       reason:
-        totalOrders < 15
+        totalOrders < maxFreeRides
           ? 'deducted platform_fee and GST (first 15 orders)'
           : 'deducted platform_fee + GST + admin commission',
       currency: 'INR',
