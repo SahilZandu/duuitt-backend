@@ -1812,7 +1812,7 @@ export class RidersService {
     lat: number,
     lng: number,
     rider_moment?: string,
-    root_coordinates?: Array<{ lat: number; lng: number }> | null,
+    root_coordinates?: Array<{ latitude: number; longitude: number }> | null,
     distancekm?: number | null,
     eta?: string | null,
   ) {
@@ -1826,7 +1826,7 @@ export class RidersService {
       updateData['current_location.rider_moment'] = rider_moment;
     }
 
-    // Add root_coordinates (default null if not provided)
+    // Add root_coordinates with latitude/longitude format (default null if not provided)
     updateData['current_location.root_coordinates'] = root_coordinates !== undefined ? root_coordinates : null;
 
     // Add distancekm (default null if not provided)

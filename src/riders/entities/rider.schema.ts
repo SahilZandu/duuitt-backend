@@ -153,7 +153,7 @@ export class Rider extends Document {
     lat: string;
     lng: string;
     rider_moment?: string;
-    root_coordinates?: Array<{ lat: number; lng: number }> | null;
+    root_coordinates?: Array<{ latitude: number; longitude: number }> | null;
     distancekm?: string | null;
     eta?: string | null;
   };

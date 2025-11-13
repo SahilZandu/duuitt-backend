@@ -1320,36 +1320,36 @@ export class RidersController {
   @Post('update-rider-lat-lng')
   async updateRiderLatLng(@Body() body: any) {
     try {
-      // Transform root_coordinates from latitude/longitude to lat/lng BEFORE validation
-      let transformedRootCoordinates: Array<{ lat: number; lng: number }> | undefined = undefined;
+      // Normalize root_coordinates to ensure latitude/longitude format
+      let normalizedRootCoordinates: Array<{ latitude: number; longitude: number }> | undefined = undefined;
       
       if (body.root_coordinates && Array.isArray(body.root_coordinates)) {
-        transformedRootCoordinates = body.root_coordinates.map((coord: any) => {
-          // Convert latitude/longitude to lat/lng format
-          const lat = coord.latitude !== undefined 
+        normalizedRootCoordinates = body.root_coordinates.map((coord: any) => {
+          // Accept both latitude/longitude and lat/lng, but normalize to latitude/longitude
+          const latitude = coord.latitude !== undefined 
             ? parseFloat(coord.latitude) 
             : (coord.lat !== undefined ? parseFloat(coord.lat) : undefined);
           
-          const lng = coord.longitude !== undefined 
+          const longitude = coord.longitude !== undefined 
             ? parseFloat(coord.longitude) 
             : (coord.lng !== undefined ? parseFloat(coord.lng) : undefined);
           
-          // Only include if both lat and lng are valid
-          if (lat !== undefined && lng !== undefined && !isNaN(lat) && !isNaN(lng)) {
-            return { lat, lng };
+          // Only include if both latitude and longitude are valid
+          if (latitude !== undefined && longitude !== undefined && !isNaN(latitude) && !isNaN(longitude)) {
+            return { latitude, longitude };
           }
           return null;
-        }).filter((coord: any) => coord !== null) as Array<{ lat: number; lng: number }>;
+        }).filter((coord: any) => coord !== null) as Array<{ latitude: number; longitude: number }>;
       }
 
-      // Create transformed body for validation (without latitude/longitude properties)
-      const transformedBody = {
+      // Create normalized body for validation
+      const normalizedBody = {
         ...body,
-        root_coordinates: transformedRootCoordinates,
+        root_coordinates: normalizedRootCoordinates,
       };
 
-      // Validate DTO with transformed data
-      const dtoInstance = plainToInstance(UpdateRiderLatLngDto, transformedBody, {
+      // Validate DTO with normalized data
+      const dtoInstance = plainToInstance(UpdateRiderLatLngDto, normalizedBody, {
         excludeExtraneousValues: false,
       });
       const errors = await validate(dtoInstance, {
@@ -1372,14 +1372,14 @@ export class RidersController {
         };
       }
 
-      const { rider_id, lat, lng, rider_moment, distancekm, eta } = transformedBody;
+      const { rider_id, lat, lng, rider_moment, distancekm, eta } = normalizedBody;
       
       const data = await this.ridersService.updateRiderLatLng(
         rider_id,
         lat,
         lng,
         rider_moment,
-        transformedRootCoordinates || null,
+        normalizedRootCoordinates || null,
         distancekm !== undefined ? distancekm : null,
         eta || null,
       );

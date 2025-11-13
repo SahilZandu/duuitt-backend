@@ -557,7 +557,7 @@ export class LocationGateway
       customer_id;
       user_type: string;
       rider_moment?: string;
-      root_coordinates?: Array<{ lat?: number; lng?: number; latitude?: number; longitude?: number }> | null;
+      root_coordinates?: Array<{ latitude?: number; longitude?: number; lat?: number; lng?: number }> | null;
       distancekm?: number | null;
       eta?: string | null;
     },
@@ -565,43 +565,34 @@ export class LocationGateway
     let lat2 = '',
       lng2 = '';
     try {
-      // Transform root_coordinates from latitude/longitude to lat/lng if needed
-      let transformedRootCoordinates: Array<{ lat: number; lng: number }> | null | undefined = undefined;
+      // Normalize root_coordinates to latitude/longitude format (full names)
+      let normalizedRootCoordinates: Array<{ latitude: number; longitude: number }> | null | undefined = undefined;
       
       if (data.root_coordinates !== undefined) {
         if (data.root_coordinates === null) {
-          transformedRootCoordinates = null;
+          normalizedRootCoordinates = null;
         } else if (Array.isArray(data.root_coordinates)) {
-          // Check if transformation is needed (has latitude/longitude properties)
-          const needsTransformation = data.root_coordinates.some((coord: any) => 
-            coord.latitude !== undefined || coord.longitude !== undefined
-          );
-          
-          if (needsTransformation) {
-            // Transform from latitude/longitude to lat/lng
-            transformedRootCoordinates = data.root_coordinates.map((coord: any) => {
-              const lat = coord.latitude !== undefined 
-                ? parseFloat(coord.latitude) 
-                : (coord.lat !== undefined ? parseFloat(coord.lat) : undefined);
-              
-              const lng = coord.longitude !== undefined 
-                ? parseFloat(coord.longitude) 
-                : (coord.lng !== undefined ? parseFloat(coord.lng) : undefined);
-              
-              // Only include if both lat and lng are valid
-              if (lat !== undefined && lng !== undefined && !isNaN(lat) && !isNaN(lng)) {
-                return { lat, lng };
-              }
-              return null;
-            }).filter((coord: any) => coord !== null) as Array<{ lat: number; lng: number }>;
+          // Normalize to latitude/longitude format (accept both formats)
+          normalizedRootCoordinates = data.root_coordinates.map((coord: any) => {
+            // Accept both latitude/longitude and lat/lng, but normalize to latitude/longitude
+            const latitude = coord.latitude !== undefined 
+              ? parseFloat(coord.latitude) 
+              : (coord.lat !== undefined ? parseFloat(coord.lat) : undefined);
             
-            // If array becomes empty after filtering, set to null
-            if (transformedRootCoordinates.length === 0) {
-              transformedRootCoordinates = null;
+            const longitude = coord.longitude !== undefined 
+              ? parseFloat(coord.longitude) 
+              : (coord.lng !== undefined ? parseFloat(coord.lng) : undefined);
+            
+            // Only include if both latitude and longitude are valid
+            if (latitude !== undefined && longitude !== undefined && !isNaN(latitude) && !isNaN(longitude)) {
+              return { latitude, longitude };
             }
-          } else {
-            // Already in lat/lng format, use as is
-            transformedRootCoordinates = data.root_coordinates as Array<{ lat: number; lng: number }>;
+            return null;
+          }).filter((coord: any) => coord !== null) as Array<{ latitude: number; longitude: number }>;
+          
+          // If array becomes empty after filtering, set to null
+          if (normalizedRootCoordinates.length === 0) {
+            normalizedRootCoordinates = null;
           }
         }
       }
@@ -613,7 +604,7 @@ export class LocationGateway
 
         // Get rider_moment, root_coordinates, distancekm, and eta from request or fetch from database
         let rider_moment = data.rider_moment;
-        let root_coordinates = transformedRootCoordinates !== undefined ? transformedRootCoordinates : data.root_coordinates;
+        let root_coordinates = normalizedRootCoordinates !== undefined ? normalizedRootCoordinates : data.root_coordinates;
         let distancekm = data.distancekm;
         let eta = data.eta;
 
@@ -666,7 +657,7 @@ export class LocationGateway
 
         // Get rider_moment, root_coordinates, distancekm, and eta from request or fetch from database
         let rider_moment = data.rider_moment;
-        let root_coordinates = transformedRootCoordinates !== undefined ? transformedRootCoordinates : data.root_coordinates;
+        let root_coordinates = normalizedRootCoordinates !== undefined ? normalizedRootCoordinates : data.root_coordinates;
         let distancekm = data.distancekm;
         let eta = data.eta;
 

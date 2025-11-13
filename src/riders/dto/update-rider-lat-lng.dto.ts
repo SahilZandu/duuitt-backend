@@ -12,12 +12,12 @@ class CoordinateDto {
   @IsOptional()
   @IsNumber({}, { message: 'Latitude must be a number' })
   @Transform(({ value }) => value !== undefined ? parseFloat(value) : undefined)
-  lat?: number;
+  latitude?: number;
 
   @IsOptional()
   @IsNumber({}, { message: 'Longitude must be a number' })
   @Transform(({ value }) => value !== undefined ? parseFloat(value) : undefined)
-  lng?: number;
+  longitude?: number;
 }
 
 export class UpdateRiderLatLngDto {
