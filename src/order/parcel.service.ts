@@ -54,6 +54,15 @@ import * as fs from 'fs';
 //const { nanoid } = require('nanoid');
 @Injectable()
 export class ParcelService {
+  // Cache for order rider details to prevent multiple queries within a few seconds
+  private orderRiderDetailsCache = new Map<
+    string,
+    { data: any; timestamp: number }
+  >();
+  // Track pending queries to prevent duplicate concurrent requests
+  private pendingQueries = new Map<string, Promise<any>>();
+  private readonly ORDER_RIDER_DETAILS_CACHE_TTL = 3000; // 3 seconds in milliseconds
+
   constructor(
     @Inject('FIREBASE_CUSTOMER') private readonly firebaseCustomer,
     @Inject('FIREBASE_RIDER') private readonly firebaseRider,
@@ -6759,56 +6768,117 @@ export class ParcelService {
   }
 
   async getCustomerWiseOrderRiderDetails(order_id: string) {
-    const order = await this.Order.aggregate([
-      {
-        $match: { _id: new mongoose.Types.ObjectId(order_id) },
-      },
-      {
-        $lookup: {
-          from: 'riders',
-          localField: 'rider_id',
-          foreignField: '_id',
-          as: 'rider',
-        },
-      },
-      {
-        $lookup: {
-          from: 'customers',
-          localField: 'customer_id',
-          foreignField: '_id',
-          as: 'customer',
-        },
-      },
-      {
-        $unwind: { path: '$rider', preserveNullAndEmptyArrays: true },
-      },
-      {
-        $unwind: { path: '$customer', preserveNullAndEmptyArrays: true },
-      },
-      {
-        $project: {
-          _id: 1,
-          order_number: 1,
-          status: 1,
-          createdAt: 1,
-          'customer._id': 1,
-          'customer.name': 1,
-          'customer.phone': 1,
-          'customer.email': 1,
-          'rider._id': 1,
-          'rider.name': 1,
-          'rider.phone': 1,
-          'rider.email': 1,
-          'rider.current_location': 1,
-        },
-      },
-    ]);
+    // Check cache first
+    const cached = this.orderRiderDetailsCache.get(order_id);
+    const now = Date.now();
 
-    if (!order || order.length === 0) {
-      throw new Error('Order not found');
+    if (cached && now - cached.timestamp < this.ORDER_RIDER_DETAILS_CACHE_TTL) {
+      // Return cached data if it's still valid (within 3 seconds)
+      return cached.data;
     }
 
-    return order[0];
+    // Check if there's already a pending query for this order_id
+    const pendingQuery = this.pendingQueries.get(order_id);
+    if (pendingQuery) {
+      // Return the existing promise to prevent duplicate queries
+      return pendingQuery;
+    }
+
+    // Create a new query promise
+    const queryPromise = this.fetchOrderRiderDetailsFromDB(order_id, now);
+
+    // Store the pending query
+    this.pendingQueries.set(order_id, queryPromise);
+
+    try {
+      const result = await queryPromise;
+      return result;
+    } finally {
+      // Remove from pending queries after completion
+      this.pendingQueries.delete(order_id);
+    }
+  }
+
+  private async fetchOrderRiderDetailsFromDB(order_id: string, timestamp: number) {
+    try {
+      const order = await this.Order.aggregate([
+        {
+          $match: { _id: new mongoose.Types.ObjectId(order_id) },
+        },
+        {
+          $lookup: {
+            from: 'riders',
+            localField: 'rider_id',
+            foreignField: '_id',
+            as: 'rider',
+          },
+        },
+        {
+          $lookup: {
+            from: 'customers',
+            localField: 'customer_id',
+            foreignField: '_id',
+            as: 'customer',
+          },
+        },
+        {
+          $unwind: { path: '$rider', preserveNullAndEmptyArrays: true },
+        },
+        {
+          $unwind: { path: '$customer', preserveNullAndEmptyArrays: true },
+        },
+        {
+          $project: {
+            _id: 1,
+            order_number: 1,
+            status: 1,
+            createdAt: 1,
+            'customer._id': 1,
+            'customer.name': 1,
+            'customer.phone': 1,
+            'customer.email': 1,
+            'rider._id': 1,
+            'rider.name': 1,
+            'rider.phone': 1,
+            'rider.email': 1,
+            'rider.current_location': 1,
+          },
+        },
+      ]);
+
+      if (!order || order.length === 0) {
+        throw new Error('Order not found');
+      }
+
+      const result = order[0];
+
+      // Store in cache with current timestamp
+      this.orderRiderDetailsCache.set(order_id, {
+        data: result,
+        timestamp: timestamp,
+      });
+
+      // Clean up expired cache entries periodically (optional optimization)
+      if (this.orderRiderDetailsCache.size > 100) {
+        this.cleanExpiredCache();
+      }
+
+      return result;
+    } catch (error) {
+      // Remove from cache if there's an error
+      this.orderRiderDetailsCache.delete(order_id);
+      throw error;
+    }
+  }
+
+  // Helper method to clean expired cache entries
+  private cleanExpiredCache() {
+    const now = Date.now();
+    for (const [key, value] of this.orderRiderDetailsCache.entries()) {
+      if (now - value.timestamp >= this.ORDER_RIDER_DETAILS_CACHE_TTL) {
+        this.orderRiderDetailsCache.delete(key);
+      }
+    }
   }
 
   async getNotCompletedOrders() {

@@ -557,7 +557,12 @@ export class LocationGateway
       customer_id;
       user_type: string;
       rider_moment?: string;
-      root_coordinates?: Array<{ latitude?: number; longitude?: number; lat?: number; lng?: number }> | null;
+      root_coordinates?: Array<{
+        latitude?: number;
+        longitude?: number;
+        lat?: number;
+        lng?: number;
+      }> | null;
       distancekm?: number | null;
       eta?: string | null;
     },
@@ -566,30 +571,49 @@ export class LocationGateway
       lng2 = '';
     try {
       // Normalize root_coordinates to latitude/longitude format (full names)
-      let normalizedRootCoordinates: Array<{ latitude: number; longitude: number }> | null | undefined = undefined;
-      
+      let normalizedRootCoordinates:
+        | Array<{ latitude: number; longitude: number }>
+        | null
+        | undefined = undefined;
+
       if (data.root_coordinates !== undefined) {
         if (data.root_coordinates === null) {
           normalizedRootCoordinates = null;
         } else if (Array.isArray(data.root_coordinates)) {
           // Normalize to latitude/longitude format (accept both formats)
-          normalizedRootCoordinates = data.root_coordinates.map((coord: any) => {
-            // Accept both latitude/longitude and lat/lng, but normalize to latitude/longitude
-            const latitude = coord.latitude !== undefined 
-              ? parseFloat(coord.latitude) 
-              : (coord.lat !== undefined ? parseFloat(coord.lat) : undefined);
-            
-            const longitude = coord.longitude !== undefined 
-              ? parseFloat(coord.longitude) 
-              : (coord.lng !== undefined ? parseFloat(coord.lng) : undefined);
-            
-            // Only include if both latitude and longitude are valid
-            if (latitude !== undefined && longitude !== undefined && !isNaN(latitude) && !isNaN(longitude)) {
-              return { latitude, longitude };
-            }
-            return null;
-          }).filter((coord: any) => coord !== null) as Array<{ latitude: number; longitude: number }>;
-          
+          normalizedRootCoordinates = data.root_coordinates
+            .map((coord: any) => {
+              // Accept both latitude/longitude and lat/lng, but normalize to latitude/longitude
+              const latitude =
+                coord.latitude !== undefined
+                  ? parseFloat(coord.latitude)
+                  : coord.lat !== undefined
+                    ? parseFloat(coord.lat)
+                    : undefined;
+
+              const longitude =
+                coord.longitude !== undefined
+                  ? parseFloat(coord.longitude)
+                  : coord.lng !== undefined
+                    ? parseFloat(coord.lng)
+                    : undefined;
+
+              // Only include if both latitude and longitude are valid
+              if (
+                latitude !== undefined &&
+                longitude !== undefined &&
+                !isNaN(latitude) &&
+                !isNaN(longitude)
+              ) {
+                return { latitude, longitude };
+              }
+              return null;
+            })
+            .filter((coord: any) => coord !== null) as Array<{
+            latitude: number;
+            longitude: number;
+          }>;
+
           // If array becomes empty after filtering, set to null
           if (normalizedRootCoordinates.length === 0) {
             normalizedRootCoordinates = null;
@@ -604,24 +628,76 @@ export class LocationGateway
 
         // Get rider_moment, root_coordinates, distancekm, and eta from request or fetch from database
         let rider_moment = data.rider_moment;
-        let root_coordinates = normalizedRootCoordinates !== undefined ? normalizedRootCoordinates : data.root_coordinates;
+        let root_coordinates =
+          normalizedRootCoordinates !== undefined
+            ? normalizedRootCoordinates
+            : data.root_coordinates;
         let distancekm = data.distancekm;
         let eta = data.eta;
 
-        if (!rider_moment || root_coordinates === undefined || distancekm === undefined || eta === undefined) {
-          const rider = await this.riderModel
+        // Save/update data to database if provided
+        if (
+          rider_moment !== undefined ||
+          normalizedRootCoordinates !== undefined ||
+          distancekm !== undefined ||
+          eta !== undefined
+        ) {
+          const updateData: any = {
+            'current_location.lat': String(data.lat),
+            'current_location.lng': String(data.lng),
+          };
+
+          if (rider_moment !== undefined) {
+            updateData['current_location.rider_moment'] = rider_moment || null;
+          }
+          if (normalizedRootCoordinates !== undefined) {
+            updateData['current_location.root_coordinates'] = normalizedRootCoordinates || null;
+          }
+          if (distancekm !== undefined) {
+            updateData['current_location.distancekm'] = distancekm !== null ? String(distancekm) : null;
+          }
+          if (eta !== undefined) {
+            updateData['current_location.eta'] = eta || null;
+          }
+
+          // Update rider location in database
+          try {
+            await this.riderModel
+              .findOneAndUpdate(
+                { _id: new mongoose.Types.ObjectId(data.rider_id) },
+                { $set: updateData },
+                { new: true }
+              )
+              .exec();
+          } catch (updateError) {
+            console.error('Error updating rider location:', updateError);
+          }
+        }
+
+        if (
+          !rider_moment ||
+          root_coordinates === undefined ||
+          distancekm === undefined ||
+          eta === undefined
+        ) {
+          const rider = (await this.riderModel
             .findById(data.rider_id)
-            .select('current_location.rider_moment current_location.root_coordinates current_location.distancekm current_location.eta')
-            .lean() as any;
-          
+            .select(
+              'current_location.rider_moment current_location.root_coordinates current_location.distancekm current_location.eta',
+            )
+            .lean()) as any;
+
           if (!rider_moment) {
             rider_moment = rider?.current_location?.rider_moment || null;
           }
           if (root_coordinates === undefined) {
-            root_coordinates = rider?.current_location?.root_coordinates || null;
+            root_coordinates =
+              rider?.current_location?.root_coordinates || null;
           }
           if (distancekm === undefined) {
-            distancekm = rider?.current_location?.distancekm ? parseFloat(rider.current_location.distancekm) : null;
+            distancekm = rider?.current_location?.distancekm
+              ? parseFloat(rider.current_location.distancekm)
+              : null;
           }
           if (eta === undefined) {
             eta = rider?.current_location?.eta || null;
@@ -655,26 +731,40 @@ export class LocationGateway
           this.users.get(data.customer_id),
         );
 
-        // Get rider_moment, root_coordinates, distancekm, and eta from request or fetch from database
+        // For customer, only fetch details from database (don't save)
         let rider_moment = data.rider_moment;
-        let root_coordinates = normalizedRootCoordinates !== undefined ? normalizedRootCoordinates : data.root_coordinates;
+        let root_coordinates =
+          normalizedRootCoordinates !== undefined
+            ? normalizedRootCoordinates
+            : data.root_coordinates;
         let distancekm = data.distancekm;
         let eta = data.eta;
 
-        if (!rider_moment || root_coordinates === undefined || distancekm === undefined || eta === undefined) {
-          const rider = await this.riderModel
+        // Fetch from database if not provided in request
+        if (
+          !rider_moment ||
+          root_coordinates === undefined ||
+          distancekm === undefined ||
+          eta === undefined
+        ) {
+          const rider = (await this.riderModel
             .findById(data.rider_id)
-            .select('current_location.rider_moment current_location.root_coordinates current_location.distancekm current_location.eta')
-            .lean() as any;
-          
+            .select(
+              'current_location.rider_moment current_location.root_coordinates current_location.distancekm current_location.eta',
+            )
+            .lean()) as any;
+
           if (!rider_moment) {
             rider_moment = rider?.current_location?.rider_moment || null;
           }
           if (root_coordinates === undefined) {
-            root_coordinates = rider?.current_location?.root_coordinates || null;
+            root_coordinates =
+              rider?.current_location?.root_coordinates || null;
           }
           if (distancekm === undefined) {
-            distancekm = rider?.current_location?.distancekm ? parseFloat(rider.current_location.distancekm) : null;
+            distancekm = rider?.current_location?.distancekm
+              ? parseFloat(rider.current_location.distancekm)
+              : null;
           }
           if (eta === undefined) {
             eta = rider?.current_location?.eta || null;
